@@ -2,12 +2,9 @@
 # Use isolated linker for better dependency isolation and security
 linker = 'isolated'
 
-# Link every checkout (worktrees included) to one shared package store, so an
-# install in a fresh worktree is a tree of symlinks rather than a full copy.
-# Packages that can't be shared (workspace deps, trusted or patched packages)
-# stay project-local. `bun pm cache rm` deletes the store and breaks every
-# checkout linked to it until its next `bun install`.
-globalStore = true
+# Not `globalStore = true`: size-limit loads its plugins (@size-limit/*) by
+# name from its own install directory, which in the global store cannot see the
+# project's packages, so every `size` script fails with ERR_MODULE_NOT_FOUND.
 
 # Supply-chain cooldown for new resolutions (`bun add`, `bun update`): skip any
 # version published less than 7 days ago. Matches Dependabot's `cooldown` in
