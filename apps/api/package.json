@@ -23,7 +23,7 @@
   "scripts": {
     "dev": "wrangler dev -c wrangler.jsonc",
     "deploy": "wrangler deploy -c wrangler.jsonc",
-    "test": "bun test",
+    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml",
     "typecheck": "tsc --noEmit",
     "check": "bun run typecheck && bun run test"
   },

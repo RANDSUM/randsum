@@ -71,6 +71,7 @@ jobs:
         if: env.HAS_TOKEN == 'true'
         run: bun scripts/check-notation-mirror.ts .mirror
       - name: Commit, push and tag
+        id: tag
         if: env.HAS_TOKEN == 'true'
         working-directory: .mirror
         run: |
@@ -94,4 +95,21 @@ jobs:
           else
             git tag -a "$tag" -m "RANDSUM Dice Notation $version${revision:+, revision $revision}"
             git push origin "refs/tags/$tag"
+            echo "new=$tag" >> "$GITHUB_OUTPUT"
           fi
+      # Each new spec revision gets a release with standalone `rdn-conformance`
+      # binaries (bun build --compile), so roller authors without Node or Bun can
+      # run the vectors. Releases need only the token's Contents write.
+      - name: Build the conformance binaries
+        if: steps.tag.outputs.new != ''
+        working-directory: packages/notation-spec
+        run: bun run build:binaries -- --out "$RUNNER_TEMP/rdn-bin"
+      - name: Release the tag with the binaries
+        if: steps.tag.outputs.new != ''
+        env:
+          GH_TOKEN: ${{ secrets.NOTATION_SPEC_PUSH_TOKEN }}
+          TAG: ${{ steps.tag.outputs.new }}
+        run: >-
+          gh release create "$TAG" "$RUNNER_TEMP"/rdn-bin/*
+          --repo RANDSUM/notation-spec --verify-tag --title "$TAG"
+          --notes "Standalone rdn-conformance runners for this spec revision, vectors built in. See the README's \"Prove your roller conforms\"."

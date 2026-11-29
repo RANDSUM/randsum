@@ -82,6 +82,7 @@ tsconfig.tsbuildinfo
 
 # TypeScript project references artifacts
 packages/*/dist/
+packages/notation-spec/dist-bin/
 packages/*/lib/
 
 # moon
@@ -108,3 +109,6 @@ packages/games/.test-tmp/
 .wrangler/
 apps/site/dist-app
 apps/site/dist-notation
+
+# bun test JUnit reports (Codecov Test Analytics)
+junit.xml

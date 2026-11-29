@@ -2099,9 +2099,9 @@ var uniqueModifier = {
   apply: (rolls, options, ctx) => {
     const { rollOne } = ctx;
     const exceptions = new Set(typeof options === "object" ? options.notUnique : []);
-    const rerollUntilUnique = (value, seen2) => {
+    const rerollUntilUnique = (value, seen) => {
       const findUnique = (current, attempts) => {
-        if (exceptions.has(current) || !seen2.has(current))
+        if (exceptions.has(current) || !seen.has(current))
           return current;
         if (attempts >= MAX_REROLL_ATTEMPTS) {
           throw new ModifierError("unique", `Could not find a unique value after ${MAX_REROLL_ATTEMPTS} attempts`);

@@ -18,7 +18,7 @@ Published (`@randsum/notation-spec`, public) home of the RANDSUM Dice Notation s
 
 ## Mirror
 
-`.github/workflows/sync-notation-spec.yml` runs after green CI on main. It writes the tree with `scripts/sync-notation-spec.ts`, which rewrites `package.json` (the root build toolchain, `private`) and `tsconfig.json` (inlined root options) so the mirror builds alone, adds `scripts/notation-spec-mirror/` (its CI workflow), and vendors roller's build at `vendor/roller/` (`@randsum/roller` is `file:./vendor/roller` there). The vectors can need a roller change before it is released, so the mirror tests the roller it was synced beside, not the one on npm. It pushes to the mirror's `main` and tags `v<version>-rev.<n>`.
+`.github/workflows/sync-notation-spec.yml` runs after green CI on main. It writes the tree with `scripts/sync-notation-spec.ts`, which rewrites `package.json` (the root build toolchain, `private`) and `tsconfig.json` (inlined root options) so the mirror builds alone, adds `scripts/notation-spec-mirror/` (its CI workflow), and vendors roller's build at `vendor/roller/` (`@randsum/roller` is `file:./vendor/roller` there). The vectors can need a roller change before it is released, so the mirror tests the roller it was synced beside, not the one on npm. It pushes to the mirror's `main` and tags `v<version>-rev.<n>`; a new tag also gets a GitHub release carrying the standalone binaries from `scripts/build-binaries.ts`.
 
 The mirror's `check` job is required there and must never go red. `bun run check:notation-mirror` (`scripts/check-notation-mirror.ts`) runs that job's commands on a fresh tree; the notation-spec CI leg runs it, so it gates `CI Success`, and the sync runs it again on the exact tree before pushing. Preview the tree with `bun scripts/sync-notation-spec.ts <dir>`.
 
@@ -26,7 +26,8 @@ The mirror's `check` job is required there and must never go red. `bun run check
 
 ```bash
 bun run build       # bunup → dist/index.js + dist/cli.js (ESM), then chmod +x
-bun run test        # bun test
+bun run build:binaries   # bun build --compile → dist-bin/rdn-conformance-<os>-<arch> for every platform (`-- --host` for just this one)
+bun run test        # bun test --parallel --randomize
 bun run typecheck   # tsc --noEmit
 node dist/cli.js -- bun examples/randsum-roller/adapter.ts   # the runner against roller
 ```

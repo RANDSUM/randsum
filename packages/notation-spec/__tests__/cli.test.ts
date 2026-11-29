@@ -44,3 +44,28 @@ describe('rdn-conformance', () => {
     expect(run().code).toBe(2)
   })
 })
+
+// The standalone binary the mirror's releases carry: `bun build --compile` for this
+// machine only, so the test stays fast and needs no other platform's runtime.
+describe('rdn-conformance (compiled binary)', () => {
+  const outDir = `${root}dist-bin/test`
+  const suffix = process.platform === 'win32' ? '.exe' : ''
+  const os = process.platform === 'win32' ? 'windows' : process.platform
+  const binary = `${outDir}/rdn-conformance-${os}-${process.arch}${suffix}`
+
+  beforeAll(() => {
+    const proc = Bun.spawnSync(['bun', 'scripts/build-binaries.ts', '--host', '--out', outDir], {
+      cwd: root
+    })
+    expect(proc.exitCode).toBe(0)
+  })
+
+  test('proves Level 4 for the reference adapter without node', () => {
+    const proc = Bun.spawnSync(
+      [binary, '--level', '4', '--', 'bun', 'examples/randsum-roller/adapter.ts'],
+      { cwd: root }
+    )
+    expect(new TextDecoder().decode(proc.stdout)).toContain('RDN 0.9.0 Level 4 (Full) conformant.')
+    expect(proc.exitCode).toBe(0)
+  })
+})
