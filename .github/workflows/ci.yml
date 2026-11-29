@@ -195,6 +195,18 @@ jobs:
           flags: ${{ matrix.coverage }}
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
+      - name: Upload test results to Codecov
+        # Every package's `test` script also writes junit.xml (git-ignored), which
+        # feeds Codecov Test Analytics (flaky and slow tests). It runs even when
+        # Check failed, since failing runs are the ones worth recording.
+        if: ${{ !cancelled() && hashFiles(format('packages/{0}/junit.xml', matrix.pkg), format('apps/{0}/junit.xml', matrix.pkg)) != '' }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          report_type: test_results
+          files: ./packages/${{ matrix.pkg }}/junit.xml,./apps/${{ matrix.pkg }}/junit.xml
+          flags: ${{ matrix.pkg }}
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
       - name: Check bundle size
         if: matrix.size
         env:

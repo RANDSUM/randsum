@@ -56,7 +56,8 @@
   },
   "scripts": {
     "build": "bunup && chmod +x dist/cli.js",
-    "test": "bun test",
+    "build:binaries": "bun scripts/build-binaries.ts",
+    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",
     "check": "bun run build && bun run typecheck && bun run test"

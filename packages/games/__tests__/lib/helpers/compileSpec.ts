@@ -23,8 +23,6 @@ import type { RollRecord } from '@randsum/roller'
 const srcDir = fileURLToPath(new URL('../../../src/', import.meta.url))
 const tmpDir = fileURLToPath(new URL('../../../.test-tmp/', import.meta.url))
 
-const counter = { n: 0 }
-
 /**
  * Test-facing shape of a compiled roll result. `details` is always optionally accessible (the
  * real GameRollResult omits it entirely when a spec has no details, which is awkward to narrow
@@ -49,8 +47,10 @@ export async function compileSpec(spec: RandSumSpec): Promise<CompiledGame> {
     .replaceAll("from './lib/lookupByRange'", `from '${srcDir}lib/lookupByRange'`)
 
   mkdirSync(tmpDir, { recursive: true })
-  counter.n += 1
-  const file = `${tmpDir}spec-${counter.n}.ts`
+  // A unique name per call, not a per-file counter: under `bun test --parallel` (which
+  // isolates every file) each file restarts any counter at 1, so two files would reuse
+  // `spec-1.ts`, race on it across workers, and get the module cached for that path.
+  const file = `${tmpDir}spec-${crypto.randomUUID()}.ts`
   writeFileSync(file, code, 'utf-8')
 
   try {

@@ -41,6 +41,12 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
      [![RDN 0.9.0 Level 4: Full](https://notation.randsum.dev/badges/v0.9.0/level-4.svg)](https://notation.randsum.dev/#10-conformance-levels)
    ```
 
+   No Node.js? Each [release](https://github.com/RANDSUM/notation-spec/releases) carries a standalone `rdn-conformance` binary for Linux and macOS (x64 and arm64) and Windows (x64), with the vectors built in:
+
+   ```sh
+   ./rdn-conformance-linux-x64 --level 2 -- python3 adapter.py
+   ```
+
    It exits 0 when the `--level` you asked for (default 1) is reached, so it can gate CI.
 
 | Option | Meaning |

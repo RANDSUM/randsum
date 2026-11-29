@@ -60,7 +60,7 @@
   "scripts": {
     "build": "bunup && chmod +x dist/index.js",
     "dev": "bun run src/index.ts",
-    "test": "bun test",
+    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml",
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",
     "typecheck": "tsc --noEmit",
     "check": "bun run build && bun run typecheck && bun run test"

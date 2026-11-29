@@ -36,7 +36,7 @@
     "deploy:notation": "wrangler deploy -c wrangler.notation.jsonc",
     "deploy:app": "wrangler deploy -c wrangler.app.jsonc",
     "astro": "astro",
-    "test": "bun test",
+    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml",
     "typecheck": "astro sync && tsc --noEmit --runExternalCode",
     "check": "bun run build && bun run typecheck && bun run test"
   },
