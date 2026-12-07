@@ -1,7 +1,7 @@
 {
   "name": "@randsum/notation-spec",
   "description": "The RANDSUM Dice Notation (RDN) specification, its conformance vectors, and rdn-conformance, a runner that proves any implementation's conformance level",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": false,
   "author": {
     "name": "Alex Jarvis",

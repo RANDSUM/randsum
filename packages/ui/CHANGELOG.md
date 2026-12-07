@@ -1,0 +1,69 @@
+# @randsum/ui
+
+## 0.1.0
+
+### Minor Changes
+
+- [#1417](https://github.com/RANDSUM/randsum/pull/1417) [`b9f0dc8`](https://github.com/RANDSUM/randsum/commit/b9f0dc89064de072222ec09bfb35e595c14b078e) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Roll steps follow each die. `<randsum-readout>` and `<randsum-roll-steps>` (and the React, Vue, Svelte and native components) take a `layout`: `lanes` (the default; Max and the MCP App card) gives each die a column that carries it down until a step changes it, with explosions branching into new lanes and a Result row; `stacks` (Compact and Mini) keeps one row of the final dice with what each changed die was stacked above it. Step names and pips take their modifier's ink through new `--rsui-ink-*` tokens (`--rsui-line` for the lanes), plus and minus show as green and red cells, and the native theme gains the same colours.
+
+- [#1411](https://github.com/RANDSUM/randsum/pull/1411) [`bbe38ff`](https://github.com/RANDSUM/randsum/commit/bbe38ffe42255602e1dd480acae592a9871fb408) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Explosion chains: the explode, compound, penetrate, explode-sequence and wild-die logs carry `explosions`, each die that exploded and the dice its chain rolled (and, for a compounding die, what it became), and `traceRoll` passes them to its steps. The roll steps in `@randsum/ui` (every roller size, the MCP App card and the native components) draw each chain as the die, then an arrow to each die it rolled.
+
+- [#1406](https://github.com/RANDSUM/randsum/pull/1406) [`1509886`](https://github.com/RANDSUM/randsum/commit/1509886c13df85a0baeca50433eb803cfe8928ca) Thanks [@alxjrvs](https://github.com/alxjrvs)! - The MCP server's `roll` and `roll_game` tools now come with an MCP App: in Claude and any other host that supports MCP Apps, a roll shows as a card with the total, every step of the dice and a Roll again button, themed to the host.
+  
+  - **`@randsum/ui/mcp-app`**: `<randsum-mcp-app>`, which speaks the MCP Apps protocol to its host, shows the server's roll in the readout and asks the host to call the tool again for a reroll. It never rolls on its own.
+  - **`@randsum/ui/mcp-app-page`**: the element as one self-contained HTML page, exported as a string.
+  - **`@randsum/mcp`**: serves that page as the `ui://randsum/roll.html` resource and points `roll` and `roll_game` at it. Each roll's records travel in the result's `_meta` for the card; the structured result and text are unchanged.
+
+- [#1422](https://github.com/RANDSUM/randsum/pull/1422) [`eaa74d8`](https://github.com/RANDSUM/randsum/commit/eaa74d88c67fffd35587cee93ab2571acc6c5454) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Each roll step row now shows the notation that made it (`4d6`, `R{1}`, `!`, `L`, `+2`) in its modifier's ink, with the description (`Reroll Exactly 1`) on hover and as its accessible name, in every roller size, the MCP app card and the native components. `TimelineRow` gains `notation`; its `label` is the description, and the initial row's is the core roll's (`Roll 4 6-sided dice`). The notation input colours each modifier in the same ink as its step row, on the web and React Native.
+
+- [#1384](https://github.com/RANDSUM/randsum/pull/1384) [`570ad79`](https://github.com/RANDSUM/randsum/commit/570ad79abfe6fdf589554c04abeb9f69f8e77610) Thanks [@alxjrvs](https://github.com/alxjrvs)! - First release of `@randsum/ui`: the RANDSUM roller as Web Components, built
+  with Lit. `<randsum-roller>` (`@randsum/ui/roller`) is the whole roller in one
+  element, with `size="mini"`, `"compact"` (the default) or `"max"`. Every part
+  is its own element and entry (`/notation-field`, `/roll-button`,
+  `/status-line`, `/key-pad`, `/preset-list`, `/readout`, `/roll-steps`), and
+  `<randsum-scope>` (`/scope`) gives the parts inside it one shared state with no
+  script. Styles live in each element's Shadow DOM and are themed with
+  `--rsui-*` custom properties set on any ancestor. Thin wrappers ship for React
+  (`/react/*`, React 18 and 19) and Vue (`/vue/*`, with `v-model`), and
+  `/svelte` types the tags for Svelte 5, and `/ssr` renders the elements on
+  the server as Declarative Shadow DOM so they show before any script runs; plain HTML, htmx and Astro use the tags
+  directly. `/roller-state`, `/keys`, `/presets` and `/check` are the
+  framework-free state, keys, presets and notation check.
+  
+  For React Native and Expo, `/native/*` is the same roller built from native
+  views on the same state: `/native/roller` in all three sizes, each part, and
+  `/native/theme` (light and dark tokens and `RollerThemeProvider`).
+
+### Patch Changes
+
+- [#1391](https://github.com/RANDSUM/randsum/pull/1391) [`66edbb8`](https://github.com/RANDSUM/randsum/commit/66edbb8c47bfc1205e5fa53317fceb4f44c8a96d) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Roller, games and MCP fixes from the core audit.
+  
+  - **Unique exemptions repeat.** `U{...}` lets the listed values repeat (spec 6.5.3), so `3d2U{1}` and `7d6U{1}` now roll instead of throwing. A pool is rejected only when it has fewer distinct faces than dice and no exempt value is one of its faces: `7d6U` and `7d6U{7}` still throw. Custom faces count distinct values, so `3d{1,1,2}U` is rejected up front instead of failing after 99 rerolls.
+  - **Modifier errors read once.** A modifier's error was wrapped twice ("Modifier error for "unique": Modifier error for "unique": ...") and lost its context. It now propagates as thrown, and a non-RANDSUM error (a bug) is no longer reported as a `ModifierError`.
+  - **`validateNotation` means it rolls.** Notation that parses but cannot roll (`2d6L3`, `3d2U`, `1d6R{7}`, `99999d6`) was reported valid. It is now invalid with the reason `roll()` would give, and the invalid result has a new optional `error.code` (`INVALID_NOTATION`, or for example `MODIFIER_ERROR`). The MCP `validate` tool inherits this, and `@randsum/ui`'s field shows the modifier's reason.
+  - **Geometric dice.** Their description said they roll until a 1 and count the rolls, and left out the quantity; it now reads `Roll 3g6 (geometric: roll again on each 6, summing all rolls)`. A geometric die now takes only total modifiers (`+`, `-`, `*`, `//`, `%`, `**`): `g6L` or `3g6#{>6}` throws "Pool modifiers are not supported on geometric dice", because a geometric pool holds every roll, not one value per die. Spec 0.9.0 rev. 5 states the rule (Section 4.3) and adds error vectors 60 and 61. It also corrects Section 4.6: Custom Faces dice may take a quantity.
+  - **Error class names** survive minification: `constructor.name` is `ModifierError`, `SchemaError` and so on, not a single letter.
+  - **Game inputs.** Generated `roll()` functions checked an integer input only when it was already a number, so an untyped caller's `pbta({ stat: '3' })` rolled a total of 9300 and `pbta({})` rolled `2d6+NaN`. A required integer is now always checked, and an optional one whenever it is given. A bare value where an input object is expected (root-rpg `roll(2)`) throws `SchemaError` instead of silently using defaults.
+  - **Codegen.** `generateCode` rejects the `markDice`/`keepMarked` modify ops, which it never implemented, instead of generating a roll without the filter. Refreshing remote tables now applies `dataPath`.
+  - **MCP.** The `roll` tool reports invalid notation with the `INVALID_NOTATION` code.
+
+- [#1388](https://github.com/RANDSUM/randsum/pull/1388) [`10ed309`](https://github.com/RANDSUM/randsum/commit/10ed309ff230783be2a7056fb31beaa7c4ef8884) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Correct documentation and descriptions found in a doc accuracy audit. Geometric dice (`gN`) now describe themselves as rolling again on each maximum face and summing every roll, which is what they do, instead of "roll until 1". The `!i` and `!r` modifier docs list the right size sequences, the reroll docs say `max` caps how many dice are rerolled, the games README and schema descriptions match the current API, and the UI README and roller header describe the current mini and compact layouts.
+
+- [#1413](https://github.com/RANDSUM/randsum/pull/1413) [`fc1f638`](https://github.com/RANDSUM/randsum/commit/fc1f638b27a246e15440f84708b8b151bec00122) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Roll steps give the initial roll more prominence than the modifier steps: an ink, bold label, larger dice, and a rule before the steps that follow. Applies to every roller size, the MCP app card and the native components.
+
+- [#1415](https://github.com/RANDSUM/randsum/pull/1415) [`2d29804`](https://github.com/RANDSUM/randsum/commit/2d298043e25f471f33863c77362aa1a1f5e3b61d) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Roll steps call the first row "Initial Rolls" (was "Rolled") and frame it with a quiet border, in every roller size, the MCP app card and the native components.
+
+- [#1414](https://github.com/RANDSUM/randsum/pull/1414) [`05ec9b7`](https://github.com/RANDSUM/randsum/commit/05ec9b7b69b283ee7d912e339a9b95acf3d0be01) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Labelled dice show their label in roll results.
+  
+  - **Games label their pools.** Each named dice pool and conditional pool in a game spec now rolls with its name as the record's `label`, so Daggerheart's records read `Hope`, `Fear`, and `Advantage` or `Disadvantage`.
+  - **The roll steps name a pool by its label.** In a multi-pool roll, a pool with a label (from a game, or `[fire]` in notation) shows the label in plain text where it showed the notation; a pool without one keeps its notation in code. The same goes for the native components and the MCP App card, whose title for a game roll now reads `Hope + Fear`.
+
+- [#1418](https://github.com/RANDSUM/randsum/pull/1418) [`82bc198`](https://github.com/RANDSUM/randsum/commit/82bc19837799d2d64cf4ced1b5f8c7c950f9ab21) Thanks [@alxjrvs](https://github.com/alxjrvs)! - In the `lanes` layout, a static term such as `+5` gets its own lane: its cell on its step, then a line down to the Result row, where it shows again beside the dice. A roll whose only step is a term now has a Result row too.
+
+- [#1420](https://github.com/RANDSUM/randsum/pull/1420) [`f437e31`](https://github.com/RANDSUM/randsum/commit/f437e31fda9799ff0328fbf7782010b8f5b52ee5) Thanks [@alxjrvs](https://github.com/alxjrvs)! - The roll steps' Lanes layout labels its last row with the pool's total (`= 23`) instead of "Result". `timeline()` now carries the pool's `total`.
+
+- [#1419](https://github.com/RANDSUM/randsum/pull/1419) [`5301392`](https://github.com/RANDSUM/randsum/commit/5301392feaf465d6b00fb0f7d35137bf05ab3360) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Add `@randsum/ui/timeline`: `timeline()`, the model behind the roll steps' Lanes layout (each die's path from the initial roll through every step to the result), for renderers that draw it without the elements.
+
+- [#1421](https://github.com/RANDSUM/randsum/pull/1421) [`95cc459`](https://github.com/RANDSUM/randsum/commit/95cc4599de30f332c44c676ed5f5b67d740d659a) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `timeline()` rows name the modifier behind each step (`modifier: 'drop'`), so a renderer can mark a step by its notation.
+- Updated dependencies [[`66edbb8`](https://github.com/RANDSUM/randsum/commit/66edbb8c47bfc1205e5fa53317fceb4f44c8a96d), [`b869d63`](https://github.com/RANDSUM/randsum/commit/b869d63138ecf630f11b033d78d20672fad34503), [`6b7eb2a`](https://github.com/RANDSUM/randsum/commit/6b7eb2a40cc34df09b51b5d0766a2f088220ef62), [`10ed309`](https://github.com/RANDSUM/randsum/commit/10ed309ff230783be2a7056fb31beaa7c4ef8884), [`9970774`](https://github.com/RANDSUM/randsum/commit/99707741acf53ed87eb3190dcb5479f63df28505), [`bbe38ff`](https://github.com/RANDSUM/randsum/commit/bbe38ffe42255602e1dd480acae592a9871fb408), [`8e0f7bc`](https://github.com/RANDSUM/randsum/commit/8e0f7bcbce80ea503fed188d3bbb093070eacb9c), [`8a382dd`](https://github.com/RANDSUM/randsum/commit/8a382ddf10d38a6c2fcbe35fdb7c7cbc580858a6), [`8e0f7bc`](https://github.com/RANDSUM/randsum/commit/8e0f7bcbce80ea503fed188d3bbb093070eacb9c), [`4156d14`](https://github.com/RANDSUM/randsum/commit/4156d1485f8a5f824355f89c8d44fa3eeedaa728), [`8a382dd`](https://github.com/RANDSUM/randsum/commit/8a382ddf10d38a6c2fcbe35fdb7c7cbc580858a6), [`98a2f50`](https://github.com/RANDSUM/randsum/commit/98a2f5008fcaeeacbfa309dade694d0c4bb838ac), [`aeaeb4d`](https://github.com/RANDSUM/randsum/commit/aeaeb4d5365a5a154764f8bc0f3cb04723a9e91f), [`03f4193`](https://github.com/RANDSUM/randsum/commit/03f4193fb78c5655b892847eb9c93d119cf6eff5), [`0280991`](https://github.com/RANDSUM/randsum/commit/028099121181b193c369c2507fe9670ece43606f), [`d03bfdb`](https://github.com/RANDSUM/randsum/commit/d03bfdb88ae5a3c1fb30819d062f8dc85bfdd7cd), [`bdcfb85`](https://github.com/RANDSUM/randsum/commit/bdcfb85b9e8dea2ef871f074fdb7d65d07814eb6)]:
+  - @randsum/roller@5.0.0
