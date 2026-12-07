@@ -19,11 +19,6 @@ Read the diff when you do: it is third-party prose that steers an agent.
 
 ### MCP Servers
 
-`.mcp.json` declares these. Run `/mcp` to authorize or check them.
+`.mcp.json` declares one maintainer server, `cloudflare-observability` (Workers logs and analytics, OAuth). Run `/mcp` to authorize or check it.
 
-| Server                     | Backs                             | Auth                                       |
-| -------------------------- | --------------------------------- | ------------------------------------------ |
-| `cloudflare-observability` | Workers logs and analytics        | OAuth                                      |
-| `github`                   | repo host (issues, PRs, releases) | PAT via `scripts/mcp-1password-headers.sh` |
-
-The `github` helper takes `GITHUB_PAT` if exported, otherwise reads the `claude-git-pat` item's `credential` with a service-account token: `OP_SERVICE_ACCOUNT_TOKEN` if exported (cloud sessions, scoped to the `Randsum` vault), else the macOS keychain item `op-claude-agent` (scoped to the `claude-agent` vault). It tries `op://Randsum/…` then `op://claude-agent/…`. With neither it exits 1, and `/mcp` shows `github` as failed rather than connected with an empty token.
+GitHub work (issues, PRs, releases, Actions) goes through the `gh` CLI, which authenticates on its own on a laptop and in cloud sessions, so no GitHub MCP server is declared.
