@@ -2,6 +2,13 @@ import { describe, expect, test } from 'claude-code/testing'
 
 import { parseArgs } from './register'
 
+// How a /roll typed in the prompt box reaches the command: from the composer,
+// in a normal-width terminal.
+const typed = {
+  origin: { kind: 'composer' },
+  presentation: { isFullscreen: false, columns: 80 }
+} as const
+
 describe('/roll', () => {
   test('registers the command at session start', async ($, on) => {
     const registered: string[] = []
@@ -23,7 +30,7 @@ describe('/roll', () => {
       return { value: undefined }
     })
 
-    const ran = await $.command.run({ command: 'roll', args: '4d6L' })
+    const ran = await $.command.run({ ...typed, command: 'roll', args: '4d6L' })
 
     expect(ran.text).toMatch(/^4d6L = \d+\n4d6L \[\d, \d, \d\] from \[\d, \d, \d, \d\]$/)
     expect(statuses[0]).toMatch(/^Last roll: 4d6L = \d+$/)
@@ -32,7 +39,7 @@ describe('/roll', () => {
 
   test('the total stays within the dice', async $ => {
     for (const _ of Array.from({ length: 200 })) {
-      const ran = await $.command.run({ command: 'roll', args: '2d6+3' })
+      const ran = await $.command.run({ ...typed, command: 'roll', args: '2d6+3' })
       const total = Number(ran.text?.match(/= (-?\d+)/)?.[1])
       expect(total).toBeGreaterThanOrEqual(5)
       expect(total).toBeLessThanOrEqual(15)
@@ -40,13 +47,13 @@ describe('/roll', () => {
   })
 
   test('with no notation it rolls a d20', async $ => {
-    const ran = await $.command.run({ command: 'roll' })
+    const ran = await $.command.run({ ...typed, command: 'roll', args: '' })
 
     expect(ran.text).toMatch(/^1d20 = \d+/)
   })
 
   test('bad notation explains itself and tells Claude nothing', async $ => {
-    const ran = await $.command.run({ command: 'roll', args: '4q7' })
+    const ran = await $.command.run({ ...typed, command: 'roll', args: '4q7' })
 
     expect(ran.text).toContain('Could not roll 4q7')
     expect(ran.context).toBeUndefined()
