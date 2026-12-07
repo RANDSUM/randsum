@@ -30,7 +30,8 @@
     "@types/react-dom": "^19.3.0"
   },
   "overrides": {
-    "sharp": ">=0.35.4 <1"
+    "sharp": ">=0.35.4 <1",
+    "miniflare/ws": "8.23.0"
   },
   "scripts": {
     "prepare": "[ -z \"$CI\" ] && [ -d .git ] && (git config --unset-all --local core.hooksPath 2>/dev/null; lefthook install) || true",
