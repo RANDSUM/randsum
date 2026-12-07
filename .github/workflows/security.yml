@@ -1,7 +1,8 @@
 name: Security Audit
 permissions:
   contents: read
-# The whole-tree advisory scan. It gates nothing: PRs are gated by ci.yml's
+# The one whole-tree advisory scan (the report-only OSV job that used to run on
+# every PR duplicated it, and its findings went unread). It gates nothing: PRs are gated by ci.yml's
 # `dependency-review`, which reviews only what a PR changes. This run reports
 # the tree main actually holds — on every push, and weekly to catch advisories
 # newly published against unchanged code.
@@ -15,9 +16,12 @@ jobs:
   audit:
     name: Security audit
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/bun-setup
 
       # A suppression (`--ignore=GHSA-…`) is justified in the PR that adds it.

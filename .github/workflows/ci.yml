@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The Release workflow dispatches this on the version PR's branch: that PR is
+  # pushed with GITHUB_TOKEN, which starts no push or pull_request runs. Also the
+  # manual way to re-check a branch.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,6 +20,7 @@ jobs:
   changes:
     name: detect changes
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       roller: ${{ steps.filter.outputs.roller }}
       games: ${{ steps.filter.outputs.games }}
@@ -34,6 +39,8 @@ jobs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
@@ -120,6 +127,8 @@ jobs:
               - 'packages/*/package.json'
       - name: Build package matrix
         id: set-matrix
+        env:
+          FILTER_OUTPUTS: ${{ toJSON(steps.filter.outputs) }}
         # Emit one include leg per CHANGED package. The full per-package config
         # lives here; jq keeps only the legs whose paths-filter output is 'true',
         # or every leg when the shared root config changed.
@@ -135,7 +144,7 @@ jobs:
             {"pkg":"api"},
             {"pkg":"site","node":"24"}
           ]'
-          changed='${{ toJSON(steps.filter.outputs) }}'
+          changed="$FILTER_OUTPUTS"
           include=$(jq -cn --argjson all "$all" --argjson changed "$changed" \
             '$all | map(select($changed[.pkg] == "true" or $changed.shared == "true"))')
           echo "matrix={\"include\":$include}" >> "$GITHUB_OUTPUT"
@@ -152,6 +161,7 @@ jobs:
     # but this keeps the job from appearing at all).
     if: fromJSON(needs.changes.outputs.matrix).include[0] != null
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       # Run every package leg even if a sibling fails, so the CI Success gate
       # sees each package's real result instead of a fail-fast cancellation.
@@ -159,6 +169,8 @@ jobs:
       matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/bun-setup
         with:
           # site pins node 24 so CI builds it on a fixed runtime rather
@@ -232,8 +244,11 @@ jobs:
     # - knip: unused files, exports and dependencies.
     name: repo
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: setup
         uses: ./.github/actions/bun-setup
       - name: workspace-scripts
@@ -258,8 +273,11 @@ jobs:
     # limit. Unfiltered, because a code change can strand a doc it never touches.
     name: doc-claims
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/bun-setup
       - run: bun run check:doc-claims
 
@@ -268,6 +286,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.skill == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -275,7 +294,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code@2.1.284
+        run: npm install -g @anthropic-ai/claude-code@2.1.333
       - name: Verify project agent config
         run: claude plugin validate --strict .claude
       # Strict, so a warning fails CI too: Anthropic's plugin directory runs the
@@ -305,8 +324,11 @@ jobs:
     needs: changes
     if: needs.changes.outputs.changesets == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/bun-setup
       - name: Require an @randsum/mcp bump alongside roller or games
         # mcp bundles roller and games (noExternal in its bunup config) but lists
@@ -347,34 +369,12 @@ jobs:
     name: dependency-review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
         with:
           fail-on-severity: high
           fail-on-scopes: runtime, development
-
-  sca:
-    # SCA (audit X8a / security R2, F1, F2). Report-only: `dependency-review`
-    # above is the blocking advisory gate, while this job deliberately reports what that gate does not
-    # cover — the whole tree, below `high`. `continue-on-error: true` plus its
-    # absence from the `CI Success` needs list is what keeps those findings
-    # informative rather than blocking. There are no suppressions; if one is
-    # ever needed, justify it in the PR that adds it.
-    name: sca
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Vulnerability scan (OSV). License surfacing was dropped — osv-scanner
-      # v2's `--licenses` flag is an SPDX allowlist checker, not a summary mode
-      # (`--licenses=summary` errors), and an allowlist would fail on the known
-      # LGPL/MPL build-tool transitives. Revisit if a summary subcommand lands.
-      - name: OSV vulnerability scan
-        uses: google/osv-scanner-action/osv-scanner-action@a345acffa64b0eaede81a3d9aae6141214d9c8fc # v2.6.0
-        with:
-          scan-args: |-
-            --recursive
-            ./
 
   ci-gate:
     name: CI Success
@@ -398,6 +398,7 @@ jobs:
       - publish-dry-run
       - dependency-review
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       NEEDS: ${{ toJSON(needs) }}
     steps:

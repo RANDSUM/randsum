@@ -15,6 +15,13 @@ updates:
     # (also satisfies zizmor's insufficient-cooldown audit).
     cooldown:
       default-days: 7
+    # One PR a week for every minor and patch bump instead of one per package.
+    # Nothing auto-merges them (a merge made with GITHUB_TOKEN would start no
+    # CI, Deploy or Release on main), so fewer PRs means less to merge by hand.
+    # Majors still arrive one per package, since each may need code changes.
+    groups:
+      bun-minor-patch:
+        update-types: ['minor', 'patch']
 
   # Keep GitHub Actions up to date. Actions are pinned to commit SHAs, and
   # Dependabot bumps the SHA. It rewrites the trailing version comment only when
@@ -27,3 +34,6 @@ updates:
       interval: 'weekly'
     cooldown:
       default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
