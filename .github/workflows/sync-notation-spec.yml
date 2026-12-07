@@ -34,6 +34,7 @@ jobs:
   sync:
     name: sync
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
@@ -55,9 +56,10 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/bun-setup
         if: env.HAS_TOKEN == 'true'
+      # Keeps its credential: the commit step below pushes the mirror with it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HAS_TOKEN == 'true'
-        with:
+        with: # zizmor: ignore[artipacked]
           repository: RANDSUM/notation-spec
           token: ${{ secrets.NOTATION_SPEC_PUSH_TOKEN }}
           path: .mirror

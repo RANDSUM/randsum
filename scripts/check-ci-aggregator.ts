@@ -77,12 +77,7 @@ const AGGREGATOR = 'ci-gate'
  * an explicit, reviewable opt-out: a job cannot quietly leave the gate without
  * appearing here. Keep it as short as it deserves to be.
  */
-const EXCLUDED = new Map<string, string>([
-  [
-    'sca',
-    'report-only OSV pass (`continue-on-error: true`); `dependency-review` is the blocking advisory gate'
-  ]
-])
+const EXCLUDED = new Map<string, string>([])
 
 /** Job keys sit at exactly two spaces under the top-level `jobs:` mapping. */
 const JOB_KEY = /^ {2}([A-Za-z0-9_-]+):[ \t]*(#.*)?$/

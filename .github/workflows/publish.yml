@@ -9,17 +9,20 @@ name: Release
 #     PR ref/sha to checkout here), and
 #   - NEVER download or execute artifacts uploaded by the triggering CI run
 #     (fork PRs can populate those). No `actions/download-artifact` belongs here.
-# The trigger is already gated on `branches: [main]` + conclusion == 'success';
-# keep it that way. Any change that consumes PR-controlled input converts this
+# The trigger is gated on `branches: [main]`, conclusion == 'success', a push
+# or manual run (never a pull_request run, whose fork head may be called `main`)
+# and this repository as the head; keep it that way. Any change that consumes PR-controlled input converts this
 # into a credential-leak vector — re-review against this invariant first.
 #
 # Three jobs, so only the one that publishes can mint an npm OIDC token (audit
 # rel-oidc-scope). `select-mode` reads the changesets and the registry with
-# read-only rights. `version` opens the version PR with a GitHub App token, not
-# GITHUB_TOKEN: pushes and PRs made with GITHUB_TOKEN start no workflows, so the
-# version PR never got the required "CI Success" check (audit
-# rel-token-starvation). `publish` alone holds id-token: write, and runs only
-# when select-mode finds a version npm does not have yet.
+# read-only rights. `version` opens the version PR with GITHUB_TOKEN. A push or
+# PR made with GITHUB_TOKEN starts no workflows, so on its own the version PR
+# would never get the required "CI Success" check (audit rel-token-starvation).
+# workflow_dispatch is the documented exception, so `version` then dispatches
+# CI on the version branch, whose check runs land on the PR's head commit. No
+# GitHub App or PAT secret is needed. `publish` alone holds id-token: write, and
+# runs only when select-mode finds a version npm does not have yet.
 on:
   # zizmor: ignore[dangerous-triggers] — workflow_run is used deliberately and
   # safely here per the invariant documented above (default-branch checkout only,
@@ -37,7 +40,15 @@ jobs:
   select-mode:
     name: Select mode
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.conclusion == 'success'
+    # Only a CI run of this repository's own main: workflow_run's `branches`
+    # matches a fork PR's head branch called `main` too (deploy and sync guard
+    # the same way). A manual CI run on main counts.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.event == 'push' ||
+      github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    timeout-minutes: 10
     permissions:
       contents: read
     outputs:
@@ -61,8 +72,11 @@ jobs:
     needs: select-mode
     if: needs.select-mode.outputs.mode == 'version'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
-      contents: read
+      contents: write # push the version branch
+      pull-requests: write # open or update the version PR
+      actions: write # dispatch CI on it
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,23 +84,27 @@ jobs:
       - uses: ./.github/actions/bun-setup
         with:
           node-version: '24'
-      - name: Mint GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
-        with:
-          client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
-          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
       - name: Create or update the version PR
+        id: version
         uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          # v2 ignores a GITHUB_TOKEN env; the token goes in this input. The action
-          # also hands it to the script as GITHUB_TOKEN, which changelog-github needs.
-          github-token: ${{ steps.app-token.outputs.token }}
+          # The input defaults to github.token; it is also handed to the script
+          # as GITHUB_TOKEN, which changelog-github needs.
           script: bun changeset version
           pr-title: 'chore: version packages'
           commit-message: 'chore: version packages'
+      - name: Run CI on the version PR
+        # The branch push above started no workflows (GITHUB_TOKEN), so the PR
+        # has no "CI Success" yet. A dispatched run on the branch reports its
+        # checks on the branch head, which is the PR's head commit.
+        if: steps.version.outputs.pr-number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.version.outputs.pr-number }}
+        run: |
+          set -euo pipefail
+          branch=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.ref)
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
 
   publish:
     name: Publish
@@ -94,6 +112,7 @@ jobs:
     if: needs.select-mode.outputs.mode == 'publish'
     runs-on: ubuntu-latest
     environment: npm
+    timeout-minutes: 20
     permissions:
       # Tags and GitHub releases for what was published. GITHUB_TOKEN suffices:
       # nothing needs to run on a tag push.

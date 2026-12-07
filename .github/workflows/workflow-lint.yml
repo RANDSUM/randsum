@@ -34,19 +34,20 @@ jobs:
   lint:
     name: actionlint + zizmor
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: actionlint
         uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
       - name: zizmor
-        uses: zizmorcore/zizmor-action@53290badfa369cb0bf7ad16342cb62c2fa47ac7b # v0.8.0
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           version: 1.20.0
-          # All remaining findings are Low-confidence `artipacked` noise — these
-          # checkouts never reuse the persisted credential. The two higher-confidence
-          # findings (dangerous-triggers, bot-conditions) are documented + inline
-          # `# zizmor: ignore`d at their sites.
-          min-confidence: medium
+          # Every confidence level: each checkout sets persist-credentials: false
+          # except the mirror push, and every remaining finding is documented and
+          # inline `# zizmor: ignore`d at its site.
           # Offline audits only: deterministic, no dependence on the GHSA feed.
           online-audits: false
           # Emit inline annotations instead of uploading SARIF — the repo uses
@@ -58,7 +59,10 @@ jobs:
   lefthook:
     name: lefthook validate
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/bun-setup
       - run: bunx lefthook validate

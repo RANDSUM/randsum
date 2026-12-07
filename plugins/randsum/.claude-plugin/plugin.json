@@ -1,13 +1,14 @@
 {
   "name": "randsum",
   "displayName": "RANDSUM",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "RDN-conformant dice notation skills for Claude Code — roll dice, analyze probability, and create game specs for tabletop RPGs",
   "author": {
     "name": "RANDSUM",
     "url": "https://randsum.dev"
   },
   "homepage": "https://randsum.dev",
+  "privacyPolicyUrl": "https://randsum.dev/privacy/",
   "repository": "https://github.com/RANDSUM/randsum",
   "license": "MIT",
   "keywords": [
