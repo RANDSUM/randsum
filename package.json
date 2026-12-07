@@ -2,14 +2,14 @@
   "name": "randsum-monorepo",
   "private": true,
   "devDependencies": {
-    "@biomejs/biome": "2.6.4",
-    "@changesets/changelog-github": "1.0.1",
-    "@changesets/cli": "3.0.3",
-    "@size-limit/preset-small-lib": "12.1.0",
+    "@biomejs/biome": "2.6.9",
+    "@changesets/changelog-github": "2.0.0",
+    "@changesets/cli": "3.1.0",
+    "@size-limit/preset-small-lib": "14.3.0",
     "@types/bun": "catalog:",
     "bunup": "0.16.32",
-    "knip": "6.43.0",
-    "lefthook": "2.1.14",
+    "knip": "6.49.0",
+    "lefthook": "2.2.4",
     "mitata": "catalog:",
     "size-limit": "14.3.0",
     "typescript": "catalog:"
@@ -19,15 +19,15 @@
     "bun": ">=1.4.5"
   },
   "catalog": {
-    "fast-check": "4.10.2",
+    "fast-check": "4.11.0",
     "@types/bun": "1.4.5",
     "mitata": "1.0.34",
     "typescript": "7.0.2",
-    "wrangler": "4.156.0",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3"
+    "wrangler": "4.169.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
   },
   "overrides": {
     "sharp": ">=0.35.4 <1"

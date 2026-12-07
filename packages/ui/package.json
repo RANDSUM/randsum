@@ -353,16 +353,16 @@
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "21.0.4",
-    "@lit-labs/ssr": "3.3.1",
+    "@lit-labs/ssr": "4.1.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-native": "0.87.1",
-    "svelte": "5.57.3",
-    "vue": "3.5.44"
+    "react-native": "0.88.1",
+    "svelte": "5.59.2",
+    "vue": "3.5.46"
   },
   "scripts": {
     "dev": "bunup --watch",

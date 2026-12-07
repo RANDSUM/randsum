@@ -16,11 +16,11 @@
   },
   "type": "module",
   "dependencies": {
-    "@discordjs/builders": "1.14.1",
+    "@discordjs/builders": "1.15.0",
     "@randsum/games": "workspace:~",
     "@randsum/roller": "workspace:~",
     "@randsum/ui": "workspace:~",
-    "discord-api-types": "0.38.49"
+    "discord-api-types": "0.38.62"
   },
   "keywords": [
     "discord",
