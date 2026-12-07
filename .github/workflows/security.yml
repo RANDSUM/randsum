@@ -11,6 +11,8 @@ on:
     branches: [main]
   schedule:
     - cron: '0 8 * * 1'
+  # Re-check on demand once an advisory fix lands.
+  workflow_dispatch:
 
 jobs:
   audit:

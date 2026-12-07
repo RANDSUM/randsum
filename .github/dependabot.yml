@@ -16,8 +16,9 @@ updates:
     cooldown:
       default-days: 7
     # One PR a week for every minor and patch bump instead of one per package.
-    # Nothing auto-merges them (a merge made with GITHUB_TOKEN would start no
-    # CI, Deploy or Release on main), so fewer PRs means less to merge by hand.
+    # No workflow auto-merges them (a merge made with GITHUB_TOKEN would start no
+    # CI, Deploy or Release on main); a person or agent merges, or enables
+    # auto-merge, by hand. Fewer PRs means less to merge.
     # Majors still arrive one per package, since each may need code changes.
     groups:
       bun-minor-patch:

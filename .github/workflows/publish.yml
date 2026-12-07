@@ -9,8 +9,9 @@ name: Release
 #     PR ref/sha to checkout here), and
 #   - NEVER download or execute artifacts uploaded by the triggering CI run
 #     (fork PRs can populate those). No `actions/download-artifact` belongs here.
-# The trigger is already gated on `branches: [main]` + conclusion == 'success';
-# keep it that way. Any change that consumes PR-controlled input converts this
+# The trigger is gated on `branches: [main]`, conclusion == 'success', a push
+# or manual run (never a pull_request run, whose fork head may be called `main`)
+# and this repository as the head; keep it that way. Any change that consumes PR-controlled input converts this
 # into a credential-leak vector — re-review against this invariant first.
 #
 # Three jobs, so only the one that publishes can mint an npm OIDC token (audit
@@ -39,7 +40,14 @@ jobs:
   select-mode:
     name: Select mode
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.conclusion == 'success'
+    # Only a CI run of this repository's own main: workflow_run's `branches`
+    # matches a fork PR's head branch called `main` too (deploy and sync guard
+    # the same way). A manual CI run on main counts.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.event == 'push' ||
+      github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     timeout-minutes: 10
     permissions:
       contents: read
