@@ -3,11 +3,6 @@
     "cloudflare-observability": {
       "type": "http",
       "url": "https://observability.mcp.cloudflare.com/mcp"
-    },
-    "github": {
-      "type": "http",
-      "url": "https://api.githubcopilot.com/mcp/",
-      "headersHelper": "scripts/mcp-1password-headers.sh"
     }
   }
 }
