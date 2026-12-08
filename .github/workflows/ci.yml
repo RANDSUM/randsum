@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The Release workflow dispatches this on the version PR's branch: that PR is
-  # pushed with GITHUB_TOKEN, which starts no push or pull_request runs. Also the
-  # manual way to re-check a branch.
+  # The manual way to re-check a branch. (A dispatched run does not satisfy the
+  # ruleset's required check on a PR; publish.yml approves the version PR's own
+  # pull_request runs instead.)
   workflow_dispatch:
 
 permissions:
