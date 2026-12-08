@@ -16,13 +16,14 @@ name: Release
 #
 # Three jobs, so only the one that publishes can mint an npm OIDC token (audit
 # rel-oidc-scope). `select-mode` reads the changesets and the registry with
-# read-only rights. `version` opens the version PR with GITHUB_TOKEN. A push or
-# PR made with GITHUB_TOKEN starts no workflows, so on its own the version PR
-# would never get the required "CI Success" check (audit rel-token-starvation).
-# workflow_dispatch is the documented exception, so `version` then dispatches
-# CI on the version branch, whose check runs land on the PR's head commit. No
-# GitHub App or PAT secret is needed. `publish` alone holds id-token: write, and
-# runs only when select-mode finds a version npm does not have yet.
+# read-only rights. `version` opens the version PR with GITHUB_TOKEN. The
+# pull_request runs of a PR made with GITHUB_TOKEN wait in "action_required" for
+# someone with write access, so on its own the version PR would never get the
+# required "CI Success" check (audit rel-token-starvation). It only approves
+# runs on the version PR's own head commit, which it just wrote from main.
+# `version` approves them itself, so no GitHub App or PAT secret is needed.
+# `publish` alone holds id-token: write, and runs only when select-mode finds a
+# version npm does not have yet.
 on:
   # zizmor: ignore[dangerous-triggers] — workflow_run is used deliberately and
   # safely here per the invariant documented above (default-branch checkout only,
@@ -76,7 +77,7 @@ jobs:
     permissions:
       contents: write # push the version branch
       pull-requests: write # open or update the version PR
-      actions: write # dispatch CI on it
+      actions: write # approve the PR's waiting CI runs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -93,18 +94,37 @@ jobs:
           script: bun changeset version
           pr-title: 'chore: version packages'
           commit-message: 'chore: version packages'
-      - name: Run CI on the version PR
-        # The branch push above started no workflows (GITHUB_TOKEN), so the PR
-        # has no "CI Success" yet. A dispatched run on the branch reports its
-        # checks on the branch head, which is the PR's head commit.
+      - name: Start CI on the version PR
+        # A PR opened or pushed with GITHUB_TOKEN gets its pull_request runs in
+        # an approval-required state ("action_required"); until someone with
+        # write access approves them, the ruleset's required "CI Success" stays
+        # expected and the PR cannot merge. A dispatched run does not satisfy
+        # it (seen on #1443 and #1446). So approve the waiting runs here.
         if: steps.version.outputs.pr-number != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ steps.version.outputs.pr-number }}
         run: |
           set -euo pipefail
-          branch=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.ref)
-          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)
+          # The runs appear a few seconds after the push.
+          for _ in $(seq 1 24); do
+            ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=pull_request&status=action_required" \
+              --jq '.workflow_runs[].id')
+            [ -n "$ids" ] && break
+            sleep 5
+          done
+          if [ -z "$ids" ]; then
+            echo "::notice::No pull_request run is waiting for approval on $sha."
+            exit 0
+          fi
+          for id in $ids; do
+            if ! gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" >/dev/null; then
+              echo "::error::Could not approve run $id. Approve it on PR #$PR (Approve workflows to run), or run: gh api -X POST repos/$GITHUB_REPOSITORY/actions/runs/$id/approve"
+              exit 1
+            fi
+            echo "Approved run $id."
+          done
 
   publish:
     name: Publish
