@@ -30,12 +30,11 @@ Private app, deploys to Cloudflare Workers once CI is green on `main` via
   `public/og/<product>.png`, and `src/routeData.ts` (Starlight route middleware) points a
   product's pages at its card. `SpecLayout`, outside Starlight, sets its own.
 
-> **`typescript` is `7.1.0-beta` here, not the root `catalog:` (7.0.2).** `astro check` refuses
-> TypeScript 7, so `typecheck` runs `tsc --noEmit --runExternalCode` with
+> **`typescript` comes from the root `catalog:`, which must stay at 7.1 or later.** `astro check`
+> refuses TypeScript 7, so `typecheck` runs `tsc --noEmit --runExternalCode` with
 > `@astrojs/ts-content-mapper` registered under `contentMappers` in `tsconfig.json`; that
 > mapper needs TypeScript 7.1+. `src/virtual-modules.d.ts` declares the `virtual:` modules that
-> Starlight's and Expressive Code's shipped `.astro` files import. Move to `catalog:` once the
-> catalog reaches 7.1. Astro 7.4 needs Node >= 22.23.4.
+> Starlight's and Expressive Code's shipped `.astro` files import. Astro 7.4 needs Node >= 22.23.4.
 
 ## Theme
 
