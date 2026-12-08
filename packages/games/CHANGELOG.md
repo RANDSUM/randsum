@@ -1,5 +1,11 @@
 # @randsum/games
 
+## 5.0.1
+
+### Patch Changes
+
+- [#1445](https://github.com/RANDSUM/randsum/pull/1445) [`d36d665`](https://github.com/RANDSUM/randsum/commit/d36d6652f2312296230b1cd57fc07b602667afe0) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Point the npm homepage of roller, games and ui at their live docs pages: roller and games linked to pages that 404, and ui linked to GitHub instead of randsum.dev/ui. mcp is released alongside the engine.
+
 ## 5.0.0
 
 ### Major Changes
