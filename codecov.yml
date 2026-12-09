@@ -24,6 +24,10 @@ flags:
     paths:
       - packages/ui/
     carryforward: true
+  discord:
+    paths:
+      - packages/discord/
+    carryforward: true
 
 comment:
   layout: 'reach,diff,flags,files'

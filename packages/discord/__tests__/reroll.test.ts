@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  CUSTOM_ID_LIMIT,
-  decodeReroll,
-  encodeReroll,
-  isRerollId
-} from '../../../src/commands/lib/reroll.js'
+import { CUSTOM_ID_LIMIT, decodeReroll, encodeReroll, isRerollId } from '../src/reroll'
 
 describe('encodeReroll', () => {
   test('encodes the command and its options', () => {

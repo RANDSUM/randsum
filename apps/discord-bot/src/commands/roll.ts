@@ -11,7 +11,7 @@ import {
   renderTrace,
   rollContainer
 } from './lib/index.js'
-import { renderLanes } from './lib/lanes.js'
+import { renderLanes } from './lib/index.js'
 import type { CommandContext } from './lib/index.js'
 import type { RollRecord } from '@randsum/roller'
 import type { Command, RollView } from '../types.js'

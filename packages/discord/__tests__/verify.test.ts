@@ -12,7 +12,7 @@
  * fixtures, so these exercise the same primitives the Worker uses.
  */
 import { describe, expect, test } from 'bun:test'
-import { verifyDiscordRequest } from '../../src/worker/verify.js'
+import { verifyDiscordRequest } from '../src/verify'
 
 function toHex(buffer: ArrayBuffer): string {
   return [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')

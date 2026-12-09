@@ -13,9 +13,9 @@
  */
 import { describe, expect, test } from 'bun:test'
 import type { TraceableRollRecord } from '@randsum/roller/trace'
-import { CUSTOM_ID_LIMIT } from '../../../src/commands/lib/reroll.js'
-import { renderFacts, renderTrace, rollContainer } from '../../../src/commands/lib/view.js'
-import { accentsOf, buttonIdsOf, linesOf, textOf } from '../../lib/view.js'
+import { CUSTOM_ID_LIMIT } from '../src/reroll'
+import { renderFacts, renderTrace, rollContainer } from '../src/view'
+import { accentsOf, buttonIdsOf, linesOf, textOf } from './helpers/view'
 
 /** Real `roll('4d6L')` output — one die dropped. */
 const DROP_RECORD: TraceableRollRecord = {
@@ -125,12 +125,16 @@ describe('rollContainer', () => {
   })
 
   test('attribution is always present, even with no derivation', () => {
-    expect(textOf([rollContainer(base)])).toContain('rolled with 👹 by randsum.dev')
+    expect(textOf([rollContainer(base)])).toContain('-# Dice by RANDSUM')
+  })
+
+  test('a bot names its own attribution', () => {
+    expect(textOf([rollContainer({ ...base, footer: 'My bot' })])).toContain('-# My bot')
   })
 
   test('a derivation is prefixed to the attribution as subtext', () => {
     const text = textOf([rollContainer({ ...base, derivation: '2d6(4,5) +2 = 11' })])
-    expect(text).toContain('-# 2d6(4,5) +2 = 11 · rolled with 👹 by randsum.dev')
+    expect(text).toContain('-# 2d6(4,5) +2 = 11 · Dice by RANDSUM')
   })
 
   test('a reroll button is attached beside the headline when an id is given', () => {

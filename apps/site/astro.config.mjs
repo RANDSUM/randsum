@@ -208,6 +208,7 @@ export default defineConfig({
                 ]
               },
               { label: 'Discord bot', slug: 'tools/discord-bot' },
+              { label: 'Discord bot kit', slug: 'tools/discord-kit' },
               { label: 'Hosted schema', slug: 'tools/http-api' }
             ]
           },

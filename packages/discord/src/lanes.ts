@@ -15,7 +15,8 @@
  *   = 29  4     3  3  6  6  5  +2
  *   -# `R{1}` Reroll Exactly 1 · `!` Explode · `L` Drop Lowest 1 · `+2` Add
  *
- * The grid is `lanesText()` from `@randsum/ui/lanes-text`, drawn from `timeline()`, the model the site draws,
+ * The grid is `lanesText()` from `@randsum/ui/lanes-text`, drawn from
+ * `timeline()`, the model the site draws,
  * so the two can never disagree about which die went where or what a row is
  * called: each row is labelled by the notation that made it, and the key
  * holds the words the site shows on hover.

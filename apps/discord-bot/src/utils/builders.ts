@@ -17,7 +17,6 @@ export {
   ActionRowBuilder,
   ButtonBuilder,
   ContainerBuilder,
-  SectionBuilder,
   SeparatorBuilder,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
@@ -28,17 +27,11 @@ export {
   ButtonStyle,
   ComponentType,
   InteractionResponseType,
-  InteractionType,
-  MessageFlags,
   SeparatorSpacingSize
 } from 'discord-api-types/v10'
 
-export type { SlashCommandIntegerOption, SlashCommandStringOption } from '@discordjs/builders'
-
 export type {
-  APIAllowedMentions,
   APIContainerComponent,
   APIInteraction,
-  APIInteractionResponse,
-  APIMessageComponentInteraction
+  APIInteractionResponse
 } from 'discord-api-types/v10'

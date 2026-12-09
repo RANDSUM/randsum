@@ -8,7 +8,7 @@
  * transport bug, and would be hunted for in entirely the wrong file.
  */
 import { describe, expect, test } from 'bun:test'
-import { optionsFromPayload } from '../../../src/commands/lib/context.js'
+import { optionsFromPayload } from '../src/options'
 
 describe('optionsFromPayload', () => {
   test('reads values by name and type', () => {

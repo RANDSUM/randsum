@@ -128,8 +128,9 @@ if (rootManifest === null) {
   process.exit(1)
 }
 
+// templates/* are not workspaces, but their docs name their own scripts.
 const workspaces: readonly Manifest[] = tracked
-  .filter(file => /^(packages|apps)\/[^/]+\/package\.json$/.test(file))
+  .filter(file => /^(packages|apps|templates)\/[^/]+\/package\.json$/.test(file))
   .flatMap(file => {
     const manifest = readManifest(dirname(file))
     return manifest ? [manifest] : []

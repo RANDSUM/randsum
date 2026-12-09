@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-randsum-bot",
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-07-13",
+  "observability": { "enabled": true },
+  "vars": {
+    // Your application's public key (Developer Portal > General Information).
+    // It only verifies Discord's signatures, so it is safe to commit.
+    "DISCORD_PUBLIC_KEY": "paste-your-public-key-here"
+  }
+}

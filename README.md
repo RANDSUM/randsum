@@ -35,6 +35,7 @@ This repository contains multiple packages and applications for dice rolling and
   - `@randsum/games/salvageunion` - Salvage Union
 
 - **[@randsum/ui](packages/ui)** - the roller as Lit Web Components in three sizes (max, compact, mini), with React, Vue and React Native wrappers and every part importable on its own
+- **[@randsum/discord](packages/discord)** - a Discord dice bot kit for Cloudflare Workers, with slash commands made from any game's spec and a starter template
 
 ### Applications (private)
 

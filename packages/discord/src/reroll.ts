@@ -21,7 +21,7 @@
  * leaves the channel readable as a transcript, which is what a table wants from
  * a dice bot anyway.
  */
-import type { CommandOptions } from './context.js'
+import type { CommandOptions } from './options'
 
 /** Discord's hard limit. A longer id gets the whole message rejected. */
 export const CUSTOM_ID_LIMIT = 100
@@ -49,10 +49,8 @@ export function encodeReroll(
 ): string | undefined {
   const params = new URLSearchParams()
   for (const [name, value] of Object.entries(options)) {
-    // `false` is dropped alongside null and empty: every boolean option in this
-    // bot defaults to false, so omitting it decodes identically and buys back
-    // characters against the 100-character ceiling. A boolean whose default was
-    // true would need encoding explicitly.
+    // `false` is dropped alongside null and empty, to save characters: a
+    // boolean option must default to false to round-trip.
     if (value === null || value === undefined || value === '' || value === false) continue
     params.set(name, String(value))
   }
@@ -103,7 +101,7 @@ export function optionsFromParams(params: URLSearchParams): CommandOptions {
 }
 
 /**
- * Decode a reroll id, or `undefined` if it is not one this bot can serve.
+ * Decode a reroll id, or `undefined` if it is not one this kit can serve.
  *
  * A malformed id is not an error to surface: the likeliest source is a button
  * on a months-old message from an older deployment, and the honest answer there

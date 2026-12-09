@@ -1,20 +1,9 @@
 /**
- * The transport-agnostic slice of an interaction.
+ * The slice of an interaction a command needs: its options and who ran it.
  *
- * Every command's actual work — read some options, compute a roll, build an
- * embed — needs almost nothing from discord.js. It needs three option getters
- * and, in one case, the caller's display name. Everything else about
- * `ChatInputCommandInteraction` is transport: a live gateway connection, a
- * client, reply methods that write back over a socket.
- *
- * Naming that slice is what makes the bot portable. A gateway bot satisfies
- * this interface from `interaction.options`; an HTTP-interactions Worker
- * satisfies it by reading the raw JSON Discord POSTs. Neither knows about the
- * other, and the command bodies know about neither.
- *
- * This is deliberately the *smallest* interface that covers current usage
- * rather than a general-purpose wrapper. A wider surface would be easier to
- * write against and much easier to accidentally couple to one transport again.
+ * A command body reads options through `CommandOptions` and never touches the
+ * transport, so the same body answers a slash command and a reroll button,
+ * and tests need no Discord payloads.
  */
 
 /**
@@ -36,12 +25,7 @@ export interface CommandOptions {
 
 export interface CommandContext {
   readonly options: CommandOptions
-  /**
-   * The invoking user's display name. Only `/root` uses it, but it is here
-   * rather than passed separately because it is interaction data, and routing
-   * it around the context would put a second transport-shaped argument back
-   * into every signature.
-   */
+  /** The invoking user's display name: `global_name`, else `username`. */
   readonly userDisplayName: string
 }
 

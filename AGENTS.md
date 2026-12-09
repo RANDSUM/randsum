@@ -10,6 +10,7 @@ Bun workspace monorepo for a dice rolling ecosystem targeting tabletop RPGs. All
 - **`@randsum/games`** (`packages/games/`): code-generated game interpretations as subpath exports: `blades`, `daggerheart`, `fate`, `fifth` (D&D 5e), `pbta`, `root-rpg`, `salvageunion`, plus `schema` (the codegen/validation API) and `tables` (rolls on tables the caller owns).
 - **`@randsum/mcp`** (`packages/mcp/`): MCP server exposing `roll`, `validate` and `roll_game`.
 - **`@randsum/ui`** (`packages/ui/`): the roller as Lit Web Components (`<randsum-roller size="mini|compact|max">` plus each part as its own element), one subpath per element (lodash style), with `react/`, `vue/`, `native/` (React Native), `svelte` types and `ssr`; no root entry. Depends on roller and lit; React, React Native, Vue, Svelte and `@lit-labs/ssr` are optional peers.
+- **`@randsum/discord`** (`packages/discord/`): the Discord dice bot kit: request verification, dispatch, reroll buttons, the reply renderer and `gameCommand`, which makes a slash command from a game's spec. `apps/discord-bot` is built on it; `templates/discord-bot/` is the starter a new bot copies.
 - **`@randsum/notation-spec`** (`packages/notation-spec/`): the RANDSUM Dice Notation spec, its conformance vectors (JSON) and the `rdn-conformance` runner. Source of truth for all three; mirrored to github.com/RANDSUM/notation-spec.
 - **`@randsum/api`** (`apps/api/`, private): Cloudflare Worker at api.randsum.dev serving the `/v1` REST API and `/mcp`, the hosted `@randsum/mcp` behind the Claude connector.
 - **`@randsum/discord-bot`** (`apps/discord-bot/`, private): Discord bot, a Cloudflare Worker at bot.randsum.dev.
@@ -68,7 +69,7 @@ Publishable packages produce ESM only: `dist/<entry>.js` plus `dist/<entry>.d.ts
 
 ## Releases
 
-Releases are automated with changesets and npm Trusted Publishing. Your part is one step: add a changeset with `bun run changeset` when a published package (`roller`, `games`, `mcp`, `ui`, `notation-spec`) changes. `roller` and `games` are linked and version together; `bun run check:changesets` fails when a changeset releases roller or games without also releasing mcp, which bundles them.
+Releases are automated with changesets and npm Trusted Publishing. Your part is one step: add a changeset with `bun run changeset` when a published package (`roller`, `games`, `mcp`, `ui`, `discord`, `notation-spec`) changes. `roller` and `games` are linked and version together; `bun run check:changesets` fails when a changeset releases roller or games without also releasing mcp, which bundles them.
 
 Never run `npm publish` or `bun publish` yourself: npm would ship the literal `workspace:~` range. Publishing goes only through `scripts/publish.ts`. The release workflow is described in `CONTRIBUTING.md`.
 

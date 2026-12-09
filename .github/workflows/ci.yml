@@ -26,6 +26,7 @@ jobs:
       games: ${{ steps.filter.outputs.games }}
       mcp: ${{ steps.filter.outputs.mcp }}
       ui: ${{ steps.filter.outputs.ui }}
+      discord: ${{ steps.filter.outputs.discord }}
       notation-spec: ${{ steps.filter.outputs.notation-spec }}
       site: ${{ steps.filter.outputs.site }}
       skill: ${{ steps.filter.outputs.skill }}
@@ -73,6 +74,14 @@ jobs:
               - 'packages/roller/**'
               - 'packages/ui/**'
               - '.github/workflows/ci.yml'
+            discord:
+              - 'packages/roller/**'
+              - 'packages/games/**'
+              - 'packages/ui/**'
+              - 'packages/discord/**'
+              # The starter's only gate is the kit's template test.
+              - 'templates/discord-bot/**'
+              - '.github/workflows/ci.yml'
             mcp:
               - 'packages/roller/**'
               - 'packages/games/**'
@@ -110,6 +119,8 @@ jobs:
               - 'apps/discord-bot/**'
               - 'packages/roller/**'
               - 'packages/games/**'
+              - 'packages/ui/**'
+              - 'packages/discord/**'
               - '.github/workflows/ci.yml'
             api:
               - 'apps/api/**'
@@ -139,6 +150,7 @@ jobs:
             {"pkg":"games","coverage":"games","size":true},
             {"pkg":"mcp"},
             {"pkg":"ui","coverage":"ui","size":true},
+            {"pkg":"discord","coverage":"discord","size":true},
             {"pkg":"notation-spec"},
             {"pkg":"discord-bot"},
             {"pkg":"api"},
@@ -149,7 +161,7 @@ jobs:
             '$all | map(select($changed[.pkg] == "true" or $changed.shared == "true"))')
           echo "matrix={\"include\":$include}" >> "$GITHUB_OUTPUT"
 
-  # The per-package jobs (roller, games, mcp, ui, notation-spec, discord-bot, api, site) were
+  # The per-package jobs (roller, games, mcp, ui, discord, notation-spec, discord-bot, api, site) were
   # near-identical, differing only in filter name, node version, and coverage
   # flags. They are folded into one matrix, populated dynamically by the
   # `changes` job so only changed packages get a leg. The `include` entries
@@ -380,7 +392,7 @@ jobs:
     name: CI Success
     if: always()
     # `package` is the consolidated matrix job: its single `result` aggregates
-    # every leg (roller, games, mcp, ui, notation-spec, discord-bot, api, site) — if
+    # every leg (roller, games, mcp, ui, discord, notation-spec, discord-bot, api, site) — if
     # any leg fails, the aggregate is `failure`, so listing it once still covers
     # all eight packages. `repo` runs the repo-wide gates, including the
     # `ci-aggregator` step that guards this very list.
