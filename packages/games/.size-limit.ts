@@ -10,5 +10,6 @@ const checks: readonly { readonly path: string; readonly limit: string }[] = rea
   .filter(f => f.endsWith('.generated.ts') && f !== 'availableGames.generated.ts')
   .map(f => f.replace(/\.generated\.ts$/, ''))
   .map(game => ({ path: `dist/${game}.generated.js`, limit: OVERRIDES[game] ?? LIMIT }))
+  .concat([{ path: 'dist/tables.js', limit: LIMIT }])
 
 export default checks

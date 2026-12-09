@@ -128,6 +128,20 @@ import type { BladesRollResult, GameRollResult, RollRecord } from "@randsum/game
 The salvageunion subpath additionally exports the values `VALID_TABLE_NAMES` (a
 const tuple of all table names) and `ROLL_TABLE_ENTRIES` (the full table data).
 
+## Tables
+
+`@randsum/games/tables` rolls on a table your app owns: RANDSUM throws the dice and finds the row, and the rows stay your data.
+
+```typescript
+import { rollColumnsTable, rollTable } from "@randsum/games/tables"
+
+rollTable({ "1": "Cascade", "2-10": "Setback", "11-20": "Success" }) // one d20
+rollTable(loot, { dice: { quantity: 3, sides: 12 } })                 // summed dice
+rollColumnsTable(callsigns)                                            // column, then row
+```
+
+A roll that lands on no row returns `kind: "none"`. Every call takes `randomFn` for seeded rolls.
+
 ## Schema
 
 The `@randsum/games/schema` subpath exposes the validator and code generator for

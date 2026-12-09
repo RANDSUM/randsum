@@ -1,0 +1,63 @@
+---
+title: Roll on your own tables
+description: Roll on tables your app owns with @randsum/games/tables, from d20 range tables to summed-dice loot and two-roll column tables.
+---
+
+import CodeExample from '../../../components/live-repl/CodeExample.astro'
+
+`@randsum/games/tables` rolls on a table that your app owns. RANDSUM throws the dice and finds the row; the rows and their text stay your data, so a rules reference never has to match RANDSUM's copy of its tables.
+
+## A range table
+
+Rows are keyed by the totals they cover: `'1'`, `'2-5'`, `'11-19'`. Keys that are not a total or a range, such as a `type` tag, are ignored.
+
+<CodeExample code={`import { rollTable } from '@randsum/games/tables'
+
+const coreMechanic = {
+  '1': 'Cascade Failure',
+  '2-5': 'Failure',
+  '6-10': 'Tough Choice',
+  '11-19': 'Success',
+  '20': 'Nailed It'
+}
+
+const outcome = rollTable(coreMechanic) // one d20
+if (outcome.kind === 'row') {
+  outcome.key // '11-19'
+  outcome.row // 'Success'
+}`} />
+
+A table that lists only some totals (only its 20, say) returns `kind: 'none'` when the roll lands between them: a roll with no effect, not an error.
+
+## Summed dice
+
+Pass `dice` for anything other than one d20, such as a loot table read off the sum of several d12s:
+
+<CodeExample code={`import { rollTable } from '@randsum/games/tables'
+
+const rare = rollTable(lootTable, { dice: { quantity: 3, sides: 12 } })
+rare.dice  // [7, 11, 4]
+rare.total // 22`} />
+
+## Two-roll tables
+
+`rollColumnsTable` rolls once to pick a column and again to pick the row in it:
+
+<CodeExample code={`import { rollColumnsTable } from '@randsum/games/tables'
+
+const r = rollColumnsTable({
+  '1-10': { '1-10': 'Ash', '11-20': 'Bolt' },
+  '11-20': { '1-10': 'Crow', '11-20': 'Dusk' }
+})
+if (r.kind === 'row') console.log(r.column.key, r.entry.key, r.row)`} />
+
+## Seeded rolls
+
+Both take `randomFn`, like every game roll:
+
+<CodeExample code={`import { rollTable } from '@randsum/games/tables'
+import { createSeededRandom } from '@randsum/roller/random'
+
+rollTable(coreMechanic, { randomFn: createSeededRandom(42) })`} />
+
+`findRow(rows, total)` finds a row for a total you rolled yourself, and `rowBounds(key)` reads a key's range.

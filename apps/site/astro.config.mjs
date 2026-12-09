@@ -145,6 +145,7 @@ export default defineConfig({
               { label: 'Introduction', slug: 'games/introduction' },
               { label: 'Getting started', slug: 'games/getting-started' },
               { label: 'Built with RANDSUM', slug: 'games/built-with' },
+              { label: 'Roll on your own tables', slug: 'games/tables' },
               {
                 label: 'Schema',
                 items: [

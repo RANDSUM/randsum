@@ -9,7 +9,7 @@ import { roll } from "@randsum/games/blades"
 import { roll } from "@randsum/games/salvageunion"
 ```
 
-Seven games ship: `blades`, `daggerheart`, `fate`, `fifth`, `pbta`, `root-rpg`, `salvageunion` (each a subpath export). A `./schema` subpath exposes the codegen toolkit. `AVAILABLE_GAMES` / `GameShortcode` (from `src/availableGames.generated.ts`) are the public source of truth for the game list.
+Seven games ship: `blades`, `daggerheart`, `fate`, `fifth`, `pbta`, `root-rpg`, `salvageunion` (each a subpath export). A `./schema` subpath exposes the codegen toolkit. A hand-written `./tables` subpath (`src/tables.ts`) rolls on tables the caller owns: `rollTable`, `rollColumnsTable`, `findRow`, `rowBounds`. `AVAILABLE_GAMES` / `GameShortcode` (from `src/availableGames.generated.ts`) are the public source of truth for the game list.
 
 Each game's `roll()` returns a `GameRollResult<TResult, TDetails, TRollRecord>` with typed `result`, `total`, and `rolls`.
 
