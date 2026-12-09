@@ -72,6 +72,17 @@ describe('<randsum-table-roller>', () => {
     expect(el.shadowRoot?.querySelectorAll('[part~="row"]')).toHaveLength(3)
   })
 
+  test('lists rows in table order and leaves out keys that are not totals', async () => {
+    const el = await mount(e => {
+      e.rows = { '20': 'Top', '1-10': 'Low', type: 'metadata', '11-19': 'Mid' }
+      e.showRows = true
+    })
+    const keys = [...(el.shadowRoot?.querySelectorAll('[part~="key"]') ?? [])].map(
+      k => k.textContent
+    )
+    expect(keys).toEqual(['1-10', '11-19', '20'])
+  })
+
   test('rolls a column, then a row in it', async () => {
     const el = await mount(e => {
       e.columns = { '1-10': { '1-20': 'A' }, '11-20': { '1-10': 'B', '11-20': 'C' } }

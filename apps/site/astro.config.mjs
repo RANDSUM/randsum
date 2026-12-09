@@ -179,7 +179,8 @@ export default defineConfig({
             items: [
               { label: 'Introduction', slug: 'ui/introduction' },
               { label: 'Getting started', slug: 'ui/getting-started' },
-              { label: 'Components', slug: 'ui/components' }
+              { label: 'Components', slug: 'ui/components' },
+              { label: 'Gallery', slug: 'ui/gallery' }
             ]
           },
           {

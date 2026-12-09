@@ -1,0 +1,32 @@
+---
+title: Gallery
+description: Every part of @randsum/ui, live on one page, from the roller in three sizes to the unstyled table roller.
+---
+
+import { UiGallery } from '../../../components/rollers/UiGallery'
+import ServerRoller from '../../../components/rollers/ServerRoller.astro'
+
+Every element and helper in `@randsum/ui`, working. Each frame names the
+entries it imports; [Components](/ui/components/) has their props.
+
+## The roller
+
+`<randsum-roller>` in its three sizes: mini, compact and max.
+
+<ServerRoller class="not-content ui-demo" size="mini" notation="4d6L" />
+
+<ServerRoller class="not-content ui-demo" size="compact" notation="2d20H+5" />
+
+<ServerRoller class="not-content ui-demo" size="max" notation="4d6R{1}L" history={false} />
+
+## The parts, and what they share
+
+The parts below share one roller, so a key, a preset or Roll in one frame
+shows up in the others. The game roll reads a `@randsum/games` result with
+`describeGameRoll`; the lanes text is what the Discord bot posts; the table
+roller brings no look of its own, so this page styles it through `::part()`.
+
+<UiGallery client:only="react" />
+
+The MCP App card, `<randsum-mcp-app>`, only runs inside a host such as Claude,
+which sends it the roll. It is the readout above with a title and Roll again.

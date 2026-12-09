@@ -7,7 +7,7 @@ import type {
   TableRollResult,
   TableRows
 } from '@randsum/games/tables'
-import { rollColumnsTable, rollTable } from '@randsum/games/tables'
+import { rollColumnsTable, rollTable, rowBounds } from '@randsum/games/tables'
 import { css, html, LitElement, nothing } from 'lit'
 import type { CSSResultGroup, PropertyDeclarations, TemplateResult } from 'lit'
 import { define, freshShadowRoot } from './internal/element'
@@ -153,8 +153,15 @@ export class RandsumTableRoller extends LitElement {
       this.result !== undefined && this.result.kind === 'row' && 'key' in this.result
         ? this.result.key
         : undefined
+    // Object keys list integer-like keys ('20') before ranges ('1-5'), so rows
+    // are put back in table order, and keys that are not totals are left out.
+    const ordered = Object.entries(rows).flatMap(([key, row]) => {
+      const bounds = rowBounds(key)
+      return bounds === undefined ? [] : [{ key, row, min: bounds.min }]
+    })
+    ordered.sort((a, b) => a.min - b.min)
     return html`<ol part="rows">
-      ${Object.entries(rows).map(([key, row]) => {
+      ${ordered.map(({ key, row }) => {
         const { label, value } = this.rowText(row)
         const active = key === landed
         return html`<li part=${active ? 'row active' : 'row'} aria-current=${active ? 'true' : nothing}>
