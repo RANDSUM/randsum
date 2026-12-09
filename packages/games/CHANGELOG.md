@@ -1,5 +1,20 @@
 # @randsum/games
 
+## 5.1.0
+
+### Minor Changes
+
+- [#1452](https://github.com/RANDSUM/randsum/pull/1452) [`afd804b`](https://github.com/RANDSUM/randsum/commit/afd804b80b909fd918a20bf1a69deb8e23c50bbd) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Game rolls finish the job. Every game `roll()` takes `options?: { randomFn }` as its last argument, passed to every die it throws, so seeded rolls and deterministic tests need no mocks. Specs gain an `announce` block (headline per result, effects on named resources, success and margin against a target input), and Daggerheart uses it: `difficulty` and `reaction` inputs, and `headline`, `success`, `margin` and `effects` on the result. New exported types: `GameRollOptions`, `GameRollAnnouncement`.
+
+- [#1453](https://github.com/RANDSUM/randsum/pull/1453) [`b1439af`](https://github.com/RANDSUM/randsum/commit/b1439af1a8b1ee2cbea85b3f446abe11abd5d111) Thanks [@alxjrvs](https://github.com/alxjrvs)! - New `@randsum/games/tables` subpath: `rollTable` rolls on a table the caller owns (range keys like `'11-19'`, sparse tables that land on no row, summed dice such as 3d12), `rollColumnsTable` rolls a two-roll column table, and `findRow` and `rowBounds` read rows. Each takes `randomFn`.
+
+- [#1455](https://github.com/RANDSUM/randsum/pull/1455) [`73cf0c6`](https://github.com/RANDSUM/randsum/commit/73cf0c6f1563413d7abc47331c9744ebc4299b6e) Thanks [@alxjrvs](https://github.com/alxjrvs)! - New `@randsum/roller/results` subpath: `removedDice(record)` lists the dice a modifier took away, `diceMaximum(result)` is the most a roll's dice could show (for critical damage), and `exceedsLimits(notation, { maxDice, maxSides, maxLength })` says why a notation is too large for a public surface.
+
+### Patch Changes
+
+- Updated dependencies [[`73cf0c6`](https://github.com/RANDSUM/randsum/commit/73cf0c6f1563413d7abc47331c9744ebc4299b6e)]:
+  - @randsum/roller@5.1.0
+
 ## 5.0.1
 
 ### Patch Changes

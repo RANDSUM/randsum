@@ -1,5 +1,16 @@
 # @randsum/ui
 
+## 0.2.0
+
+### Minor Changes
+
+- [#1456](https://github.com/RANDSUM/randsum/pull/1456) [`323c264`](https://github.com/RANDSUM/randsum/commit/323c26426b5d7fad3af4e1805d653a383698cf36) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Add `@randsum/ui/lanes-text` (the Lanes layout as monospace text, moved from the Discord bot) and `@randsum/ui/game-roll` (`describeGameRoll`, a game roll's title, headline and effects in words). The MCP card shows a game's headline and effects when the roll announces them.
+
+### Patch Changes
+
+- Updated dependencies [[`73cf0c6`](https://github.com/RANDSUM/randsum/commit/73cf0c6f1563413d7abc47331c9744ebc4299b6e)]:
+  - @randsum/roller@5.1.0
+
 ## 0.1.2
 
 ### Patch Changes

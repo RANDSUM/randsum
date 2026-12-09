@@ -1,7 +1,7 @@
 {
   "name": "@randsum/discord",
   "description": "A Discord dice bot kit for RANDSUM: request verification, dispatch, reroll buttons, roll replies and game slash commands made from @randsum/games specs, for HTTP interactions on Cloudflare Workers",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": false,
   "author": {
     "name": "Alex Jarvis",
