@@ -755,6 +755,12 @@ body.mobile-menu-open {
   overflow-wrap: anywhere;
 }
 
+.spec-head-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
 .spec-head-meta a,
 .spec-toc a {
   color: var(--accent);

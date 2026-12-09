@@ -19,14 +19,14 @@ const PREFIXES: readonly (readonly [string, Product])[] = [
 
 // In family order: what you build with first, then what you use, then the paperwork
 export const PRODUCT_LABELS: Readonly<Record<Product, string>> = {
-  roller: 'roller',
-  games: 'games',
-  ui: 'ui',
-  api: 'api',
-  app: 'app',
-  discord: 'discord bot',
-  plugin: 'plugin',
-  spec: 'spec'
+  roller: 'Roller',
+  games: 'Games',
+  ui: 'UI',
+  api: 'API',
+  app: 'App',
+  discord: 'Discord bot',
+  plugin: 'Plugin',
+  spec: 'Spec'
 }
 
 // Each product's pattern on the die's 3x3 face, centres on a 22 pitch. The

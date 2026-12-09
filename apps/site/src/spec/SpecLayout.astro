@@ -3,10 +3,9 @@ import { Font } from 'astro:assets'
 import HeroHeader from './components/HeroHeader.astro'
 import VersionBanner from './components/VersionBanner.astro'
 import SkipLink from './components/SkipLink.astro'
-import ShareActions from './components/ShareActions.astro'
 import MobileMenu from './components/MobileMenu.astro'
-import KofiButton from '../components/KofiButton.astro'
-import { builtPath, specUrl as notationUrl } from './urls'
+import FooterLinks from '../components/FooterLinks.astro'
+import { builtPath, SITE_ORIGIN, specUrl as notationUrl } from './urls'
 import './spec.css'
 
 import type { Heading } from './sections'
@@ -127,16 +126,14 @@ const jsonLd = JSON.stringify({
         <slot name="content" />
       </main>
     </div>
-    {specMarkdown && <ShareActions specMarkdown={specMarkdown} specUrl={specUrl} />}
     <footer class="spec-footer">
-      <KofiButton />
+      <FooterLinks siteOrigin={SITE_ORIGIN} />
     </footer>
     <style>
     .spec-footer {
-      display: flex;
-      justify-content: center;
-      padding: 2rem 1rem 3rem;
-      border-top: 1px solid var(--border);
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 1rem 1.5rem 3rem;
     }
     </style>
     <script>

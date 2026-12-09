@@ -1078,12 +1078,15 @@
   z-index: 3;
   inset: 0;
   overflow: auto;
-  border-radius: var(--_radius-lg);
+  /* Square, so nothing under it shows at the corners; the card inside is rounded */
   background: var(--_bg);
 }
 
 .rsui-result-layer .rsui-readout {
   min-height: 100%;
+  gap: 0.75rem;
+  padding-block: 1rem;
+  border-radius: var(--_radius-lg);
 }
 
 .rsui-card-actions {

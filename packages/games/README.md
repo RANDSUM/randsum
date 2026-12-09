@@ -1,4 +1,17 @@
-# @randsum/games
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/RANDSUM/randsum/main/apps/site/public/brand/randsum-mark-knockout-light.svg">
+    <img width="64" height="64" src="https://raw.githubusercontent.com/RANDSUM/randsum/main/apps/site/public/brand/randsum-mark-knockout.svg" alt="RANDSUM: a die whose pips spell R">
+  </picture>
+  <h1>@randsum/games</h1>
+
+[![npm](https://img.shields.io/npm/v/@randsum/games)](https://www.npmjs.com/package/@randsum/games)
+[![CI](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml/badge.svg)](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/npm/l/@randsum/roller)](https://github.com/RANDSUM/randsum/blob/main/LICENSE)
+
+[Docs](https://randsum.dev/games/introduction/) · [Releases](https://github.com/RANDSUM/randsum/releases)
+
+</div>
 
 TTRPG game packages for the RANDSUM dice ecosystem. Each game subpath wraps [@randsum/roller](https://www.npmjs.com/package/@randsum/roller) with game-specific input validation, roll configuration, and result interpretation.
 

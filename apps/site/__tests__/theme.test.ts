@@ -20,22 +20,16 @@ const withoutStyleBlocks = (source: string): string =>
 // not CSS, so this holds them to the same rule.
 describe('only theme colours', () => {
   const files = [...new Bun.Glob('src/**/*.{astro,tsx,ts}').scanSync({ cwd: siteDir })]
-  // The Ko-fi widget draws its own button and only takes a hex colour
-  const ALLOWED = new Set(['src/components/KofiButton.astro'])
-
   test('finds the components', () => {
     expect(files.length).toBeGreaterThan(0)
   })
 
-  test.each(files.filter(file => !ALLOWED.has(file)))(
-    '%s spells no colour in markup or code',
-    file => {
-      const source = fs.readFileSync(path.join(siteDir, file), 'utf-8')
-      // <style> blocks are Biome's; everything else here is markup or script
-      const code = withoutStyleBlocks(source)
-      expect(code.match(/['"`]#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([])
-    }
-  )
+  test.each(files)('%s spells no colour in markup or code', file => {
+    const source = fs.readFileSync(path.join(siteDir, file), 'utf-8')
+    // <style> blocks are Biome's; everything else here is markup or script
+    const code = withoutStyleBlocks(source)
+    expect(code.match(/['"`]#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([])
+  })
 
   test('every game has a theme colour', () => {
     const missing = gamePackages.map(g => `--game-${g.id}:`).filter(t => !theme.includes(t))

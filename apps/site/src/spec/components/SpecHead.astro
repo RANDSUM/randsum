@@ -2,7 +2,8 @@
 // The document header a formal specification opens with (W3C and IETF style):
 // title, status and date, then the addresses and contacts as a definition list.
 import type { CollectionEntry } from 'astro:content'
-import { longDate, versionLabel } from '../document'
+import { longDate, specMarkdown, versionLabel } from '../document'
+import ShareActions from './ShareActions.astro'
 import { specPath, specUrl } from '../urls'
 
 interface Props {
@@ -59,6 +60,9 @@ const latest = specUrl('/')
     <dt>Conformance badges</dt>
     <dd><a href={specPath('/conformance/')}>Levels and badges for implementations</a></dd>
     <dt>Also available as</dt>
-    <dd><a href={specPath('/llms-full.txt')}>Plain-text Markdown</a></dd>
+    <dd class="spec-head-formats">
+      <a href={specPath('/llms-full.txt')}>Plain-text Markdown</a>
+      <ShareActions specMarkdown={specMarkdown(entry)} specUrl={thisVersion} />
+    </dd>
   </dl>
 </header>

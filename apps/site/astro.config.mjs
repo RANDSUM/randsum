@@ -88,13 +88,18 @@ export default defineConfig({
           href: '/tools/discord-bot/'
         }
       ],
+      editLink: {
+        baseUrl: 'https://github.com/RANDSUM/randsum/edit/main/apps/site/'
+      },
+      lastUpdated: true,
       components: {
         Head: './src/components/Head.astro',
         Header: './src/components/Header.astro',
         PageTitle: './src/components/PageTitle.astro',
         SiteTitle: './src/components/SiteTitle.astro',
         ThemeSelect: './src/components/ThemeSelect.astro',
-        Footer: './src/components/Footer.astro'
+        Footer: './src/components/Footer.astro',
+        SocialIcons: './src/components/SocialIcons.astro'
       },
       plugins: [
         starlightPageActions({
@@ -114,9 +119,9 @@ export default defineConfig({
             icon: 'open-book',
             items: [
               { label: 'Introduction', slug: 'welcome/introduction' },
-              { label: 'Ecosystem Overview', slug: 'welcome/ecosystem-overview' },
+              { label: 'Ecosystem overview', slug: 'welcome/ecosystem-overview' },
               { label: 'Attribution', slug: 'welcome/attribution' },
-              { label: 'Privacy Policy', slug: 'privacy' }
+              { label: 'Privacy policy', slug: 'privacy' }
             ]
           },
           {
@@ -125,11 +130,11 @@ export default defineConfig({
             icon: 'random',
             items: [
               { label: 'Introduction', slug: 'roller/introduction' },
-              { label: 'Getting Started', slug: 'roller/getting-started' },
-              { label: 'Roll Options', slug: 'roller/roll-options' },
+              { label: 'Getting started', slug: 'roller/getting-started' },
+              { label: 'Roll options', slug: 'roller/roll-options' },
               { label: 'Modifiers', slug: 'roller/modifiers' },
-              { label: 'Error Handling', slug: 'roller/error-handling' },
-              { label: 'API Reference', slug: 'roller/api-reference' }
+              { label: 'Error handling', slug: 'roller/error-handling' },
+              { label: 'API reference', slug: 'roller/api-reference' }
             ]
           },
           {
@@ -138,21 +143,21 @@ export default defineConfig({
             icon: 'puzzle',
             items: [
               { label: 'Introduction', slug: 'games/introduction' },
-              { label: 'Getting Started', slug: 'games/getting-started' },
+              { label: 'Getting started', slug: 'games/getting-started' },
               {
                 label: 'Schema',
                 items: [
                   { label: 'Overview', slug: 'games/schema/overview' },
-                  { label: 'Schema Reference', slug: 'games/schema/reference' },
-                  { label: 'The Schema API', slug: 'games/schema/schema-api' },
+                  { label: 'Schema reference', slug: 'games/schema/reference' },
+                  { label: 'The schema API', slug: 'games/schema/schema-api' },
                   {
-                    label: 'Contributing a Game',
+                    label: 'Contributing a game',
                     slug: 'games/schema/contributing-a-game'
                   }
                 ]
               },
               {
-                label: 'Game Systems',
+                label: 'Game systems',
                 items: [
                   { label: 'Blades in the Dark', slug: 'games/blades' },
                   { label: 'D&D 5e', slug: 'games/fifth' },
@@ -171,7 +176,7 @@ export default defineConfig({
             icon: 'seti:react',
             items: [
               { label: 'Introduction', slug: 'ui/introduction' },
-              { label: 'Getting Started', slug: 'ui/getting-started' },
+              { label: 'Getting started', slug: 'ui/getting-started' },
               { label: 'Components', slug: 'ui/components' }
             ]
           },
@@ -181,10 +186,10 @@ export default defineConfig({
             icon: 'rocket',
             items: [
               { label: 'Introduction', slug: 'api/introduction' },
-              { label: 'Rolling Dice', slug: 'api/rolling' },
-              { label: 'Game Systems', slug: 'api/games' },
-              { label: 'Random Numbers', slug: 'api/random' },
-              { label: 'Endpoint Reference', slug: 'api/reference' }
+              { label: 'Rolling dice', slug: 'api/rolling' },
+              { label: 'Game systems', slug: 'api/games' },
+              { label: 'Random numbers', slug: 'api/random' },
+              { label: 'Endpoint reference', slug: 'api/reference' }
             ]
           },
           {
@@ -196,12 +201,12 @@ export default defineConfig({
                 label: 'AI Agents',
                 items: [
                   { label: 'Overview', slug: 'tools/agents' },
-                  { label: 'Claude Code Plugin', slug: 'tools/claude-code-plugin' },
-                  { label: 'Claude Connector & MCP', slug: 'tools/mcp' }
+                  { label: 'Claude Code plugin', slug: 'tools/claude-code-plugin' },
+                  { label: 'Claude connector and MCP', slug: 'tools/mcp' }
                 ]
               },
-              { label: 'Discord Bot', slug: 'tools/discord-bot' },
-              { label: 'Hosted Schema', slug: 'tools/http-api' }
+              { label: 'Discord bot', slug: 'tools/discord-bot' },
+              { label: 'Hosted schema', slug: 'tools/http-api' }
             ]
           },
           {
@@ -210,14 +215,14 @@ export default defineConfig({
             icon: 'document',
             items: [
               { label: 'Introduction', slug: 'notation/introduction' },
-              { label: 'Getting Started', slug: 'notation/getting-started' },
+              { label: 'Getting started', slug: 'notation/getting-started' },
               {
-                label: 'RDN Syntax Guide',
+                label: 'RDN syntax guide',
                 slug: 'notation/randsum-dice-notation'
               },
-              { label: 'Validation & Parsing', slug: 'notation/validation-and-parsing' },
-              { label: 'API Reference', slug: 'notation/api-reference' },
-              { label: 'Formal Specification', link: 'https://notation.randsum.dev/' }
+              { label: 'Validation and parsing', slug: 'notation/validation-and-parsing' },
+              { label: 'API reference', slug: 'notation/api-reference' },
+              { label: 'Formal specification', link: 'https://notation.randsum.dev/' }
             ]
           }
         ])

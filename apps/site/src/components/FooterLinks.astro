@@ -1,0 +1,72 @@
+---
+// One quiet row under a docs page or the spec: the version, the project's
+// paperwork and who makes it. The landing page lists the same links in its
+// own footer (landing/LandingFooter.astro).
+import { projectLinks, RELEASE_URL, ROLLER_VERSION } from '../utils/project'
+
+interface Props {
+  /** Prefix for links to randsum.dev pages, for hosts other than randsum.dev */
+  siteOrigin?: string
+}
+
+const { siteOrigin = '' } = Astro.props
+const year = new Date().getFullYear()
+---
+
+<div class="footer-links not-content">
+  <nav aria-label="Project">
+    <ul>
+      {projectLinks(siteOrigin).map(link => (
+        <li>
+          <a href={link.href}>{link.label}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+  <p>
+    <a href={RELEASE_URL}>v{ROLLER_VERSION}</a> &middot; &copy; {year} RANDSUM, made by{' '}
+    <a href="https://alxjrvs.com/" rel="author">Alex Jarvis</a>. MIT license.
+  </p>
+</div>
+
+<style>
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: var(--rs-border);
+  font-size: var(--rs-text-sm);
+  color: var(--rs-gray-3);
+}
+
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--rs-gray-2);
+  text-decoration: none;
+  transition: color var(--rs-duration) var(--rs-ease);
+}
+
+a:hover {
+  color: var(--rs-fg);
+}
+</style>

@@ -1,9 +1,9 @@
 ---
 // The landing page's footer: the family with each product's die, the docs
 // people look for most, and where the project lives.
-import KofiButton from '../KofiButton.astro'
 import PipMark from '../PipMark.astro'
 import { PRODUCT_LABELS, PRODUCTS } from '../../utils/product'
+import { projectLinks, RELEASE_URL, ROLLER_VERSION } from '../../utils/project'
 
 const columns = [
   {
@@ -16,15 +16,7 @@ const columns = [
       { label: 'Add a game', href: '/games/schema/contributing-a-game/' }
     ]
   },
-  {
-    title: 'Community',
-    links: [
-      { label: 'GitHub', href: 'https://github.com/RANDSUM/randsum' },
-      { label: 'npm', href: 'https://www.npmjs.com/org/randsum' },
-      { label: 'Discord bot', href: '/tools/discord-bot/' },
-      { label: 'Privacy', href: '/privacy/' }
-    ]
-  }
+  { title: 'Project', links: projectLinks() }
 ] as const
 
 const year = new Date().getFullYear()
@@ -35,7 +27,7 @@ const year = new Date().getFullYear()
     <div class="footer-brand">
       <p class="footer-wordmark"><PipMark variant="knockout" size={22} /> RANDSUM</p>
       <p class="footer-tagline">Throw Dice, Not Exceptions.</p>
-      <KofiButton />
+      <a class="footer-version" href={RELEASE_URL}>@randsum/roller v{ROLLER_VERSION}</a>
     </div>
     <nav class="footer-links" aria-label="Footer">
       <div class="footer-col">
@@ -112,6 +104,17 @@ const year = new Date().getFullYear()
   margin: 0;
   font-size: var(--rs-text-sm);
   color: var(--rs-gray-3);
+}
+
+.footer-version {
+  font-family: var(--rs-font-mono);
+  font-size: var(--rs-text-xs);
+  color: var(--rs-gray-3);
+  text-decoration: none;
+}
+
+.footer-version:hover {
+  color: var(--rs-fg);
 }
 
 .footer-links {

@@ -7,3 +7,21 @@
 /spec                              https://notation.randsum.dev/                  301
 /spec/*                            https://notation.randsum.dev/:splat            301
 /conformance/*                     https://notation.randsum.dev/conformance/:splat 301
+
+# A product's bare path opens its docs
+/roller                            /roller/introduction/                          301
+/roller/                           /roller/introduction/                          301
+/games                             /games/introduction/                           301
+/games/                            /games/introduction/                           301
+/ui                                /ui/introduction/                              301
+/ui/                               /ui/introduction/                              301
+/api                               /api/introduction/                             301
+/api/                              /api/introduction/                             301
+/notation                          /notation/introduction/                        301
+/notation/                         /notation/introduction/                        301
+/welcome                           /welcome/introduction/                         301
+/welcome/                          /welcome/introduction/                         301
+/tools                             /tools/agents/                                 301
+/tools/                            /tools/agents/                                 301
+/discord                           /tools/discord-bot/                            301
+/plugin                            /tools/claude-code-plugin/                     301
