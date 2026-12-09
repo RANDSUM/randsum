@@ -1,19 +1,19 @@
-export type { CommandContext } from './context.js'
-export type { ViewFact } from './view.js'
+// The shared parts come from @randsum/discord, the kit this bot is built on;
+// `rollContainer` is the kit's with this bot's footer.
+export type { CommandContext, ViewFact } from '@randsum/discord'
 export {
   TEXT_DISPLAY_LIMIT,
+  defaultErrorMessage,
+  encodeReroll,
+  lanesOr,
   measureContainer,
+  renderLanes,
   renderTrace,
-  rollContainer
-} from './view.js'
-export { lanesOr } from './lanes.js'
-export { decodeReroll, encodeReroll, isRerollId } from './reroll.js'
-export { specRange, withSpecChoices, withSpecRange } from './specInputs.js'
-
-/** Default message for the shared catch block: the error text, or a generic fallback. */
-export function defaultErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'An unknown error occurred'
-}
+  specRange,
+  withSpecChoices,
+  withSpecRange
+} from '@randsum/discord'
+export { rollContainer } from './view.js'
 
 /** Formats a modifier with an explicit sign: positive values gain a leading `+`. */
 export function formatSignedModifier(value: number): string {

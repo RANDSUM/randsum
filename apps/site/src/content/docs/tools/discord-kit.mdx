@@ -1,0 +1,83 @@
+---
+title: Discord bot kit
+description: Build your own Discord dice bot on RANDSUM. Verification, dispatch, reroll buttons and game slash commands made from @randsum/games specs, on Cloudflare Workers.
+---
+
+`@randsum/discord` is the kit the [RANDSUM Discord bot](/tools/discord-bot/) is built on. It covers what every dice bot rebuilds, so your bot is your game's commands and copy, and nothing else.
+
+```bash
+bun add @randsum/discord @randsum/games @randsum/roller @discordjs/builders
+```
+
+## Start from the template
+
+The starter is a complete Cloudflare Worker with `/roll` and a Daggerheart command.
+
+```bash
+bunx degit RANDSUM/randsum/templates/discord-bot my-bot
+cd my-bot
+bun install
+```
+
+Then follow its README: put your application's public key in `wrangler.jsonc`, deploy, point the Interactions Endpoint URL at the Worker, and register the commands.
+
+## A game command from its spec
+
+`gameCommand` turns any `@randsum/games` subpath into a slash command. The options come from the spec's inputs, with their bounds and choices; the reply comes from what the roll announces.
+
+```ts
+import { createWorker, gameCommand } from '@randsum/discord'
+import { inputs, roll } from '@randsum/games/daggerheart'
+
+export const commands = [gameCommand({ name: 'dh', game: 'daggerheart', inputs, roll })]
+
+export default createWorker({ commands, footer: 'Dice by My Bot' })
+```
+
+`/dh difficulty:12` answers with `Success with Hope`, `+1 Hope`, the dice and a Reroll button. Pass `accent` to colour outcomes your way, `facts` to add lines above the dice, and `descriptions` to word the options.
+
+## Your own commands
+
+A command is its slash command `data` and a `buildView(context)` that returns reply containers.
+
+```ts
+import { SlashCommandBuilder } from '@discordjs/builders'
+import { encodeReroll, renderLanes, rollContainer } from '@randsum/discord'
+import type { Command } from '@randsum/discord'
+import { roll } from '@randsum/roller'
+import { notation as toNotation } from '@randsum/roller/validate'
+
+export const rollCommand: Command = {
+  data: new SlashCommandBuilder()
+    .setName('roll')
+    .setDescription('Roll dice')
+    .addStringOption(option =>
+      option.setName('notation').setDescription('Dice notation').setRequired(true)
+    ),
+  buildView: ({ options }) => {
+    const notation = options.getString('notation', true)
+    const result = roll(toNotation(notation))
+    const [record] = result.rolls
+    return [
+      rollContainer({
+        accent: 0x5865f2,
+        headline: `= ${result.total}`,
+        body: (record && renderLanes(record)) ?? [],
+        rerollId: encodeReroll('roll', { notation })
+      })
+    ]
+  }
+}
+```
+
+| Export | What it does |
+| --- | --- |
+| `createWorker` | The Worker: verify, dispatch, `GET /health`, never a 500 |
+| `gameCommand`, `gameContainer` | A game's slash command, or just its reply |
+| `rollContainer`, `renderTrace`, `renderLanes` | Reply containers and the dice in them |
+| `encodeReroll`, `decodeReroll` | Reroll state in a button id |
+| `dispatchInteraction` | One interaction in, one response out, with no Worker |
+| `verifyDiscordRequest` | The Ed25519 signature check |
+| `registerCommands` | Register commands with Discord from a deploy step |
+
+Every reply suppresses mentions, a `hidden` option makes it ephemeral, and a Reroll posts a new message so nobody can overwrite someone else's roll.

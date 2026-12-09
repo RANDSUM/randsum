@@ -1,4 +1,4 @@
-import type { SlashCommandIntegerOption, SlashCommandStringOption } from '../../utils/builders.js'
+import type { SlashCommandIntegerOption, SlashCommandStringOption } from '@discordjs/builders'
 
 /**
  * Applies spec input metadata (the `inputs` each `@randsum/games` subpath

@@ -11,8 +11,8 @@
  * Discord's own payload shape produces, so an option a command reads with the
  * wrong name or the wrong type fails here exactly as it would in production.
  */
-import { optionsFromPayload } from '../../../src/commands/lib/context.js'
-import type { CommandContext } from '../../../src/commands/lib/context.js'
+import { optionsFromPayload } from '@randsum/discord'
+import type { CommandContext } from '@randsum/discord'
 
 export type RawOption = { readonly name: string; readonly value?: unknown }
 

@@ -41,6 +41,10 @@
       ],
       "project": ["src/**/*.ts", "scripts/**/*.ts", "examples/**/*.ts", "__tests__/**/*.ts"]
     },
+    "packages/discord": {
+      "entry": ["src/index.ts", "__tests__/**/*.test.ts"],
+      "project": ["src/**/*.ts", "__tests__/**/*.ts"]
+    },
     "packages/ui": {
       "entry": [
         "src/*.ts",

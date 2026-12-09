@@ -45,7 +45,7 @@
     "check:plugin-version": "bun scripts/check-plugin-version.ts",
     "check:plugin-scan": "bun scripts/check-plugin-scan.ts",
     "check:notation-mirror": "bun scripts/check-notation-mirror.ts",
-    "build": "bun run --filter '@randsum/mcp...' --filter '@randsum/notation-spec...' --filter '@randsum/ui...' build",
+    "build": "bun run --filter '@randsum/mcp...' --filter '@randsum/notation-spec...' --filter '@randsum/ui...' --filter '@randsum/discord...' build",
     "test": "bun run --filter '*' test",
     "lint": "biome lint .",
     "format": "biome format --write .",

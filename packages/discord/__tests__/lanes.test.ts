@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { roll } from '@randsum/roller/roll'
 import { notation as toNotation } from '@randsum/roller/validate'
-import { lanesOr, renderLanes } from '../../../src/commands/lib/lanes'
+import { lanesOr, renderLanes } from '../src/lanes'
 
 const realRandom = Math.random
 
