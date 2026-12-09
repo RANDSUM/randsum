@@ -56,6 +56,18 @@ describe('announce', () => {
     expect(quiet['effects']).toEqual({})
   })
 
+  test('quotes a resource name that is not an identifier', async () => {
+    const odd = {
+      results: {
+        high: { headline: 'High', effects: { 'hit-points': -1 } },
+        low: { headline: 'Low' }
+      }
+    }
+    const game = await compileSpec(spec(odd))
+    const high = fields(game['roll']!({}, { randomFn: () => 0.9999 }))
+    expect(high['effects']).toEqual({ 'hit-points': -1 })
+  })
+
   test('types the effects by the resources the spec names', async () => {
     expect(await generateCode(spec(GOOD))).toContain("GameRollAnnouncement<'gold'>")
   })

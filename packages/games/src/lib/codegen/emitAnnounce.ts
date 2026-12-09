@@ -86,7 +86,7 @@ export function emitAnnounceLines(announce: AnnounceDefinition, optional: boolea
   lines.push(`  switch (base.result) {`)
   for (const [result, entry] of Object.entries(announce.results)) {
     const effects = Object.entries(entry.effects ?? {})
-      .map(([k, v]) => `${k}: ${String(v)}`)
+      .map(([k, v]) => `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : quoteString(k)}: ${String(v)}`)
       .join(', ')
     const successExpr =
       entry.alwaysSucceeds === true ? 'met === undefined ? undefined : true' : 'met'
