@@ -1,28 +1,28 @@
 <div align="center">
-  <img width="150" height="150" src="https://raw.githubusercontent.com/RANDSUM/randsum/refs/heads/main/icon.webp" alt="Randsum Logo. A Dotted D6 rolled a 6 with the dots arranged to look like an R.">
-  <h1>Randsum</h1>
-  <h3>A Zero Dependency, Typescript-First, Bun-Native Dice Notation and Rolling Engine</h3>
-  <p>Throw Dice, Not Exceptions.</p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/RANDSUM/randsum/main/apps/site/public/brand/randsum-mark-knockout-light.svg">
+    <img width="96" height="96" src="https://raw.githubusercontent.com/RANDSUM/randsum/main/apps/site/public/brand/randsum-mark-knockout.svg" alt="RANDSUM: a die whose pips spell R">
+  </picture>
+  <h1>RANDSUM</h1>
+  <p><strong>Throw Dice, Not Exceptions.</strong></p>
+  <p>A zero-dependency TypeScript dice engine, with ready-made game rules, Web Components, a public API and an open notation spec.</p>
 
-[![License](https://img.shields.io/npm/l/@randsum/roller)](https://github.com/RANDSUM/randsum/blob/main/LICENSE)
-[![CI Status](https://github.com/RANDSUM/randsum/workflows/CI/badge.svg)](https://github.com/RANDSUM/randsum/actions)
-[![Bun](https://img.shields.io/badge/Bun-%23000000.svg?style=flat&logo=bun&logoColor=white)](https://bun.sh)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-blue?logo=typescript)](https://www.typescriptlang.org/)
-[![NPM Downloads](https://img.shields.io/npm/dm/@randsum/roller)](https://www.npmjs.com/package/@randsum/roller)
-[![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/RANDSUM/randsum/commits/main)
-[![Types](https://img.shields.io/badge/Types-included-blue)](https://www.npmjs.com/package/@randsum/roller)
+[![npm](https://img.shields.io/npm/v/@randsum/roller)](https://www.npmjs.com/package/@randsum/roller)
+[![CI](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml/badge.svg)](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/npm/l/@randsum/roller)](https://github.com/RANDSUM/randsum/blob/main/LICENSE)
+[![RDN Level 4](https://notation.randsum.dev/badges/v0.9.0/level-4.svg)](https://notation.randsum.dev/conformance/)
+
+[Docs](https://randsum.dev) · [Notation spec](https://notation.randsum.dev/) · [Roller app](https://app.randsum.dev/) · [Releases](https://github.com/RANDSUM/randsum/releases)
 
 </div>
 
-**[RDN v0.9.0 Level 4 (Full) Conformant](https://notation.randsum.dev/)**
-
 Built on **[the Butter Stack](https://alxjrvs.github.io/butter/)** — Bun · Unified workspace · TypeScript · TanStack · Edge-deployed · React.
 
-## 📦 Monorepo Structure
+## Monorepo structure
 
 This repository contains multiple packages and applications for dice rolling and tabletop RPG mechanics:
 
-### Core Packages (published to npm)
+### Core packages (published to npm)
 
 - **[@randsum/roller](packages/roller)** - Zero-dependency dice rolling engine with built-in notation parsing and validation
 - **[@randsum/games](packages/games)** - TTRPG game packages with subpath exports per system:
@@ -53,7 +53,7 @@ Give Claude or any other agent the real engine instead of made-up numbers. Every
 - **[@randsum/mcp](packages/mcp)** - MCP server with `roll`, `validate` and `roll_game` tools, hosted at `https://api.randsum.dev/mcp` (add it as a Claude connector, or `claude mcp add --transport http randsum https://api.randsum.dev/mcp`) or run locally: `bunx -y @randsum/mcp`
 - **[RANDSUM API](https://randsum.dev/api/introduction/)** - public REST API at `https://api.randsum.dev/v1`: roll notation, roll for game systems, draw random integers
 
-## 🚀 Quick Example
+## Quick example
 
 ```typescript
 import { roll } from "@randsum/roller"
@@ -79,11 +79,11 @@ roll("1d20+5", "2d6+3") // Attack roll + damage roll
 roll("4d6LR{<3}") // Roll 4d6, drop lowest, reroll below 3
 ```
 
-## 🛠️ Development
+## Development
 
 This monorepo uses [Bun](https://bun.sh) for package management, building, and task execution.
 
-### Getting Started
+### Getting started
 
 ```bash
 # Clone the repository
@@ -107,7 +107,7 @@ bun run lint
 bun run format
 ```
 
-### Monorepo Workflow
+### Monorepo workflow
 
 Bun's workspace features handle tasks across all packages with automatic dependency management:
 
@@ -137,9 +137,9 @@ bun run site:dev      # Start the documentation site dev server
 
 Bun automatically handles inter-package dependencies through workspace linking, ensuring packages are built in the correct order.
 
-## 📚 Documentation
+## Documentation
 
-### Key Resources
+### Key resources
 
 - [RANDSUM Dice Notation (RDN) Specification](https://notation.randsum.dev/) - Formal spec for dice notation syntax
 - [Documentation](https://randsum.dev)
@@ -155,7 +155,7 @@ steps — see [`docs/operations.md`](docs/operations.md).
 
 ---
 
-## 🗺️ Roadmap & Community
+## Roadmap and community
 
 RANDSUM is actively evolving. Track in-flight epics on the [public project board](https://github.com/orgs/RANDSUM/projects/2/views/1) — published packages, upcoming game systems (Pathfinder 2e, Ironsworn), the typed notation template literal layer, and the dice mechanic spec format are all queued there.
 
@@ -175,7 +175,7 @@ When I found the answer, I laughed and laughed. I've been chasing that high ever
 
 ---
 
-## LLM Statement
+## LLM statement
 
 Though this project predates the existence of Large learning machines by a clean decade, since their popularization I have used LLM (so-called "AI") tools while making this library. I've used a collection of different tools or models - I prefer the Claude collection of models, though I've played with a lot of it. I spent a lot of time with Augment, then Cursor, now I dance between Claude and Cursor and staring in the mirror wondering what happened.
 
@@ -190,5 +190,5 @@ You will find the extent of my comfort with these tools in this project, for it 
 ---
 
 <div align="center">
-Made with 👹 by <a href="https://github.com/RANDSUM">RANDSUM</a>
+Made by <a href="https://github.com/RANDSUM">RANDSUM</a>
 </div>

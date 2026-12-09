@@ -1,4 +1,17 @@
-# @randsum/mcp
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/RANDSUM/randsum/main/apps/site/public/brand/randsum-mark-knockout-light.svg">
+    <img width="64" height="64" src="https://raw.githubusercontent.com/RANDSUM/randsum/main/apps/site/public/brand/randsum-mark-knockout.svg" alt="RANDSUM: a die whose pips spell R">
+  </picture>
+  <h1>@randsum/mcp</h1>
+
+[![npm](https://img.shields.io/npm/v/@randsum/mcp)](https://www.npmjs.com/package/@randsum/mcp)
+[![CI](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml/badge.svg)](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/npm/l/@randsum/roller)](https://github.com/RANDSUM/randsum/blob/main/LICENSE)
+
+[Docs](https://randsum.dev/tools/mcp/) · [Releases](https://github.com/RANDSUM/randsum/releases)
+
+</div>
 
 A [Model Context Protocol](https://modelcontextprotocol.io) (MCP) stdio server
 that exposes the RANDSUM dice-rolling ecosystem to AI agents. It wraps
