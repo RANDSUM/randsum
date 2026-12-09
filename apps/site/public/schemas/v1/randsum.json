@@ -650,13 +650,13 @@
 
     "RemoteTableLookupOperation": {
       "type": "object",
-      "description": "Resolve the roll by looking up a result in a remote JSON dataset fetched at codegen time. The fetched data is embedded as a static constant in the generated TypeScript file.",
+      "description": "Resolve the roll by looking up a result in a JSON table list its owner publishes. The generated module ships no copy: roll() takes the list as `tables`, and loadTables() fetches it from `url`.",
       "required": ["url", "find", "tableField", "resultMapping"],
       "additionalProperties": false,
       "properties": {
         "url": {
           "type": "string",
-          "description": "URL to fetch JSON data from at codegen time (e.g. 'https://example.com/tables.json')"
+          "description": "Where the table list is published; the generated loadTables() fetches it (e.g. 'https://example.com/tables.json')"
         },
         "dataPath": {
           "type": "string",

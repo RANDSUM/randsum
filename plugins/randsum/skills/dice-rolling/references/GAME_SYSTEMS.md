@@ -94,7 +94,7 @@ Four Fate dice (`4dF`, each -1, 0 or +1) plus a skill rating, read on the Fate l
 
 ## Salvage Union (`salvageunion`)
 
-A d20 looked up on one of the game's roll tables. Higher is better on the Core Mechanic table.
+A d20 looked up on one of the game's roll tables, read live from salvageunion.io. Higher is better on the Core Mechanic table.
 
 | Input | Type | Notes |
 |---|---|---|

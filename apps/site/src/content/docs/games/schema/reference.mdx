@@ -248,7 +248,7 @@ How the roll total is determined.
 
 #### `remoteTableLookup`
 
-Tables are fetched at **build time** and baked into the generated code. No network calls at runtime.
+The tables stay with their owner. The generated module ships no copy: `roll()` takes the list as `tables`, and `loadTables()` fetches it from `url`.
 
 <CodeExample lang="json" code={`"resolve": {
   "remoteTableLookup": {

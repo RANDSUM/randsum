@@ -101,7 +101,7 @@ async function route(request: Request): Promise<Response> {
   if (pathname === '/v1' || pathname.startsWith('/v1/')) {
     const input = await readInput(request, url)
     if (input instanceof Response) return input
-    const result = handleV1({
+    const result = await handleV1({
       method: request.method,
       path: pathname,
       input,

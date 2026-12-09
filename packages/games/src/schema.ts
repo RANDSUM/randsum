@@ -5,7 +5,6 @@ export { validateSpec } from './lib/validator'
 export { SchemaError } from './lib/errors'
 export { lookupByRange } from './lib/lookupByRange'
 
-export type { GenerateCodeOptions } from './lib/codegen'
 export type { SchemaErrorCode } from './lib/errors'
 export type { ValidationResult, SpecValidationIssue } from './lib/validator'
 export type {

@@ -125,7 +125,7 @@ describe('agent guidance', () => {
     expect(client.getInstructions()).toContain('never invent dice results')
   })
 
-  test('annotates every tool as a closed, read-only computation', async () => {
+  test('annotates every tool as read-only; only roll_game reaches out', async () => {
     const client = await connect()
     const { tools } = await client.listTools()
     const hints = Object.fromEntries(tools.map(t => [t.name, t.annotations]))
@@ -134,7 +134,8 @@ describe('agent guidance', () => {
       expect(tool.annotations).toMatchObject({
         readOnlyHint: true,
         destructiveHint: false,
-        openWorldHint: false
+        // Salvage Union's tables come from salvageunion.io.
+        openWorldHint: tool.name === 'roll_game'
       })
     }
     expect(hints['validate']?.idempotentHint).toBe(true)

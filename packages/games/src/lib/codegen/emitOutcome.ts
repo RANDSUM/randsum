@@ -125,19 +125,27 @@ export function resultMappingLeafTsType(leaf: ResultMappingLeaf): string {
   if ('expr' in leaf) return 'number'
   if ('$input' in leaf) return 'string'
   if ('$lookupResult' in leaf) return 'string'
-  if ('$foundTable' in leaf) return 'Record<string, unknown>'
+  if ('$foundTable' in leaf) return 'Readonly<Record<string, unknown>>'
   return 'unknown'
 }
 
-export function resultMappingLeafExpr(leaf: ResultMappingLeaf, optional: boolean): string {
+export function resultMappingLeafExpr(
+  leaf: ResultMappingLeaf,
+  optional: boolean,
+  asText = false
+): string {
   if ('$lookupResult' in leaf) {
     const primary = `lookupResult.${leaf.$lookupResult}`
     if (leaf.fallback !== undefined) {
-      return `${primary} ?? ${resultMappingLeafExpr(leaf.fallback, optional)}`
+      return `${primary} ?? ${resultMappingLeafExpr(leaf.fallback, optional, true)}`
     }
     return `${primary} ?? ''`
   }
-  if ('$foundTable' in leaf) return `foundTable.${leaf.$foundTable}`
+  if ('$foundTable' in leaf) {
+    // A fallback for a text field reads the entry's text; a field of its own reads rows.
+    const reader = asText ? 'tableText' : 'tablePath'
+    return `${reader}(foundTable, ${JSON.stringify(leaf.$foundTable)})`
+  }
   if ('$input' in leaf) {
     return optional ? `input?.${leaf.$input}` : `input.${leaf.$input}`
   }

@@ -2,91 +2,16 @@ import { SchemaError } from './errors'
 import type { NormalizedRollDefinition, NormalizedSpec } from './normalizedTypes'
 import { normalizeSpec } from './normalizer'
 import { validateRangeCoverage } from './rangeCoverage'
-import type { RandSumSpec, RemoteTableLookupOperation, ResultMappingLeaf } from './types'
+import type { RandSumSpec, RemoteTableLookupOperation } from './types'
 import { validateSpec } from './validator'
 import { generateRollParts } from './codegen/emitBody'
 import { needsValidationImports, specToFilename } from './codegen/emitHelpers'
 
-/**
- * Fetch a remoteTableLookup's table data, traversed by its `dataPath` when it has
- * one. Codegen caches exactly this value (and the codegen script snapshots it to
- * `__fixtures__/`), so a cached table and a fetched one are the same shape.
- */
-export async function fetchRemoteData(url: string, dataPath?: string): Promise<unknown[]> {
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new SchemaError(
-      `Failed to fetch remote table data from ${url}: ${String(response.status)}`,
-      'INVALID_SPEC'
-    )
-  }
-  const json: unknown = await response.json()
-  if (dataPath === undefined) return json as unknown[]
-  const traversed = dataPath
-    .split('.')
-    .reduce((acc: unknown, part: string) => (acc as Record<string, unknown>)[part], json)
-  return traversed as unknown[]
-}
+const REMOTE_IMPORT_SLOT = '/* remote-tables-import */'
 
-export interface GenerateCodeOptions {
-  readonly remoteDataCache?: ReadonlyMap<string, readonly unknown[]>
-}
-
-/**
- * Recursively collect top-level field names referenced by `$foundTable`
- * in a result mapping leaf (including fallbacks).
- */
-function collectFoundTableFields(leaf: ResultMappingLeaf, fields: Set<string>): void {
-  if ('$foundTable' in leaf) {
-    const topLevel = leaf.$foundTable.split('.')[0]
-    if (topLevel !== undefined) fields.add(topLevel)
-  }
-  if ('$lookupResult' in leaf && leaf.fallback !== undefined) {
-    collectFoundTableFields(leaf.fallback, fields)
-  }
-}
-
-/**
- * Derive the set of top-level field names that the generated code actually
- * accesses from each remote data entry. Derived from the spec's `find.field`,
- * `tableField`, and any `$foundTable` references in `resultMapping`.
- * The `name` field is always included because `VALID_TABLE_NAMES` reads it
- * from every entry.
- */
-function collectRequiredRemoteFields(rtl: RemoteTableLookupOperation): ReadonlySet<string> {
-  const fields = new Set<string>(['name', rtl.find.field, rtl.tableField])
-  for (const leaf of Object.values(rtl.resultMapping)) {
-    collectFoundTableFields(leaf, fields)
-  }
-  return fields
-}
-
-/**
- * Strip each remote data entry down to only the fields the generated code
- * needs, removing metadata that would otherwise bloat the output.
- */
-function stripRemoteEntries(
-  data: readonly unknown[],
-  requiredFields: ReadonlySet<string>
-): unknown[] {
-  return data.map(entry => {
-    if (typeof entry !== 'object' || entry === null) return entry
-    const source = entry as Record<string, unknown>
-    const stripped: Record<string, unknown> = {}
-    for (const field of requiredFields) {
-      if (field in source) {
-        stripped[field] = source[field]
-      }
-    }
-    return stripped
-  })
-}
-
-async function buildCodeString(
-  nspec: NormalizedSpec,
-  options?: GenerateCodeOptions
-): Promise<string> {
-  // Detect remoteTableLookup and fetch data at codegen time
+function buildCodeString(nspec: NormalizedSpec): string {
+  // A remoteTableLookup game ships no table data: the caller passes the tables
+  // its owner publishes (fetched with the generated loadTables, or their own copy).
   const rtlDef = Object.values(nspec.rolls).find(
     (
       rollDef
@@ -94,16 +19,12 @@ async function buildCodeString(
       resolve: { readonly remoteTableLookup: RemoteTableLookupOperation }
     } => typeof rollDef.resolve === 'object' && 'remoteTableLookup' in rollDef.resolve
   )?.resolve.remoteTableLookup
-  const remoteData: unknown[] | undefined = rtlDef
-    ? ((options?.remoteDataCache?.get(rtlDef.url) as unknown[] | undefined) ??
-      (await fetchRemoteData(rtlDef.url, rtlDef.dataPath)))
-    : undefined
 
   const { needsFinite, needsRange } = needsValidationImports(nspec)
   const validationImports: string[] = []
   if (needsFinite) validationImports.push('validateFinite', 'validateInteger')
   if (needsRange) validationImports.push('validateRange')
-  const hasRemote = remoteData !== undefined
+  const hasRemote = rtlDef !== undefined
   const hasAnnounce = Object.values(nspec.rolls).some(rollDef => rollDef.announce !== undefined)
   const gameTypes = hasAnnounce
     ? 'GameRollAnnouncement, GameRollOptions, GameRollResult'
@@ -124,13 +45,26 @@ async function buildCodeString(
 
   if (hasRemote) {
     parts.push(`import { lookupByRange } from './lib/lookupByRange'`)
+    parts.push(REMOTE_IMPORT_SLOT)
+    parts.push(`import type { RemoteTable, TablesFetch } from './lib/remoteTables'`)
   }
 
   parts.push(``)
 
-  if (remoteData !== undefined && rtlDef !== undefined) {
-    const strippedData = stripRemoteEntries(remoteData, collectRequiredRemoteFields(rtlDef))
-    parts.push(`const REMOTE_DATA = ${JSON.stringify(strippedData)} as const`)
+  if (rtlDef !== undefined) {
+    const dataPathArg =
+      rtlDef.dataPath === undefined ? 'undefined' : JSON.stringify(rtlDef.dataPath)
+    parts.push(`/** Where this game's owner publishes its tables. */`)
+    parts.push(`export const TABLES_URL = ${JSON.stringify(rtlDef.url)}`)
+    parts.push(``)
+    parts.push(
+      `/** Fetch the tables from \`TABLES_URL\`. Pass \`fetchImpl\` to cache or proxy the request. */`
+    )
+    parts.push(
+      `export function loadTables(fetchImpl?: TablesFetch): Promise<readonly RemoteTable[]> {`
+    )
+    parts.push(`  return fetchRemoteTables(TABLES_URL, ${dataPathArg}, fetchImpl)`)
+    parts.push(`}`)
     parts.push(``)
   }
 
@@ -147,21 +81,18 @@ async function buildCodeString(
   parts.push(`export { SchemaError }`)
   parts.push(`export type { ${gameTypes}, RollRecord, SchemaErrorCode }`)
 
-  if (remoteData !== undefined) {
-    parts.push(``)
-    parts.push(`export const ROLL_TABLE_ENTRIES: typeof REMOTE_DATA = REMOTE_DATA`)
-    const tableNames = remoteData
-      .map(entry => (entry as Record<string, unknown>)['name'] as string)
-      .filter((name): name is string => typeof name === 'string')
-    const namesLiteral = tableNames
-      .map(n => `  '${n.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`)
-      .join(',\n')
-    parts.push(`export const VALID_TABLE_NAMES = [\n${namesLiteral}\n] as const`)
+  if (rtlDef !== undefined) {
+    parts.push(`export { tableNames }`)
+    parts.push(`export type { RemoteTable, TablesFetch }`)
   }
 
   parts.push(``)
 
-  return parts.join('\n')
+  const code = parts.join('\n')
+  // Import only the readers the emitted body calls.
+  const readers = ['tablePath', 'tableText'].filter(name => code.includes(`${name}(`))
+  const names = ['fetchRemoteTables', 'findRemoteTable', 'tableNames', ...readers].join(', ')
+  return code.replace(REMOTE_IMPORT_SLOT, `import { ${names} } from './lib/remoteTables'`)
 }
 
 /**
@@ -169,10 +100,7 @@ async function buildCodeString(
  *
  * @param spec - The parsed .randsum.json spec
  */
-export async function generateCode(
-  spec: RandSumSpec,
-  options?: GenerateCodeOptions
-): Promise<string> {
+export async function generateCode(spec: RandSumSpec): Promise<string> {
   const result = validateSpec(spec)
   if (!result.valid) {
     const summary = result.errors.map(e => `${e.path}: ${e.message}`).join('; ')
@@ -181,7 +109,7 @@ export async function generateCode(
 
   const nspec = normalizeSpec(spec)
   validateRangeCoverage(nspec)
-  return buildCodeString(nspec, options)
+  return buildCodeString(nspec)
 }
 
 export { specToFilename }

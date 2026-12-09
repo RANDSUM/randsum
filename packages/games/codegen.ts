@@ -1,40 +1,13 @@
 #!/usr/bin/env bun
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import {
-  fetchRemoteData,
-  formatGeneratedCode,
-  generateCode,
-  getRollDefinitions,
-  resolveExternalRefs,
-  validateSpec
-} from './src/lib'
+import { formatGeneratedCode, generateCode, resolveExternalRefs, validateSpec } from './src/lib'
 import type { RandSumSpec } from './src/lib'
 
 const packageDir = import.meta.dirname
 const srcDir = join(packageDir, 'src')
-const fixturesDir = join(packageDir, '__fixtures__')
 const checkMode = process.argv.includes('--check')
-// By default codegen is hermetic: remote table data is read from the
-// checked-in __fixtures__ snapshot. Pass --refresh-remote to refetch from the
-// network and rewrite the fixture.
-const refreshRemote = process.argv.includes('--refresh-remote')
-
-function fixturePathFor(shortcode: string): string {
-  return join(fixturesDir, `${shortcode}-tables.json`)
-}
-
-function getRemoteTable(spec: RandSumSpec): { url: string; dataPath?: string } | undefined {
-  for (const rollDef of Object.values(getRollDefinitions(spec))) {
-    const resolve = rollDef.resolve
-    if (typeof resolve === 'object' && 'remoteTableLookup' in resolve) {
-      const { url, dataPath } = resolve.remoteTableLookup
-      if (typeof url === 'string') return dataPath === undefined ? { url } : { url, dataPath }
-    }
-  }
-  return undefined
-}
 
 async function main(): Promise<void> {
   const specFiles = readdirSync(packageDir).filter(f => f.endsWith('.randsum.json'))
@@ -63,35 +36,10 @@ async function main(): Promise<void> {
 
     shortcodes.push(spec.shortcode)
 
-    const remoteTable = getRemoteTable(spec)
-    const remoteUrl = remoteTable?.url
-    const remoteDataCache = new Map<string, readonly unknown[]>()
-
-    if (remoteTable && remoteUrl && refreshRemote && !checkMode) {
-      // The fixture holds the table as generateCode would fetch it: traversed
-      // by dataPath, so the cache and a live fetch agree.
-      const data = await fetchRemoteData(remoteTable.url, remoteTable.dataPath)
-      remoteDataCache.set(remoteUrl, data)
-
-      mkdirSync(fixturesDir, { recursive: true })
-      writeFileSync(fixturePathFor(spec.shortcode), JSON.stringify(data, null, 2) + '\n', 'utf-8')
-      console.log(`  fixture: __fixtures__/${spec.shortcode}-tables.json (refreshed from remote)`)
-    } else if (remoteUrl) {
-      const fixturePath = fixturePathFor(spec.shortcode)
-      if (!existsSync(fixturePath)) {
-        console.error(
-          `FAIL  missing fixture ${fixturePath}. Run \`bun run --filter @randsum/games gen -- --refresh-remote\` to generate it.`
-        )
-        process.exit(1)
-      }
-      const data = JSON.parse(readFileSync(fixturePath, 'utf-8')) as readonly unknown[]
-      remoteDataCache.set(remoteUrl, data)
-    }
-
     const entryFilename = `${spec.shortcode}.generated.ts`
     const entryFilepath = join(srcDir, entryFilename)
 
-    const code = await generateCode(spec, { remoteDataCache })
+    const code = await generateCode(spec)
     const formatted = formatGeneratedCode(code, entryFilepath)
 
     if (checkMode) {

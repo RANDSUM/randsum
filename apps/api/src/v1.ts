@@ -45,8 +45,11 @@ function isGame(value: string): value is GameShortcode {
   return (AVAILABLE_GAMES as readonly string[]).includes(value)
 }
 
-/** Routes a decoded `/v1` request. Never throws. */
-export function handleV1(request: V1Request, fill?: WordSource): V1Result {
+/**
+ * Routes a decoded `/v1` request. Never throws (the promise never rejects).
+ * Async because a Salvage Union roll reads its tables from salvageunion.io.
+ */
+export async function handleV1(request: V1Request, fill?: WordSource): Promise<V1Result> {
   const { method, path, input, origin } = request
   const segments = path.split('/').filter(segment => segment.length > 0)
   const route = segments.slice(1).join('/')
@@ -195,7 +198,10 @@ function gameInput(
   return { value: parsed }
 }
 
-function gameRoll(game: GameShortcode, input: Readonly<Record<string, unknown>>): V1Result {
+async function gameRoll(
+  game: GameShortcode,
+  input: Readonly<Record<string, unknown>>
+): Promise<V1Result> {
   const missing = Object.entries(GAME_INPUTS[game]).find(
     ([name, decl]) => isRequiredInput(decl) && input[name] === undefined
   )
@@ -211,7 +217,11 @@ function gameRoll(game: GameShortcode, input: Readonly<Record<string, unknown>>)
   const params = Object.fromEntries(
     read.flatMap(([name, outcome]) => ('value' in outcome ? [[name, outcome.value]] : []))
   )
-  return attempt(() => rollGame(game, params))
+  try {
+    return ok(await rollGame(game, params))
+  } catch (error) {
+    return failed(error)
+  }
 }
 
 /**
@@ -223,10 +233,14 @@ function attempt(produce: () => unknown): V1Result {
   try {
     return ok(produce())
   } catch (error) {
-    if (error instanceof RandsumError) return fail(400, error.message, { code: error.code })
-    console.error(error)
-    return fail(500, 'Internal error.')
+    return failed(error)
   }
+}
+
+function failed(error: unknown): V1Result {
+  if (error instanceof RandsumError) return fail(400, error.message, { code: error.code })
+  console.error(error)
+  return fail(500, 'Internal error.')
 }
 
 function index(origin: string): unknown {

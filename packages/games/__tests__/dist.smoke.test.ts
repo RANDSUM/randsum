@@ -47,7 +47,10 @@ describe('@randsum/games (dist)', () => {
   test('salvageunion dist entry exports roll', async () => {
     const mod = await import('../../games/dist/salvageunion.generated.js')
     expect(typeof mod.roll).toBe('function')
-    const result = mod.roll('Core Mechanic')
+    const result = mod.roll({
+      tableName: 'Core Mechanic',
+      tables: [{ name: 'Core Mechanic', table: { '1-20': { label: 'Any' } } }]
+    })
     expect(result).toHaveProperty('result')
     expect(result).toHaveProperty('total')
   })

@@ -29,32 +29,46 @@ interface Produced {
  */
 function toResult(produce: () => Produced): CallToolResult {
   try {
-    const { value, records } = produce()
-    return {
-      content: [{ type: 'text', text: JSON.stringify(value, null, 2) }],
-      structuredContent: value,
-      ...(records === undefined ? {} : { _meta: { [RECORDS_META_KEY]: records } })
-    }
+    return success(produce())
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    const details =
-      error instanceof RandsumError
-        ? [
-            {
-              type: 'text' as const,
-              text: JSON.stringify({
-                code: error.code,
-                ...(error.context?.position !== undefined
-                  ? { position: error.context.position }
-                  : {})
-              })
-            }
-          ]
-        : []
-    return {
-      content: [{ type: 'text', text: message }, ...details],
-      isError: true
-    }
+    return failure(error)
+  }
+}
+
+/** `toResult` for a handler that waits on something (Salvage Union's tables). */
+async function toResultAsync(produce: () => Promise<Produced>): Promise<CallToolResult> {
+  try {
+    return success(await produce())
+  } catch (error) {
+    return failure(error)
+  }
+}
+
+function success({ value, records }: Produced): CallToolResult {
+  return {
+    content: [{ type: 'text', text: JSON.stringify(value, null, 2) }],
+    structuredContent: value,
+    ...(records === undefined ? {} : { _meta: { [RECORDS_META_KEY]: records } })
+  }
+}
+
+function failure(error: unknown): CallToolResult {
+  const message = error instanceof Error ? error.message : String(error)
+  const details =
+    error instanceof RandsumError
+      ? [
+          {
+            type: 'text' as const,
+            text: JSON.stringify({
+              code: error.code,
+              ...(error.context?.position !== undefined ? { position: error.context.position } : {})
+            })
+          }
+        ]
+      : []
+  return {
+    content: [{ type: 'text', text: message }, ...details],
+    isError: true
   }
 }
 
@@ -278,15 +292,21 @@ export function createServer(): McpServer {
     {
       title: 'Roll for a game system',
       description:
-        "Rolls for one tabletop game system (blades, daggerheart, fate, fifth, pbta, root-rpg, salvageunion) and interprets the dice by that game's rules, returning the game's outcome as well as the total. Game-specific inputs go in `params`.",
+        'Rolls for one tabletop game system (blades, daggerheart, fate, fifth, pbta, root-rpg, salvageunion) and interprets the dice by that game\'s rules, returning the game\'s outcome as well as the total. Game-specific inputs go in `params`. Salvage Union rolls on a table by its name on salvageunion.io (`params.tableName`, e.g. "Core Mechanic").',
       inputSchema: rollGameInput,
       outputSchema: rollGameOutput,
-      annotations: { title: 'Roll for a game system', ...LOCAL_COMPUTATION, idempotentHint: false },
+      // Salvage Union reads its tables from salvageunion.io, so this one can reach out.
+      annotations: {
+        title: 'Roll for a game system',
+        ...LOCAL_COMPUTATION,
+        openWorldHint: true,
+        idempotentHint: false
+      },
       _meta: VIEW_TOOL_META
     },
     ({ game, params }) =>
-      toResult(() => {
-        const { result, records } = rollGameWithRecords(game, params)
+      toResultAsync(async () => {
+        const { result, records } = await rollGameWithRecords(game, params)
         return { value: { ...result }, records }
       })
   )

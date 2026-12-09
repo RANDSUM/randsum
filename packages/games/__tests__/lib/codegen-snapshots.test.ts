@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describe, expect, test } from 'bun:test'
@@ -10,25 +10,7 @@ import type { RandSumSpec } from '../../src/lib/types'
 
 const packageDir = join(import.meta.dirname, '..', '..')
 const srcDir = join(packageDir, 'src')
-const fixturesDir = join(packageDir, '__fixtures__')
-
 const specFiles = readdirSync(packageDir).filter(f => f.endsWith('.randsum.json'))
-
-function loadRemoteDataCache(spec: RandSumSpec): ReadonlyMap<string, readonly unknown[]> {
-  const cache = new Map<string, readonly unknown[]>()
-  const roll = spec.roll as Record<string, unknown> | undefined
-  const resolve = roll?.['resolve'] as Record<string, unknown> | undefined
-  const rtl = resolve?.['remoteTableLookup'] as Record<string, unknown> | undefined
-  const url = typeof rtl?.['url'] === 'string' ? rtl['url'] : undefined
-  if (url) {
-    const fixturePath = join(fixturesDir, `${spec.shortcode}-tables.json`)
-    if (existsSync(fixturePath)) {
-      const data = JSON.parse(readFileSync(fixturePath, 'utf-8')) as readonly unknown[]
-      cache.set(url, data)
-    }
-  }
-  return cache
-}
 
 describe('codegen snapshot tests', () => {
   for (const specFile of specFiles) {
@@ -41,8 +23,7 @@ describe('codegen snapshot tests', () => {
       `${specFile} matches checked-in ${spec.shortcode}.generated.ts`,
       async () => {
         const resolved = await resolveExternalRefs(spec)
-        const remoteDataCache = loadRemoteDataCache(resolved)
-        const code = await generateCode(resolved, { remoteDataCache })
+        const code = await generateCode(resolved)
         const formatted = formatGeneratedCode(code, expectedFile)
         const checkedIn = readFileSync(expectedFile, 'utf-8')
         expect(formatted).toBe(checkedIn)

@@ -62,7 +62,7 @@ This is the actual `salvageunion.randsum.json` spec. It is the richest spec in t
   }
 }`} />
 
-From this spec, the codegen pipeline produces a fully typed `roll()` function that accepts a table name (like `'Core Mechanic'` or `'Critical Injury'`), rolls 1d20, looks up the result in the matching table by range, and returns a rich result with `label`, `description`, and `tableName`. The `remoteTableLookup` data is fetched at build time and baked into the generated code, so there are no network calls at runtime.
+From this spec, the codegen pipeline produces a fully typed `roll()` function that takes a table name (like `'Core Mechanic'` or `'Critical Injury'`) and the table list, rolls 1d20, looks up the result in the matching table by range, and returns a rich result with `label`, `description`, and `tableName`. The tables stay with salvageunion.io, which publishes them: the generated `loadTables()` fetches them, and RANDSUM ships no copy.
 
 ## How codegen works
 
