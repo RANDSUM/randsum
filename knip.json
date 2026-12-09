@@ -18,7 +18,13 @@
       "project": ["src/**/*.ts", "!src/**/*.test.ts"]
     },
     "packages/games": {
-      "entry": ["src/index.ts", "src/schema.ts", "src/*.generated.ts", "__tests__/**/*.ts"],
+      "entry": [
+        "src/index.ts",
+        "src/schema.ts",
+        "src/tables.ts",
+        "src/*.generated.ts",
+        "__tests__/**/*.ts"
+      ],
       "project": ["src/**/*.ts", "__tests__/**/*.ts"]
     },
     "packages/mcp": {

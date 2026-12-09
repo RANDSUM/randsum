@@ -7,7 +7,7 @@ Instructions for coding agents working in this repository. Each package and app 
 Bun workspace monorepo for a dice rolling ecosystem targeting tabletop RPGs. All packages are TypeScript, published to npm under `@randsum`.
 
 - **`@randsum/roller`** (`packages/roller/`): zero-dependency dice engine with built-in notation parsing and validation. Every other package depends on it via `workspace:~`.
-- **`@randsum/games`** (`packages/games/`): code-generated game interpretations as subpath exports: `blades`, `daggerheart`, `fate`, `fifth` (D&D 5e), `pbta`, `root-rpg`, `salvageunion`, plus `schema` (the codegen/validation API).
+- **`@randsum/games`** (`packages/games/`): code-generated game interpretations as subpath exports: `blades`, `daggerheart`, `fate`, `fifth` (D&D 5e), `pbta`, `root-rpg`, `salvageunion`, plus `schema` (the codegen/validation API) and `tables` (rolls on tables the caller owns).
 - **`@randsum/mcp`** (`packages/mcp/`): MCP server exposing `roll`, `validate` and `roll_game`.
 - **`@randsum/ui`** (`packages/ui/`): the roller as Lit Web Components (`<randsum-roller size="mini|compact|max">` plus each part as its own element), one subpath per element (lodash style), with `react/`, `vue/`, `native/` (React Native), `svelte` types and `ssr`; no root entry. Depends on roller and lit; React, React Native, Vue, Svelte and `@lit-labs/ssr` are optional peers.
 - **`@randsum/notation-spec`** (`packages/notation-spec/`): the RANDSUM Dice Notation spec, its conformance vectors (JSON) and the `rdn-conformance` runner. Source of truth for all three; mirrored to github.com/RANDSUM/notation-spec.

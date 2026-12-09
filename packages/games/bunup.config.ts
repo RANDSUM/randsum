@@ -14,7 +14,7 @@ const generatedEntries = readdirSync('src')
 // `./src/*`, silently breaking every consumer. See `exports-sync.test.ts` for
 // the guard that catches package.json drift on each build.
 export default defineConfig({
-  entry: [...generatedEntries, 'src/index.ts', 'src/schema.ts'],
+  entry: [...generatedEntries, 'src/index.ts', 'src/schema.ts', 'src/tables.ts'],
   // Pin the output base to `src/` so dist stays flat (`dist/blades.generated.js`, not
   // `dist/src/blades.generated.js`). Without this, bunup derives the base from the lowest
   // common ancestor of all entries, which flips to keeping the `src/` segment once enough

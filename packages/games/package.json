@@ -70,6 +70,12 @@
         "default": "./dist/schema.js"
       }
     },
+    "./tables": {
+      "import": {
+        "types": "./dist/tables.d.ts",
+        "default": "./dist/tables.js"
+      }
+    },
     "./package.json": "./package.json"
   },
   "author": {
