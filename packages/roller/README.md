@@ -158,6 +158,7 @@ The package exposes focused subpaths so you can import only what you need:
 | `@randsum/roller/docs`     | Static notation/modifier documentation data                             |
 | `@randsum/roller/trace`    | Turn a `RollRecord` into a step-by-step display trace                   |
 | `@randsum/roller/random`   | `createSeededRandom`, `createQueueRandom` — deterministic RNG factories |
+| `@randsum/roller/results`  | `removedDice`, `diceMaximum`, `exceedsLimits` — readings and size limits |
 
 **`@randsum/roller/tokenize`** — tokenizes notation without pulling in the roll
 engine, RNG, or modifier behaviors. Use it in UI components and form validators.
@@ -208,6 +209,22 @@ roll("1d20", { randomFn: createSeededRandom(42) })
 
 // Replay an exact sequence of die values.
 roll("3d6", { randomFn: createQueueRandom({ sides: 6, rolls: [3, 5, 2] }) })
+```
+
+**`@randsum/roller/results`** — plain readings of a roll, and the size limits a
+public surface (a bot, an API) puts on notation.
+
+```typescript
+import { diceMaximum, exceedsLimits, removedDice } from "@randsum/roller/results"
+
+const [pool] = roll("4d6L").rolls
+removedDice(pool!) // [2]: the dropped die, beside pool.rolls (the dice that count)
+
+const damage = roll("2d8+3")
+damage.total + diceMaximum(damage) // a critical that adds the dice's maximum
+
+exceedsLimits("500d6", { maxDice: 100, maxSides: 1000, maxLength: 40 })
+// "At most 100 dice in a pool."
 ```
 
 ## Related packages

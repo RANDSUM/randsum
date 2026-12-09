@@ -206,6 +206,7 @@ These appear inside result objects but are not exported.
 | `@randsum/roller/tokenize` | `tokenize()` | Low-level notation tokenization |
 | `@randsum/roller/docs` | `NOTATION_DOCS`, `MODIFIER_DOCS`, `DICE_DOCS` and types `NotationDoc`, `ModifierCategory` | Build-time docs generation, introspection tooling |
 | `@randsum/roller/trace` | `traceRoll()`, `formatAsMath()` and type `RollTraceStep` | Step-by-step roll debugging and math display |
+| `@randsum/roller/results` | `removedDice()`, `diceMaximum()`, `exceedsLimits()` and type `NotationLimits` | Showing dropped dice, critical damage, and capping notation on a public surface |
 
 ### `/docs` subpath
 
@@ -215,6 +216,15 @@ import type { NotationDoc, ModifierCategory } from '@randsum/roller/docs'
 ```
 
 `NOTATION_DOCS` documents the full notation syntax. `MODIFIER_DOCS` lists each modifier with its category, syntax, and description. `DICE_DOCS` covers special die types (Fate, percentile, geometric, etc.). All three are structured data suitable for generating reference pages or powering autocomplete.
+
+### `/results` subpath
+
+```typescript
+import { diceMaximum, exceedsLimits, removedDice } from '@randsum/roller/results'
+import type { NotationLimits } from '@randsum/roller/results'
+```
+
+`removedDice(record)` lists the dice a modifier took away (dropped dice, rerolled faces), to show struck through beside `record.rolls`. `diceMaximum(result)` is the most the roll's dice could show, each pool's quantity times its highest face with flat numbers left out: add it to a total for a critical that maximises the dice. `exceedsLimits(notation, { maxDice, maxSides, maxLength })` returns why a notation is over the limits, or `undefined`, so a bot or an API can refuse a million dice before it rolls.
 
 ### `/trace` subpath
 

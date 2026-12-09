@@ -9,8 +9,11 @@ export default defineConfig({
     'src/tokenize.ts',
     'src/docs/index.ts',
     'src/trace/index.ts',
-    'src/random.ts'
+    'src/random.ts',
+    'src/results.ts'
   ],
+  // Keep dist flat (dist/results.js, not dist/src/results.js) as entries are added.
+  sourceBase: './src',
   format: ['esm'],
   dts: true,
   exports: true,
