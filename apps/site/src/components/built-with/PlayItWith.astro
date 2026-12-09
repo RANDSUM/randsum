@@ -1,0 +1,12 @@
+---
+// A game page's "Play it with" links: the tools built on RANDSUM for that game.
+import { LinkCard } from '@astrojs/starlight/components'
+import { type GameId, toolsFor } from '../../utils/builtWith'
+
+interface Props {
+  game: GameId
+}
+const tools = toolsFor(Astro.props.game)
+---
+
+{tools.map(tool => <LinkCard title={tool.name} href={tool.url} description={tool.description} />)}

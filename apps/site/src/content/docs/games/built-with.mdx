@@ -1,0 +1,39 @@
+---
+title: Built with RANDSUM
+description: Tools for Daggerheart and Salvage Union that roll their dice with RANDSUM, and the "Dice by RANDSUM" credit mark for your own.
+---
+
+import CodeExample from '../../../components/live-repl/CodeExample.astro'
+import BuiltWith from '../../../components/built-with/BuiltWith.astro'
+import CreditMark from '../../../components/built-with/CreditMark.astro'
+
+These tools roll their dice with RANDSUM. Each keeps its own name and look and wears its game's colour; they are partners of the RANDSUM family, not products in it.
+
+<BuiltWith />
+
+## Credit RANDSUM
+
+If your tool rolls with RANDSUM, show the credit mark beside its dice or in its footer:
+
+<CreditMark />
+
+It comes in two inks, one for light backgrounds and one for dark, with the text drawn as outlines so it needs no font. Keep it in neutral ink, not your accent colour, so it reads the same on every site.
+
+<CodeExample lang="html" code={`<a href="https://randsum.dev">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://randsum.dev/brand/dice-by-randsum-light.svg">
+    <img src="https://randsum.dev/brand/dice-by-randsum.svg" alt="Dice by RANDSUM" height="32">
+  </picture>
+</a>`} />
+
+In Markdown, such as a README:
+
+<CodeExample lang="md" code={`[![Dice by RANDSUM](https://randsum.dev/brand/dice-by-randsum.svg)](https://randsum.dev)`} />
+
+Where only text fits, such as a Discord card footer, write `Dice by RANDSUM` and link it to `https://randsum.dev`. The family mark on its own is `https://randsum.dev/brand/randsum-mark.png`.
+
+Use the mark as a credit, not as your tool's logo. The pip dice belong to RANDSUM's own products.
+
+## Add your tool
+
+Open a pull request that adds your tool to `BUILT_WITH` in `apps/site/src/utils/builtWith.ts`, with its name, link, game, a line on what it does and the packages it imports.

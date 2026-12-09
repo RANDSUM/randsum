@@ -22,6 +22,7 @@ head:
 
 import { Tabs, TabItem, LinkCard } from '@astrojs/starlight/components'
 import CodeExample from '../../../components/live-repl/CodeExample.astro'
+import PlayItWith from '../../../components/built-with/PlayItWith.astro'
 
 The `@randsum/games/daggerheart` subpath provides mechanics for [Daggerheart](https://www.darringtonpress.com/daggerheart), a fantasy tabletop RPG built on its Hope and Fear dice.
 
@@ -161,6 +162,12 @@ import { SchemaError } from '@randsum/games/daggerheart'`} />
 ## Schema
 
 This game is powered by a `.randsum.json` spec that defines the duality dice, amplification rules, and outcome logic. The TypeScript code is generated from this spec at build time. See [Schema Overview](/games/schema/overview/) for how game specs work.
+
+## Play it with
+
+Tools for Daggerheart that roll with this package. More in [Built with RANDSUM](/games/built-with/).
+
+<PlayItWith game="daggerheart" />
 
 ## Links
 

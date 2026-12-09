@@ -1,0 +1,18 @@
+---
+// Tools other people build on RANDSUM, after the games they play: the showcase
+// panel and a link to the credit mark.
+import BuiltWith from '../built-with/BuiltWith.astro'
+import Button from '../ui/Button.astro'
+import Section from '../ui/Section.astro'
+---
+
+<Section
+  id="built-with"
+  title="Built with RANDSUM"
+  lede="Rules references, character builders and table tools roll their dice with RANDSUM, each under its own name."
+>
+  <Button slot="actions" href="/games/built-with/" variant="secondary"
+    >Credit RANDSUM in yours</Button
+  >
+  <BuiltWith />
+</Section>

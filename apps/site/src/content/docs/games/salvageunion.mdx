@@ -22,6 +22,7 @@ head:
 
 import { Tabs, TabItem, LinkCard } from '@astrojs/starlight/components'
 import CodeExample from '../../../components/live-repl/CodeExample.astro'
+import PlayItWith from '../../../components/built-with/PlayItWith.astro'
 
 The `@randsum/games/salvageunion` subpath provides mechanics for [Salvage Union](https://leyline.press/pages/salvage-union), a post-apocalyptic mech-based tabletop RPG that uses table-based d20 mechanics.
 
@@ -156,6 +157,12 @@ import { VALID_TABLE_NAMES, ROLL_TABLE_ENTRIES, SchemaError } from '@randsum/gam
 ## Schema
 
 This game is powered by a `.randsum.json` spec that defines the d20 resolution, outcome tables, and table lookup logic. The TypeScript code is generated from this spec at build time. See [Schema Overview](/games/schema/overview/) for how game specs work.
+
+## Play it with
+
+Tools for Salvage Union that roll with this package. More in [Built with RANDSUM](/games/built-with/).
+
+<PlayItWith game="salvageunion" />
 
 ## Links
 

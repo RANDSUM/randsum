@@ -1,0 +1,36 @@
+---
+// The credit a tool built on RANDSUM shows beside its dice: the family mark in
+// outline and "Dice by RANDSUM", in neutral ink whatever the host's accent.
+// public/brand/dice-by-randsum*.svg are the same lockup as standalone files,
+// with the text drawn as outlines so they need no font.
+import PipMark from '../PipMark.astro'
+---
+
+<span class="credit-mark not-content">
+  <PipMark size={24} />
+  <span class="credit-text">Dice by <strong translate="no">RANDSUM</strong></span>
+</span>
+
+<style>
+.credit-mark {
+  display: flex;
+  width: fit-content;
+  margin-block: 1.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--rs-fg);
+}
+
+.credit-text {
+  font-family: var(--rs-font-heading);
+  font-size: var(--rs-text-sm);
+  font-weight: var(--rs-weight-medium);
+  color: var(--rs-gray-2);
+}
+
+.credit-text strong {
+  font-weight: var(--rs-weight-heavy);
+  letter-spacing: var(--rs-tracking-wordmark);
+  color: var(--rs-fg);
+}
+</style>
