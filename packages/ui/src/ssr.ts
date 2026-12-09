@@ -20,6 +20,7 @@ import './key-pad'
 import './preset-list'
 import './readout'
 import './roll-steps'
+import './table-roller'
 
 /**
  * Renders HTML that contains `<randsum-*>` tags. Attributes carry the

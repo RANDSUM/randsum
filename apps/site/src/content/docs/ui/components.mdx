@@ -37,6 +37,32 @@ name and pip take its modifier's ink (`--rsui-ink-clamp`,
 `--rsui-ink-add`, `--rsui-ink-subtract`); the dice stay plain, and red on a die
 still means only that it was removed.
 
+### Table roller
+
+`@randsum/ui/table-roller` registers `<randsum-table-roller>`, which rolls on a
+table your page owns and shows the row it landed on. Unlike the roller, it is
+unstyled: it brings no RANDSUM look, so it sits inside your own design. Style
+it through its parts with `::part()`: `button`, `result`, `total`, `label`,
+`value`, `none`, and with `show-rows`, `rows`, `row`, `key` and `active` (the
+landed row, also `aria-current`).
+
+```html
+<randsum-table-roller show-rows></randsum-table-roller>
+<script type="module">
+  import '@randsum/ui/table-roller'
+  const roller = document.querySelector('randsum-table-roller')
+  roller.rows = { '1-5': { label: 'Failure' }, '6-19': { label: 'Success' }, '20': { label: 'Nailed it' } }
+  roller.addEventListener('randsum-table-roll', event => console.log(event.detail))
+</script>
+```
+
+Row keys are totals or ranges, as `@randsum/games/tables` reads them. Set
+`columns` instead for a table that rolls twice (a column, then a row in it),
+`sides` and `quantity` for other dice, `rowText` to read your own row shape,
+and `result` to show a roll made elsewhere. React and Vue have `TableRoller`
+at `react/table-roller` and `vue/table-roller`, with `onRoll` / `@roll` and
+children as the button's content.
+
 ## React
 
 | Import                             | Export          |

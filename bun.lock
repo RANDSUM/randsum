@@ -135,6 +135,7 @@
       "name": "@randsum/ui",
       "version": "0.2.0",
       "dependencies": {
+        "@randsum/games": "workspace:~",
         "@randsum/roller": "workspace:~",
         "lit": "3.3.3",
       },

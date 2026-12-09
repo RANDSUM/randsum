@@ -77,6 +77,11 @@ page and modifier docs all render them through the React wrappers.
 - `src/game-roll.ts`: `describeGameRoll()`, a `@randsum/games` result in
   words: the game's title, its headline (else the outcome), success and the
   effects (`+1 Hope`). The MCP card uses it; partner apps can too.
+- `src/table-roller.ts`: `<randsum-table-roller>`, a roll on a table the page
+  owns (`rows`, or `columns` for two rolls) through `@randsum/games/tables`,
+  firing `randsum-table-roll`. It is the one unstyled element: no shared sheet,
+  only `part`s, so partner sites (salvageunion.io) keep their own look. It is
+  standalone, not a part, and has React and Vue wrappers.
 - `src/keys.ts`, `src/presets.ts`, `src/check.ts`: data and logic with no
   framework. `presets` builds from the roller's `NOTATION_DOCS` examples, so
   docs and component never drift.
