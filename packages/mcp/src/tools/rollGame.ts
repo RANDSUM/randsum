@@ -8,6 +8,8 @@ import { inputs as salvageunionInputs, roll as rollSalvageunion } from '@randsum
 import type { GameShortcode } from '@randsum/games'
 import type { InputDeclaration } from '@randsum/games/schema'
 import type { RollRecord } from '@randsum/roller'
+import type { TablesFetch } from '@randsum/games/salvageunion'
+import { salvageUnionTables } from './gameTables'
 
 /** One game's input declarations, keyed by input name. */
 export type GameInputs = Readonly<Record<string, InputDeclaration>>
@@ -125,14 +127,29 @@ function normalize(
  * Rolls for a specific game system, mapping the flexible `params` object onto
  * the chosen game's typed `roll()` input. Throws when a required field for the
  * chosen game is missing. `input` holds only spec-declared keys with defined
- * values, which is the shape each `roll()` input type describes.
+ * values, which is the shape each `roll()` input type describes. Salvage Union
+ * reads its tables from salvageunion.io (fetched once an hour), so this is async.
  */
-export function rollGame(game: GameShortcode, params: GameParams): RollGameToolResult {
-  return rollGameWithRecords(game, params).result
+export async function rollGame(
+  game: GameShortcode,
+  params: GameParams,
+  options?: RollGameOptions
+): Promise<RollGameToolResult> {
+  return (await rollGameWithRecords(game, params, options)).result
+}
+
+/** Where a game that reads its owner's tables (Salvage Union) gets them. */
+export interface RollGameOptions {
+  /** Fetch used for the owner's table list; defaults to the global `fetch`. */
+  readonly fetchTables?: TablesFetch
 }
 
 /** `rollGame`, plus the roller's records, for the MCP tool's UI view. */
-export function rollGameWithRecords(game: GameShortcode, params: GameParams): RolledGame {
+export async function rollGameWithRecords(
+  game: GameShortcode,
+  params: GameParams,
+  options?: RollGameOptions
+): Promise<RolledGame> {
   const input = gameInput(game, params)
   switch (game) {
     case 'blades':
@@ -148,7 +165,13 @@ export function rollGameWithRecords(game: GameShortcode, params: GameParams): Ro
     case 'root-rpg':
       return normalize(game, rollRootRpg(input as Parameters<typeof rollRootRpg>[0]))
     case 'salvageunion':
-      return normalize(game, rollSalvageunion(input as Parameters<typeof rollSalvageunion>[0]))
+      return normalize(
+        game,
+        rollSalvageunion({
+          ...(input as { tableName: string }),
+          tables: await salvageUnionTables(options?.fetchTables)
+        })
+      )
     default: {
       const exhaustive: never = game
       throw new Error(`roll_game: unknown game "${String(exhaustive)}"`)

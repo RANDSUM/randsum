@@ -41,52 +41,37 @@ The `@randsum/games/salvageunion` subpath provides mechanics for [Salvage Union]
 
 ## Usage
 
-<CodeExample code={`import { roll } from '@randsum/games/salvageunion'
+Salvage Union's tables belong to [salvageunion.io](https://salvageunion.io), which publishes them at `TABLES_URL`. RANDSUM ships no copy: fetch the list once with `loadTables()`, keep it, and pass it to every roll.
+
+<CodeExample code={`import { loadTables, roll } from '@randsum/games/salvageunion'
+
+const tables = await loadTables()
 
 // Roll on the Core Mechanic table
-const result = roll('Core Mechanic')`} />
+const result = roll({ tableName: 'Core Mechanic', tables })`} />
 
-<CodeExample code={`import { roll } from '@randsum/games/salvageunion'
+<CodeExample code={`import { loadTables, roll } from '@randsum/games/salvageunion'
 
-// Roll on a different table
-const result = roll('Morale')`} />
-
-<CodeExample code={`import { roll } from '@randsum/games/salvageunion'
-
-const { result } = roll('Core Mechanic')
+const tables = await loadTables()
+const { result } = roll({ tableName: 'Core Mechanic', tables })
 const { label, description, roll: rollValue } = result
 
 console.log(\`\${rollValue} - \${label}\`)
 // e.g., "16 - Success"
-console.log(description)
-// e.g., "You have achieved your goal without any compromises."`} />
+console.log(description)`} />
 
-<CodeExample code={`import { roll } from '@randsum/games/salvageunion'
-
-const { result } = roll('Core Mechanic')
-
-// Branch on the result's label
-switch (result.label) {
-  case 'Nailed it':
-    // Roll of 20: exceptional success
-    break
-  case 'Success':
-    // Roll of 11-19: standard success
-    break
-  case 'Tough Choice':
-    // Roll of 6-10: success with complications
-    break
-}`} />
+If your app already has the tables (salvageunion.io's own apps do), pass those instead: any list of `{ name, table }` entries works.
 
 ## API
 
-### `roll(tableName: string)` or `roll({ tableName })`
+### `roll({ tableName, tables })`
 
 **Input:**
 
 | Parameter | Type | Description |
 |---|---|---|
-| `tableName` | `string` | Table to roll on (must be a valid table name from `VALID_TABLE_NAMES`) |
+| `tableName` | `string` | Name of the table to roll on |
+| `tables` | `RemoteTable[]` | The table list, from `loadTables()` or your own copy |
 
 **Returns:** `GameRollResult` with:
 
@@ -95,6 +80,14 @@ switch (result.label) {
 | `result` | `SalvageunionRollResult` | Table result with metadata |
 | `total` | `number` | The d20 roll (1-20) |
 | `rolls` | `RollRecord[]` | Raw dice data from the core roller |
+
+### `loadTables(fetchImpl?)`
+
+Fetches the list from `TABLES_URL`. Pass your own `fetchImpl` to cache or proxy the request. Throws a `SchemaError` with code `EXTERNAL_REF_FAILED` when the request fails.
+
+### `tableNames(tables)`
+
+The names in a list, in order: what to offer in a picker.
 
 ### Result structure
 
@@ -105,43 +98,19 @@ The `SalvageunionRollResult` interface includes:
 | `key` | `string` | The table row's range, such as `'11-19'` |
 | `label` | `string` | Human-readable result label |
 | `description` | `string` | Detailed result description |
-| `table` | `Record<string, unknown>` | Full table data |
+| `table` | `Record<string, unknown>` | The rows of the table that was rolled |
 | `tableName` | `string` | Name of the table rolled |
 | `roll` | `number` | The d20 roll (1-20) |
 
-## Core Mechanic table
-
-The default Core Mechanic table uses these result tiers:
-
-| Roll | Result |
-|---|---|
-| 20 | Nailed it: exceptional success |
-| 11-19 | Success: goal achieved without compromise |
-| 6-10 | Tough Choice: success with complications |
-| 2-5 | Failure |
-| 1 | Cascade Failure: critical failure |
-
-:::note
-Other tables in Salvage Union have different result tiers and descriptions. The package includes all official tables from the Salvage Union reference.
-:::
-
-## Table names
-
-Use the `VALID_TABLE_NAMES` const tuple to get all available table names. This is generated from the spec at build time.
-
-<CodeExample code={`import { VALID_TABLE_NAMES } from '@randsum/games/salvageunion'
-
-// VALID_TABLE_NAMES is a readonly tuple of all valid table name strings
-// e.g. ['Core Mechanic', 'Group Initiative', 'Critical Injury', ...]`} />
-
 ## Error handling
 
-Passing an invalid table name throws a `SchemaError`:
+A name the list does not have throws a `SchemaError`:
 
-<CodeExample code={`import { roll, SchemaError } from '@randsum/games/salvageunion'
+<CodeExample code={`import { loadTables, roll, SchemaError } from '@randsum/games/salvageunion'
 
+const tables = await loadTables()
 try {
-  roll('Not A Real Table')
+  roll({ tableName: 'Not A Real Table', tables })
 } catch (error) {
   if (error instanceof SchemaError) {
     console.log(error.code)    // 'NO_TABLE_MATCH'
@@ -151,8 +120,8 @@ try {
 
 ## Types
 
-<CodeExample code={`import type { SalvageunionRollResult, GameRollResult, RollRecord } from '@randsum/games/salvageunion'
-import { VALID_TABLE_NAMES, ROLL_TABLE_ENTRIES, SchemaError } from '@randsum/games/salvageunion'`} />
+<CodeExample code={`import type { RemoteTable, SalvageunionRollResult, GameRollResult, RollRecord } from '@randsum/games/salvageunion'
+import { loadTables, roll, SchemaError, TABLES_URL, tableNames } from '@randsum/games/salvageunion'`} />
 
 ## Schema
 

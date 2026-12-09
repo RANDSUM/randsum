@@ -234,9 +234,9 @@ definition is required to declare a `resolve` (`randsum.json:177`). The
 5. **`{ "comparePoolSum": ComparePoolOperation }`** — same idea as
    `comparePoolHighest` but compares pool sums.
 
-6. **`{ "remoteTableLookup": RemoteTableLookupOperation }`** — fetch a JSON
-   dataset at _codegen time_, bake it into the generated module as a static
-   constant, and look up results at runtime with zero network calls. Used by
+6. **`{ "remoteTableLookup": RemoteTableLookupOperation }`** — look up results
+   in a JSON table list its owner publishes. The generated module ships no copy:
+   `roll()` takes the list as `tables`, and `loadTables()` fetches it from `url`. Used by
    Salvage Union (`salvageunion.randsum.json:13-31`). Full shape documented in
    §5.3.
 
@@ -464,16 +464,14 @@ Opaque vs. numeric results:
   `return { total, result: total, rolls: ... }` at
   `emitOutcome.ts:99`.
 
-### 5.3 `remoteTableLookup` — build-time tables
+### 5.3 `remoteTableLookup` — tables the owner publishes
 
-The `remoteTableLookup` resolver embeds a remote JSON dataset into the
-generated module. Codegen is hermetic: by default `packages/games/codegen.ts`
-reads the checked-in snapshot at
-`packages/games/__fixtures__/<shortcode>-tables.json` and passes the dataset
-to the emitter — no network access. Pass `--refresh-remote` to refetch from
-the source URL and rewrite that snapshot. The generated module ships with the
-full table baked into the JS bundle, so at runtime the module never hits the
-network either.
+The `remoteTableLookup` resolver rolls on a JSON table list that the game's
+owner publishes at `url`. RANDSUM never copies that data: codegen makes no
+request, and the generated module exports `TABLES_URL`, `loadTables(fetchImpl?)`
+(fetches and checks the list), `tableNames(tables)` and a `roll()` whose input
+object carries the list as `tables`. Callers that already hold the data (the
+owner's own apps) pass theirs.
 
 The shape (`randsum.json:557-602`):
 
@@ -838,11 +836,9 @@ PbtA extends this with `forward` / `ongoing` modifiers and `Advantage` /
 ### 7.8 Remote table lookup with input pick (Salvage Union)
 
 A single d20 roll whose resolution is driven by a runtime-selected table
-name. The table data is fetched at codegen time and baked into the module.
+name. The caller passes the table list, which salvageunion.io publishes.
 
-`packages/games/salvageunion.randsum.json:8-32` — full snippet in §5.3. The
-cached dataset lives at `packages/games/__fixtures__/salvageunion-tables.json`
-so `gen:check` can run offline.
+`packages/games/salvageunion.randsum.json:8-32` — full snippet in §5.3.
 
 ---
 

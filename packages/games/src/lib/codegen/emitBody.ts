@@ -290,7 +290,10 @@ function generateFunctionBody(
     const rtl = rollDef.resolve.remoteTableLookup
     const { find, tableField } = rtl
     const keyAccessor = optional ? `input?.${find.input}` : `input.${find.input}`
-    lines.push(`  const foundTable = REMOTE_DATA.find(t => t.${find.field} === ${keyAccessor})`)
+    const tablesAccessor = optional ? 'input?.tables' : 'input.tables'
+    lines.push(
+      `  const found = findRemoteTable(${tablesAccessor}, ${JSON.stringify(find.field)}, ${keyAccessor}, ${JSON.stringify(tableField)})`
+    )
     // Emit error message — custom template or default
     if (find.errorMessage !== undefined) {
       // escapeTemplate neutralizes backslashes, backticks, and stray `${`. The literal
@@ -298,13 +301,14 @@ function generateFunctionBody(
       // form when substituting in the real key accessor.
       const escaped = escapeTemplate(find.errorMessage)
       const template = escaped.replace('\\${value}', `\${${keyAccessor}}`)
-      lines.push(`  if (!foundTable) throw new SchemaError(\`${template}\`, 'NO_TABLE_MATCH')`)
+      lines.push(`  if (!found) throw new SchemaError(\`${template}\`, 'NO_TABLE_MATCH')`)
     } else {
       lines.push(
-        `  if (!foundTable) throw new SchemaError(\`No table found: \${${keyAccessor}}\`, 'NO_TABLE_MATCH')`
+        `  if (!found) throw new SchemaError(\`No table found: \${${keyAccessor}}\`, 'NO_TABLE_MATCH')`
       )
     }
-    lines.push(`  const lookupResult = lookupByRange(foundTable.${tableField}, total)`)
+    lines.push(`  const foundTable = found.entry`)
+    lines.push(`  const lookupResult = lookupByRange(found.rows, total)`)
     // Always has resultMapping
     const mappingFields = Object.entries(rtl.resultMapping)
       .map(([fieldName, leaf]) => `    ${fieldName}: ${resultMappingLeafExpr(leaf, optional)}`)
@@ -338,8 +342,13 @@ export function generateRollParts(
   const prefixedResultName = `${PascalShortcode}${Key}Result`
   const results = collectResults(rollDef)
   const optional = inputAllOptional(rollDef.inputs)
-  const inputType = buildInputType(rollDef.inputs)
-  const overload = getSingleInputOverload(rollDef)
+  // A remoteTableLookup roll reads the caller's tables, so it always takes an
+  // input object that carries them.
+  const isRemote = typeof rollDef.resolve === 'object' && 'remoteTableLookup' in rollDef.resolve
+  const inputType = isRemote
+    ? `${buildInputType(rollDef.inputs)} & { readonly tables: readonly RemoteTable[] }`
+    : buildInputType(rollDef.inputs)
+  const overload = isRemote ? undefined : getSingleInputOverload(rollDef)
 
   const parts: string[] = []
 

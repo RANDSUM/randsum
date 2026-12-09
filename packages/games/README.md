@@ -82,9 +82,11 @@ const { result } = roll({ bonus: 2 })
 ```
 
 ```typescript
-import { roll } from "@randsum/games/salvageunion"
+import { loadTables, roll } from "@randsum/games/salvageunion"
 
-const { result } = roll("Core Mechanic")
+// The tables are salvageunion.io's: fetch them once, pass them to each roll
+const tables = await loadTables()
+const { result } = roll({ tableName: "Core Mechanic", tables })
 // result: { key, label, description, table, tableName, roll }
 ```
 
@@ -125,8 +127,9 @@ import { roll, SchemaError } from "@randsum/games/blades"
 import type { BladesRollResult, GameRollResult, RollRecord } from "@randsum/games/blades"
 ```
 
-The salvageunion subpath additionally exports the values `VALID_TABLE_NAMES` (a
-const tuple of all table names) and `ROLL_TABLE_ENTRIES` (the full table data).
+The salvageunion subpath ships no table data. It also exports `TABLES_URL` (where
+salvageunion.io publishes the tables), `loadTables()` (fetches them) and
+`tableNames()`.
 
 ## Tables
 

@@ -68,12 +68,14 @@ Every game runs on `@randsum/roller`, which implements the full [RANDSUM Dice No
 
 Every game follows a three-step pipeline: validate input, roll dice, interpret the result.
 
-<CodeExample code={`import { roll } from '@randsum/games/salvageunion'
+<CodeExample code={`import { loadTables, roll } from '@randsum/games/salvageunion'
 
-// 1. Validate: checks that the table name matches a known table
+// Salvage Union's tables come from salvageunion.io
+const tables = await loadTables()
+// 1. Validate: checks that the table name is in the list
 // 2. Roll: rolls the d20 with @randsum/roller
 // 3. Interpret: looks up the result in that table by range
-const result = roll('Core Mechanic')
+const result = roll({ tableName: 'Core Mechanic', tables })
 
 console.log(result.result.label)       // 'Nailed it' | 'Success' | 'Tough Choice' | ...
 console.log(result.result.description) // full outcome text

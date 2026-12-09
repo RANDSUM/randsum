@@ -18,7 +18,7 @@ Every enum-like `result` string is `snake_case` across all games (e.g. `strong_h
 ## Layout
 
 - `src/schema.ts`: the `./schema` subpath (validateSpec, resolveExternalRefs, generateCode, specToFilename, lookupByRange, SchemaError, spec types)
-- `__fixtures__/salvageunion-tables.json`: checked-in remote table snapshot that codegen reads by default
+- `src/lib/remoteTables.ts`: runtime readers for a `remoteTableLookup` game's tables, which the caller passes in
 
 ## .randsum.json Spec Format
 
@@ -39,16 +39,15 @@ The codegen script (`codegen.ts` at package root):
 
 1. Reads all `*.randsum.json` files from the package root
 2. Resolves external `$ref`s via `resolveExternalRefs`
-3. Reads remote table data (e.g. Salvage Union tables) from the checked-in `__fixtures__/<shortcode>-tables.json` snapshot — **codegen is hermetic by default and never hits the network**
-4. Validates each resolved spec against the meta-schema via `validateSpec`
-5. Calls `generateCode()` from `src/lib` to produce TypeScript
-6. Formats with Biome (via `formatGeneratedCode` in `src/lib`, which shells out to the workspace Biome binary using the repo's `biome.json`) and writes to `src/<shortcode>.generated.ts`, then regenerates `src/availableGames.generated.ts`
+3. Validates each resolved spec against the meta-schema via `validateSpec`
+4. Calls `generateCode()` from `src/lib` to produce TypeScript
+5. Formats with Biome (via `formatGeneratedCode` in `src/lib`, which shells out to the workspace Biome binary using the repo's `biome.json`) and writes to `src/<shortcode>.generated.ts`, then regenerates `src/availableGames.generated.ts`
 
 Build output: `dist/<shortcode>.generated.js` + `.d.ts` per game. With `--check` (`gen:check`), the script writes nothing and fails if any generated file is stale.
 
-Remote fixtures are refreshed only on demand: `bun run --filter @randsum/games gen -- --refresh-remote` refetches from the source URL and rewrites the `__fixtures__/<shortcode>-tables.json` snapshot. Plain `gen` and `gen:check` are offline and deterministic — running `gen` twice in a row leaves the tree clean.
+Codegen never touches the network, and running `gen` twice in a row leaves the tree clean.
 
-Generated files import from `@randsum/roller/roll` and `@randsum/roller/validate`. Each exports a typed `roll()` function, a game-specific result type (e.g. `BladesRollResult`), the `SchemaError` value, an `inputs` const holding the spec's `roll.inputs` declarations verbatim (the bot and MCP read ranges and enums from it), and re-exports the types `GameRollResult`, `RollRecord`, `SchemaErrorCode`. The salvageunion module additionally exports the `ROLL_TABLE_ENTRIES` and `VALID_TABLE_NAMES` values.
+Generated files import from `@randsum/roller/roll` and `@randsum/roller/validate`. Each exports a typed `roll()` function, a game-specific result type (e.g. `BladesRollResult`), the `SchemaError` value, an `inputs` const holding the spec's `roll.inputs` declarations verbatim (the bot and MCP read ranges and enums from it), and re-exports the types `GameRollResult`, `RollRecord`, `SchemaErrorCode`. A `remoteTableLookup` game (salvageunion) ships no table data: its `roll()` takes `{ ...inputs, tables }`, and it also exports `TABLES_URL`, `loadTables(fetchImpl?)`, `tableNames()` and the `RemoteTable` / `TablesFetch` types.
 
 ## Adding a New Game
 
@@ -88,7 +87,7 @@ bun run --filter @randsum/games check        # Full check (build + typecheck + t
 - Generated files are checked in but must not be manually edited. Always regenerate via codegen.
 - Games depend only on `@randsum/roller`. Games never depend on each other.
 - Bundle size budgets come from `.size-limit.ts`, which derives one entry per `src/*.generated.ts`, so a new game needs no entry.
-- Remote data (e.g., Salvage Union tables) is read from the checked-in `__fixtures__/` snapshot at codegen time and baked into generated code. Codegen is hermetic (no network) unless `--refresh-remote` is passed; zero runtime network calls either way.
+- Remote table data (e.g. Salvage Union's) is never copied into this repo: the game's owner publishes it, and callers pass it to `roll()` (fetched with `loadTables()` or their own copy).
 
 For the formal modifier taxonomy and classification system, see https://notation.randsum.dev/.
 

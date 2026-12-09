@@ -1,12 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import fc from 'fast-check'
-import { ROLL_TABLE_ENTRIES, roll } from '@randsum/games/salvageunion'
+import { roll as rollOn } from '@randsum/games/salvageunion'
+import { ROLLABLE_NAMES, SU_TABLES } from './suTables'
 
-const ROLLABLE_TABLE_NAMES = (
-  ROLL_TABLE_ENTRIES as readonly { name: string; indexable?: boolean }[]
-)
-  .filter(t => t.indexable !== false)
-  .map(t => t.name)
+const ROLLABLE_TABLE_NAMES = ROLLABLE_NAMES
+const roll = (tableName: string): ReturnType<typeof rollOn> =>
+  rollOn({ tableName, tables: SU_TABLES })
 
 describe('roll property-based tests', () => {
   test('total is always in the range 1-20', () => {

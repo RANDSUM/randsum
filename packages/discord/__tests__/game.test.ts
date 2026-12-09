@@ -108,7 +108,13 @@ describe('gameCommand edges', () => {
 
   test('a free string input gets no empty choice list', async () => {
     const { inputs, roll } = await import('@randsum/games/salvageunion')
-    const su = gameCommand({ name: 'su', game: 'salvageunion', inputs, roll })
+    const tables = [{ name: 'Morale', table: { '1-20': { label: 'Hold' } } }]
+    const su = gameCommand({
+      name: 'su',
+      game: 'salvageunion',
+      inputs,
+      roll: input => roll({ tableName: String(input['tableName']), tables })
+    })
     const option = su.data.toJSON().options?.find(o => o.name === 'table_name')
     expect(option).toBeDefined()
     expect(option !== undefined && 'choices' in option ? option.choices : undefined).toBeUndefined()

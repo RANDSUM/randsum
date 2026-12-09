@@ -25,22 +25,24 @@ This installs `@randsum/roller` automatically as a dependency.
 
 Import from the game's subpath and call `roll()`. That's it.
 
-<CodeExample code={`import { roll } from '@randsum/games/salvageunion'
+<CodeExample code={`import { loadTables, roll } from '@randsum/games/salvageunion'
 
-const { result, total } = roll('Core Mechanic')
+// Salvage Union's tables come from salvageunion.io: fetch them once, reuse them.
+const tables = await loadTables()
+const { result, total } = roll({ tableName: 'Core Mechanic', tables })
 console.log(result.label)       // 'Nailed it' | 'Success' | 'Tough Choice' | ...
 console.log(result.description) // Full outcome text
 console.log(total)              // d20 roll`} />
 
 Pass a table name to roll against any of Salvage Union's tables: combat, salvage, critical injuries and more.
 
-<CodeExample code={`import { roll, VALID_TABLE_NAMES } from '@randsum/games/salvageunion'
+<CodeExample code={`import { loadTables, roll, tableNames } from '@randsum/games/salvageunion'
 
-roll('Core Mechanic')    // Standard action roll
-roll('Group Initiative') // Who acts first in combat
-roll('Critical Injury')  // What happens at 0 HP
+const tables = await loadTables()
+roll({ tableName: 'Group Initiative', tables }) // Who acts first in combat
+roll({ tableName: 'Critical Injury', tables })  // What happens at 0 HP
 
-console.log(VALID_TABLE_NAMES) // All available tables`} />
+console.log(tableNames(tables)) // Every table salvageunion.io publishes`} />
 
 ## Moderately complex: D&D 5e
 

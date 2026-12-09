@@ -81,10 +81,26 @@ describe('remoteTableLookup codegen', () => {
     fetchSpyRef.current?.mockRestore()
   })
 
-  test('embeds REMOTE_DATA constant', async () => {
+  test('ships no table data and makes no request', async () => {
     const code = await generateCode(RTL_SPEC)
-    expect(code).toContain('const REMOTE_DATA =')
-    expect(code).toContain('CoreTable')
+    expect(code).not.toContain('REMOTE_DATA')
+    expect(code).not.toContain('CoreTable')
+    expect(fetchSpyRef.current).not.toBeNull()
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  test('exports the URL and a loader for it', async () => {
+    const code = await generateCode(RTL_SPEC)
+    expect(code).toContain('export const TABLES_URL = "https://example.com/tables.json"')
+    expect(code).toContain('export function loadTables(fetchImpl?: TablesFetch)')
+    expect(code).toContain('fetchRemoteTables(TABLES_URL, undefined, fetchImpl)')
+  })
+
+  test('takes the tables in the input object', async () => {
+    const code = await generateCode(RTL_SPEC)
+    expect(code).toContain(
+      'input: { tableName: string } & { readonly tables: readonly RemoteTable[] }'
+    )
   })
 
   test('imports lookupByRange from shared module and roller', async () => {
@@ -94,19 +110,21 @@ describe('remoteTableLookup codegen', () => {
     expect(code).toContain("from './lib/lookupByRange'")
   })
 
-  test('emits find call using REMOTE_DATA', async () => {
+  test('emits find call on the caller tables', async () => {
     const code = await generateCode(RTL_SPEC)
-    expect(code).toContain('const foundTable = REMOTE_DATA.find(t => t.name === input.tableName)')
+    expect(code).toContain(
+      'const found = findRemoteTable(input.tables, "name", input.tableName, "table")'
+    )
   })
 
   test('emits null check for found table', async () => {
     const code = await generateCode(RTL_SPEC)
-    expect(code).toContain('if (!foundTable) throw new SchemaError(')
+    expect(code).toContain('if (!found) throw new SchemaError(')
   })
 
   test('emits lookupByRange call with tableField and total', async () => {
     const code = await generateCode(RTL_SPEC)
-    expect(code).toContain('lookupByRange(foundTable.table, total)')
+    expect(code).toContain('lookupByRange(found.rows, total)')
   })
 
   test('emits prefixed RollResult interface for resultMapping', async () => {
@@ -122,21 +140,15 @@ describe('remoteTableLookup codegen', () => {
     expect(code).toContain('roll: total')
   })
 
-  test('emits ROLL_TABLE_ENTRIES export', async () => {
+  test('re-exports tableNames and the table types', async () => {
     const code = await generateCode(RTL_SPEC)
-    expect(code).toContain('export const ROLL_TABLE_ENTRIES')
-    expect(code).toContain('REMOTE_DATA')
-  })
-
-  test('emits VALID_TABLE_NAMES as const tuple', async () => {
-    const code = await generateCode(RTL_SPEC)
-    expect(code).toContain('export const VALID_TABLE_NAMES')
-    expect(code).toContain('] as const')
+    expect(code).toContain('export { tableNames }')
+    expect(code).toContain('export type { RemoteTable, TablesFetch }')
   })
 
   test('emits default error message when errorMessage not specified', async () => {
     const code = await generateCode(RTL_SPEC)
-    expect(code).toContain('if (!foundTable) throw new SchemaError(`No table found:')
+    expect(code).toContain('if (!found) throw new SchemaError(`No table found:')
   })
 })
 
@@ -186,7 +198,7 @@ describe('remoteTableLookup errorMessage', () => {
 
   test('codegen emits custom error message template', async () => {
     const code = await generateCode(ERROR_MSG_SPEC)
-    expect(code).toContain('if (!foundTable) throw new SchemaError(`Invalid table name: "')
+    expect(code).toContain('if (!found) throw new SchemaError(`Invalid table name: "')
     expect(code).toContain('${input.tableName}')
   })
 })
@@ -248,7 +260,7 @@ describe('remoteTableLookup $lookupResult fallback', () => {
 
   test('codegen emits ?? with $foundTable fallback', async () => {
     const code = await generateCode(FALLBACK_SPEC)
-    expect(code).toContain('desc: lookupResult.result.value ?? foundTable.name')
+    expect(code).toContain('desc: lookupResult.result.value ?? tableText(foundTable, "name")')
   })
 
   test('non-fallback fields are unaffected', async () => {

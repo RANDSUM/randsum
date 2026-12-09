@@ -109,12 +109,12 @@ roll(input: {
 
 ## `@randsum/games/salvageunion`
 
-Salvage Union: a d20 looked up on a named roll table. The tables are bundled, so this works offline.
+Salvage Union: a d20 looked up on a named roll table. The tables are salvageunion.io's and are not bundled: fetch them once with `loadTables()` (from `TABLES_URL`) and pass them to each roll.
 
 ```typescript
-roll(tableName: string)            // required, e.g. 'Core Mechanic', 'Morale'
-roll(input: { tableName: string })
+const tables = await loadTables()
+roll({ tableName: 'Core Mechanic', tables })
 // result: { key, label, description, tableName, table, roll }
 ```
 
-`VALID_TABLE_NAMES` lists every table; an unknown name throws a `SchemaError` with code `NO_TABLE_MATCH`. On `Core Mechanic`, 20 is Nailed it, 11–19 Success, 6–10 Tough Choice, 2–5 Failure and 1 Cascade Failure.
+`tableNames(tables)` lists every table; an unknown name throws a `SchemaError` with code `NO_TABLE_MATCH`. On `Core Mechanic`, 20 is Nailed it, 11–19 Success, 6–10 Tough Choice, 2–5 Failure and 1 Cascade Failure.
