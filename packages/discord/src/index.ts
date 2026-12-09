@@ -1,20 +1,35 @@
 // @randsum/discord: the parts of a RANDSUM dice bot every bot rebuilds, for
 // Discord's HTTP interactions on Cloudflare Workers (or any fetch runtime).
-export type { BotEnv, BotWorker, WorkerOptions } from './worker'
+export type { BotEnv, BotWorker, WorkerContext, WorkerOptions } from './worker'
 export { createWorker } from './worker'
-export type { Command, DispatchOptions, RollView } from './dispatch'
+export type {
+  Awaitable,
+  Choice,
+  Command,
+  DispatchOptions,
+  RollView,
+  SyncCommand,
+  ViewItem
+} from './dispatch'
 export {
   commandMap,
   defaultErrorMessage,
+  DISCORD_API,
   dispatchInteraction,
   ERROR_ACCENT,
   errorResponse,
-  fallbackErrorResponse
+  fallbackErrorResponse,
+  viewComponents
 } from './dispatch'
 export type { VerifyInput } from './verify'
 export { verifyDiscordRequest } from './verify'
-export type { CommandContext, CommandOptions } from './options'
-export { optionsFromPayload } from './options'
+export type { CommandContext, CommandOptions, CommandUser, FocusedOption } from './options'
+export {
+  commandContext,
+  contextFromInteraction,
+  optionsFromPayload,
+  readCommandOptions
+} from './options'
 export type { RerollTarget } from './reroll'
 export {
   CUSTOM_ID_LIMIT,
@@ -36,6 +51,7 @@ export {
 export { lanesOr, renderLanes } from './lanes'
 export { specRange, withSpecChoices, withSpecRange } from './spec'
 export type {
+  GameCommand,
   GameCommandOptions,
   GameInput,
   GameInputSpec,

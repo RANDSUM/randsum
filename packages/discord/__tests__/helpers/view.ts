@@ -14,6 +14,7 @@
 import { ComponentType } from 'discord-api-types/v10'
 import type { APIContainerComponent } from 'discord-api-types/v10'
 import type { RollView } from '../../src/dispatch'
+import { viewComponents } from '../../src/dispatch'
 
 type ContainerChild = APIContainerComponent['components'][number]
 
@@ -27,7 +28,9 @@ function collectText(components: readonly ContainerChild[]): string[] {
 
 /** Every text line in the view, in render order. */
 export function linesOf(view: RollView): string[] {
-  return view.flatMap(container => collectText(container.toJSON().components))
+  return viewComponents(view).flatMap(container =>
+    container.type === ComponentType.Container ? collectText(container.components) : []
+  )
 }
 
 /** The whole view as one string — what most assertions want. */
@@ -37,13 +40,15 @@ export function textOf(view: RollView): string {
 
 /** Each container's accent colour, in order. */
 export function accentsOf(view: RollView): (number | null | undefined)[] {
-  return view.map(container => container.toJSON().accent_color)
+  return viewComponents(view).map(container =>
+    container.type === ComponentType.Container ? container.accent_color : undefined
+  )
 }
 
 /** Every button `custom_id` in the view — empty when no button was attached. */
 export function buttonIdsOf(view: RollView): string[] {
-  return view.flatMap(container =>
-    container.toJSON().components.flatMap(component => {
+  return viewComponents(view).flatMap(container =>
+    (container.type === ComponentType.Container ? container.components : []).flatMap(component => {
       if (component.type !== ComponentType.Section) return []
       const accessory = component.accessory
       return accessory.type === ComponentType.Button && 'custom_id' in accessory

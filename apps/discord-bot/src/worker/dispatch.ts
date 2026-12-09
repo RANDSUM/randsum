@@ -13,6 +13,6 @@ export const DISPATCH_OPTIONS: DispatchOptions = { footer: FOOTER_ATTRIBUTION, e
 export function dispatchInteraction(
   payload: APIInteraction,
   commands: ReadonlyMap<string, Command>
-): APIInteractionResponse | undefined {
+): Promise<APIInteractionResponse | undefined> {
   return kitDispatch(payload, commands, DISPATCH_OPTIONS)
 }

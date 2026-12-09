@@ -14,7 +14,7 @@ import { SlashCommandBuilder } from '@discordjs/builders'
 import type { RollRecord } from '@randsum/roller'
 import { describeGameRoll } from '@randsum/ui/game-roll'
 import type { GameRollLike } from '@randsum/ui/game-roll'
-import type { Command, RollView } from './dispatch'
+import type { RollView, SyncCommand } from './dispatch'
 import { lanesOr } from './lanes'
 import type { CommandContext } from './options'
 import { encodeReroll } from './reroll'
@@ -136,7 +136,10 @@ export interface GameCommandOptions<R extends GameRoll> {
 }
 
 /** A complete slash command for a game: options from its inputs, the reply from its roll. */
-export function gameCommand<R extends GameRoll>(options: GameCommandOptions<R>): Command {
+/** A game command: its view is built at once, so callers (and tests) can read it directly. */
+export type GameCommand = SyncCommand
+
+export function gameCommand<R extends GameRoll>(options: GameCommandOptions<R>): GameCommand {
   // Discord wants required options first.
   const entries = Object.entries(options.inputs).sort(
     ([, a], [, b]) => Number(isRequired(b)) - Number(isRequired(a))

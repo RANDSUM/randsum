@@ -6,14 +6,12 @@ import { InteractionResponseType, InteractionType } from 'discord-api-types/v10'
 import type { APIInteraction } from 'discord-api-types/v10'
 import { commandMap, dispatchInteraction } from '../src/dispatch'
 import { gameCommand, gameContainer, optionName } from '../src/game'
-import { optionsFromPayload } from '../src/options'
+import { commandContext, optionsFromPayload } from '../src/options'
 import { decodeReroll } from '../src/reroll'
 import { accentsOf, buttonIdsOf, linesOf } from './helpers/view'
 
-const context = (options: readonly { name: string; value: unknown }[] = []) => ({
-  options: optionsFromPayload(options),
-  userDisplayName: 'Tester'
-})
+const context = (options: readonly { name: string; value: unknown }[] = []) =>
+  commandContext(optionsFromPayload(options), { userDisplayName: 'Tester' })
 
 const dh = gameCommand({
   name: 'dh',
@@ -88,13 +86,13 @@ describe('gameCommand', () => {
     expect(seen).toEqual([{ rollingWith: 'Advantage' }])
   })
 
-  test('answers a slash command through the dispatcher', () => {
+  test('answers a slash command through the dispatcher', async () => {
     const payload = {
       type: InteractionType.ApplicationCommand,
       data: { name: 'dh', options: [{ name: 'modifier', type: 4, value: 2 }] },
       user: { username: 'tester' }
     } as unknown
-    const response = dispatchInteraction(payload as APIInteraction, commandMap([dh]))
+    const response = await dispatchInteraction(payload as APIInteraction, commandMap([dh]))
     expect(response?.type).toBe(InteractionResponseType.ChannelMessageWithSource)
   })
 })

@@ -70,6 +70,28 @@ export const rollCommand: Command = {
 }
 ```
 
+## Growing a bot of your own
+
+Every bot gets the same `Command` shape, and each one adds its own pieces through it:
+
+- **Who and where.** `context.user` (`id`, `name`), `guildId`, `channelId` and `locale`, plus the raw `interaction` for anything else.
+- **Subcommands.** Build `data` with `.addSubcommand()` and read `context.subcommand` (and `subcommandGroup`). A reroll id carries them: `encodeReroll('su roll', options)`.
+- **Autocomplete.** Mark the option `.setAutocomplete(true)` and give the command `autocomplete(context)`. It reads `context.options.getFocused()` and returns up to 25 choices.
+- **Slow work.** `buildView` may be async. Set `defer: true` when it can take more than a second or two, such as a lookup or an API call. The kit answers "thinking" at once and edits the reply in when it is ready, through the interaction's own webhook, so the bot still needs no token.
+- **Your own buttons and menus.** `handleComponent(customId, values, context)` gets every press that is not a reroll. Return `undefined` for ids that are not yours.
+- **Your own components.** A view can hold builders or raw Components V2 JSON, so a bot keeps the cards it already renders.
+- **Errors.** `onError` on `createWorker` hears every error a command throws, for your logging.
+- **Your own paths.** The kit serves interactions and `GET /health` and adds no other routes. Give `fallback` for anything else your Worker serves, such as a relay or a Durable Object. Set `interactionsPath` if Discord posts to one path and other POSTs are yours.
+
+```ts
+export default createWorker({
+  commands: [rollCommand, suCommand],
+  interactionsPath: '/interactions',
+  onError: error => console.error(error),
+  fallback: (request, env) => env.RELAY.fetch(request)
+})
+```
+
 | Export | What it does |
 | --- | --- |
 | `createWorker` | The Worker: verify, dispatch, `GET /health`, never a 500 |
@@ -77,6 +99,8 @@ export const rollCommand: Command = {
 | `rollContainer`, `renderTrace`, `renderLanes` | Reply containers and the dice in them |
 | `encodeReroll`, `decodeReroll` | Reroll state in a button id |
 | `dispatchInteraction` | One interaction in, one response out, with no Worker |
+| `commandContext` | A context for tests, every field defaulted |
+| `viewComponents` | A view as the JSON Discord takes |
 | `verifyDiscordRequest` | The Ed25519 signature check |
 | `registerCommands` | Register commands with Discord from a deploy step |
 
