@@ -41,6 +41,15 @@ function text(result: ToolResult): string {
   return isFields(block) && typeof block['text'] === 'string' ? block['text'] : 'The roll failed.'
 }
 
+/** Only the entries of a server's object that are finite numbers. */
+function numbersOf(fields: Readonly<Record<string, unknown>>): Readonly<Record<string, number>> {
+  return Object.fromEntries(
+    Object.entries(fields).flatMap(([key, value]) =>
+      typeof value === 'number' && Number.isFinite(value) ? [[key, value] as const] : []
+    )
+  )
+}
+
 /** The server's tool result as the readout's RollResult, or null when it is not a roll. */
 export function toRollResult(result: ToolResult): RollResult | null {
   const data = result.structuredContent
@@ -56,9 +65,7 @@ export function toRollResult(result: ToolResult): RollResult | null {
       ...(typeof announcement['headline'] === 'string'
         ? { headline: announcement['headline'] }
         : {}),
-      ...(isFields(announcement['effects'])
-        ? { effects: announcement['effects'] as Readonly<Record<string, number>> }
-        : {})
+      ...(isFields(announcement['effects']) ? { effects: numbersOf(announcement['effects']) } : {})
     })
     const said = [view.said, ...view.effects.map(effect => effect.text)]
       .filter(part => part !== undefined)
