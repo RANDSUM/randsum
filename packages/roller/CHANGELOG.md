@@ -1,5 +1,11 @@
 # @randsum/roller
 
+## 5.1.0
+
+### Minor Changes
+
+- [#1455](https://github.com/RANDSUM/randsum/pull/1455) [`73cf0c6`](https://github.com/RANDSUM/randsum/commit/73cf0c6f1563413d7abc47331c9744ebc4299b6e) Thanks [@alxjrvs](https://github.com/alxjrvs)! - New `@randsum/roller/results` subpath: `removedDice(record)` lists the dice a modifier took away, `diceMaximum(result)` is the most a roll's dice could show (for critical damage), and `exceedsLimits(notation, { maxDice, maxSides, maxLength })` says why a notation is too large for a public surface.
+
 ## 5.0.1
 
 ### Patch Changes
