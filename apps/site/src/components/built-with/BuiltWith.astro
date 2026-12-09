@@ -1,0 +1,130 @@
+---
+// The "Built with RANDSUM" showcase: one bordered panel of cells like the games
+// grid, a cell per tool in its game's colour. Partner tools carry no product
+// pip (the pip die is first-party); the game's name sits where the die would.
+import { BUILT_WITH } from '../../utils/builtWith'
+import { gamePackages } from '../../utils/packageData'
+
+const gameName = (id: string): string => gamePackages.find(pkg => pkg.id === id)?.displayName ?? id
+---
+
+<div class="built-with-frame not-content">
+  <ul class="built-with">
+    {BUILT_WITH.map(tool => (
+      <li style={`--g: var(--game-${tool.game})`}>
+        <a href={tool.url} class="tool" rel="noopener">
+          <span class="tool-game">{gameName(tool.game)}</span>
+          <span class="tool-name">{tool.name}</span>
+          <span class="tool-desc">{tool.description}</span>
+          <span class="tool-uses">
+            {tool.uses.map(pkg => (
+              <code>{pkg}</code>
+            ))}
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<style>
+/* Three across on the landing page; one per row in the narrower docs column */
+.built-with-frame {
+  container-type: inline-size;
+  margin-top: 1.5rem;
+}
+
+.built-with {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--rs-border);
+  border-radius: var(--rs-radius-lg);
+  background: var(--rs-gray-5);
+  list-style: none;
+}
+
+.built-with li {
+  display: flex;
+  margin: 0;
+}
+
+.tool {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 1.5rem 1.25rem 1.25rem;
+  background: var(--rs-bg);
+  color: var(--rs-fg);
+  text-decoration: none;
+  transition: background-color var(--rs-duration) var(--rs-ease);
+}
+
+.tool:hover {
+  background: color-mix(in srgb, var(--g) 8%, var(--rs-bg));
+}
+
+.tool:focus-visible {
+  outline: 2px solid var(--rs-accent);
+  outline-offset: -2px;
+}
+
+.tool-game {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--rs-text-xs);
+  font-weight: var(--rs-weight-semibold);
+  color: var(--g);
+}
+
+.tool-game::before {
+  content: '';
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: var(--rs-radius-pill);
+  background: var(--g);
+}
+
+.tool-name {
+  font-family: var(--rs-font-heading);
+  font-size: var(--rs-text-md);
+  font-weight: var(--rs-weight-bold);
+  letter-spacing: var(--rs-tracking-tight);
+  line-height: var(--rs-leading-snug);
+}
+
+.tool-desc {
+  flex: 1;
+  font-size: var(--rs-text-sm);
+  line-height: var(--rs-leading-body);
+  color: var(--rs-gray-2);
+}
+
+.tool-uses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.tool-uses code {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--rs-font-mono);
+  font-size: var(--rs-text-2xs);
+  color: var(--rs-gray-3);
+}
+
+@container (max-width: 860px) {
+  .built-with {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

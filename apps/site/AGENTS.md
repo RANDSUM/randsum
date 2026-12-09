@@ -26,6 +26,12 @@ Private app, deploys to Cloudflare Workers once CI is green on `main` via
   pip pattern (`PIPS` in `src/utils/product.ts`), so pass `product` wherever a die stands
   for one. Chrome is neutral; `src/utils/product.ts` maps a path to its product (roller, games, ui, api, app, discord, plugin, spec), `Head.astro` stamps `<html data-product>`,
   and `theme.css` turns that into the page's accent (`--product-*`)
+- Built with RANDSUM: tools other people build on RANDSUM are partners, not products. `BUILT_WITH` in
+  `src/utils/builtWith.ts` lists them; `src/components/built-with/` renders the showcase (`BuiltWith`, on the
+  landing page and `/games/built-with/`), each game page's "Play it with" links (`PlayItWith`) and the
+  "Dice by RANDSUM" credit (`CreditMark`). They wear their game's colour, never a product pip.
+  `public/brand/dice-by-randsum.svg` (dark ink) and `-light.svg` (light ink) are the credit as standalone
+  files, text drawn as Gabarito outlines.
 - Social cards: `public/og-image.png` is the family card; each product has
   `public/og/<product>.png`, and `src/routeData.ts` (Starlight route middleware) points a
   product's pages at its card. `SpecLayout`, outside Starlight, sets its own.
