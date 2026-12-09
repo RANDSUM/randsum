@@ -19,48 +19,50 @@ const id = info.id
   class="product-hero not-content"
   style={`--p: var(--product-${id}-fill); --p-text: var(--product-${id})`}
 >
-  <h1 id="_top">
-    <span class="product-hero-brand">
-      <PipMark variant="knockout" product={id} size={22} />
-      RANDSUM
-    </span>{' '}
-    <span class="product-hero-name">{PRODUCT_LABELS[id]}</span>
-  </h1>
-  <p class="product-hero-tagline">{info.tagline}</p>
-  <p class="product-hero-summary">{info.summary}</p>
-  <div class="product-hero-actions">
-    {info.actions.map((action, i) => (
-      <Button href={action.href} variant={i === 0 ? 'product' : 'secondary'} product={id}>
-        {action.label}
-      </Button>
-    ))}
-  </div>
-  <div class="product-hero-snippet">
-    <CodePanel code={info.snippet.code} lang={info.snippet.lang} />
+  <div class="product-hero-inner">
+    <div class="product-hero-copy">
+      <h1 id="_top">
+        <span class="product-hero-brand">
+          <PipMark variant="knockout" product={id} size={22} />
+          RANDSUM
+        </span>{' '}
+        <span class="product-hero-name">{PRODUCT_LABELS[id]}</span>
+      </h1>
+      <p class="product-hero-tagline">{info.tagline}</p>
+      <p class="product-hero-summary">{info.summary}</p>
+      <div class="product-hero-actions">
+        {info.actions.map((action, i) => (
+          <Button href={action.href} variant={i === 0 ? 'product' : 'secondary'} product={id}>
+            {action.label}
+          </Button>
+        ))}
+      </div>
+    </div>
+    <div class="product-hero-snippet">
+      <CodePanel code={info.snippet.code} lang={info.snippet.lang} />
+    </div>
   </div>
 </header>
 
 <style>
 .product-hero {
-  position: relative;
-  isolation: isolate;
+  container-type: inline-size;
   margin-top: 1rem;
   padding: 2rem 0 0.5rem;
 }
 
-/* A soft glow of the product's colour behind the name */
-.product-hero::before {
-  content: '';
-  position: absolute;
-  inset: -1rem auto auto -2rem;
-  z-index: -1;
-  width: 20rem;
-  height: 9rem;
-  border-radius: var(--rs-radius-pill);
-  background: var(--p);
-  opacity: 0.18;
-  filter: blur(64px);
-  pointer-events: none;
+/* Wide enough, the snippet sits beside the pitch instead of under it */
+@container (min-width: 56rem) {
+  .product-hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 3rem;
+    align-items: center;
+  }
+
+  .product-hero-snippet {
+    margin-top: 0;
+  }
 }
 
 h1 {

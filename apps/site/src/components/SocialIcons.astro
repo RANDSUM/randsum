@@ -1,0 +1,59 @@
+---
+// The header's right-hand links: the engine's version (to its release notes),
+// then GitHub and the Discord bot. Starlight's own SocialIcons reads an untyped
+// virtual module, so the links are drawn here.
+import { Icon } from '@astrojs/starlight/components'
+import { REPO_URL, RELEASE_URL, ROLLER_VERSION } from '../utils/project'
+
+const links = [
+  { label: 'GitHub', href: REPO_URL, icon: 'github' },
+  { label: 'Discord bot', href: '/tools/discord-bot/', icon: 'discord' }
+] as const
+---
+
+<a
+  class="version-link"
+  href={RELEASE_URL}
+  title={`Release notes for @randsum/roller ${ROLLER_VERSION}`}
+>
+  v{ROLLER_VERSION}
+</a>
+{links.map(({ label, href, icon }) => (
+  <a href={href} rel="me" class="social-link sl-flex">
+    <span class="sr-only">{label}</span>
+    <Icon name={icon} />
+  </a>
+))}
+
+<style>
+.version-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border: var(--rs-border);
+  border-radius: var(--rs-radius-pill);
+  font-family: var(--rs-font-mono);
+  font-size: var(--rs-text-xs);
+  color: var(--rs-gray-2);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--rs-duration) var(--rs-ease),
+    border-color var(--rs-duration) var(--rs-ease);
+}
+
+.social-link {
+  padding: 0.5em;
+  margin: -0.5em;
+  color: var(--sl-color-text-accent);
+}
+
+.social-link:hover {
+  color: var(--sl-color-white);
+}
+
+.version-link:hover {
+  color: var(--rs-fg);
+  border-color: var(--rs-gray-3);
+}
+</style>

@@ -72,3 +72,29 @@ h6 {
     grid-template-columns: auto 1fr auto;
   }
 }
+
+/* ===== Sidebar: the current page ===== */
+/* A tint and the product's ink, where Starlight fills the row with the accent */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  background-color: var(--rs-accent-low);
+  color: var(--rs-accent-high);
+  font-weight: var(--rs-weight-semibold);
+}
+
+/* ===== Edit link and last-updated date ===== */
+.sl-container .meta {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+
+/* Previous and next: a border, no drop shadow */
+.pagination-links a {
+  box-shadow: none;
+}
+
+/* Starlight's hero buttons take the site's button shape */
+.sl-link-button {
+  border-radius: var(--rs-radius-md);
+}
