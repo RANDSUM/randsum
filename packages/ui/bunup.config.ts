@@ -3,8 +3,10 @@ import { defineConfig } from 'bunup'
 export default defineConfig({
   entry: [
     'src/check.ts',
+    'src/game-roll.ts',
     'src/key-pad.ts',
     'src/keys.ts',
+    'src/lanes-text.ts',
     'src/mcp-app.ts',
     'src/native/key-pad.ts',
     'src/native/notation-field.ts',

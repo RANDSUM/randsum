@@ -42,36 +42,35 @@ function buildDhView(context: CommandContext): RollView {
     modifier,
     ...(rollingWith ? { rollingWith } : {}),
     amplifyHope,
-    amplifyFear
+    amplifyFear,
+    ...(difficulty !== null ? { difficulty } : {})
   })
 
   const isCritical = result.result === 'critical_hope'
   const withHope = result.result === 'hope'
   const accent = isCritical ? DAGGERHEART.critical : withHope ? DAGGERHEART.hope : DAGGERHEART.fear
 
-  // The total is the number the table is waiting for, so every headline
-  // leads with it — "19 with Hope", not "Rolled with Hope" with the 19 buried
-  // in the facts below. No "Rolled": the glyph and the container already say
-  // this is a roll, and the number reads faster without a verb in front of it.
+  // The engine says what the roll means (`headline`, `success`, `effects`);
+  // the bot adds only its glyph and, against a Difficulty, the comparison.
+  // A critical succeeds regardless of Difficulty, so it shows the total
+  // alone: "Critical Success!  ·  6 vs DC 14" would read as a failure.
   const headline = ((): string => {
-    // A critical succeeds regardless of Difficulty, so it never shows a DC
-    // comparison — "Critical Success!  ·  6 vs DC 14" would read as a failure.
-    if (isCritical) return `${GLYPH.critical} Critical Success!  ·  ${result.total}`
-    const duality = withHope ? 'with Hope' : 'with Fear'
-    if (difficulty === null) {
-      return `${withHope ? GLYPH.success : GLYPH.mixed} ${result.total} ${duality}`
+    if (isCritical) return `${GLYPH.critical} ${result.headline}  ·  ${result.total}`
+    if (result.success === undefined) {
+      return `${withHope ? GLYPH.success : GLYPH.mixed} ${result.headline}`
     }
-    const succeeded = result.total >= difficulty
-    const glyph = succeeded ? GLYPH.success : GLYPH.failure
-    return `${glyph} ${succeeded ? 'Success' : 'Failure'} ${duality}  ·  ${result.total} vs DC ${difficulty}`
+    const glyph = result.success ? GLYPH.success : GLYPH.failure
+    return `${glyph} ${result.headline}  ·  ${result.total} vs DC ${String(difficulty)}`
   })()
 
   const consequence = ((): string => {
-    if (isCritical) {
+    const { hope, stress, fear } = result.effects
+    if (isCritical && hope !== undefined && stress !== undefined) {
       return 'Matching Duality Dice. You succeed, you gain a Hope, and you clear a Stress.'
     }
-    if (withHope) return 'You gain a Hope.'
-    return 'The GM gains a Fear.'
+    if (hope !== undefined) return 'You gain a Hope.'
+    if (fear !== undefined) return 'The GM gains a Fear.'
+    return 'A reaction roll: no Hope or Fear changes hands.'
   })()
 
   // `details.hope.amplified` / `details.fear.amplified` come from the engine
@@ -154,8 +153,8 @@ export const dhCommand: Command = {
         .setName('difficulty')
         .setDescription('Difficulty to beat — resolves the roll into success or failure')
         .setRequired(false)
-        .setMinValue(1)
-        .setMaxValue(50)
+        .setMinValue(inputs.difficulty.minimum)
+        .setMaxValue(inputs.difficulty.maximum)
     )
     .addBooleanOption(option =>
       option

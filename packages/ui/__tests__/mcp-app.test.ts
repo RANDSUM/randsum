@@ -165,6 +165,21 @@ describe('toRollResult', () => {
     expect(result?.notation).toBe('Hope + Fear')
   })
 
+  test("says a game's announced headline and effects, and skips effects that are not numbers", () => {
+    const result = toRollResult({
+      structuredContent: {
+        game: 'daggerheart',
+        total: 14,
+        result: 'hope',
+        announcement: {
+          headline: 'Success with Hope',
+          effects: { hope: 1, stress: null, fear: 'lots' }
+        }
+      }
+    })
+    expect(result?.description).toBe('Daggerheart: Success with Hope · +1 Hope')
+  })
+
   test('uses a table row label as the outcome', () => {
     const result = toRollResult({
       structuredContent: { game: 'salvageunion', total: 5, result: { label: 'Failure' } }
