@@ -3,18 +3,24 @@
 import { roll as executeRoll } from '@randsum/roller/roll'
 import { validateFinite, validateInteger, validateRange } from '@randsum/roller/validate'
 import type { RollRecord } from '@randsum/roller'
-import type { GameRollResult } from './types'
+import type { GameRollOptions, GameRollResult } from './types'
 import { SchemaError } from './lib/errors'
+import { rollConfig } from './lib/rollOptions'
 import type { SchemaErrorCode } from './lib/errors'
 
 export type BladesRollResult = 'critical' | 'failure' | 'partial' | 'success'
 
-export function roll(rating?: number): GameRollResult<BladesRollResult, undefined, RollRecord>
-export function roll(input?: {
-  rating?: number
-}): GameRollResult<BladesRollResult, undefined, RollRecord>
 export function roll(
-  rawInput?: number | { rating?: number }
+  rating?: number,
+  options?: GameRollOptions
+): GameRollResult<BladesRollResult, undefined, RollRecord>
+export function roll(
+  input?: { rating?: number },
+  options?: GameRollOptions
+): GameRollResult<BladesRollResult, undefined, RollRecord>
+export function roll(
+  rawInput?: number | { rating?: number },
+  options?: GameRollOptions
 ): GameRollResult<BladesRollResult, undefined, RollRecord> {
   const input: { rating?: number } =
     typeof rawInput === 'number' ? { rating: rawInput } : (rawInput ?? {})
@@ -40,18 +46,20 @@ export function roll(
     )
   }
   if (input?.rating === 0) {
-    const r = executeRoll({ sides: 6, quantity: 2, modifiers: { keep: { lowest: 1 } } })
+    const r = executeRoll(
+      { sides: 6, quantity: 2, modifiers: { keep: { lowest: 1 } } },
+      rollConfig(options)
+    )
     const total = r.total
     if (total === 6) return { total, result: 'success', rolls: r.rolls }
     if (total >= 4 && total <= 5) return { total, result: 'partial', rolls: r.rolls }
     if (total >= 1 && total <= 3) return { total, result: 'failure', rolls: r.rolls }
     throw new SchemaError(`No table entry matches total ${total}`, 'NO_TABLE_MATCH')
   }
-  const r = executeRoll({
-    sides: 6,
-    quantity: input?.rating ?? 1,
-    modifiers: { keep: { highest: 1 } }
-  })
+  const r = executeRoll(
+    { sides: 6, quantity: input?.rating ?? 1, modifiers: { keep: { highest: 1 } } },
+    rollConfig(options)
+  )
   const preModify = r.rolls.flatMap(x => x.initialRolls)
   const total = r.total
   if (preModify.filter(v => v === 6).length >= 2)
@@ -74,4 +82,4 @@ export const inputs = {
 } as const
 
 export { SchemaError }
-export type { GameRollResult, RollRecord, SchemaErrorCode }
+export type { GameRollOptions, GameRollResult, RollRecord, SchemaErrorCode }

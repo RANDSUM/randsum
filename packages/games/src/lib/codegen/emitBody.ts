@@ -24,6 +24,7 @@ import {
   quoteString,
   toPascalCase
 } from './emitHelpers'
+import { announceTsType, emitAnnounceLines, validateAnnounce } from './emitAnnounce'
 import { buildDiceOptionsCode } from './emitModifiers'
 import { generateOutcomeLines, resultMappingLeafExpr, resultMappingLeafTsType } from './emitOutcome'
 
@@ -60,7 +61,7 @@ function generateMultiPoolBody(rollDef: NormalizedRollDefinition): string[] {
         ? integerOrInputCode(quantitySource, rollDef.inputs, optional)
         : '1'
     lines.push(
-      `  const ${poolName}Result = executeRoll({ sides: ${sides}, quantity: ${qty}, label: '${poolLabel(poolName)}' })`
+      `  const ${poolName}Result = executeRoll({ sides: ${sides}, quantity: ${qty}, label: '${poolLabel(poolName)}' }, rollConfig(options))`
     )
     lines.push(
       `  const ${poolName}Total = ${poolName}Result.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)`
@@ -103,7 +104,7 @@ function generateMultiPoolBody(rollDef: NormalizedRollDefinition): string[] {
       const sign = cp.arithmetic === 'add' ? '+=' : '-='
       lines.push(`  if (${cond}) {`)
       lines.push(
-        `    const cpResult = executeRoll({ sides: ${cpSides}, quantity: ${cpQty}, label: '${poolLabel(name)}' })`
+        `    const cpResult = executeRoll({ sides: ${cpSides}, quantity: ${cpQty}, label: '${poolLabel(name)}' }, rollConfig(options))`
       )
       lines.push(
         `    const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)`
@@ -211,7 +212,7 @@ function generateFunctionBody(
       optional
     )
     lines.push(`  if (${cond}) {`)
-    lines.push(`    const r = executeRoll(${diceCode})`)
+    lines.push(`    const r = executeRoll(${diceCode}, rollConfig(options))`)
     if (needsPre) lines.push(`    const preModify = r.rolls.flatMap(x => x.initialRolls)`)
     if (needsPost) lines.push(`    const postModify = r.rolls.flatMap(x => x.rolls)`)
     if (hasDetails && needsDiceTotal) {
@@ -254,7 +255,7 @@ function generateFunctionBody(
     rollDef.inputs,
     optional
   )
-  lines.push(`  const r = executeRoll(${defaultDiceCode})`)
+  lines.push(`  const r = executeRoll(${defaultDiceCode}, rollConfig(options))`)
   if (needsPre) lines.push(`  const preModify = r.rolls.flatMap(x => x.initialRolls)`)
   if (needsPost) lines.push(`  const postModify = r.rolls.flatMap(x => x.rolls)`)
 
@@ -382,29 +383,33 @@ export function generateRollParts(
     parts.push(``)
   }
 
-  const returnType = `GameRollResult<${prefixedResultName}, ${detailsTypeName}, RollRecord>`
+  const baseType = `GameRollResult<${prefixedResultName}, ${detailsTypeName}, RollRecord>`
+  const announce = rollDef.announce
+  validateAnnounce(rollDef, results.kind === 'union' ? results.values : undefined, specName)
+  const returnType = announce === undefined ? baseType : `${baseType} & ${announceTsType(announce)}`
+  const opts = 'options?: GameRollOptions'
 
   if (overload) {
-    const { fieldName, tsType, baseType, fieldOptional } = overload
+    const { fieldName, tsType, baseType: scalarType, fieldOptional } = overload
     const nakedOpt = fieldOptional ? '?' : ''
     const objOpt = optional ? '?' : ''
     // Overload 1: naked scalar
-    parts.push(`export function ${key}(${fieldName}${nakedOpt}: ${tsType}): ${returnType}`)
+    parts.push(`export function ${key}(${fieldName}${nakedOpt}: ${tsType}, ${opts}): ${returnType}`)
     // Overload 2: object form
-    parts.push(`export function ${key}(input${objOpt}: ${inputType}): ${returnType}`)
+    parts.push(`export function ${key}(input${objOpt}: ${inputType}, ${opts}): ${returnType}`)
     // Implementation signature
     const rawOpt = optional ? '?' : ''
     parts.push(
-      `export function ${key}(rawInput${rawOpt}: ${tsType} | ${inputType}): ${returnType} {`
+      `export function ${key}(rawInput${rawOpt}: ${tsType} | ${inputType}, ${opts}): ${returnType} {`
     )
     // Normalization: coerce naked scalar into object so function body is unchanged
     const fallback = optional ? ' ?? {}' : ''
     parts.push(
-      `  const input: ${inputType} = typeof rawInput === '${baseType}' ? { ${fieldName}: rawInput } : rawInput${fallback}`
+      `  const input: ${inputType} = typeof rawInput === '${scalarType}' ? { ${fieldName}: rawInput } : rawInput${fallback}`
     )
   } else {
     const param = optional ? `input?: ${inputType}` : `input: ${inputType}`
-    parts.push(`export function ${key}(${param}): ${returnType} {`)
+    parts.push(`export function ${key}(${param}, ${opts}): ${returnType} {`)
   }
 
   // Untyped callers can pass a bare value where an object is expected (root-rpg's
@@ -417,7 +422,17 @@ export function generateRollParts(
     `  if (${objectCheck}) throw new SchemaError(${objectMessage} + String(input), 'INVALID_INPUT_TYPE')`
   )
 
-  parts.push(...generateFunctionBody(rollDef, optional, specName, prefixedResultName))
+  const body = generateFunctionBody(rollDef, optional, specName, prefixedResultName)
+  if (announce === undefined) {
+    parts.push(...body)
+  } else {
+    // The body returns the plain result from several places; run it as a closure
+    // and announce what it returned.
+    parts.push(`  const base = ((): ${baseType} => {`)
+    parts.push(...body.map(line => `  ${line}`))
+    parts.push(`  })()`)
+    parts.push(...emitAnnounceLines(announce, optional))
+  }
   parts.push(`}`)
   parts.push(``)
 

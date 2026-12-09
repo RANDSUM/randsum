@@ -1,4 +1,5 @@
 import type {
+  AnnounceDefinition,
   ComparePoolOperation,
   Condition,
   CountMatchingOperation,
@@ -117,6 +118,7 @@ export interface NormalizedRollDefinition {
   readonly outcome?: NormalizedOutcome
   readonly when?: readonly NormalizedRollCase[]
   readonly details?: Readonly<Record<string, NormalizedDetailsFieldDef>>
+  readonly announce?: AnnounceDefinition
 }
 
 // ---- Top-level normalized spec ----

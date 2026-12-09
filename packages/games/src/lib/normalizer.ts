@@ -206,7 +206,8 @@ function normalizeRollDefinition(
     ...(rollDef.when !== undefined
       ? { when: rollDef.when.map(rc => normalizeRollCase(rc, spec)) }
       : {}),
-    ...(rollDef.details !== undefined ? { details: normalizeDetails(rollDef.details) } : {})
+    ...(rollDef.details !== undefined ? { details: normalizeDetails(rollDef.details) } : {}),
+    ...(rollDef.announce !== undefined ? { announce: rollDef.announce } : {})
   }
 }
 

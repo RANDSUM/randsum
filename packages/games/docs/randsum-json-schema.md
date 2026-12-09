@@ -593,12 +593,16 @@ Codegen emits an overload that accepts both a positional primitive and a
 single options object. Blades, with a single `rating` input, generates:
 
 ```ts
-export function roll(rating?: number): GameRollResult<BladesRollResult, undefined, RollRecord>
-export function roll(input?: { rating?: number }): ...
+export function roll(rating?: number, options?: GameRollOptions): GameRollResult<BladesRollResult, undefined, RollRecord>
+export function roll(input?: { rating?: number }, options?: GameRollOptions): ...
 ```
 
+Every generated roll takes `options?: GameRollOptions` last. Its `randomFn`
+is passed to every `roll()` the game makes, so a seeded source gives a
+repeatable roll.
+
 Multi-input games get the object form only
-(`packages/games/src/daggerheart.generated.ts:21-26`). When every declared
+(`packages/games/src/daggerheart.generated.ts`). When every declared
 input has a default or is `optional`, the parameter itself is optional. An
 input without a default and without `optional: true` is required (Root RPG's
 `bonus` in `packages/games/root-rpg.randsum.json:10` is the canonical
@@ -753,6 +757,37 @@ a tie becomes `"critical_hope"`.
 
 The amplify inputs use the `$input`/`ifTrue`/`ifFalse` boolean dispatch
 (§6.2).
+
+### 7.5a Headline, effects and a target (Daggerheart `announce`)
+
+A roll's `announce` block says what the rules make of each result, so apps do
+not rebuild it. The generated `roll()` returns `headline`, `success`, `margin`
+and `effects` beside `result` (type `GameRollAnnouncement<'fear' | 'hope' | 'stress'>`).
+
+```json
+"announce": {
+  "target": { "input": "difficulty", "operator": ">=" },
+  "effectsOff": { "input": "reaction" },
+  "results": {
+    "critical_hope": { "headline": "Critical Success!", "alwaysSucceeds": true,
+                       "effects": { "hope": 1, "stress": -1 } },
+    "hope": { "headline": { "default": "${total} with Hope",
+                            "success": "Success with Hope", "failure": "Failure with Hope" },
+              "effects": { "hope": 1 } },
+    "fear": { "headline": { "default": "${total} with Fear",
+                            "success": "Success with Fear", "failure": "Failure with Fear" },
+              "effects": { "fear": 1 } }
+  }
+}
+```
+
+- `target` names an integer input. When the caller gives it, `success` is
+  `total >= target` (or `>`) and `margin` is `total - target`; otherwise both are `undefined`.
+- `alwaysSucceeds` makes a result succeed whatever the target.
+- `effectsOff` names a boolean input that empties `effects` when true.
+- `${total}` in a headline is the roll's total.
+- Codegen requires an entry for every result the roll returns, and no others,
+  so `announce` needs a roll whose results are a fixed set of names.
 
 ### 7.6 Conditional extra die (Daggerheart advantage/disadvantage)
 

@@ -3,8 +3,9 @@
 import { roll as executeRoll } from '@randsum/roller/roll'
 import { validateFinite, validateInteger, validateRange } from '@randsum/roller/validate'
 import type { RollRecord } from '@randsum/roller'
-import type { GameRollResult } from './types'
+import type { GameRollOptions, GameRollResult } from './types'
 import { SchemaError } from './lib/errors'
+import { rollConfig } from './lib/rollOptions'
 import type { SchemaErrorCode } from './lib/errors'
 
 export type FateRollResult =
@@ -20,12 +21,17 @@ export type FateRollResult =
   | 'superb'
   | 'terrible'
 
-export function roll(modifier?: number): GameRollResult<FateRollResult, undefined, RollRecord>
-export function roll(input?: {
-  modifier?: number
-}): GameRollResult<FateRollResult, undefined, RollRecord>
 export function roll(
-  rawInput?: number | { modifier?: number }
+  modifier?: number,
+  options?: GameRollOptions
+): GameRollResult<FateRollResult, undefined, RollRecord>
+export function roll(
+  input?: { modifier?: number },
+  options?: GameRollOptions
+): GameRollResult<FateRollResult, undefined, RollRecord>
+export function roll(
+  rawInput?: number | { modifier?: number },
+  options?: GameRollOptions
 ): GameRollResult<FateRollResult, undefined, RollRecord> {
   const input: { modifier?: number } =
     typeof rawInput === 'number' ? { modifier: rawInput } : (rawInput ?? {})
@@ -50,7 +56,7 @@ export function roll(
       'Skill rating (Fate ladder rung, Terrible -2 to Superb +5) added to the 4dF total'
     )
   }
-  const r = executeRoll(`${4}d{-1,0,1}`)
+  const r = executeRoll(`${4}d{-1,0,1}`, rollConfig(options))
   const total = r.total + (input?.modifier ?? 0)
   if (total >= 8) return { total, result: 'legendary', rolls: r.rolls }
   if (total === 7) return { total, result: 'epic', rolls: r.rolls }
@@ -77,4 +83,4 @@ export const inputs = {
 } as const
 
 export { SchemaError }
-export type { GameRollResult, RollRecord, SchemaErrorCode }
+export type { GameRollOptions, GameRollResult, RollRecord, SchemaErrorCode }

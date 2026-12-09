@@ -32,9 +32,11 @@ describe('numeric result (no outcome field)', () => {
     expect(code).not.toContain('export type RollResult = TestNumRollResult')
   })
 
-  test('codegen re-exports GameRollResult, RollRecord, SchemaError, and SchemaErrorCode', async () => {
+  test('codegen re-exports GameRollOptions, GameRollResult, RollRecord, SchemaError, and SchemaErrorCode', async () => {
     const code = await generateCode(NUMERIC_SPEC)
     expect(code).toContain('export { SchemaError }')
-    expect(code).toContain('export type { GameRollResult, RollRecord, SchemaErrorCode }')
+    expect(code).toContain(
+      'export type { GameRollOptions, GameRollResult, RollRecord, SchemaErrorCode }'
+    )
   })
 })

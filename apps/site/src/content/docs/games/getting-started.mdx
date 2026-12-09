@@ -78,7 +78,9 @@ Each game subpath exports a `roll()` function that:
 
 The `result` field is game-specific: a rich outcome object in Salvage Union (with `label`, `description`, and `tableName`), a numeric total in D&D 5e, a Hope or Fear result in Daggerheart.
 
-Every game subpath re-exports `SchemaError`, `GameRollResult`, and `RollRecord`. Import `ValidationError` from `@randsum/roller` if you need to catch range errors.
+Every `roll()` also takes an options object last: `{ randomFn }` sets the random source for every die it throws, so `createSeededRandom(42)` from `@randsum/roller/random` gives repeatable rolls.
+
+Every game subpath re-exports `SchemaError`, `GameRollResult`, `GameRollOptions`, and `RollRecord`. Import `ValidationError` from `@randsum/roller` if you need to catch range errors.
 
 ## Error handling
 

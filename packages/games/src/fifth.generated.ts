@@ -3,8 +3,9 @@
 import { roll as executeRoll } from '@randsum/roller/roll'
 import { validateFinite, validateInteger, validateRange } from '@randsum/roller/validate'
 import type { RollRecord } from '@randsum/roller'
-import type { GameRollResult } from './types'
+import type { GameRollOptions, GameRollResult } from './types'
 import { SchemaError } from './lib/errors'
+import { rollConfig } from './lib/rollOptions'
 import type { SchemaErrorCode } from './lib/errors'
 
 export type FifthRollResult = number
@@ -13,11 +14,10 @@ export interface FifthRollDetails {
   readonly criticals: { readonly isNatural1: boolean; readonly isNatural20: boolean } | undefined
 }
 
-export function roll(input?: {
-  modifier?: number
-  rollingWith?: 'Advantage' | 'Disadvantage'
-  crit?: boolean
-}): GameRollResult<FifthRollResult, FifthRollDetails, RollRecord> {
+export function roll(
+  input?: { modifier?: number; rollingWith?: 'Advantage' | 'Disadvantage'; crit?: boolean },
+  options?: GameRollOptions
+): GameRollResult<FifthRollResult, FifthRollDetails, RollRecord> {
   if (input !== undefined && (typeof input !== 'object' || input === null))
     throw new SchemaError(
       'D&D 5th Edition roll() takes an input object, received: ' + String(input),
@@ -37,11 +37,10 @@ export function roll(input?: {
       'INVALID_INPUT_TYPE'
     )
   if (input?.rollingWith === 'Advantage') {
-    const r = executeRoll({
-      sides: 20,
-      quantity: 2,
-      modifiers: { keep: { highest: 1 }, plus: input?.modifier ?? 0 }
-    })
+    const r = executeRoll(
+      { sides: 20, quantity: 2, modifiers: { keep: { highest: 1 }, plus: input?.modifier ?? 0 } },
+      rollConfig(options)
+    )
     const total = r.total
     const details = {
       criticals:
@@ -52,11 +51,10 @@ export function roll(input?: {
     return { total, result: total, rolls: r.rolls, details }
   }
   if (input?.rollingWith === 'Disadvantage') {
-    const r = executeRoll({
-      sides: 20,
-      quantity: 2,
-      modifiers: { keep: { lowest: 1 }, plus: input?.modifier ?? 0 }
-    })
+    const r = executeRoll(
+      { sides: 20, quantity: 2, modifiers: { keep: { lowest: 1 }, plus: input?.modifier ?? 0 } },
+      rollConfig(options)
+    )
     const total = r.total
     const details = {
       criticals:
@@ -66,7 +64,10 @@ export function roll(input?: {
     }
     return { total, result: total, rolls: r.rolls, details }
   }
-  const r = executeRoll({ sides: 20, quantity: 1, modifiers: { plus: input?.modifier ?? 0 } })
+  const r = executeRoll(
+    { sides: 20, quantity: 1, modifiers: { plus: input?.modifier ?? 0 } },
+    rollConfig(options)
+  )
   const total = r.total
   const details = {
     criticals:
@@ -88,4 +89,4 @@ export const inputs = {
 } as const
 
 export { SchemaError }
-export type { GameRollResult, RollRecord, SchemaErrorCode }
+export type { GameRollOptions, GameRollResult, RollRecord, SchemaErrorCode }

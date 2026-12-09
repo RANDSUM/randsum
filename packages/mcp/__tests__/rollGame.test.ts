@@ -36,6 +36,17 @@ describe('rollGame', () => {
     expect(result.details).toBeDefined()
   })
 
+  test("surfaces daggerheart's announcement against a difficulty", () => {
+    const result = rollGame('daggerheart', { modifier: 2, difficulty: 12 })
+    expect(result.announcement?.headline).toBeString()
+    expect(result.announcement?.margin).toBe(result.total - 12)
+    expect(typeof result.announcement?.success).toBe('boolean')
+  })
+
+  test('games without an announcement leave it out', () => {
+    expect(rollGame('fifth', { modifier: 1 }).announcement).toBeUndefined()
+  })
+
   test('rolls fifth with advantage', () => {
     const result = rollGame('fifth', { modifier: 3, rollingWith: 'Advantage' })
     expect(result.game).toBe('fifth')

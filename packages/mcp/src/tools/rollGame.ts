@@ -65,6 +65,13 @@ export interface RollGameToolResult {
   readonly total: number
   readonly result: unknown
   readonly details: unknown
+  /** What the game's rules make of the roll, for games that announce one (Daggerheart). */
+  readonly announcement?: {
+    readonly headline: string
+    readonly success: boolean | undefined
+    readonly margin: number | undefined
+    readonly effects: Readonly<Record<string, number | undefined>>
+  }
   /** Every die as first rolled, before the game's modifiers: dropped dice included. */
   readonly initialRolls: readonly number[]
   readonly rolls: readonly number[]
@@ -83,14 +90,30 @@ function normalize(
     readonly result: unknown
     readonly rolls: readonly RollRecord[]
     readonly details?: unknown
+    readonly headline?: string
+    readonly success?: boolean | undefined
+    readonly margin?: number | undefined
+    readonly effects?: Readonly<Record<string, number | undefined>>
   }
 ): RolledGame {
+  const announcement =
+    result.headline !== undefined && result.effects !== undefined
+      ? {
+          announcement: {
+            headline: result.headline,
+            success: result.success,
+            margin: result.margin,
+            effects: result.effects
+          }
+        }
+      : {}
   return {
     result: {
       game,
       total: result.total,
       result: result.result,
       details: 'details' in result ? result.details : undefined,
+      ...announcement,
       initialRolls: result.rolls.flatMap(record => record.initialRolls),
       rolls: result.rolls.flatMap(record => record.rolls)
     },

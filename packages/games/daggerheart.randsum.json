@@ -15,7 +15,19 @@
       "modifier": { "type": "integer", "minimum": -30, "maximum": 30, "default": 0 },
       "amplifyHope": { "type": "boolean", "default": false },
       "amplifyFear": { "type": "boolean", "default": false },
-      "rollingWith": { "type": "string", "enum": ["Advantage", "Disadvantage"], "optional": true }
+      "rollingWith": { "type": "string", "enum": ["Advantage", "Disadvantage"], "optional": true },
+      "difficulty": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "optional": true,
+        "description": "The Difficulty the total must meet; sets success and margin"
+      },
+      "reaction": {
+        "type": "boolean",
+        "default": false,
+        "description": "A reaction roll: it gains no Hope, clears no Stress and gives the GM no Fear"
+      }
     },
     "dicePools": {
       "hope": { "pool": { "sides": { "$input": "amplifyHope", "ifTrue": 20, "ifFalse": 12 } } },
@@ -56,6 +68,33 @@
         "value": {
           "advantageRoll": { "$conditionalPool": "advantage", "field": "total" },
           "disadvantageRoll": { "$conditionalPool": "disadvantage", "field": "total" }
+        }
+      }
+    },
+    "announce": {
+      "target": { "input": "difficulty", "operator": ">=" },
+      "effectsOff": { "input": "reaction" },
+      "results": {
+        "critical_hope": {
+          "headline": "Critical Success!",
+          "alwaysSucceeds": true,
+          "effects": { "hope": 1, "stress": -1 }
+        },
+        "hope": {
+          "headline": {
+            "default": "${total} with Hope",
+            "success": "Success with Hope",
+            "failure": "Failure with Hope"
+          },
+          "effects": { "hope": 1 }
+        },
+        "fear": {
+          "headline": {
+            "default": "${total} with Fear",
+            "success": "Success with Fear",
+            "failure": "Failure with Fear"
+          },
+          "effects": { "fear": 1 }
         }
       }
     }
