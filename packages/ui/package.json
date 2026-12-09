@@ -1,7 +1,7 @@
 {
   "name": "@randsum/ui",
   "description": "Dice roller Web Components for the RANDSUM ecosystem: one element in three sizes, its parts, React and Vue wrappers, and React Native components",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "private": false,
   "files": [
