@@ -30,8 +30,30 @@ const withHope = (): DhResult => ({
 
 const mockRoll = mock(withHope)
 
+// The fixture's dice, with what @randsum/games/daggerheart's announce block
+// makes of them: the headline, success against a difficulty, and effects.
+function announced(r: DhResult, input: { difficulty?: number; reaction?: boolean } = {}): unknown {
+  const critical = r.result === 'critical_hope'
+  const duality = r.result === 'fear' ? 'Fear' : 'Hope'
+  const success =
+    input.difficulty === undefined ? undefined : critical || r.total >= input.difficulty
+  const headline = critical
+    ? 'Critical Success!'
+    : success === undefined
+      ? `${r.total} with ${duality}`
+      : `${success ? 'Success' : 'Failure'} with ${duality}`
+  const effects = input.reaction
+    ? {}
+    : critical
+      ? { hope: 1, stress: -1 }
+      : r.result === 'hope'
+        ? { hope: 1 }
+        : { fear: 1 }
+  return { ...r, headline, success, effects }
+}
+
 void mock.module('@randsum/games/daggerheart', () => ({
-  roll: mockRoll,
+  roll: (input?: { difficulty?: number }) => announced(mockRoll(), input),
   inputs: specInputs('daggerheart')
 }))
 

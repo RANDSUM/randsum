@@ -17,6 +17,12 @@
         "default": "./dist/check.js"
       }
     },
+    "./game-roll": {
+      "import": {
+        "types": "./dist/game-roll.d.ts",
+        "default": "./dist/game-roll.js"
+      }
+    },
     "./key-pad": {
       "import": {
         "types": "./dist/key-pad.d.ts",
@@ -27,6 +33,12 @@
       "import": {
         "types": "./dist/keys.d.ts",
         "default": "./dist/keys.js"
+      }
+    },
+    "./lanes-text": {
+      "import": {
+        "types": "./dist/lanes-text.d.ts",
+        "default": "./dist/lanes-text.js"
       }
     },
     "./mcp-app": {
@@ -379,12 +391,20 @@
       "limit": "12.5 KB"
     },
     {
+      "path": "dist/game-roll.js",
+      "limit": "0.75 KB"
+    },
+    {
       "path": "dist/key-pad.js",
       "limit": "12.2 KB"
     },
     {
       "path": "dist/keys.js",
       "limit": "1.5 KB"
+    },
+    {
+      "path": "dist/lanes-text.js",
+      "limit": "9.5 KB"
     },
     {
       "path": "dist/mcp-app.js",

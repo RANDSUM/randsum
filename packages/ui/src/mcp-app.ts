@@ -10,6 +10,7 @@ import { css, html, LitElement, nothing } from 'lit'
 import type { CSSResultGroup, PropertyDeclarations, TemplateResult } from 'lit'
 import type { RollRecord } from '@randsum/roller'
 import type { NotationCheck, RollResult } from './check'
+import { describeGameRoll } from './game-roll'
 import { define, freshShadowRoot } from './internal/element'
 import { applyHostContext, McpHost } from './internal/mcp-host'
 import type { ToolResult } from './internal/mcp-host'
@@ -21,16 +22,6 @@ export type { RollResult } from './check'
 
 /** Where the server puts each roll's records, for this view only. */
 export const RECORDS_META_KEY = 'randsum/records'
-
-const GAME_TITLES: Readonly<Record<string, string>> = {
-  blades: 'Blades in the Dark',
-  daggerheart: 'Daggerheart',
-  fate: 'Fate',
-  fifth: 'D&D 5e',
-  pbta: 'Powered by the Apocalypse',
-  'root-rpg': 'Root',
-  salvageunion: 'Salvage Union'
-}
 
 type Fields = Readonly<Record<string, unknown>>
 
@@ -50,15 +41,6 @@ function text(result: ToolResult): string {
   return isFields(block) && typeof block['text'] === 'string' ? block['text'] : 'The roll failed.'
 }
 
-const capitalize = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
-
-/** A game's outcome in words: "failure", a table row's label, or none for a bare number. */
-function outcome(value: unknown): string | undefined {
-  if (typeof value === 'string') return capitalize(value)
-  if (isFields(value) && typeof value['label'] === 'string') return value['label']
-  return undefined
-}
-
 /** The server's tool result as the readout's RollResult, or null when it is not a roll. */
 export function toRollResult(result: ToolResult): RollResult | null {
   const data = result.structuredContent
@@ -66,13 +48,26 @@ export function toRollResult(result: ToolResult): RollResult | null {
   if (data === undefined || typeof data['total'] !== 'number') return null
   const shown = isRecordList(records) ? records : []
   if (typeof data['game'] === 'string') {
-    const title = GAME_TITLES[data['game']] ?? data['game']
-    const said = outcome(data['result'])
+    const announcement = isFields(data['announcement']) ? data['announcement'] : {}
+    const view = describeGameRoll(data['game'], {
+      total: data['total'],
+      result: data['result'],
+      rolls: shown,
+      ...(typeof announcement['headline'] === 'string'
+        ? { headline: announcement['headline'] }
+        : {}),
+      ...(isFields(announcement['effects'])
+        ? { effects: announcement['effects'] as Readonly<Record<string, number>> }
+        : {})
+    })
+    const said = [view.said, ...view.effects.map(effect => effect.text)]
+      .filter(part => part !== undefined)
+      .join(' · ')
     return {
       total: data['total'],
       records: shown,
-      notation: shown.map(record => poolName(record).text).join(' + ') || title,
-      description: said === undefined ? title : `${title}: ${said}`
+      notation: shown.map(record => poolName(record).text).join(' + ') || view.title,
+      description: said === '' ? view.title : `${view.title}: ${said}`
     }
   }
   return {

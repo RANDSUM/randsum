@@ -71,7 +71,12 @@ page and modifier docs all render them through the React wrappers.
   the page as a string), which `@randsum/mcp` inlines.
 - `src/timeline.ts`: `timeline()`, each die's path through a roll's steps
   (the model behind the Lanes layout, from `src/internal/steps.ts`), for
-  renderers that draw it without the elements. The Discord bot draws it as text.
+  renderers that draw it without the elements.
+- `src/lanes-text.ts`: `lanesText()`, that model drawn as monospace text.
+  The Discord bot wraps it in a code block.
+- `src/game-roll.ts`: `describeGameRoll()`, a `@randsum/games` result in
+  words: the game's title, its headline (else the outcome), success and the
+  effects (`+1 Hope`). The MCP card uses it; partner apps can too.
 - `src/keys.ts`, `src/presets.ts`, `src/check.ts`: data and logic with no
   framework. `presets` builds from the roller's `NOTATION_DOCS` examples, so
   docs and component never drift.
