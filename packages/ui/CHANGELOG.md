@@ -1,5 +1,11 @@
 # @randsum/ui
 
+## 0.1.2
+
+### Patch Changes
+
+- [#1449](https://github.com/RANDSUM/randsum/pull/1449) [`efff138`](https://github.com/RANDSUM/randsum/commit/efff13808ac61659d6af5fe12a4ecb68caa8ed6b) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Compact roller: the result card is rounded on every corner, the status line no longer shows through behind it, and a wrapped result fits without scrolling.
+
 ## 0.1.1
 
 ### Patch Changes
