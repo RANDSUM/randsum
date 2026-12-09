@@ -93,6 +93,17 @@ const rollGameOutput = {
   total: z.number(),
   result: z.unknown().describe("The game's interpreted outcome"),
   details: z.unknown().describe('Game-specific extra detail, when the game provides it'),
+  announcement: z
+    .object({
+      headline: z.string().describe('What a player says: "13 with Hope", "Critical Success!"'),
+      success: z.boolean().optional().describe('Whether the total met the difficulty, when given'),
+      margin: z.number().optional().describe('The total less the difficulty, when given'),
+      effects: z
+        .record(z.string(), z.number())
+        .describe('Resources the outcome changes, e.g. { hope: 1, stress: -1 }')
+    })
+    .optional()
+    .describe("What the game's rules make of the roll, for games that say (Daggerheart)"),
   initialRolls: z
     .array(z.number())
     .describe("Every die as first rolled, before the game's modifiers: dropped dice included"),

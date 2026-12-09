@@ -56,8 +56,13 @@ roll(input?: {
   amplifyHope?: boolean                      // Hope die becomes d20
   amplifyFear?: boolean                      // Fear die becomes d20
   rollingWith?: 'Advantage' | 'Disadvantage' // adds or subtracts a d6
-})
+  difficulty?: number                        // 1..100; sets success and margin
+  reaction?: boolean                         // reaction roll: no effects
+}, options?: { randomFn?: () => number })
 // result: 'hope' | 'fear' | 'critical_hope'   (critical_hope = the dice tie)
+// headline: '13 with Hope' | 'Success with Fear' | 'Critical Success!' ...
+// success, margin: set when difficulty is given (a critical always succeeds)
+// effects: { hope: 1 } | { fear: 1 } (the GM's) | { hope: 1, stress: -1 } | {} on a reaction
 // details: {
 //   hope: { roll, amplified }, fear: { roll, amplified }, modifier,
 //   extraDie: { advantageRoll, disadvantageRoll } | undefined

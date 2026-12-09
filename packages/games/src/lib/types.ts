@@ -184,6 +184,31 @@ export type DetailsFieldDef =
       readonly value: Readonly<Record<string, DetailsLeafDef>>
     }
 
+/** A headline: one line, or one per success, failure and no target. `${total}` is the roll's total. */
+export type AnnounceHeadline =
+  | string
+  | { readonly default: string; readonly success?: string; readonly failure?: string }
+
+export interface AnnounceResult {
+  readonly headline: AnnounceHeadline
+  /** Changes to named resources this outcome makes: `{ "hope": 1, "stress": -1 }`. */
+  readonly effects?: Readonly<Record<string, number>>
+  /** The outcome succeeds whatever the target (Daggerheart's critical). */
+  readonly alwaysSucceeds?: boolean
+}
+
+/** What the rules say about each result: its headline, its effects, and success against a target. */
+export interface AnnounceDefinition {
+  /** The integer input a roll is compared against, and how. Absent input: no success or margin. */
+  readonly target?: {
+    readonly input: string
+    readonly operator: '>=' | '>'
+  }
+  /** A boolean input that, when true, cancels every effect (Daggerheart's reaction rolls). */
+  readonly effectsOff?: { readonly input: string }
+  readonly results: Readonly<Record<string, AnnounceResult>>
+}
+
 export interface RollDefinition {
   readonly inputs?: Readonly<Record<string, InputDeclaration>>
   readonly dice?: DiceConfig | readonly DiceConfig[]
@@ -195,6 +220,7 @@ export interface RollDefinition {
   readonly outcome?: OutcomeOperation | Ref
   readonly when?: readonly RollCase[]
   readonly details?: Readonly<Record<string, DetailsFieldDef>>
+  readonly announce?: AnnounceDefinition
 }
 
 export interface RandSumSpec {

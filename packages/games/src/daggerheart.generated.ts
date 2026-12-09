@@ -3,8 +3,9 @@
 import { roll as executeRoll } from '@randsum/roller/roll'
 import { validateFinite, validateInteger, validateRange } from '@randsum/roller/validate'
 import type { RollRecord } from '@randsum/roller'
-import type { GameRollResult } from './types'
+import type { GameRollAnnouncement, GameRollOptions, GameRollResult } from './types'
 import { SchemaError } from './lib/errors'
+import { rollConfig } from './lib/rollOptions'
 import type { SchemaErrorCode } from './lib/errors'
 
 export type DaggerheartRollResult = 'critical_hope' | 'fear' | 'hope'
@@ -18,84 +19,170 @@ export interface DaggerheartRollDetails {
     | undefined
 }
 
-export function roll(input?: {
-  modifier?: number
-  amplifyHope?: boolean
-  amplifyFear?: boolean
-  rollingWith?: 'Advantage' | 'Disadvantage'
-}): GameRollResult<DaggerheartRollResult, DaggerheartRollDetails, RollRecord> {
+export function roll(
+  input?: {
+    modifier?: number
+    amplifyHope?: boolean
+    amplifyFear?: boolean
+    rollingWith?: 'Advantage' | 'Disadvantage'
+    difficulty?: number
+    reaction?: boolean
+  },
+  options?: GameRollOptions
+): GameRollResult<DaggerheartRollResult, DaggerheartRollDetails, RollRecord> &
+  GameRollAnnouncement<'fear' | 'hope' | 'stress'> {
   if (input !== undefined && (typeof input !== 'object' || input === null))
     throw new SchemaError(
       'Daggerheart roll() takes an input object, received: ' + String(input),
       'INVALID_INPUT_TYPE'
     )
-  if (input?.modifier !== undefined) {
-    validateFinite(input?.modifier, 'Daggerheart modifier')
-    validateInteger(input?.modifier, 'Daggerheart modifier')
-    validateRange(input?.modifier, -30, 30, 'Daggerheart modifier')
-  }
-  if (
-    input?.rollingWith !== undefined &&
-    !['Advantage', 'Disadvantage'].includes(input?.rollingWith as string)
-  )
-    throw new SchemaError(
-      `Invalid rollingWith value: ${String(input?.rollingWith)}. Must be 'Advantage' or 'Disadvantage'.`,
-      'INVALID_INPUT_TYPE'
+  const base = ((): GameRollResult<DaggerheartRollResult, DaggerheartRollDetails, RollRecord> => {
+    if (input?.modifier !== undefined) {
+      validateFinite(input?.modifier, 'Daggerheart modifier')
+      validateInteger(input?.modifier, 'Daggerheart modifier')
+      validateRange(input?.modifier, -30, 30, 'Daggerheart modifier')
+    }
+    if (
+      input?.rollingWith !== undefined &&
+      !['Advantage', 'Disadvantage'].includes(input?.rollingWith as string)
     )
-  const hopeResult = executeRoll({
-    sides: input?.amplifyHope ? 20 : 12,
-    quantity: 1,
-    label: 'Hope'
-  })
-  const hopeTotal = hopeResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
-  const fearResult = executeRoll({
-    sides: input?.amplifyFear ? 20 : 12,
-    quantity: 1,
-    label: 'Fear'
-  })
-  const fearTotal = fearResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
-  const rolls: RollRecord[] = [...hopeResult.rolls, ...fearResult.rolls]
-  const acc = { total: hopeTotal + fearTotal }
-  const conditionalPoolTotals: Record<string, number> = {}
-  if (input?.rollingWith === 'Advantage') {
-    const cpResult = executeRoll({ sides: 6, quantity: 1, label: 'Advantage' })
-    const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
-    conditionalPoolTotals['advantage'] = cpTotal
-    acc.total += cpTotal
-    rolls.push(...cpResult.rolls)
+      throw new SchemaError(
+        `Invalid rollingWith value: ${String(input?.rollingWith)}. Must be 'Advantage' or 'Disadvantage'.`,
+        'INVALID_INPUT_TYPE'
+      )
+    if (input?.difficulty !== undefined) {
+      validateFinite(
+        input?.difficulty,
+        'The Difficulty the total must meet; sets success and margin'
+      )
+      validateInteger(
+        input?.difficulty,
+        'The Difficulty the total must meet; sets success and margin'
+      )
+      validateRange(
+        input?.difficulty,
+        1,
+        100,
+        'The Difficulty the total must meet; sets success and margin'
+      )
+    }
+    const hopeResult = executeRoll(
+      { sides: input?.amplifyHope ? 20 : 12, quantity: 1, label: 'Hope' },
+      rollConfig(options)
+    )
+    const hopeTotal = hopeResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
+    const fearResult = executeRoll(
+      { sides: input?.amplifyFear ? 20 : 12, quantity: 1, label: 'Fear' },
+      rollConfig(options)
+    )
+    const fearTotal = fearResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
+    const rolls: RollRecord[] = [...hopeResult.rolls, ...fearResult.rolls]
+    const acc = { total: hopeTotal + fearTotal }
+    const conditionalPoolTotals: Record<string, number> = {}
+    if (input?.rollingWith === 'Advantage') {
+      const cpResult = executeRoll(
+        { sides: 6, quantity: 1, label: 'Advantage' },
+        rollConfig(options)
+      )
+      const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
+      conditionalPoolTotals['advantage'] = cpTotal
+      acc.total += cpTotal
+      rolls.push(...cpResult.rolls)
+    }
+    if (input?.rollingWith === 'Disadvantage') {
+      const cpResult = executeRoll(
+        { sides: 6, quantity: 1, label: 'Disadvantage' },
+        rollConfig(options)
+      )
+      const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
+      conditionalPoolTotals['disadvantage'] = cpTotal
+      acc.total -= cpTotal
+      rolls.push(...cpResult.rolls)
+    }
+    acc.total += input?.modifier ?? 0
+    const total = acc.total
+    const details = {
+      hope: { roll: hopeTotal, amplified: input?.amplifyHope ?? false },
+      fear: { roll: fearTotal, amplified: input?.amplifyFear ?? false },
+      modifier: input?.modifier ?? 0,
+      extraDie:
+        input?.rollingWith !== undefined
+          ? {
+              advantageRoll: conditionalPoolTotals['advantage'] ?? 0,
+              disadvantageRoll: conditionalPoolTotals['disadvantage'] ?? 0
+            }
+          : undefined
+    }
+    if (hopeTotal === fearTotal) return { total, result: 'critical_hope', rolls, details }
+    if (hopeTotal > fearTotal) return { total, result: 'hope', rolls, details }
+    return { total, result: 'fear', rolls, details }
+  })()
+  const target = input?.difficulty
+  const met = target === undefined ? undefined : base.total >= target
+  const margin = target === undefined ? undefined : base.total - target
+  const effectsOff = input?.reaction === true
+  switch (base.result) {
+    case 'critical_hope': {
+      const success = met === undefined ? undefined : true
+      return {
+        ...base,
+        headline: `Critical Success!`,
+        success,
+        margin,
+        effects: effectsOff ? {} : { hope: 1, stress: -1 }
+      }
+    }
+    case 'hope': {
+      const success = met
+      return {
+        ...base,
+        headline:
+          success === true
+            ? `Success with Hope`
+            : success === false
+              ? `Failure with Hope`
+              : `${base.total} with Hope`,
+        success,
+        margin,
+        effects: effectsOff ? {} : { hope: 1 }
+      }
+    }
+    case 'fear': {
+      const success = met
+      return {
+        ...base,
+        headline:
+          success === true
+            ? `Success with Fear`
+            : success === false
+              ? `Failure with Fear`
+              : `${base.total} with Fear`,
+        success,
+        margin,
+        effects: effectsOff ? {} : { fear: 1 }
+      }
+    }
   }
-  if (input?.rollingWith === 'Disadvantage') {
-    const cpResult = executeRoll({ sides: 6, quantity: 1, label: 'Disadvantage' })
-    const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
-    conditionalPoolTotals['disadvantage'] = cpTotal
-    acc.total -= cpTotal
-    rolls.push(...cpResult.rolls)
-  }
-  acc.total += input?.modifier ?? 0
-  const total = acc.total
-  const details = {
-    hope: { roll: hopeTotal, amplified: input?.amplifyHope ?? false },
-    fear: { roll: fearTotal, amplified: input?.amplifyFear ?? false },
-    modifier: input?.modifier ?? 0,
-    extraDie:
-      input?.rollingWith !== undefined
-        ? {
-            advantageRoll: conditionalPoolTotals['advantage'] ?? 0,
-            disadvantageRoll: conditionalPoolTotals['disadvantage'] ?? 0
-          }
-        : undefined
-  }
-  if (hopeTotal === fearTotal) return { total, result: 'critical_hope', rolls, details }
-  if (hopeTotal > fearTotal) return { total, result: 'hope', rolls, details }
-  return { total, result: 'fear', rolls, details }
 }
 
 export const inputs = {
   modifier: { type: 'integer', minimum: -30, maximum: 30, default: 0 },
   amplifyHope: { type: 'boolean', default: false },
   amplifyFear: { type: 'boolean', default: false },
-  rollingWith: { type: 'string', enum: ['Advantage', 'Disadvantage'], optional: true }
+  rollingWith: { type: 'string', enum: ['Advantage', 'Disadvantage'], optional: true },
+  difficulty: {
+    type: 'integer',
+    minimum: 1,
+    maximum: 100,
+    optional: true,
+    description: 'The Difficulty the total must meet; sets success and margin'
+  },
+  reaction: {
+    type: 'boolean',
+    default: false,
+    description: 'A reaction roll: it gains no Hope, clears no Stress and gives the GM no Fear'
+  }
 } as const
 
 export { SchemaError }
-export type { GameRollResult, RollRecord, SchemaErrorCode }
+export type { GameRollAnnouncement, GameRollOptions, GameRollResult, RollRecord, SchemaErrorCode }

@@ -3,8 +3,9 @@
 import { roll as executeRoll } from '@randsum/roller/roll'
 import { validateFinite, validateInteger, validateRange } from '@randsum/roller/validate'
 import type { RollRecord } from '@randsum/roller'
-import type { GameRollResult } from './types'
+import type { GameRollOptions, GameRollResult } from './types'
 import { SchemaError } from './lib/errors'
+import { rollConfig } from './lib/rollOptions'
 import type { SchemaErrorCode } from './lib/errors'
 
 export type PbtaRollResult = 'miss' | 'strong_hit' | 'weak_hit'
@@ -16,12 +17,15 @@ export interface PbtaRollDetails {
   readonly diceTotal: number
 }
 
-export function roll(input: {
-  stat: number
-  forward?: number
-  ongoing?: number
-  rollingWith?: 'Advantage' | 'Disadvantage'
-}): GameRollResult<PbtaRollResult, PbtaRollDetails, RollRecord> {
+export function roll(
+  input: {
+    stat: number
+    forward?: number
+    ongoing?: number
+    rollingWith?: 'Advantage' | 'Disadvantage'
+  },
+  options?: GameRollOptions
+): GameRollResult<PbtaRollResult, PbtaRollDetails, RollRecord> {
   if (typeof input !== 'object' || input === null)
     throw new SchemaError(
       'Powered by the Apocalypse roll() takes an input object, received: ' + String(input),
@@ -49,14 +53,17 @@ export function roll(input: {
       'INVALID_INPUT_TYPE'
     )
   if (input.rollingWith === 'Advantage') {
-    const r = executeRoll({
-      sides: 6,
-      quantity: 3,
-      modifiers: {
-        keep: { highest: 2 },
-        plus: input.stat + (input.forward ?? 0) + (input.ongoing ?? 0)
-      }
-    })
+    const r = executeRoll(
+      {
+        sides: 6,
+        quantity: 3,
+        modifiers: {
+          keep: { highest: 2 },
+          plus: input.stat + (input.forward ?? 0) + (input.ongoing ?? 0)
+        }
+      },
+      rollConfig(options)
+    )
     const diceTotal = r.rolls.flatMap(x => x.rolls).reduce((a, b) => a + b, 0)
     const total = r.total
     const details = {
@@ -71,14 +78,17 @@ export function roll(input: {
     throw new SchemaError(`No table entry matches total ${total}`, 'NO_TABLE_MATCH')
   }
   if (input.rollingWith === 'Disadvantage') {
-    const r = executeRoll({
-      sides: 6,
-      quantity: 3,
-      modifiers: {
-        keep: { lowest: 2 },
-        plus: input.stat + (input.forward ?? 0) + (input.ongoing ?? 0)
-      }
-    })
+    const r = executeRoll(
+      {
+        sides: 6,
+        quantity: 3,
+        modifiers: {
+          keep: { lowest: 2 },
+          plus: input.stat + (input.forward ?? 0) + (input.ongoing ?? 0)
+        }
+      },
+      rollConfig(options)
+    )
     const diceTotal = r.rolls.flatMap(x => x.rolls).reduce((a, b) => a + b, 0)
     const total = r.total
     const details = {
@@ -92,11 +102,14 @@ export function roll(input: {
     if (total <= 6) return { total, result: 'miss', rolls: r.rolls, details }
     throw new SchemaError(`No table entry matches total ${total}`, 'NO_TABLE_MATCH')
   }
-  const r = executeRoll({
-    sides: 6,
-    quantity: 2,
-    modifiers: { plus: input.stat + (input.forward ?? 0) + (input.ongoing ?? 0) }
-  })
+  const r = executeRoll(
+    {
+      sides: 6,
+      quantity: 2,
+      modifiers: { plus: input.stat + (input.forward ?? 0) + (input.ongoing ?? 0) }
+    },
+    rollConfig(options)
+  )
   const diceTotal = r.rolls.flatMap(x => x.rolls).reduce((a, b) => a + b, 0)
   const total = r.total
   const details = {
@@ -119,4 +132,4 @@ export const inputs = {
 } as const
 
 export { SchemaError }
-export type { GameRollResult, RollRecord, SchemaErrorCode }
+export type { GameRollOptions, GameRollResult, RollRecord, SchemaErrorCode }

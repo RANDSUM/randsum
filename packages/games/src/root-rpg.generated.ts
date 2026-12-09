@@ -3,16 +3,17 @@
 import { roll as executeRoll } from '@randsum/roller/roll'
 import { validateFinite, validateInteger, validateRange } from '@randsum/roller/validate'
 import type { RollRecord } from '@randsum/roller'
-import type { GameRollResult } from './types'
+import type { GameRollOptions, GameRollResult } from './types'
 import { SchemaError } from './lib/errors'
+import { rollConfig } from './lib/rollOptions'
 import type { SchemaErrorCode } from './lib/errors'
 
 export type RootRpgRollResult = 'miss' | 'strong_hit' | 'weak_hit'
 
-export function roll(input: {
-  bonus: number
-  rollingWith?: 'Advantage' | 'Disadvantage'
-}): GameRollResult<RootRpgRollResult, undefined, RollRecord> {
+export function roll(
+  input: { bonus: number; rollingWith?: 'Advantage' | 'Disadvantage' },
+  options?: GameRollOptions
+): GameRollResult<RootRpgRollResult, undefined, RollRecord> {
   if (typeof input !== 'object' || input === null)
     throw new SchemaError(
       'Root RPG roll() takes an input object, received: ' + String(input),
@@ -30,11 +31,10 @@ export function roll(input: {
       'INVALID_INPUT_TYPE'
     )
   if (input.rollingWith === 'Advantage') {
-    const r = executeRoll({
-      sides: 6,
-      quantity: 3,
-      modifiers: { keep: { highest: 2 }, plus: input.bonus }
-    })
+    const r = executeRoll(
+      { sides: 6, quantity: 3, modifiers: { keep: { highest: 2 }, plus: input.bonus } },
+      rollConfig(options)
+    )
     const total = r.total
     if (total >= 10) return { total, result: 'strong_hit', rolls: r.rolls }
     if (total >= 7 && total <= 9) return { total, result: 'weak_hit', rolls: r.rolls }
@@ -42,18 +42,20 @@ export function roll(input: {
     throw new SchemaError(`No table entry matches total ${total}`, 'NO_TABLE_MATCH')
   }
   if (input.rollingWith === 'Disadvantage') {
-    const r = executeRoll({
-      sides: 6,
-      quantity: 3,
-      modifiers: { keep: { lowest: 2 }, plus: input.bonus }
-    })
+    const r = executeRoll(
+      { sides: 6, quantity: 3, modifiers: { keep: { lowest: 2 }, plus: input.bonus } },
+      rollConfig(options)
+    )
     const total = r.total
     if (total >= 10) return { total, result: 'strong_hit', rolls: r.rolls }
     if (total >= 7 && total <= 9) return { total, result: 'weak_hit', rolls: r.rolls }
     if (total <= 6) return { total, result: 'miss', rolls: r.rolls }
     throw new SchemaError(`No table entry matches total ${total}`, 'NO_TABLE_MATCH')
   }
-  const r = executeRoll({ sides: 6, quantity: 2, modifiers: { plus: input.bonus } })
+  const r = executeRoll(
+    { sides: 6, quantity: 2, modifiers: { plus: input.bonus } },
+    rollConfig(options)
+  )
   const total = r.total
   if (total >= 10) return { total, result: 'strong_hit', rolls: r.rolls }
   if (total >= 7 && total <= 9) return { total, result: 'weak_hit', rolls: r.rolls }
@@ -67,4 +69,4 @@ export const inputs = {
 } as const
 
 export { SchemaError }
-export type { GameRollResult, RollRecord, SchemaErrorCode }
+export type { GameRollOptions, GameRollResult, RollRecord, SchemaErrorCode }

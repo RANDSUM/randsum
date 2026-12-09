@@ -35,7 +35,10 @@ export interface CompiledResult {
   readonly details?: Readonly<Record<string, unknown>>
 }
 
-export type CompiledRoll = (input?: unknown) => CompiledResult
+export type CompiledRoll = (
+  input?: unknown,
+  options?: { randomFn?: () => number }
+) => CompiledResult
 
 export type CompiledGame = Readonly<Record<string, CompiledRoll>>
 
@@ -45,6 +48,7 @@ export async function compileSpec(spec: RandSumSpec): Promise<CompiledGame> {
     .replaceAll("from './types'", `from '${srcDir}types'`)
     .replaceAll("from './lib/errors'", `from '${srcDir}lib/errors'`)
     .replaceAll("from './lib/lookupByRange'", `from '${srcDir}lib/lookupByRange'`)
+    .replaceAll("from './lib/rollOptions'", `from '${srcDir}lib/rollOptions'`)
 
   mkdirSync(tmpDir, { recursive: true })
   // A unique name per call, not a per-file counter: under `bun test --parallel` (which

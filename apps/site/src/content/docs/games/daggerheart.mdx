@@ -89,9 +89,36 @@ const { result, total, details } = roll({ modifier: 3 })
 
 const { hope, fear, extraDie, modifier } = details`} />
 
+### Difficulty, headline and effects
+
+Give a `difficulty` and the roll says whether it succeeded, by how much, and what it changes, so your app does not have to rebuild the rules:
+
+<CodeExample code={`import { roll } from '@randsum/games/daggerheart'
+
+const r = roll({ modifier: 2, difficulty: 15 })
+r.headline // 'Success with Hope', 'Failure with Fear', 'Critical Success!'
+r.success  // true or false (a critical always succeeds)
+r.margin   // total less the difficulty
+r.effects  // { hope: 1 }, { fear: 1 } for the GM, or { hope: 1, stress: -1 } on a critical
+
+// Without a difficulty the headline is the total: '13 with Fear'
+roll({ modifier: 2 }).headline
+
+// A reaction roll gains no Hope and gives the GM no Fear
+roll({ reaction: true }).effects // {}`} />
+
+### Seeded rolls
+
+Pass a `randomFn` as the second argument to choose where every die comes from, for replays or deterministic tests:
+
+<CodeExample code={`import { roll } from '@randsum/games/daggerheart'
+import { createSeededRandom } from '@randsum/roller/random'
+
+roll({ modifier: 1 }, { randomFn: createSeededRandom(42) })`} />
+
 ## API
 
-### `roll(input?: { modifier?: number, rollingWith?: 'Advantage' | 'Disadvantage', amplifyHope?: boolean, amplifyFear?: boolean })`
+### `roll(input?, options?)`
 
 **Input:**
 
@@ -101,6 +128,10 @@ const { hope, fear, extraDie, modifier } = details`} />
 | `rollingWith` | `'Advantage' \| 'Disadvantage' \| undefined` | Adds or subtracts a d6 |
 | `amplifyHope` | `boolean` (optional) | Use a d20 instead of a d12 for the Hope die. Defaults to `false` |
 | `amplifyFear` | `boolean` (optional) | Use a d20 instead of a d12 for the Fear die. Defaults to `false` |
+| `difficulty` | `number` (optional) | The Difficulty the total must meet, 1 to 100. Sets `success` and `margin` |
+| `reaction` | `boolean` (optional) | A reaction roll: `effects` is empty. Defaults to `false` |
+
+**Options:** `{ randomFn?: () => number }`, the random source for every die.
 
 **Returns:** `GameRollResult` with:
 
@@ -110,6 +141,10 @@ const { hope, fear, extraDie, modifier } = details`} />
 | `total` | `number` | Sum of all dice + modifier |
 | `details` | `DaggerheartRollDetails` | Detailed breakdown (see below) |
 | `rolls` | `RollRecord[]` | Raw dice data from the core roller |
+| `headline` | `string` | What a player says: `'13 with Hope'`, `'Success with Fear'`, `'Critical Success!'` |
+| `success` | `boolean \| undefined` | Whether the total met `difficulty`; a critical always succeeds. `undefined` without a difficulty |
+| `margin` | `number \| undefined` | The total less `difficulty`. `undefined` without a difficulty |
+| `effects` | `{ hope?, stress?, fear? }` | Hope gained and Stress cleared on a critical, Hope on Hope, a Fear for the GM on Fear. Empty on a reaction roll |
 
 ## Outcomes
 
@@ -121,7 +156,7 @@ The result type is determined by comparing the Hope and Fear die values:
 | Fear > Hope | Fear (negative narrative outcome) |
 | Hope === Fear | Critical Hope |
 
-The total (sum of all dice + modifier) determines mechanical success or failure.
+The total (sum of all dice + modifier) against the Difficulty determines success or failure; pass `difficulty` to have the roll work it out.
 
 ## Details Object
 

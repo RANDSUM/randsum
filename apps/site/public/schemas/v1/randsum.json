@@ -245,6 +245,71 @@
           "type": "object",
           "description": "Named fields returned alongside the roll result. Each field is either a pass-through of an input value, a computed expression (diceTotal = raw sum of kept dice before arithmetic modifiers, total = final total), a pool reference, or a die check (boolean comparison on a specific die value).",
           "additionalProperties": { "$ref": "#/$defs/DetailsFieldDef" }
+        },
+        "announce": { "$ref": "#/$defs/Announce" }
+      }
+    },
+
+    "Announce": {
+      "type": "object",
+      "description": "What the rules say about each result: the headline a player says, the resources it changes, and success against an optional target. The generated roll() returns headline, success, margin and effects beside the result. Every result the roll can return must be named, and only those.",
+      "required": ["results"],
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "type": "object",
+          "description": "An integer input the total is compared against. When the caller gives it, success and margin (total less target) are set; otherwise both are undefined.",
+          "required": ["input", "operator"],
+          "additionalProperties": false,
+          "properties": {
+            "input": { "type": "string", "description": "Name of an integer input" },
+            "operator": { "type": "string", "enum": [">=", ">"] }
+          }
+        },
+        "effectsOff": {
+          "type": "object",
+          "description": "A boolean input that, when true, empties every result's effects (e.g. a reaction roll).",
+          "required": ["input"],
+          "additionalProperties": false,
+          "properties": { "input": { "type": "string", "description": "Name of a boolean input" } }
+        },
+        "results": {
+          "type": "object",
+          "description": "One entry per result the roll returns.",
+          "additionalProperties": { "$ref": "#/$defs/AnnounceResult" }
+        }
+      }
+    },
+
+    "AnnounceResult": {
+      "type": "object",
+      "required": ["headline"],
+      "additionalProperties": false,
+      "properties": {
+        "headline": {
+          "description": "The line for this result. ${total} is replaced by the roll's total. An object gives separate lines for success and failure against the target, and a default for no target.",
+          "oneOf": [
+            { "type": "string" },
+            {
+              "type": "object",
+              "required": ["default"],
+              "additionalProperties": false,
+              "properties": {
+                "default": { "type": "string" },
+                "success": { "type": "string" },
+                "failure": { "type": "string" }
+              }
+            }
+          ]
+        },
+        "effects": {
+          "type": "object",
+          "description": "Changes this result makes to named resources, e.g. { \"hope\": 1, \"stress\": -1 }.",
+          "additionalProperties": { "type": "integer" }
+        },
+        "alwaysSucceeds": {
+          "type": "boolean",
+          "description": "This result succeeds whatever the target (e.g. a critical)."
         }
       }
     },
