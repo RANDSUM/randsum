@@ -3,7 +3,6 @@
   "description": "TypeScript dice engine implementing the RANDSUM Dice Notation (RDN) specification for tabletop RPGs",
   "version": "5.0.1",
   "type": "module",
-  "sideEffects": true,
   "private": false,
   "files": [
     "dist",
@@ -18,6 +17,12 @@
       "import": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      }
+    },
+    "./results": {
+      "import": {
+        "types": "./dist/results.d.ts",
+        "default": "./dist/results.js"
       }
     },
     "./roll": {
@@ -64,6 +69,7 @@
     },
     "./package.json": "./package.json"
   },
+  "sideEffects": true,
   "author": {
     "name": "Alex Jarvis",
     "url": "https://alxjrvs.com/"
@@ -132,6 +138,10 @@
     {
       "path": "dist/random.js",
       "limit": "1 KB"
+    },
+    {
+      "path": "dist/results.js",
+      "limit": "7.25 KB"
     }
   ]
 }

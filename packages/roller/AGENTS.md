@@ -13,7 +13,7 @@ Game-specific interpretation (outcome tables, pool conditions, critical threshol
 ## Public API
 
 - `roll(...args)` accepts a number (`roll(20)`), a notation string (`roll("4d6L")`), an options object, or several combined into one total (`roll("1d20+5", "2d6")`). An optional `RollConfig` (`{ randomFn }`) goes **last**; placed earlier it is treated as a roll argument and fails validation. Returns `{ total, values, rolls }`. Throws on invalid input.
-- Subpaths are declared in `package.json` `exports`: `.`, `./roll`, `./errors`, `./validate`, `./tokenize`, `./docs`, `./trace`, `./random`. There is **no `./comparison` subpath**: the comparison helpers in `src/notation/comparison/` are internal.
+- Subpaths are declared in `package.json` `exports`: `.`, `./roll`, `./errors`, `./validate`, `./tokenize`, `./docs`, `./trace`, `./random`, `./results`. There is **no `./comparison` subpath**: the comparison helpers in `src/notation/comparison/` are internal.
 - `./docs` is pure static `NotationDoc` data and pulls in no roll-engine or parse code. Keys are case-sensitive canonical shorthand (`'L'`, not `'l'`), even though the parser is case-insensitive.
 - `./trace` (`traceRoll`, `formatAsMath`) uses no Node-specific APIs and works in browsers.
 - Errors (`./errors`): `RandsumError` and its subclasses `NotationParseError` (with optional `suggestion`), `ModifierError`, `ValidationError`, `RollError`. There is **no `SchemaError`** here; it lives in `@randsum/games`.
