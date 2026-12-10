@@ -579,7 +579,7 @@
     },
     {
       "path": "dist/react/rolls-by.js",
-      "limit": "12.5 KB"
+      "limit": "7.75 KB"
     },
     {
       "path": "dist/react/status-line.js",
@@ -615,7 +615,7 @@
     },
     {
       "path": "dist/rolls-by.js",
-      "limit": "12.25 KB"
+      "limit": "7.5 KB"
     },
     {
       "path": "dist/scope.js",
@@ -667,7 +667,7 @@
     },
     {
       "path": "dist/vue/rolls-by.js",
-      "limit": "12.35 KB"
+      "limit": "7.6 KB"
     },
     {
       "path": "dist/vue/status-line.js",

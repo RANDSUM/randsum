@@ -2,7 +2,11 @@ import { describe, expect, test } from 'bun:test'
 import { render } from '@testing-library/react'
 import { createApp, h, nextTick } from 'vue'
 import type { RandsumRollsBy } from '../src/rolls-by'
-import { ROLLS_BY_HREF, ROLLS_BY_LABEL } from '../src/rolls-by'
+import {
+  RandsumRollsBy as RandsumRollsByElement,
+  ROLLS_BY_HREF,
+  ROLLS_BY_LABEL
+} from '../src/rolls-by'
 import { RollsBy } from '../src/react/rolls-by'
 import { RollsBy as VueRollsBy } from '../src/vue/rolls-by'
 
@@ -82,5 +86,21 @@ describe('wrappers', () => {
     const el = host.querySelector('randsum-rolls-by')
     await el?.updateComplete
     expect(el?.markOnly).toBe(true)
+  })
+})
+
+describe('<randsum-rolls-by> upgrading a server-rendered stamp', () => {
+  test('gives keyboard focus back to the link it redraws', async () => {
+    // An undefined tag stands in for the stamp before its script runs: server
+    // markup with a shadow root, its link focused. Defining the tag upgrades it.
+    const el = document.createElement('rolls-by-upgrade') as RandsumRollsBy
+    const root = el.attachShadow({ mode: 'open' })
+    root.innerHTML = `<a href="${ROLLS_BY_HREF}">Rolls by RANDSUM</a>`
+    document.body.append(el)
+    root.querySelector('a')?.focus()
+    expect(root.activeElement).not.toBeNull()
+    customElements.define('rolls-by-upgrade', class extends RandsumRollsByElement {})
+    await el.updateComplete
+    expect(el.shadowRoot?.activeElement?.getAttribute('part')).toBe('link')
   })
 })

@@ -4,16 +4,13 @@ import { LitElement } from 'lit'
 import type { CSSResultGroup, PropertyDeclarations, PropertyValues } from 'lit'
 import type { RollResult } from '../check'
 import type { RollerEvent, RollerState } from '../roller-state'
+import { define, freshShadowRoot } from './define'
 import { sheet } from './styles'
+
+export { define, freshShadowRoot }
 
 export type RandsumChangeEvent = CustomEvent<{ readonly notation: string }>
 export type RandsumRollEvent = CustomEvent<RollResult>
-
-/** Registers a tag once, and not at all where there is no DOM (server rendering). */
-export function define(tag: string, element: CustomElementConstructor): void {
-  if (typeof customElements === 'undefined' || customElements.get(tag) !== undefined) return
-  customElements.define(tag, element)
-}
 
 /** Fires randsum-change and randsum-roll from `host` for a state's user events. */
 export function announce(host: HTMLElement, event: RollerEvent): void {
@@ -30,15 +27,6 @@ export function announce(host: HTMLElement, event: RollerEvent): void {
       new CustomEvent('randsum-roll', { detail: event.result, bubbles: true, composed: true })
     )
   }
-}
-
-/**
- * A server-rendered element arrives with a declarative shadow root already
- * painted. The first client render replaces it in place, so the page shows
- * the roller from the first frame and swaps to the live one with no flash.
- */
-export function freshShadowRoot(host: HTMLElement): void {
-  host.shadowRoot?.replaceChildren()
 }
 
 /**

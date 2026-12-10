@@ -87,8 +87,11 @@ buttons and the footer come from `@srdtown/ui`.
   which writes properties as attributes first) renders any markup with
   `<randsum-*>` tags through `@lit-labs/ssr` (an optional peer) into
   Declarative Shadow DOM. On upgrade, `freshShadowRoot`
-  (`src/internal/element.ts`) empties the server copy before Lit's first
-  render, so there is no hydration step and nothing is doubled. It is the one
+  (`src/internal/define.ts`, with `define`, apart from `element.ts` so the
+  Rolls by RANDSUM stamp never bundles the roller's stylesheet) empties the
+  server copy before Lit's first render, so there is no hydration step and
+  nothing is doubled. The stamp gives keyboard focus back to its link if the
+  server copy's link had it. It is the one
   entry without a size limit (server only). The site renders every roller
   with it through the Astro `Roller` in
   `apps/site/src/components/rollers/ServerRoller.astro`, alone or as the

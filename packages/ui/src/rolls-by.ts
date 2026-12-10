@@ -7,7 +7,7 @@
 // are the same art as standalone files.
 import { css, html, LitElement, nothing, svg } from 'lit'
 import type { CSSResultGroup, PropertyDeclarations, SVGTemplateResult, TemplateResult } from 'lit'
-import { define, freshShadowRoot } from './internal/element'
+import { define, freshShadowRoot } from './internal/define'
 
 /** The mark's finish: `outline` at rest, `knockout` (pips cut from a solid die) at small sizes. */
 export type RollsByVariant = 'outline' | 'knockout'
@@ -106,9 +106,19 @@ export class RandsumRollsBy extends LitElement {
     this.markOnly = false
   }
 
+  /** Whether the server-rendered link had focus when the element upgraded. */
+  #refocus = false
+
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
+    // Swapping the server-rendered link for the live one would drop keyboard
+    // focus, so note it here and give it back in firstUpdated.
+    this.#refocus = (this.shadowRoot?.activeElement ?? null) !== null
     freshShadowRoot(this)
     return super.createRenderRoot()
+  }
+
+  protected override firstUpdated(): void {
+    if (this.#refocus) this.shadowRoot?.querySelector('a')?.focus()
   }
 
   protected override render(): TemplateResult {
