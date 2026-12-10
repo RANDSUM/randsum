@@ -385,25 +385,26 @@ jobs:
             echo "::endgroup::"
           done
 
-  dependency-review:
-    # The blocking advisory gate, scoped to the dependencies this PR changes: an
-    # advisory published against code already on main cannot block an unrelated
-    # PR, nor the PR that fixes it. The whole-tree `bun audit` runs in
-    # security.yml (weekly and on every push to main);
-    # `high` matches its threshold, and both scopes match its reach (the action
-    # blocks on runtime only by default, so a devDependency would slip past).
-    # GitHub's dependency graph reads this repo's package.json manifests, not
-    # bun.lock, so this sees direct dependencies; transitives are the whole-tree
-    # audit's job.
-    name: dependency-review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
-        with:
-          fail-on-severity: high
-          fail-on-scopes: runtime, development
+  # The shared checks every JRVS.works repo runs (https://github.com/jrvs-works/ci).
+  # Audit fails only on advisories this change adds (the whole tree, transitives
+  # included); a weekly full report runs in audit-weekly.yml. Review fails any
+  # commit without a passing Claude review stamp for its exact diff: run
+  # `/code-review`, then `bun review-stamp stamp pass`, before you push. No model
+  # or token runs here. Both also gate `CI Success`, so Release waits on them.
+  audit:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    permissions:
+      contents: read
+      checks: read
+    uses: jrvs-works/ci/.github/workflows/audit.yml@2f38b14ff60843ebf7ae558dd63d87aa28fdaa46 # v1
+
+  review:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    uses: jrvs-works/ci/.github/workflows/review.yml@2f38b14ff60843ebf7ae558dd63d87aa28fdaa46 # v1
 
   ci-gate:
     name: CI Success
@@ -425,7 +426,8 @@ jobs:
       - doc-claims
       - skill
       - publish-dry-run
-      - dependency-review
+      - audit
+      - review
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

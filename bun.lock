@@ -11,6 +11,7 @@
         "@size-limit/preset-small-lib": "14.3.0",
         "@types/bun": "catalog:",
         "bunup": "0.16.32",
+        "jrvs-works-ci": "github:jrvs-works/ci#v1",
         "knip": "6.49.0",
         "lefthook": "2.2.4",
         "mitata": "catalog:",
@@ -77,7 +78,7 @@
     },
     "packages/discord": {
       "name": "@randsum/discord",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@discordjs/builders": "1.15.0",
         "@randsum/roller": "workspace:~",
@@ -90,7 +91,7 @@
     },
     "packages/games": {
       "name": "@randsum/games",
-      "version": "5.1.0",
+      "version": "6.0.0",
       "dependencies": {
         "@randsum/roller": "workspace:~",
       },
@@ -101,7 +102,7 @@
     },
     "packages/mcp": {
       "name": "@randsum/mcp",
-      "version": "2.1.2",
+      "version": "3.0.0",
       "bin": {
         "randsum-mcp": "dist/index.js",
       },
@@ -134,7 +135,7 @@
     },
     "packages/ui": {
       "name": "@randsum/ui",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "dependencies": {
         "@randsum/games": "workspace:~",
         "@randsum/roller": "workspace:~",
@@ -1362,6 +1363,8 @@
     "jju": ["jju@1.4.0", "", {}, "sha512-8wb9Yw966OSxApiCt0K3yNJL8pnNeIv+OEq2YMidz4FKP6nonSRoOXc80iXY4JaN2FC11B9qsNmDsm+ZOfMROA=="],
 
     "jose": ["jose@6.2.14", "", {}, "sha512-3JasLuki1NRLQvY4wCoC37KZk4qxoBx2k2aFqLxT84IezqW0bkJKnNtxnZj/Fu1xsQivoc/lytxaRHJoGLjJ1A=="],
+
+    "jrvs-works-ci": ["jrvs-works-ci@github:jrvs-works/ci#2f38b14", { "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs" } }, "jrvs-works-ci-2f38b14", "sha512-3UEAeIjkUWbf9pO7E3xtmrJ7msQszZl2ea0BGMLxkFdidp6rY2hohkewsJZjxFCMBbzGNcrJD8WOXH4igzADVg=="],
 
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 

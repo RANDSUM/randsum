@@ -4,7 +4,7 @@
     ".": {
       "entry": [],
       "project": ["scripts/*.ts"],
-      "ignoreDependencies": ["mitata", "claude-code"]
+      "ignoreDependencies": ["mitata", "claude-code", "jrvs-works-ci"]
     },
     "packages/roller": {
       "entry": [
