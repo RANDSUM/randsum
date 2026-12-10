@@ -1,0 +1,54 @@
+name: Load secrets from 1Password
+description: >-
+  Copies the named variables from the randsum 1Password Environment into the
+  job's environment, masked in the log. GitHub holds only the service-account
+  token (org secret OP_SERVICE_ACCOUNT_TOKEN) and the Environment's id (org
+  variable OP_ENVIRONMENT_ID); every other workflow credential lives in
+  1Password.
+inputs:
+  token:
+    description: The randsum-ci service account token
+    required: true
+  environment:
+    description: The 1Password Environment id
+    required: true
+  keys:
+    description: Space-separated variable names to load
+    required: true
+  optional:
+    description: "'true' skips a name the Environment lacks instead of failing"
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
+    - name: Load ${{ inputs.keys }}
+      shell: bash
+      env:
+        OP_SERVICE_ACCOUNT_TOKEN: ${{ inputs.token }}
+        OP_ENVIRONMENT_ID: ${{ inputs.environment }}
+        KEYS: ${{ inputs.keys }}
+        OPTIONAL: ${{ inputs.optional }}
+      run: |
+        set -euo pipefail
+        if [ "$OPTIONAL" = true ] && { [ -z "$OP_SERVICE_ACCOUNT_TOKEN" ] || [ -z "$OP_ENVIRONMENT_ID" ]; }; then
+          echo "::notice::No 1Password token here (a fork or Dependabot run); $KEYS not loaded."
+          exit 0
+        fi
+        : "${OP_SERVICE_ACCOUNT_TOKEN:?set the OP_SERVICE_ACCOUNT_TOKEN secret}"
+        : "${OP_ENVIRONMENT_ID:?set the OP_ENVIRONMENT_ID variable}"
+        export KEYS OPTIONAL
+        # --no-masking: op would otherwise rewrite the ::add-mask:: lines it prints.
+        op run --no-masking --environment "$OP_ENVIRONMENT_ID" -- bash -c '
+          set -euo pipefail
+          for k in $KEYS; do
+            v="${!k-}"
+            if [ -z "$v" ] && [ "$OPTIONAL" = true ]; then continue; fi
+            if [ -z "$v" ]; then
+              echo "::error title=1Password::$k is missing from the Environment"
+              exit 1
+            fi
+            echo "::add-mask::$v"
+            printf "%s=%s\n" "$k" "$v" >> "$GITHUB_ENV"
+          done'

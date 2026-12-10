@@ -231,6 +231,13 @@ jobs:
           # already cached on the runner, so take 24, which always satisfies it.
           node-version: '24'
 
+      # Credentials live in the randsum 1Password Environment.
+      - uses: ./.github/actions/op-env
+        with:
+          token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          environment: ${{ vars.OP_ENVIRONMENT_ID }}
+          keys: CLOUDFLARE_API_TOKEN
+
       # The site imports roller through a workspace subpath export; `site...`
       # builds roller first, then the site.
       - name: Build
@@ -244,7 +251,7 @@ jobs:
       # hostname's Custom Domain (docs/operations.md).
       - name: Deploy notation.randsum.dev
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN is not set — cannot deploy."
@@ -256,7 +263,7 @@ jobs:
       # Worker serving dist, with redirects from dist/_redirects.
       - name: Deploy
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN is not set — cannot deploy."
@@ -269,7 +276,7 @@ jobs:
       # domain route creates the hostname's DNS record on the first deploy.
       - name: Deploy app.randsum.dev
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN is not set — cannot deploy."
@@ -290,6 +297,13 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/bun-setup
 
+      # Credentials live in the randsum 1Password Environment.
+      - uses: ./.github/actions/op-env
+        with:
+          token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          environment: ${{ vars.OP_ENVIRONMENT_ID }}
+          keys: CLOUDFLARE_API_TOKEN DISCORD_TOKEN
+
       # The game packages must be built first: the Worker imports them through
       # workspace subpath exports, and wrangler bundles from dist. Unlike the
       # sites there is no separate app build step — wrangler compiles the
@@ -299,7 +313,7 @@ jobs:
 
       - name: Deploy
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN is not set — cannot deploy."
@@ -316,7 +330,7 @@ jobs:
       - name: Register slash commands
         if: needs.plan.outputs.commands == 'true'
         env:
-          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          DISCORD_TOKEN: ${{ env.DISCORD_TOKEN }}
           # The application id, not a secret: it is in every "Add to Discord" link.
           DISCORD_CLIENT_ID: '1290434147159904276'
         run: |
@@ -339,6 +353,13 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/bun-setup
 
+      # Credentials live in the randsum 1Password Environment.
+      - uses: ./.github/actions/op-env
+        with:
+          token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          environment: ${{ vars.OP_ENVIRONMENT_ID }}
+          keys: CLOUDFLARE_API_TOKEN
+
       # Like the bot: wrangler compiles the Worker itself, but the workspace
       # packages it imports (roller, games, and mcp's `./remote` subpath) resolve
       # to dist, so they build first.
@@ -349,7 +370,7 @@ jobs:
       # certificate, from the custom domain route in apps/api/wrangler.jsonc.
       - name: Deploy
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN is not set — cannot deploy."

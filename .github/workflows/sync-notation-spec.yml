@@ -42,11 +42,11 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository)
     env:
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-      HAS_TOKEN: ${{ secrets.NOTATION_SPEC_PUSH_TOKEN != '' }}
+      HAS_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN != '' && vars.OP_ENVIRONMENT_ID != '' }}
     steps:
       - name: Token present
         if: env.HAS_TOKEN != 'true'
-        run: echo "::notice::NOTATION_SPEC_PUSH_TOKEN is not set; skipping the notation-spec mirror."
+        run: echo "::notice::OP_SERVICE_ACCOUNT_TOKEN / OP_ENVIRONMENT_ID are not set, so NOTATION_SPEC_PUSH_TOKEN cannot load; skipping the notation-spec mirror."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HAS_TOKEN == 'true'
         with:
@@ -56,12 +56,19 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/bun-setup
         if: env.HAS_TOKEN == 'true'
+      # Credentials live in the randsum 1Password Environment.
+      - uses: ./.github/actions/op-env
+        if: env.HAS_TOKEN == 'true'
+        with:
+          token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          environment: ${{ vars.OP_ENVIRONMENT_ID }}
+          keys: NOTATION_SPEC_PUSH_TOKEN
       # Keeps its credential: the commit step below pushes the mirror with it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HAS_TOKEN == 'true'
         with: # zizmor: ignore[artipacked]
           repository: RANDSUM/notation-spec
-          token: ${{ secrets.NOTATION_SPEC_PUSH_TOKEN }}
+          token: ${{ env.NOTATION_SPEC_PUSH_TOKEN }}
           path: .mirror
           fetch-depth: 0
       - name: Write the mirror tree
@@ -109,7 +116,7 @@ jobs:
       - name: Release the tag with the binaries
         if: steps.tag.outputs.new != ''
         env:
-          GH_TOKEN: ${{ secrets.NOTATION_SPEC_PUSH_TOKEN }}
+          GH_TOKEN: ${{ env.NOTATION_SPEC_PUSH_TOKEN }}
           TAG: ${{ steps.tag.outputs.new }}
         run: >-
           gh release create "$TAG" "$RUNNER_TEMP"/rdn-bin/*

@@ -211,6 +211,14 @@ jobs:
         # `check` fails.
         if: matrix.pkg == 'notation-spec'
         run: bun run check:notation-mirror
+      # Credentials live in the randsum 1Password Environment.
+      - uses: ./.github/actions/op-env
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.fork != true }}
+        with:
+          token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          environment: ${{ vars.OP_ENVIRONMENT_ID }}
+          keys: CODECOV_TOKEN
+          optional: 'true'
       - name: Upload coverage to Codecov
         if: matrix.coverage && hashFiles(format('packages/{0}/coverage/lcov.info', matrix.pkg)) != ''
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
@@ -218,7 +226,7 @@ jobs:
           files: ./packages/${{ matrix.pkg }}/coverage/lcov.info
           flags: ${{ matrix.coverage }}
           fail_ci_if_error: false
-          token: ${{ secrets.CODECOV_TOKEN }}
+          token: ${{ env.CODECOV_TOKEN }}
       - name: Upload test results to Codecov
         # Every package's `test` script also writes junit.xml (git-ignored), which
         # feeds Codecov Test Analytics (flaky and slow tests). It runs even when
@@ -230,7 +238,7 @@ jobs:
           files: ./packages/${{ matrix.pkg }}/junit.xml,./apps/${{ matrix.pkg }}/junit.xml
           flags: ${{ matrix.pkg }}
           fail_ci_if_error: false
-          token: ${{ secrets.CODECOV_TOKEN }}
+          token: ${{ env.CODECOV_TOKEN }}
       - name: Check bundle size
         if: matrix.size
         env:
