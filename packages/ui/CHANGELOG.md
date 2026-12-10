@@ -1,5 +1,11 @@
 # @randsum/ui
 
+## 0.5.1
+
+### Patch Changes
+
+- [#1472](https://github.com/RANDSUM/randsum/pull/1472) [`864b80e`](https://github.com/RANDSUM/randsum/commit/864b80edad730d6bbc66dcdf8a156fb3bc468005) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `<randsum-rolls-by>` no longer loads the roller's shared stylesheet chunk (about 26 KB), so a page that shows only the stamp downloads only the stamp. When it upgrades a server-rendered stamp whose link has keyboard focus, it gives focus back to the new link.
+
 ## 0.5.0
 
 ### Minor Changes
