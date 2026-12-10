@@ -390,21 +390,22 @@ jobs:
   # included); a weekly full report runs in audit-weekly.yml. Review fails any
   # commit without a passing Claude review stamp for its exact diff: run
   # `/code-review`, then `bun review-stamp stamp pass`, before you push. No model
-  # or token runs here. Both also gate `CI Success`, so Release waits on them.
+  # or token runs here. Both also gate `CI Success`, so Release waits on them
+  # (a manual run too: there Audit reports in full and Review checks the head).
+  # They follow the moving `v1` tag on purpose, as every JRVS.works repo does,
+  # so .github/zizmor.yml lets jrvs-works/* pin by tag.
   audit:
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
     permissions:
       contents: read
       checks: read
-    uses: jrvs-works/ci/.github/workflows/audit.yml@2f38b14ff60843ebf7ae558dd63d87aa28fdaa46 # v1
+    uses: jrvs-works/ci/.github/workflows/audit.yml@v1
 
   review:
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
     permissions:
       contents: read
       checks: read
       pull-requests: read
-    uses: jrvs-works/ci/.github/workflows/review.yml@2f38b14ff60843ebf7ae558dd63d87aa28fdaa46 # v1
+    uses: jrvs-works/ci/.github/workflows/review.yml@v1
 
   ci-gate:
     name: CI Success

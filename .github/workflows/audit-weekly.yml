@@ -16,4 +16,4 @@ jobs:
     permissions:
       contents: read
       checks: read
-    uses: jrvs-works/ci/.github/workflows/audit.yml@2f38b14ff60843ebf7ae558dd63d87aa28fdaa46 # v1
+    uses: jrvs-works/ci/.github/workflows/audit.yml@v1
