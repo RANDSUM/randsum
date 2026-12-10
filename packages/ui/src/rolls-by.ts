@@ -51,14 +51,17 @@ export function rollsByMark(variant: RollsByVariant): SVGTemplateResult {
 }
 
 export class RandsumRollsBy extends LitElement {
-  // Size comes from the host's font size: the stamp is 1.5em tall unless the
-  // page sets a height on the element.
+  // The stamp is one line of the surrounding text tall (1lh, 1.5em where lh
+  // is unknown), so it sits in a footer's line without adding height, unless
+  // the page sets a height on the element. Flex, not inline-block, so no line
+  // box of its own pads it out.
   static override styles: CSSResultGroup = css`
     :host {
-      display: inline-block;
+      display: inline-flex;
       block-size: 1.5em;
+      block-size: 1lh;
+      vertical-align: top;
       color: inherit;
-      line-height: 0;
     }
     :host([hidden]) {
       display: none;

@@ -19,6 +19,11 @@ Private app, deploys to Cloudflare Workers once CI is green on `main` via
 - **`astro-expressive-code`** — code block rendering
 - **`@randsum/roller`** — workspace-linked, powers the live notation components
 - **`@randsum/ui`** — every roller on the site; **`@randsum/notation-spec`** — the `/spec` content
+- **`@srdtown/ui`** — the JRVS.works kit that `@randsum/ui` extends: `Button` is its
+  `st-button`, and every footer (`FooterLinks`, `LandingFooter`) is its `st-footer`, which
+  carries the JRVS.works stamp. RANDSUM's own sites carry no Rolls by RANDSUM stamp.
+  `theme.css` fills the kit's `--st-*` roles from the `--rs-*` theme, so the kit wears
+  RANDSUM's look; per-component proportions go through `::part(control)`.
 - Fonts (Gabarito for text and headings, JetBrains Mono for code)
   via Astro's Google font provider, loaded by the `<Font />` tags in `Head.astro`
 - Brand: the pip mark (`src/components/PipMark.astro`, outline and knockout) and a
@@ -59,8 +64,8 @@ Every page is built from tokens and shared components, and tools hold them there
   colours, `--rs-text-*` sizes, `--rs-weight-*`, `--rs-tracking-*`,
   `--rs-leading-*`, `--rs-radius-*`, `--rs-border`, `--rs-shadow-overlay` (only
   for things that float), `--rs-focus-ring`, `--rs-code-*` and motion.
-- **Components** (`src/components/ui/`): `Button` (primary, secondary, or a
-  product's colour), `Section` (heading, lede, actions slot; `product` adds
+- **Components** (`src/components/ui/`): `Button` (the kit's `st-button`: primary,
+  secondary, or a product's colour), `Section` (heading, lede, actions slot; `product` adds
   that product's die-and-name lockup, `layout="split"` puts the header beside
   the content), `Card` and `CardGrid`, `CodePanel`
   (Expressive Code with wrapping), `CodeFrame` (a named file with an action on

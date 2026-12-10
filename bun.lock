@@ -55,6 +55,7 @@
         "@randsum/notation-spec": "workspace:~",
         "@randsum/roller": "workspace:~",
         "@randsum/ui": "workspace:~",
+        "@srdtown/ui": "~0.3.0",
         "@stackblitz/sdk": "~1.11.1",
         "astro": "7.4.13",
         "astro-expressive-code": "0.44.4",
@@ -139,6 +140,7 @@
       "dependencies": {
         "@randsum/games": "workspace:~",
         "@randsum/roller": "workspace:~",
+        "@srdtown/ui": "~0.3.0",
         "lit": "3.3.3",
       },
       "devDependencies": {
@@ -815,6 +817,10 @@
     "@size-limit/rolldown": ["@size-limit/rolldown@14.3.0", "", { "dependencies": { "rolldown": "^1.2.15" }, "peerDependencies": { "size-limit": "14.3.0" } }, "sha512-u4qTH1R5gAonGYYEBLb4UHOUpWhiwVOATpV/wvKCzGTcrwziYdWzvK2S4PuUKGSj9C8/NU2d1KqhFJZy5Mw3XA=="],
 
     "@speed-highlight/core": ["@speed-highlight/core@1.2.24", "", {}, "sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw=="],
+
+    "@srdtown/core": ["@srdtown/core@0.3.0", "", {}, "sha512-IL3OY3HNR6D4zgD9MhlOfvdyo2p7CMIpcw1loyJ2INg+NI7KDkD08++Y6P2vIrND8jTSzBkICtJJh3uAQdoCBg=="],
+
+    "@srdtown/ui": ["@srdtown/ui@0.3.0", "", { "dependencies": { "@srdtown/core": "0.3.0", "lit": "^3.3.3" }, "peerDependencies": { "@lit-labs/ssr": ">=3", "astro": ">=5", "react": ">=18", "svelte": ">=5", "vue": ">=3.3" }, "optionalPeers": ["@lit-labs/ssr", "astro", "react", "svelte", "vue"] }, "sha512-hDz+U0kDZWwVXItiAQMUKHqgB1Inwwq44cyc0niqU7Yr03ETjp4OQRVYjc+gFQ4vcDiOg2xpKE1SmXfZ9HjJYg=="],
 
     "@stackblitz/sdk": ["@stackblitz/sdk@1.11.1", "", {}, "sha512-5wl1j3IhtmE7POTl2W9VGQdbQyBQrRsF3jcYBK+0V353AuO8H2GFZkiFNyTRxL+TDY3HIFCHc3G983Osmg76Lg=="],
 

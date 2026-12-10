@@ -13,6 +13,25 @@ and each framework gets a thin wrapper over that element (React and Vue in
 wrapper. React Native has no DOM, so `src/native/` rebuilds each part from
 native views on the same state.
 
+## The kit underneath
+
+`@randsum/ui` is an extension of `@srdtown/ui`, the shared UI of the
+JRVS.works sites: the kit owns layout, controls, the footer and the JRVS.works
+stamp; this package adds the dice (the roller, its parts, the game card, the
+table roller and the Rolls by RANDSUM stamp). It depends on `@srdtown/ui`,
+never the reverse. Two things tie them together:
+
+- Theme: `src/tokens.css` falls back from each `--rsui-*` token to the
+  matching `--st-*` role (`--st-brand`, `--st-ink`, …), so a page themed for
+  the kit themes the roller with no mapping of its own. An explicit
+  `--rsui-*` still wins.
+- Server rendering: `src/ssr.ts` imports `@srdtown/ui/ssr`, so one
+  `renderToString` call renders markup that mixes `st-*` and `randsum-*`
+  tags (an `st-footer` carrying `randsum-rolls-by`).
+
+Put a dice element in the kit's elements, never a copy of one: layout,
+buttons and the footer come from `@srdtown/ui`.
+
 ## Layout
 
 - Every `.ts` file directly in `src/`, `src/native/`, `src/react/` and `src/vue/` is
@@ -104,7 +123,8 @@ native views on the same state.
   "Rolls by" (Gabarito 700 as outlines, so no font) and the mark, one colour
   (`currentColor`), linked to randsum.dev (`href`). `variant` picks the
   mark's finish (`outline`, `knockout`), `mark-only` drops the words. It is
-  1.5em tall, so the host's font size sizes it. The standalone files are
+  one line of the surrounding text tall (`1lh`), so it never adds height to a
+  footer's line. The standalone files are
   `apps/site/public/brand/rolls-by-randsum*.svg`.
 - `src/keys.ts`, `src/presets.ts`, `src/check.ts`: data and logic with no
   framework. `presets` builds from the roller's `NOTATION_DOCS` examples, so
