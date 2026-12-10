@@ -60,6 +60,9 @@ sets from `data-theme`, picks the arm. `custom.css` maps Starlight's
 
 Every page is built from tokens and shared components, and tools hold them there:
 
+- **No needless scrolling** (Jrvs): a page scrolls only when its content demands it. On a short
+  page the footer sits at the foot of the screen (`custom.css` lets Starlight's last panel take the
+  spare height), in the flow, never fixed.
 - **Tokens** (`src/styles/theme.css`, the only file that spells a raw value):
   colours, `--rs-text-*` sizes, `--rs-weight-*`, `--rs-tracking-*`,
   `--rs-leading-*`, `--rs-radius-*`, `--rs-border`, `--rs-shadow-overlay` (only

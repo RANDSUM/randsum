@@ -98,3 +98,42 @@ h6 {
 .sl-link-button {
   border-radius: var(--rs-radius-md);
 }
+
+/* No scrolling a page does not need (Jrvs): Starlight's frame already fills the
+   screen; these let its last panel take the spare height, so the docs footer
+   sits at the foot of a short page, in the flow, never fixed. Widths are
+   unchanged: each container keeps the width it had as a block. */
+.main-frame {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+.main-frame > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+@media (min-width: 72rem) {
+  .main-frame > div {
+    flex-direction: row;
+  }
+}
+
+.main-pane,
+.main-pane > main,
+.main-pane > main > .content-panel:last-child,
+.main-pane > main > .content-panel:last-child > .sl-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+.main-pane > main > .content-panel:last-child > .sl-container {
+  width: 100%;
+}
+
+.main-pane > main > .content-panel:last-child > .sl-container > footer {
+  margin-top: auto;
+}
