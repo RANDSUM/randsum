@@ -143,6 +143,7 @@ const html = await renderToString('<randsum-roller size="mini" notation="4d6L"><
 | `@randsum/ui/roll-steps`           | `<randsum-roll-steps>`: just the steps of a roll                 |
 | `@randsum/ui/table-roller`         | `<randsum-table-roller>`: an unstyled roll on a table you own    |
 | `@randsum/ui/game-card`            | `<randsum-game-card>`: a `@randsum/games` result with its headline, effects and steps |
+| `@randsum/ui/rolls-by`             | `<randsum-rolls-by>`: the "Rolls by RANDSUM" footer stamp, one colour, linked to randsum.dev |
 | `@randsum/ui/react/roller` (and `react/<element>`) | `Roller`, `useRoller`, `Scope` and every element, for React |
 | `@randsum/ui/vue/roller` (and `vue/<element>`)     | `Roller`, `useRoller`, `Scope` and every element, for Vue   |
 | `@randsum/ui/astro/roller` (and `astro/<element>`) | Every element as an Astro component, rendered on the server |
