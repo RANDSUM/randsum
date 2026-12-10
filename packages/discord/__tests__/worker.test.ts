@@ -65,3 +65,35 @@ describe('createWorker', async () => {
     expect((await worker.fetch(request, env)).status).toBe(405)
   })
 })
+
+describe('createWorker fallback', async () => {
+  const signer = await makeSigner()
+  const env = { DISCORD_PUBLIC_KEY: signer.publicKey }
+  const worker = createWorker({
+    commands: [ping],
+    interactionsPath: '/interactions',
+    fallback: request => new Response(`own ${new URL(request.url).pathname}`)
+  })
+
+  test("hands the bot's own paths to its fallback", async () => {
+    const relay = new Request('https://bot.example/relay', { method: 'POST', body: '{}' })
+    expect(await (await worker.fetch(relay, env)).text()).toBe('own /relay')
+    expect(await (await worker.fetch(new Request('https://bot.example/'), env)).text()).toBe(
+      'own /'
+    )
+  })
+
+  test('still serves interactions and health', async () => {
+    const signed = await signer.sign('{"type":1}')
+    const atPath = new Request('https://bot.example/interactions', {
+      method: 'POST',
+      headers: signed.headers,
+      body: await signed.text()
+    })
+    expect(await (await worker.fetch(atPath, env)).json()).toEqual({
+      type: InteractionResponseType.Pong
+    })
+    const health = new Request('https://bot.example/health')
+    expect((await worker.fetch(health, env)).status).toBe(200)
+  })
+})

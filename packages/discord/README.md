@@ -52,13 +52,21 @@ A `Command` is its slash command `data` and a `buildView(context)` that
 returns containers. `rollContainer` draws the reply; `renderLanes` draws a
 roll's dice; `encodeReroll` puts a Reroll button on it.
 
+Each bot extends the same shape for its own needs: `context.user`,
+`guildId` and `subcommand`; `autocomplete`; an async `buildView` with
+`defer: true` for slow work; `handleComponent` for its own buttons; raw
+Components V2 JSON in a view; and on `createWorker`, `onError` and a
+`fallback` for any paths of its own (the kit adds no routes beyond
+interactions and `GET /health`).
+
 | Export | What it does |
 | --- | --- |
-| `createWorker` | The Worker: verify, dispatch, `GET /health` |
+| `createWorker` | The Worker: verify, dispatch, `GET /health`, `fallback` |
 | `gameCommand`, `gameContainer` | A game's slash command, or just its reply |
 | `rollContainer`, `renderTrace`, `renderLanes` | Reply containers and dice |
 | `encodeReroll`, `decodeReroll` | Reroll state in a button id |
-| `dispatchInteraction` | One interaction in, one response out (pure) |
+| `dispatchInteraction` | One interaction in, one response out |
+| `commandContext` | A context for tests, every field defaulted |
 | `verifyDiscordRequest` | Ed25519 signature check |
 | `registerCommands` | Register commands with Discord |
 

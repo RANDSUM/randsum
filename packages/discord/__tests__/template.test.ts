@@ -79,7 +79,7 @@ describe('templates/discord-bot', () => {
         data: { name, options },
         user: { username: 'tester' }
       }
-      const response = dispatchInteraction(payload as APIInteraction, commands)
+      const response = await dispatchInteraction(payload as APIInteraction, commands)
       expect(response?.type).toBe(InteractionResponseType.ChannelMessageWithSource)
       expect(JSON.stringify(response)).not.toContain('Something went wrong')
     }

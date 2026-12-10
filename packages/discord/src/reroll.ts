@@ -31,12 +31,16 @@ const PREFIX = 'r:'
 
 export interface RerollTarget {
   readonly commandName: string
+  /** For `/su roll`, encoded as the name `su roll`. */
+  readonly subcommand: string | null
+  readonly subcommandGroup: string | null
   readonly options: CommandOptions
   readonly hidden: boolean
 }
 
 /**
- * Encode a reroll id, or `undefined` when it will not fit.
+ * Encode a reroll id, or `undefined` when it will not fit. For a subcommand,
+ * pass its path as the name: `'su roll'` (or `'su table roll'`).
  *
  * Returning `undefined` rather than a truncated id is deliberate: a truncated
  * id would decode into a *different roll*, which is worse than no button.
@@ -97,7 +101,16 @@ export function optionsFromParams(params: URLSearchParams): CommandOptions {
     return raw === 'true'
   }
 
-  return { getString, getInteger, getBoolean }
+  function getNumber(name: string, required: true): number
+  function getNumber(name: string, required?: boolean): number | null
+  function getNumber(name: string): number | null {
+    const raw = params.get(name)
+    if (raw === null) return null
+    const parsed = Number(raw)
+    return Number.isNaN(parsed) ? null : parsed
+  }
+
+  return { getString, getInteger, getNumber, getBoolean, getFocused: () => null }
 }
 
 /**
@@ -114,13 +127,17 @@ export function decodeReroll(customId: string): RerollTarget | undefined {
   const separator = rest.indexOf(':')
   if (separator === -1) return undefined
 
-  const commandName = rest.slice(0, separator)
-  if (commandName.length === 0) return undefined
+  // A subcommand rides in the name: `su roll`, or `su table roll` with a group.
+  const path = rest.slice(0, separator).split(' ')
+  const [commandName] = path
+  if (commandName === undefined || commandName.length === 0 || path.length > 3) return undefined
 
   const params = new URLSearchParams(rest.slice(separator + 1))
 
   return {
     commandName,
+    subcommand: path.length > 1 ? (path.at(-1) ?? null) : null,
+    subcommandGroup: path.length === 3 ? (path[1] ?? null) : null,
     options: optionsFromParams(params),
     hidden: params.get('hidden') === 'true'
   }

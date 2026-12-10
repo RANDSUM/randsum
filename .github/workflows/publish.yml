@@ -91,7 +91,7 @@ jobs:
         with:
           # The input defaults to github.token; it is also handed to the script
           # as GITHUB_TOKEN, which changelog-github needs.
-          script: bun changeset version
+          script: bun changeset version && bun run sync:template-pins
           pr-title: 'chore: version packages'
           commit-message: 'chore: version packages'
       - name: Start CI on the version PR

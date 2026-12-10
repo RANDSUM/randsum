@@ -40,15 +40,18 @@ interface Rendered {
   }
 }
 
-function invoke(name: string, options: { name: string; value: unknown }[] = []): Rendered {
-  return dispatchInteraction(
+async function invoke(
+  name: string,
+  options: { name: string; value: unknown }[] = []
+): Promise<Rendered> {
+  return (await dispatchInteraction(
     interaction({
       type: 2,
       data: { name, options },
       member: { user: { global_name: 'Tester', username: 'tester' } }
     }),
     commands
-  ) as Rendered
+  )) as Rendered
 }
 
 function characterCountOf(components: readonly unknown[]): number {
@@ -71,13 +74,13 @@ function characterCountOf(components: readonly unknown[]): number {
 }
 
 describe('dispatchInteraction', () => {
-  test('answers a PING with a PONG', () => {
-    const response = dispatchInteraction(interaction({ type: 1 }), commands) as Rendered
+  test('answers a PING with a PONG', async () => {
+    const response = (await dispatchInteraction(interaction({ type: 1 }), commands)) as Rendered
     expect(response.type).toBe(InteractionResponseType.Pong)
   })
 
-  test('renders a real roll without deferring', () => {
-    const response = invoke('roll', [{ name: 'notation', value: '4d6L' }])
+  test('renders a real roll without deferring', async () => {
+    const response = await invoke('roll', [{ name: 'notation', value: '4d6L' }])
 
     // Type 4 — an immediate message. The whole simplification of this transport
     // is that a dice roll does not need a deferral and a follow-up webhook.
@@ -87,7 +90,7 @@ describe('dispatchInteraction', () => {
     expect(response.data?.components?.[0]).toMatchObject({ type: 17 })
   })
 
-  test('renders every game command', () => {
+  test('renders every game command', async () => {
     // Guards the seam wholesale: if any command's renderer reaches for
     // something only a gateway can supply, it fails here rather than in prod.
     const cases: [string, { name: string; value: unknown }[]][] = [
@@ -101,15 +104,15 @@ describe('dispatchInteraction', () => {
     ]
 
     for (const [name, options] of cases) {
-      const response = invoke(name, options)
+      const response = await invoke(name, options)
       expect(response.type).toBe(InteractionResponseType.ChannelMessageWithSource)
       expect(response.data?.components?.[0]).toMatchObject({ type: 17 })
     }
   })
 
-  test('honours the hidden option as an ephemeral flag', () => {
-    const visible = invoke('roll', [{ name: 'notation', value: '1d20' }])
-    const hidden = invoke('roll', [
+  test('honours the hidden option as an ephemeral flag', async () => {
+    const visible = await invoke('roll', [{ name: 'notation', value: '1d20' }])
+    const hidden = await invoke('roll', [
       { name: 'notation', value: '1d20' },
       { name: 'hidden', value: true }
     ])
@@ -120,19 +123,19 @@ describe('dispatchInteraction', () => {
     expect(hidden.data?.flags).toBe(32768 | 64)
   })
 
-  test('answers an unknown command instead of timing out', () => {
-    const response = invoke('nonexistent')
+  test('answers an unknown command instead of timing out', async () => {
+    const response = await invoke('nonexistent')
     // Matches the gateway bot's behaviour: a stale registry entry says so.
     expect(response.type).toBe(InteractionResponseType.ChannelMessageWithSource)
     expect(JSON.stringify(response.data?.components)).toContain('Something went wrong')
   })
 
-  test('turns a bad roll into an error response, not a throw', () => {
-    const response = invoke('roll', [{ name: 'notation', value: 'not-notation' }])
+  test('turns a bad roll into an error response, not a throw', async () => {
+    const response = await invoke('roll', [{ name: 'notation', value: 'not-notation' }])
     expect(JSON.stringify(response.data?.components)).toContain('Something went wrong')
   })
 
-  test('offers a correction when the notation is a near miss', () => {
+  test('offers a correction when the notation is a near miss', async () => {
     // `/roll` is the one command with its own `describeError`, and the
     // dispatcher has to prefer it over `defaultErrorMessage` or the hook never
     // runs.
@@ -142,7 +145,7 @@ describe('dispatchInteraction', () => {
     // check for 'Did you mean' would pass with the hook unwired — a test that
     // proves nothing. Backticks are only ever produced by describeRollError.
     const rendered = JSON.stringify(
-      invoke('roll', [{ name: 'notation', value: '26' }]).data?.components
+      (await invoke('roll', [{ name: 'notation', value: '26' }])).data?.components
     )
 
     expect(rendered).toContain('Did you mean `2d6`?')
@@ -151,7 +154,7 @@ describe('dispatchInteraction', () => {
     expect(rendered.match(/Did you mean/g)).toHaveLength(1)
   })
 
-  test('a reroll of a near miss gets the same correction', () => {
+  test('a reroll of a near miss gets the same correction', async () => {
     // The reroll path has its own catch block. It carries the original
     // options in the custom_id, so it must answer identically rather than
     // falling back to the bare message.
@@ -161,41 +164,41 @@ describe('dispatchInteraction', () => {
     // reason. Thrown rather than asserted so it also narrows the type.
     if (customId === undefined) throw new Error('encodeReroll could not encode the test id')
 
-    const response = dispatchInteraction(
+    const response = (await dispatchInteraction(
       interaction({
         type: 3,
         data: { custom_id: customId },
         member: { user: { global_name: 'Tester', username: 'tester' } }
       }),
       commands
-    ) as Rendered
+    )) as Rendered
 
     expect(JSON.stringify(response.data?.components)).toContain('Did you mean `2d6`?')
   })
 
-  test('falls back to the plain message when nothing can be suggested', () => {
+  test('falls back to the plain message when nothing can be suggested', async () => {
     // The other half of the hook: no suggestion must mean no dangling "Did you
     // mean" with an empty backtick pair after it.
     const rendered = JSON.stringify(
-      invoke('roll', [{ name: 'notation', value: 'not-notation' }]).data?.components
+      (await invoke('roll', [{ name: 'notation', value: 'not-notation' }])).data?.components
     )
     expect(rendered).not.toContain('Did you mean `')
   })
 
-  test('an error is ephemeral and carries the V2 flag', () => {
-    const response = invoke('roll', [{ name: 'notation', value: 'not-notation' }])
+  test('an error is ephemeral and carries the V2 flag', async () => {
+    const response = await invoke('roll', [{ name: 'notation', value: 'not-notation' }])
     expect(response.data?.flags).toBe(32768 | 64)
   })
 
-  test('an error accent is distinct from every failure accent', () => {
+  test('an error accent is distinct from every failure accent', async () => {
     // The embed version used 0xff0000, byte-identical to the failure colour of
     // /blades, /pbta and /root — so a missed roll and a crash looked the same.
-    const response = invoke('roll', [{ name: 'notation', value: 'not-notation' }])
+    const response = await invoke('roll', [{ name: 'notation', value: 'not-notation' }])
     expect(JSON.stringify(response.data?.components)).toContain(String(0x992d22))
   })
 
-  test('renders /help from the barrel, not from a gateway client', () => {
-    const response = invoke('help')
+  test('renders /help from the barrel, not from a gateway client', async () => {
+    const response = await invoke('help')
     expect(response.type).toBe(InteractionResponseType.ChannelMessageWithSource)
 
     // The real proof it reads the registry: a Worker has no client, so an
@@ -205,14 +208,14 @@ describe('dispatchInteraction', () => {
     expect(text).not.toContain('**/help')
   })
 
-  test('renders /salvageunion', () => {
-    const response = invoke('salvageunion')
+  test('renders /salvageunion', async () => {
+    const response = await invoke('salvageunion')
     expect(response.type).toBe(InteractionResponseType.ChannelMessageWithSource)
     expect(JSON.stringify(response.data?.components)).toContain('Salvage Union has moved')
   })
 
-  test('renders /notation with its category selector attached', () => {
-    const response = invoke('notation')
+  test('renders /notation with its category selector attached', async () => {
+    const response = await invoke('notation')
     // The selector now lives inside the container rather than in a detached row,
     // so a missing menu would be a reference page with no way to change
     // category — working, but silently missing the entire interaction.
@@ -221,14 +224,14 @@ describe('dispatchInteraction', () => {
     expect(payload).toContain('notation-category')
   })
 
-  test('a category selection re-renders in place', () => {
+  test('a category selection re-renders in place', async () => {
     // The gateway keeps a collector open on a socket; a Worker gets an
     // independent POST. This works because a select menu sends its chosen
     // value back — the selection carries its own state.
-    const response = dispatchInteraction(
+    const response = (await dispatchInteraction(
       interaction({ type: 3, data: { custom_id: 'notation-category', values: ['Arithmetic'] } }),
       commands
-    ) as Rendered
+    )) as Rendered
 
     // Type 7 edits the existing message rather than posting a new one, matching
     // the gateway path's `.update()`.
@@ -240,34 +243,34 @@ describe('dispatchInteraction', () => {
     expect(JSON.stringify(response.data?.components)).toContain('notation.randsum.dev/')
   })
 
-  test('an unrecognised category falls back rather than rendering empty', () => {
+  test('an unrecognised category falls back rather than rendering empty', async () => {
     // A stale menu from an old message must not produce a blank reference page.
-    const response = dispatchInteraction(
+    const response = (await dispatchInteraction(
       interaction({
         type: 3,
         data: { custom_id: 'notation-category', values: ['NoSuchCategory'] }
       }),
       commands
-    ) as Rendered
+    )) as Rendered
 
     expect(response.type).toBe(7)
     expect(JSON.stringify(response.data?.components).length).toBeGreaterThan(100)
   })
 
-  test('returns undefined for interaction types it does not handle', () => {
+  test('returns undefined for interaction types it does not handle', async () => {
     // Lets the caller choose the HTTP status rather than inventing one here.
-    expect(dispatchInteraction(interaction({ type: 5 }), commands)).toBeUndefined()
+    expect(await dispatchInteraction(interaction({ type: 5 }), commands)).toBeUndefined()
   })
 
-  test('falls back sensibly when the user has no global_name', () => {
-    const response = dispatchInteraction(
+  test('falls back sensibly when the user has no global_name', async () => {
+    const response = (await dispatchInteraction(
       interaction({
         type: 2,
         data: { name: 'root', options: [{ name: 'stat', value: 1 }] },
         member: { user: { username: 'memberuser' } }
       }),
       commands
-    ) as Rendered
+    )) as Rendered
     expect(response.type).toBe(InteractionResponseType.ChannelMessageWithSource)
   })
 
@@ -280,51 +283,51 @@ describe('dispatchInteraction', () => {
 
     const viewCommand: Command = { data: commandList[0]!.data, buildView }
 
-    function invokeView(options: { name: string; value: unknown }[] = []): Rendered {
-      return dispatchInteraction(
+    async function invokeView(options: { name: string; value: unknown }[] = []): Promise<Rendered> {
+      return (await dispatchInteraction(
         interaction({ type: 2, data: { name: 'probe', options } }),
         new Map([['probe', viewCommand]])
-      ) as Rendered
+      )) as Rendered
     }
 
-    test('a command defining buildView is rendered as components, not embeds', () => {
-      const response = invokeView()
+    test('a command defining buildView is rendered as components, not embeds', async () => {
+      const response = await invokeView()
       expect(response.type).toBe(InteractionResponseType.ChannelMessageWithSource)
       expect(response.data?.embeds).toBeUndefined()
       // Container is component type 17.
       expect(response.data?.components?.[0]).toMatchObject({ type: 17 })
     })
 
-    test('the IsComponentsV2 flag is always set on a view response', () => {
+    test('the IsComponentsV2 flag is always set on a view response', async () => {
       // Without it Discord reads `components` as classic action rows and rejects
       // the container outright, so this flag is load-bearing, not cosmetic.
-      expect(invokeView().data?.flags).toBe(32768)
+      expect((await invokeView()).data?.flags).toBe(32768)
     })
 
-    test('hidden composes with the V2 flag rather than replacing it', () => {
-      expect(invokeView([{ name: 'hidden', value: true }]).data?.flags).toBe(32768 | 64)
+    test('hidden composes with the V2 flag rather than replacing it', async () => {
+      expect((await invokeView([{ name: 'hidden', value: true }])).data?.flags).toBe(32768 | 64)
     })
   })
 
   describe('error rendering', () => {
-    test('an over-long error message is clamped rather than thrown', () => {
+    test('an over-long error message is clamped rather than thrown', async () => {
       // The regression this guards. `roll()` reports invalid notation by
       // quoting it back, so a 3937-character argument produced an error message
       // past the 4000-character Text Display cap — and `setContent` throws
       // rather than truncating. The throw escaped the dispatcher, and
       // Cloudflare answered Discord with a 500.
-      const response = invoke('roll', [{ name: 'notation', value: 'z'.repeat(3937) }])
+      const response = await invoke('roll', [{ name: 'notation', value: 'z'.repeat(3937) }])
       expect(response.type).toBe(InteractionResponseType.ChannelMessageWithSource)
       expect(JSON.stringify(response.data?.components)).toContain('Something went wrong')
     })
 
-    test('a long valid notation renders a roll, within the character budget', () => {
+    test('a long valid notation renders a roll, within the character budget', async () => {
       // End to end against the real roller, no fixtures: a 900-character reroll
       // set is valid notation, and every pool echoes it in the headline while
       // echoing a 726-character description below it. The guard this replaced
       // charged a flat 160 per container and let 8416 characters through.
       const long = `4d1000R{${Array.from({ length: 200 }, (_, index) => `=${index + 1}`).join(',')}}x6`
-      const response = invoke('roll', [{ name: 'notation', value: long }])
+      const response = await invoke('roll', [{ name: 'notation', value: long }])
 
       const rendered = JSON.stringify(response.data?.components)
       expect(rendered).not.toContain('Something went wrong')
@@ -333,71 +336,71 @@ describe('dispatchInteraction', () => {
   })
 
   describe('reroll buttons', () => {
-    test('a reroll re-runs the command from its encoded state', () => {
-      const response = dispatchInteraction(
+    test('a reroll re-runs the command from its encoded state', async () => {
+      const response = (await dispatchInteraction(
         interaction({ type: 3, data: { custom_id: 'r:roll:notation=4d6L' } }),
         commands
-      ) as Rendered
+      )) as Rendered
       expect(response.data?.components?.[0]).toMatchObject({ type: 17 })
     })
 
-    test('a reroll posts a NEW message rather than editing the original', () => {
+    test('a reroll posts a NEW message rather than editing the original', async () => {
       // Type 7 would let a bystander's click silently overwrite someone else's
       // result, since a stateless Worker cannot tell who is clicking without
       // spending ~19 of the 100 custom_id characters on a user id.
-      const response = dispatchInteraction(
+      const response = (await dispatchInteraction(
         interaction({ type: 3, data: { custom_id: 'r:roll:notation=1d20' } }),
         commands
-      ) as Rendered
+      )) as Rendered
       expect(response.type).toBe(InteractionResponseType.ChannelMessageWithSource)
       expect(response.type).not.toBe(InteractionResponseType.UpdateMessage)
     })
 
-    test('a reroll of a hidden roll stays hidden', () => {
-      const response = dispatchInteraction(
+    test('a reroll of a hidden roll stays hidden', async () => {
+      const response = (await dispatchInteraction(
         interaction({ type: 3, data: { custom_id: 'r:blades:dice=3&hidden=true' } }),
         commands
-      ) as Rendered
+      )) as Rendered
       expect(response.data?.flags).toBe(32768 | 64)
     })
 
-    test('a reroll of a public roll stays public', () => {
-      const response = dispatchInteraction(
+    test('a reroll of a public roll stays public', async () => {
+      const response = (await dispatchInteraction(
         interaction({ type: 3, data: { custom_id: 'r:blades:dice=3' } }),
         commands
-      ) as Rendered
+      )) as Rendered
       expect(response.data?.flags).toBe(32768)
     })
 
-    test('a button for a removed command says so instead of failing silently', () => {
+    test('a button for a removed command says so instead of failing silently', async () => {
       // Buttons outlive deployments: nothing expires them, so a months-old
       // message can still be clicked.
-      const response = dispatchInteraction(
+      const response = (await dispatchInteraction(
         interaction({ type: 3, data: { custom_id: 'r:noSuchCommand:x=1' } }),
         commands
-      ) as Rendered
+      )) as Rendered
       expect(JSON.stringify(response.data?.components)).toContain('no longer available')
     })
 
-    test('a roll that throws on reroll renders the error, not a crash', () => {
-      const response = dispatchInteraction(
+    test('a roll that throws on reroll renders the error, not a crash', async () => {
+      const response = (await dispatchInteraction(
         interaction({ type: 3, data: { custom_id: 'r:blades:dice=99' } }),
         commands
-      ) as Rendered
+      )) as Rendered
       expect(JSON.stringify(response.data?.components)).toContain('Something went wrong')
     })
 
-    test('a malformed reroll id is left to the caller, as before', () => {
+    test('a malformed reroll id is left to the caller, as before', async () => {
       expect(
-        dispatchInteraction(interaction({ type: 3, data: { custom_id: 'r:' } }), commands)
+        await dispatchInteraction(interaction({ type: 3, data: { custom_id: 'r:' } }), commands)
       ).toBeUndefined()
     })
 
-    test('the notation selector still works alongside reroll ids', () => {
-      const response = dispatchInteraction(
+    test('the notation selector still works alongside reroll ids', async () => {
+      const response = (await dispatchInteraction(
         interaction({ type: 3, data: { custom_id: 'notation-category', values: ['Filter'] } }),
         commands
-      ) as Rendered
+      )) as Rendered
       expect(response.type).toBe(InteractionResponseType.UpdateMessage)
     })
   })
@@ -412,34 +415,34 @@ describe('dispatchInteraction', () => {
       ['notation', []]
     ]
 
-    test.each(cases)('every command response suppresses mentions (/%s)', (name, options) => {
-      expect(invoke(name, options).data?.allowed_mentions).toEqual({ parse: [] })
+    test.each(cases)('every command response suppresses mentions (/%s)', async (name, options) => {
+      expect((await invoke(name, options)).data?.allowed_mentions).toEqual({ parse: [] })
     })
 
-    test('an error response suppresses mentions too', () => {
-      const response = invoke('roll', [{ name: 'notation', value: 'not-notation' }])
+    test('an error response suppresses mentions too', async () => {
+      const response = await invoke('roll', [{ name: 'notation', value: 'not-notation' }])
       expect(response.data?.allowed_mentions).toEqual({ parse: [] })
     })
 
-    test('a reroll response suppresses mentions', () => {
-      const response = dispatchInteraction(
+    test('a reroll response suppresses mentions', async () => {
+      const response = (await dispatchInteraction(
         interaction({ type: 3, data: { custom_id: 'r:roll:notation=1d20' } }),
         commands
-      ) as Rendered
+      )) as Rendered
       expect(response.data?.allowed_mentions).toEqual({ parse: [] })
     })
 
-    test('a component update suppresses mentions', () => {
-      const response = dispatchInteraction(
+    test('a component update suppresses mentions', async () => {
+      const response = (await dispatchInteraction(
         interaction({ type: 3, data: { custom_id: 'notation-category', values: ['Filter'] } }),
         commands
-      ) as Rendered
+      )) as Rendered
       expect(response.data?.allowed_mentions).toEqual({ parse: [] })
     })
 
-    test('the annotation still renders — it is neutered, not stripped', () => {
+    test('the annotation still renders — it is neutered, not stripped', async () => {
       const payload = JSON.stringify(
-        invoke('roll', [{ name: 'notation', value: '1d20[@everyone]' }])
+        await invoke('roll', [{ name: 'notation', value: '1d20[@everyone]' }])
       )
       expect(payload).toContain('@everyone')
     })

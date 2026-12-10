@@ -10,15 +10,24 @@ bot first.
 One entry, `src/index.ts`, re-exporting:
 
 - `src/worker.ts`: `createWorker({ commands })`, a Worker's default export:
-  `GET /health`, Ed25519 verification, ping, dispatch, never a 500.
+  `GET /health`, Ed25519 verification, ping, dispatch, never a 500. A bot's
+  own routes go in `fallback` (any request that is not an interaction POST),
+  never a new kit route; `interactionsPath` limits interactions to one path,
+  and `onError` sees every failure the reply hides.
 - `src/verify.ts`: `verifyDiscordRequest`, the whole security boundary. It
   verifies the raw body and fails closed.
-- `src/dispatch.ts`: `Command` (`data`, `buildView`, optional `describeError`
-  and `handleComponent`), `dispatchInteraction`, error replies. No mentions are
-  ever parsed. A `hidden` option makes a reply ephemeral. Pure, so tests need
-  no Worker.
+- `src/dispatch.ts`: `Command` (`data`, `buildView`, optional `defer`,
+  `autocomplete`, `describeError` and `handleComponent`), the async
+  `dispatchInteraction`, error replies. No mentions are ever parsed. A
+  `hidden` option makes a reply ephemeral. A `defer` command answers at once
+  and edits the original message through the webhook (`fetch` is injectable,
+  `waitUntil` keeps the Worker alive), so tests still need no Worker. A view
+  may mix builders and raw Components V2 JSON. `SyncCommand` is a command
+  whose view is built synchronously (what `gameCommand` returns).
 - `src/options.ts`: `CommandContext` and `optionsFromPayload`, the slice of
-  an interaction a command reads.
+  an interaction a command reads: options (subcommands and groups flattened,
+  the focused option for autocomplete), user, guild, channel and locale.
+  `commandContext` builds one for tests.
 - `src/reroll.ts`: reroll state in a button's `custom_id` (100 characters at
   most; an id that does not fit means no button, never a truncated id). A
   reroll posts a new message, so a bystander cannot overwrite a roll.
