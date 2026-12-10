@@ -1,9 +1,17 @@
 # @randsum/ui
 
 The RANDSUM roller as Web Components (custom elements) built with Lit, over
-`@randsum/roller`, with thin React and Vue wrappers and React Native
+`@randsum/roller`, with thin React, Vue and Astro wrappers and React Native
 components. The site's app, landing
-page and modifier docs all render them through the React wrappers.
+page and modifier docs render them through the React and Astro wrappers.
+
+Lit first, always: every UI component is a Lit element before anything else,
+and each framework gets a thin wrapper over that element (React and Vue in
+`src/react/` and `src/vue/`, Astro in `astro/`, Svelte through the types in
+`src/svelte.ts`). Never build a component in a framework alone.
+`__tests__/entries.test.ts` fails when an element lacks its React, Vue or Astro
+wrapper. React Native has no DOM, so `src/native/` rebuilds each part from
+native views on the same state.
 
 ## Layout
 
@@ -50,15 +58,22 @@ page and modifier docs all render them through the React wrappers.
   memory: `initialHistory` in, `onHistoryChange` out, for the app to persist.
   `__tests__/native.test.tsx` swaps `react-native` for DOM stand-ins.
 - `src/svelte.ts`: types only. Svelte 5 sets properties and listens for
-  events itself, and htmx, Astro and plain HTML need nothing.
-- `src/ssr.ts`: `renderToString(markup)` renders any markup with
+  events itself, and htmx and plain HTML need nothing.
+- `astro/`: one Astro component per element, shipped as source (`.astro` files
+  are compiled by the app). Each renders its element with `renderElement`
+  from `dist/ssr.js` and loads `dist/<element>.js` in a `<script>`. Data
+  properties (`keys`, `presets`, `rows`, `columns`, `roll`, `records`) are
+  JSON attributes, so they survive server rendering.
+- `src/ssr.ts`: `renderToString(markup)` (and `renderElement(tag, properties)`,
+  which writes properties as attributes first) renders any markup with
   `<randsum-*>` tags through `@lit-labs/ssr` (an optional peer) into
   Declarative Shadow DOM. On upgrade, `freshShadowRoot`
   (`src/internal/element.ts`) empties the server copy before Lit's first
   render, so there is no hydration step and nothing is doubled. It is the one
   entry without a size limit (server only). The site renders every roller
-  with it through `apps/site/src/components/rollers/ServerRoller.astro`,
-  alone or as the `fallback` of a React island.
+  with it through the Astro `Roller` in
+  `apps/site/src/components/rollers/ServerRoller.astro`, alone or as the
+  `fallback` of a React island.
 - `src/mcp-app.ts`: `<randsum-mcp-app>`, the view an MCP Apps host (Claude)
   shows for the RANDSUM server's `roll` and `roll_game` tools. It speaks the
   MCP Apps postMessage protocol through `src/internal/mcp-host.ts`
@@ -81,7 +96,10 @@ page and modifier docs all render them through the React wrappers.
   owns (`rows`, or `columns` for two rolls) through `@randsum/games/tables`,
   firing `randsum-table-roll`. It is the one unstyled element: no shared sheet,
   only `part`s, so partner sites (salvageunion.io) keep their own look. It is
-  standalone, not a part, and has React and Vue wrappers.
+  standalone, not a part.
+- `src/game-card.ts`: `<randsum-game-card>`, any `@randsum/games` result (`roll`,
+  plus the game's shortcode as `game`) in the readout: total, headline,
+  effects and steps. It shares `src/internal/game-result.ts` with the MCP card.
 - `src/keys.ts`, `src/presets.ts`, `src/check.ts`: data and logic with no
   framework. `presets` builds from the roller's `NOTATION_DOCS` examples, so
   docs and component never drift.
@@ -110,6 +128,12 @@ page and modifier docs all render them through the React wrappers.
 - A notation is valid only when `validateNotation` passes and a trial roll
   succeeds (`check.ts`), so a combination the roller rejects at roll time shows
   as invalid before the user presses Roll.
+- Accessibility: every control has an accessible name and works from the
+  keyboard with a visible focus ring; a new total goes through a polite live
+  region. Groups are `<div role="group" aria-label>`, never `<section>`, so no
+  element adds a landmark and a page can hold many. `__tests__/a11y.test.ts`
+  runs axe over every element (colour contrast needs a browser: check the site
+  gallery).
 - Reactive properties are `declare`d with defaults set in the constructor
   (class fields would shadow Lit's accessors).
 

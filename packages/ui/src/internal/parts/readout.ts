@@ -18,13 +18,14 @@ export function readout(
   const { result, check, notation } = roller
   if (result === null) {
     const [title, hint] = EMPTY_COPY[check.kind]
-    return html`<section class="rsui-readout" data-empty="" aria-label="Result">
+    return html`<div class="rsui-readout" role="group" data-empty="" aria-label="Result">
       <p class="rsui-readout-title">${title}</p>
       <p class="rsui-readout-hint">${hint}</p>
-    </section>`
+    </div>`
   }
-  return html`<section
+  return html`<div
     class="rsui-readout"
+    role="group"
     data-stale=${ifDefined(result.notation === notation ? undefined : '')}
     aria-label="Result"
   >
@@ -39,5 +40,5 @@ export function readout(
       ${actions}
     </div>
     ${rollSteps(result.records, layout)}
-  </section>`
+  </div>`
 }

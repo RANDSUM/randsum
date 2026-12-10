@@ -1,0 +1,26 @@
+---
+// <randsum-roll-steps> for Astro, rendered on the server with its shadow root filled in
+// (so it shows before any script runs), then upgraded in the browser by the
+// element itself. Props are the element's own properties.
+import { renderElement } from '../dist/ssr.js'
+import type { RollRecord } from '@randsum/roller'
+import type { StepsLayout } from '../dist/roll-steps.js'
+
+interface Props {
+  /** A roll's records; inside a scope, the last roll. */
+  readonly records?: readonly RollRecord[] | undefined
+  /** `lanes` (the default) or `stacks`. */
+  readonly layout?: StepsLayout | undefined
+  readonly class?: string | undefined
+  readonly id?: string | undefined
+}
+
+const { class: className, id, ...properties } = Astro.props
+const html = await renderElement('randsum-roll-steps', { ...properties, class: className, id }, '')
+---
+
+<Fragment set:html={html} />
+
+<script>
+import '../dist/roll-steps.js'
+</script>

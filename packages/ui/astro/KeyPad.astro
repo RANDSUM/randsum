@@ -1,0 +1,25 @@
+---
+// <randsum-key-pad> for Astro, rendered on the server with its shadow root filled in
+// (so it shows before any script runs), then upgraded in the browser by the
+// element itself. Props are the element's own properties.
+import { renderElement } from '../dist/ssr.js'
+import type { Key } from '../dist/keys.js'
+
+interface Props {
+  /** Dice and modifier keys. */
+  readonly keys?: readonly Key[] | undefined
+  /** The group's accessible name. */
+  readonly label?: string | undefined
+  readonly class?: string | undefined
+  readonly id?: string | undefined
+}
+
+const { class: className, id, ...properties } = Astro.props
+const html = await renderElement('randsum-key-pad', { ...properties, class: className, id }, '')
+---
+
+<Fragment set:html={html} />
+
+<script>
+import '../dist/key-pad.js'
+</script>

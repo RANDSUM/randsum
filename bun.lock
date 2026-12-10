@@ -147,6 +147,8 @@
         "@testing-library/react": "16.3.3",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
+        "astro": "7.4.13",
+        "axe-core": "4.11.1",
         "react": "catalog:",
         "react-dom": "catalog:",
         "react-native": "0.88.1",
@@ -155,6 +157,7 @@
       },
       "peerDependencies": {
         "@lit-labs/ssr": ">=3",
+        "astro": ">=5",
         "react": ">=18",
         "react-native": ">=0.76",
         "svelte": ">=5",
@@ -162,6 +165,7 @@
       },
       "optionalPeers": [
         "@lit-labs/ssr",
+        "astro",
         "react",
         "react-native",
         "svelte",
@@ -938,6 +942,8 @@
     "astro-expressive-code": ["astro-expressive-code@0.44.4", "", { "dependencies": { "rehype-expressive-code": "^0.44.4", "url-extras": "^0.1.0" }, "peerDependencies": { "astro": "^4.0.0-beta || ^5.0.0-beta || ^3.3.0 || ^6.0.0-beta || ^7.0.0" } }, "sha512-TxdQ/E1xP7P6gq9Z5XHuLNpWzgOP2xz7aKyW3w2FDkIOkXbcyXh/C7of7E+NYIX3Ws2Oq+Aaliuwy/ewavH+UQ=="],
 
     "asynckit": ["asynckit@0.4.0", "", {}, "sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q=="],
+
+    "axe-core": ["axe-core@4.11.1", "", {}, "sha512-BASOg+YwO2C+346x3LZOeoovTIoTrRqEsqMa6fmfAV0P+U9mFr9NsyOEpiYvFjbc64NMrSswhV50WdXzdb/Z5A=="],
 
     "axobject-query": ["axobject-query@4.1.0", "", {}, "sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ=="],
 

@@ -11,6 +11,7 @@ import type { HTMLAttributes } from 'svelte/elements'
 import type { RandsumChangeEvent, RandsumRollEvent } from './internal/element'
 import type { PresetsLayout } from './internal/parts/preset-list'
 import type { StepsLayout } from './internal/parts/roll-steps'
+import type { GameRollLike } from './game-roll'
 import type { Key } from './keys'
 import type { Preset } from './presets'
 import type { RollerSize } from './roller'
@@ -58,6 +59,11 @@ declare module 'svelte/elements' {
     }
     'randsum-readout': PartAttributes & { readonly layout?: StepsLayout }
     'randsum-roll-steps': PartAttributes & { readonly layout?: StepsLayout }
+    'randsum-game-card': HTMLAttributes<HTMLElement> & {
+      readonly game?: string
+      readonly roll?: GameRollLike
+      readonly layout?: StepsLayout
+    }
     'randsum-table-roller': HTMLAttributes<HTMLElement> & {
       readonly rows?: TableRows<unknown>
       readonly columns?: TableRows<TableRows<unknown>>

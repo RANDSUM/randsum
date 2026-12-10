@@ -13,7 +13,7 @@ export type { StepsLayout }
 export class RandsumRollSteps extends PartElement {
   static override properties: PropertyDeclarations = {
     ...PartElement.properties,
-    records: { attribute: false },
+    records: { type: Array },
     layout: { reflect: true }
   }
 

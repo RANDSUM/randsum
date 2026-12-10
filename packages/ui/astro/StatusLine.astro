@@ -1,0 +1,24 @@
+---
+// <randsum-status-line> for Astro, rendered on the server with its shadow root filled in
+// (so it shows before any script runs), then upgraded in the browser by the
+// element itself. Props are the element's own properties.
+import { renderElement } from '../dist/ssr.js'
+
+interface Props {
+  /** What it says before anything is typed. */
+  readonly hint?: string | undefined
+  /** Also says valid notation in English. */
+  readonly showValid?: boolean | undefined
+  readonly class?: string | undefined
+  readonly id?: string | undefined
+}
+
+const { class: className, id, ...properties } = Astro.props
+const html = await renderElement('randsum-status-line', { ...properties, class: className, id }, '')
+---
+
+<Fragment set:html={html} />
+
+<script>
+import '../dist/status-line.js'
+</script>

@@ -1,0 +1,26 @@
+---
+// <randsum-scope> for Astro, rendered on the server with its shadow root filled in
+// (so it shows before any script runs), then upgraded in the browser by the
+// element itself. Props are the element's own properties.
+import { renderElement } from '../dist/ssr.js'
+
+interface Props {
+  /** The notation the parts inside share. */
+  readonly notation?: string | undefined
+  readonly class?: string | undefined
+  readonly id?: string | undefined
+}
+
+const { class: className, id, ...properties } = Astro.props
+const html = await renderElement(
+  'randsum-scope',
+  { ...properties, class: className, id },
+  await Astro.slots.render('default')
+)
+---
+
+<Fragment set:html={html} />
+
+<script>
+import '../dist/scope.js'
+</script>

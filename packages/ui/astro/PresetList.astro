@@ -1,0 +1,28 @@
+---
+// <randsum-preset-list> for Astro, rendered on the server with its shadow root filled in
+// (so it shows before any script runs), then upgraded in the browser by the
+// element itself. Props are the element's own properties.
+import { renderElement } from '../dist/ssr.js'
+import type { Preset } from '../dist/presets.js'
+import type { PresetsLayout } from '../dist/roller.js'
+
+interface Props {
+  /** Named rolls. */
+  readonly presets?: readonly Preset[] | undefined
+  /** The list's heading. */
+  readonly label?: string | undefined
+  /** `chips` or `list`. */
+  readonly layout?: PresetsLayout | undefined
+  readonly class?: string | undefined
+  readonly id?: string | undefined
+}
+
+const { class: className, id, ...properties } = Astro.props
+const html = await renderElement('randsum-preset-list', { ...properties, class: className, id }, '')
+---
+
+<Fragment set:html={html} />
+
+<script>
+import '../dist/preset-list.js'
+</script>

@@ -1,0 +1,26 @@
+---
+// <randsum-notation-field> for Astro, rendered on the server with its shadow root filled in
+// (so it shows before any script runs), then upgraded in the browser by the
+// element itself. Props are the element's own properties.
+import { renderElement } from '../dist/ssr.js'
+
+interface Props {
+  /** The empty field's placeholder. */
+  readonly placeholder?: string | undefined
+  readonly class?: string | undefined
+  readonly id?: string | undefined
+}
+
+const { class: className, id, ...properties } = Astro.props
+const html = await renderElement(
+  'randsum-notation-field',
+  { ...properties, class: className, id },
+  ''
+)
+---
+
+<Fragment set:html={html} />
+
+<script>
+import '../dist/notation-field.js'
+</script>

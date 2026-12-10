@@ -23,6 +23,8 @@ Importing an entry registers its tag.
 | `@randsum/ui/preset-list`    | `<randsum-preset-list>`    | Named rolls as chips or a list (`presets`)                    |
 | `@randsum/ui/readout`        | `<randsum-readout>`        | The total and every step, or what to do before a roll         |
 | `@randsum/ui/roll-steps`     | `<randsum-roll-steps>`     | Just the steps of a roll (`records`, or the last result)      |
+| `@randsum/ui/table-roller`   | `<randsum-table-roller>`   | A roll on a table your page owns, unstyled                    |
+| `@randsum/ui/game-card`      | `<randsum-game-card>`      | A `@randsum/games` result: total, headline, effects and steps |
 
 A part renders from its `roller` property, or else from the `<randsum-scope>`
 around it.
@@ -63,6 +65,33 @@ and `result` to show a roll made elsewhere. React and Vue have `TableRoller`
 at `react/table-roller` and `vue/table-roller`, with `onRoll` / `@roll` and
 children as the button's content.
 
+### Game card
+
+`@randsum/ui/game-card` registers `<randsum-game-card>`, which shows any
+`@randsum/games` result: the total, the game's name, what the rules make of
+the roll (`13 with Hope`), what it changes (`+1 Hope`), and every step of the
+dice. Set `game` to the game's shortcode and `roll` to the result, as a
+property or a JSON attribute; `layout` works as on the readout. It never rolls
+on its own.
+
+```html
+<randsum-game-card game="daggerheart"></randsum-game-card>
+<script type="module">
+  import '@randsum/ui/game-card'
+  import { roll } from '@randsum/games/daggerheart'
+  document.querySelector('randsum-game-card').roll = roll({ modifier: 2 })
+</script>
+```
+
+## Accessibility
+
+Each element names its controls and groups (the field is "Dice notation", the
+keys a labelled group, each step row its description), works from the
+keyboard with a visible focus ring, and announces a new total through a
+polite live region. None adds a landmark, so a page can hold many. Every
+element is checked with axe in the package's tests, and the gallery is
+checked for colour contrast in light and dark.
+
 ## React
 
 | Import                             | Export          |
@@ -76,13 +105,24 @@ children as the button's content.
 | `@randsum/ui/react/preset-list`    | `PresetList`    |
 | `@randsum/ui/react/readout`        | `Readout`       |
 | `@randsum/ui/react/roll-steps`     | `RollSteps`     |
+| `@randsum/ui/react/scope`          | `Scope`         |
+| `@randsum/ui/react/table-roller`   | `TableRoller`   |
+| `@randsum/ui/react/game-card`      | `GameCard`      |
 
-Each part takes the `roller` that `useRoller` returns.
+Each part takes the `roller` that `useRoller` returns, or shares the one a
+`<Scope>` around it holds.
 
 ## Vue
 
 The same set under `@randsum/ui/vue/`: `Roller` (with `v-model`), `useRoller`
-(returns `{ roller, snapshot }`) and each part.
+(returns `{ roller, snapshot }`), `Scope`, `TableRoller`, `GameCard` and each
+part.
+
+## Astro
+
+The same set under `@randsum/ui/astro/`, one component per element
+(`@randsum/ui/astro/roller`, `@randsum/ui/astro/game-card`, …). Each renders
+its element on the server and loads its script.
 
 ## React Native
 
@@ -102,7 +142,7 @@ wrapping the elements: `Roller`, `useRoller` and each part
 
 | Import            | What it is                                                                  |
 | ----------------- | --------------------------------------------------------------------------- |
-| `@randsum/ui/ssr` | `renderToString(markup)`: HTML with each element's shadow root filled in    |
+| `@randsum/ui/ssr` | `renderToString(markup)`: HTML with each element's shadow root filled in; `renderElement(tag, properties)` and `elementMarkup` build that markup from properties |
 
 ## State, data and logic
 

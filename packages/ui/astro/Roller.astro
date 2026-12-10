@@ -1,0 +1,49 @@
+---
+// <randsum-roller> for Astro, rendered on the server with its shadow root filled in
+// (so it shows before any script runs), then upgraded in the browser by the
+// element itself. Props are the element's own properties.
+import { renderElement } from '../dist/ssr.js'
+import type { Key } from '../dist/keys.js'
+import type { Preset } from '../dist/presets.js'
+import type { PresetsLayout, RollerSize } from '../dist/roller.js'
+
+interface Props {
+  /** `mini`, `compact` (the default) or `max`. */
+  readonly size?: RollerSize | undefined
+  /** The notation it starts with. */
+  readonly notation?: string | undefined
+  /** Dice and modifier keys. */
+  readonly keys?: readonly Key[] | undefined
+  /** Named rolls. */
+  readonly presets?: readonly Preset[] | undefined
+  /** The presets' heading. */
+  readonly presetsLabel?: string | undefined
+  /** `chips` or `list`. */
+  readonly presetsLayout?: PresetsLayout | undefined
+  /** The empty field's placeholder. */
+  readonly placeholder?: string | undefined
+  /** A link to the full Roller app. */
+  readonly appLink?: string | undefined
+  /** `false` keeps no history (Max). */
+  readonly history?: boolean | undefined
+  /** Where history is kept. */
+  readonly storageKey?: string | undefined
+  /** How many rolls history keeps. */
+  readonly historyLimit?: number | undefined
+  readonly class?: string | undefined
+  readonly id?: string | undefined
+}
+
+const { class: className, id, history, ...properties } = Astro.props
+const html = await renderElement(
+  'randsum-roller',
+  { ...properties, history: history === false ? 'false' : undefined, class: className, id },
+  ''
+)
+---
+
+<Fragment set:html={html} />
+
+<script>
+import '../dist/roller.js'
+</script>

@@ -46,8 +46,8 @@ export class RandsumTableRoller extends LitElement {
   `
 
   static override properties: PropertyDeclarations = {
-    rows: { attribute: false },
-    columns: { attribute: false },
+    rows: { type: Object },
+    columns: { type: Object },
     sides: { type: Number },
     quantity: { type: Number },
     label: { type: String },
@@ -160,7 +160,7 @@ export class RandsumTableRoller extends LitElement {
       return bounds === undefined ? [] : [{ key, row, min: bounds.min }]
     })
     ordered.sort((a, b) => a.min - b.min)
-    return html`<ol part="rows">
+    return html`<ol part="rows" aria-label="Rows">
       ${ordered.map(({ key, row }) => {
         const { label, value } = this.rowText(row)
         const active = key === landed

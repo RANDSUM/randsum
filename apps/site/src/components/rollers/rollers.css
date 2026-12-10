@@ -131,11 +131,6 @@ html[data-product='app'] :where(randsum-roller, .site-rsui) {
   gap: 0.75rem;
 }
 
-.ui-gallery-said {
-  margin: 0;
-  font-size: var(--rs-text-md);
-}
-
 .ui-gallery-pre {
   margin: 0;
   padding: 0.75rem;
@@ -154,7 +149,7 @@ html[data-product='app'] :where(randsum-roller, .site-rsui) {
   font: inherit;
   font-size: var(--rs-text-sm);
   font-weight: var(--rs-weight-semibold);
-  color: var(--rs-on-accent);
+  color: var(--rs-ink);
   cursor: pointer;
   background: var(--product-ui-fill);
   border: 0;
@@ -195,9 +190,4 @@ html[data-product='app'] :where(randsum-roller, .site-rsui) {
 .ui-gallery-table::part(active) {
   background: var(--rs-code-bg);
   outline: 1px solid var(--product-ui-fill);
-}
-
-/* A lanes row draws its frame a little outside the steps, as in the readout */
-.ui-gallery-steps {
-  padding-inline: 0.75rem;
 }
