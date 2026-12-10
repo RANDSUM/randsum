@@ -359,12 +359,21 @@ jobs:
         # Validate each tarball's manifest and type-resolution profile. Pinned via
         # bunx so no root deps are added. These are ESM-only packages, so attw runs
         # with --profile esm-only to not fail on the expected missing-CJS resolutions.
+        # Exports that point at .astro files (@randsum/ui/astro/*) are component
+        # source the app's Astro compiles, with no JS or .d.ts to resolve, so
+        # attw skips them; publint still checks they exist.
         run: |
           set -euo pipefail
           for tgz in "$RUNNER_TEMP"/tarballs/*.tgz; do
             echo "::group::$(basename "$tgz")"
             bunx publint@0.3.21 "$tgz"
-            bunx @arethetypeswrong/cli@0.18.4 "$tgz" --profile esm-only
+            mapfile -t astro < <(tar -xOzf "$tgz" package/package.json \
+              | jq -r '.exports // {} | to_entries[] | select((.value | type) == "string" and (.value | endswith(".astro"))) | .key')
+            if [ "${#astro[@]}" -gt 0 ]; then
+              bunx @arethetypeswrong/cli@0.18.4 "$tgz" --profile esm-only --exclude-entrypoints "${astro[@]}"
+            else
+              bunx @arethetypeswrong/cli@0.18.4 "$tgz" --profile esm-only
+            fi
             echo "::endgroup::"
           done
 
