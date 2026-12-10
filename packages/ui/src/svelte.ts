@@ -16,6 +16,7 @@ import type { Key } from './keys'
 import type { Preset } from './presets'
 import type { RollerSize } from './roller'
 import type { RollerState } from './roller-state'
+import type { RollsByVariant } from './rolls-by'
 import type { RandsumTableRollEvent, RowText, TableRollerResult, TableRows } from './table-roller'
 
 export type { RandsumChangeEvent, RandsumRollEvent } from './internal/element'
@@ -76,6 +77,11 @@ declare module 'svelte/elements' {
       readonly rowText?: (row: unknown) => RowText
       readonly randomFn?: () => number
       readonly 'onrandsum-table-roll'?: (event: RandsumTableRollEvent) => void
+    }
+    'randsum-rolls-by': HTMLAttributes<HTMLElement> & {
+      readonly href?: string
+      readonly variant?: RollsByVariant
+      readonly 'mark-only'?: boolean
     }
   }
 }

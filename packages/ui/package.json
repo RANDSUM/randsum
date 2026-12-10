@@ -186,6 +186,12 @@
         "default": "./dist/react/roller.js"
       }
     },
+    "./react/rolls-by": {
+      "import": {
+        "types": "./dist/react/rolls-by.d.ts",
+        "default": "./dist/react/rolls-by.js"
+      }
+    },
     "./react/scope": {
       "import": {
         "types": "./dist/react/scope.d.ts",
@@ -238,6 +244,12 @@
       "import": {
         "types": "./dist/roller-state.d.ts",
         "default": "./dist/roller-state.js"
+      }
+    },
+    "./rolls-by": {
+      "import": {
+        "types": "./dist/rolls-by.d.ts",
+        "default": "./dist/rolls-by.js"
       }
     },
     "./scope": {
@@ -324,6 +336,12 @@
         "default": "./dist/vue/roller.js"
       }
     },
+    "./vue/rolls-by": {
+      "import": {
+        "types": "./dist/vue/rolls-by.d.ts",
+        "default": "./dist/vue/rolls-by.js"
+      }
+    },
     "./vue/scope": {
       "import": {
         "types": "./dist/vue/scope.d.ts",
@@ -357,6 +375,7 @@
     "./astro/roll-button": "./astro/RollButton.astro",
     "./astro/roll-steps": "./astro/RollSteps.astro",
     "./astro/roller": "./astro/Roller.astro",
+    "./astro/rolls-by": "./astro/RollsBy.astro",
     "./astro/scope": "./astro/Scope.astro",
     "./astro/status-line": "./astro/StatusLine.astro",
     "./astro/table-roller": "./astro/TableRoller.astro"
@@ -558,6 +577,10 @@
       "limit": "36.65 KB"
     },
     {
+      "path": "dist/react/rolls-by.js",
+      "limit": "12.5 KB"
+    },
+    {
       "path": "dist/react/status-line.js",
       "limit": "11.5 KB"
     },
@@ -588,6 +611,10 @@
     {
       "path": "dist/roller.js",
       "limit": "36.05 KB"
+    },
+    {
+      "path": "dist/rolls-by.js",
+      "limit": "12.25 KB"
     },
     {
       "path": "dist/scope.js",
@@ -636,6 +663,10 @@
     {
       "path": "dist/vue/roller.js",
       "limit": "36.55 KB"
+    },
+    {
+      "path": "dist/vue/rolls-by.js",
+      "limit": "12.35 KB"
     },
     {
       "path": "dist/vue/status-line.js",

@@ -100,6 +100,12 @@ native views on the same state.
 - `src/game-card.ts`: `<randsum-game-card>`, any `@randsum/games` result (`roll`,
   plus the game's shortcode as `game`) in the readout: total, headline,
   effects and steps. It shares `src/internal/game-result.ts` with the MCP card.
+- `src/rolls-by.ts`: `<randsum-rolls-by>`, the "Rolls by RANDSUM" footer stamp:
+  "Rolls by" (Gabarito 700 as outlines, so no font) and the mark, one colour
+  (`currentColor`), linked to randsum.dev (`href`). `variant` picks the
+  mark's finish (`outline`, `knockout`), `mark-only` drops the words. It is
+  1.5em tall, so the host's font size sizes it. The standalone files are
+  `apps/site/public/brand/rolls-by-randsum*.svg`.
 - `src/keys.ts`, `src/presets.ts`, `src/check.ts`: data and logic with no
   framework. `presets` builds from the roller's `NOTATION_DOCS` examples, so
   docs and component never drift.

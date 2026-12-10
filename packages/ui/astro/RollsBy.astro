@@ -1,0 +1,27 @@
+---
+// <randsum-rolls-by> for Astro, rendered on the server with its shadow root filled in
+// (so the stamp shows before any script runs), then upgraded in the browser by the
+// element itself. Props are the element's own properties.
+import { renderElement } from '../dist/ssr.js'
+import type { RollsByVariant } from '../dist/rolls-by.js'
+
+interface Props {
+  /** Where the stamp links (default https://randsum.dev). */
+  readonly href?: string | undefined
+  /** `outline` (the default) or `knockout`. */
+  readonly variant?: RollsByVariant | undefined
+  /** Shows only the mark. */
+  readonly markOnly?: boolean | undefined
+  readonly class?: string | undefined
+  readonly id?: string | undefined
+}
+
+const { class: className, id, ...properties } = Astro.props
+const html = await renderElement('randsum-rolls-by', { ...properties, class: className, id }, '')
+---
+
+<Fragment set:html={html} />
+
+<script>
+import '../dist/rolls-by.js'
+</script>

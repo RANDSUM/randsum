@@ -10,6 +10,7 @@ import '../src/preset-list'
 import '../src/readout'
 import '../src/roll-steps'
 import '../src/table-roller'
+import '../src/rolls-by'
 import '../src/game-card'
 import type { RandsumScope } from '../src/scope'
 
@@ -83,5 +84,11 @@ describe('accessibility', () => {
         root.querySelector('randsum-table-roller')?.roll()
       })
     ).toEqual([])
+  })
+
+  test('<randsum-rolls-by>', async () => {
+    const markup = `<randsum-rolls-by></randsum-rolls-by>
+      <randsum-rolls-by variant="knockout" mark-only href="https://example.com"></randsum-rolls-by>`
+    expect(await violations(markup, async () => {})).toEqual([])
   })
 })
