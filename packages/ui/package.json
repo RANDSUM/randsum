@@ -7,6 +7,7 @@
   "files": [
     "dist",
     "!dist/**/*.map",
+    "astro",
     "LICENSE",
     "README.md"
   ],
@@ -15,6 +16,12 @@
       "import": {
         "types": "./dist/check.d.ts",
         "default": "./dist/check.js"
+      }
+    },
+    "./game-card": {
+      "import": {
+        "types": "./dist/game-card.d.ts",
+        "default": "./dist/game-card.js"
       }
     },
     "./game-roll": {
@@ -131,6 +138,12 @@
         "default": "./dist/presets.js"
       }
     },
+    "./react/game-card": {
+      "import": {
+        "types": "./dist/react/game-card.d.ts",
+        "default": "./dist/react/game-card.js"
+      }
+    },
     "./react/key-pad": {
       "import": {
         "types": "./dist/react/key-pad.d.ts",
@@ -171,6 +184,12 @@
       "import": {
         "types": "./dist/react/roller.d.ts",
         "default": "./dist/react/roller.js"
+      }
+    },
+    "./react/scope": {
+      "import": {
+        "types": "./dist/react/scope.d.ts",
+        "default": "./dist/react/scope.js"
       }
     },
     "./react/status-line": {
@@ -257,6 +276,12 @@
         "default": "./dist/timeline.js"
       }
     },
+    "./vue/game-card": {
+      "import": {
+        "types": "./dist/vue/game-card.d.ts",
+        "default": "./dist/vue/game-card.js"
+      }
+    },
     "./vue/key-pad": {
       "import": {
         "types": "./dist/vue/key-pad.d.ts",
@@ -299,6 +324,12 @@
         "default": "./dist/vue/roller.js"
       }
     },
+    "./vue/scope": {
+      "import": {
+        "types": "./dist/vue/scope.d.ts",
+        "default": "./dist/vue/scope.js"
+      }
+    },
     "./vue/status-line": {
       "import": {
         "types": "./dist/vue/status-line.d.ts",
@@ -317,7 +348,18 @@
         "default": "./dist/vue/use-roller.js"
       }
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./astro/game-card": "./astro/GameCard.astro",
+    "./astro/key-pad": "./astro/KeyPad.astro",
+    "./astro/notation-field": "./astro/NotationField.astro",
+    "./astro/preset-list": "./astro/PresetList.astro",
+    "./astro/readout": "./astro/Readout.astro",
+    "./astro/roll-button": "./astro/RollButton.astro",
+    "./astro/roll-steps": "./astro/RollSteps.astro",
+    "./astro/roller": "./astro/Roller.astro",
+    "./astro/scope": "./astro/Scope.astro",
+    "./astro/status-line": "./astro/StatusLine.astro",
+    "./astro/table-roller": "./astro/TableRoller.astro"
   },
   "author": {
     "name": "Alex Jarvis",
@@ -360,6 +402,7 @@
   },
   "peerDependencies": {
     "@lit-labs/ssr": ">=3",
+    "astro": ">=5",
     "react": ">=18",
     "react-native": ">=0.76",
     "svelte": ">=5",
@@ -367,6 +410,9 @@
   },
   "peerDependenciesMeta": {
     "@lit-labs/ssr": {
+      "optional": true
+    },
+    "astro": {
       "optional": true
     },
     "react": {
@@ -389,6 +435,8 @@
     "@testing-library/react": "16.3.3",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "astro": "7.4.13",
+    "axe-core": "4.11.1",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-native": "0.88.1",
@@ -600,6 +648,26 @@
     {
       "path": "dist/vue/use-roller.js",
       "limit": "13.85 KB"
+    },
+    {
+      "path": "dist/game-card.js",
+      "limit": "20.95 KB"
+    },
+    {
+      "path": "dist/react/game-card.js",
+      "limit": "21.25 KB"
+    },
+    {
+      "path": "dist/vue/game-card.js",
+      "limit": "21.1 KB"
+    },
+    {
+      "path": "dist/react/scope.js",
+      "limit": "24.25 KB"
+    },
+    {
+      "path": "dist/vue/scope.js",
+      "limit": "24.1 KB"
     }
   ]
 }

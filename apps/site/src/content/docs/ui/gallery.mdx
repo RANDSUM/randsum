@@ -5,13 +5,19 @@ description: Every part of @randsum/ui, live on one page, from the roller in thr
 
 import { UiGallery } from '../../../components/rollers/UiGallery'
 import ServerRoller from '../../../components/rollers/ServerRoller.astro'
+import GameCardAstro from '@randsum/ui/astro/game-card'
+import TableRollerAstro from '@randsum/ui/astro/table-roller'
+import { roll as daggerheart } from '@randsum/games/daggerheart'
+
+export const buildRoll = daggerheart({ modifier: 1, difficulty: 12 })
 
 Every element and helper in `@randsum/ui`, working. Each frame names the
 entries it imports; [Components](/ui/components/) has their props.
 
 ## The roller
 
-`<randsum-roller>` in its three sizes: mini, compact and max.
+`<randsum-roller>` in its three sizes, mini, compact and max, rendered on the
+server by its Astro component (`@randsum/ui/astro/roller`).
 
 <ServerRoller class="not-content ui-demo" size="mini" notation="4d6L" />
 
@@ -22,11 +28,27 @@ entries it imports; [Components](/ui/components/) has their props.
 ## The parts, and what they share
 
 The parts below share one roller, so a key, a preset or Roll in one frame
-shows up in the others. The game roll reads a `@randsum/games` result with
-`describeGameRoll`; the lanes text is what the Discord bot posts; the table
-roller brings no look of its own, so this page styles it through `::part()`.
+shows up in the others. The game card shows any `@randsum/games` result; the
+lanes text is what the Discord bot posts; the table roller brings no look of
+its own, so this page styles it through `::part()`. Every one is a Lit
+element first; these are its React wrappers.
 
 <UiGallery client:only="react" />
 
 The MCP App card, `<randsum-mcp-app>`, only runs inside a host such as Claude,
 which sends it the roll. It is the readout above with a title and Roll again.
+
+## On the server, from Astro
+
+Every element has an Astro component at `@randsum/ui/astro/<element>` that
+renders it on the server, so it shows before any script runs. Here are a game
+card and a table roller, rendered at build time:
+
+<div class="not-content ui-demo ui-gallery">
+  <section class="ui-gallery-item site-rsui">
+    <GameCardAstro game="daggerheart" roll={buildRoll} />
+  </section>
+  <section class="ui-gallery-item">
+    <TableRollerAstro class="ui-gallery-table" label="Roll the weather" showRows rows={{ '1-5': { label: 'Storm' }, '6-14': { label: 'Overcast' }, '15-19': { label: 'Clear' }, '20': { label: 'Omen' } }} />
+  </section>
+</div>

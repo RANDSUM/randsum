@@ -14,7 +14,9 @@
 </div>
 
 The RANDSUM dice roller as Web Components: one element in three sizes, every
-part it is built from, and thin wrappers for React and Vue.
+part it is built from, and thin wrappers for React, Vue and Astro. Every
+component is a Lit element first; the wrappers set its properties and listen
+for its events, nothing more.
 
 ```bash
 npm install @randsum/ui
@@ -28,8 +30,7 @@ npm install @randsum/ui
 <randsum-roller size="mini" notation="4d6L"></randsum-roller>
 ```
 
-Custom elements work in any page: plain HTML, htmx and Astro use the tags
-directly. Every element, wrapper and helper is its own module, the way lodash
+Custom elements work in any page: plain HTML and htmx use the tags directly. Every element, wrapper and helper is its own module, the way lodash
 ships one module per function. There is no root entry: import exactly what you
 use, and that is all your bundle gets.
 
@@ -76,6 +77,14 @@ import { Roller } from '@randsum/ui/react/roller'
 import { Roller } from '@randsum/ui/vue/roller'
 </script>
 <template><Roller size="max" v-model="notation" @roll="onRoll" /></template>
+```
+
+```astro
+---
+// Astro: rendered on the server, upgraded in the browser (needs @lit-labs/ssr)
+import Roller from '@randsum/ui/astro/roller'
+---
+<Roller size="mini" notation="4d6L" />
 ```
 
 Svelte 5 uses the tags directly; `import type {} from '@randsum/ui/svelte'`
@@ -132,12 +141,14 @@ const html = await renderToString('<randsum-roller size="mini" notation="4d6L"><
 | `@randsum/ui/preset-list`          | `<randsum-preset-list>`: named rolls, as chips or a list         |
 | `@randsum/ui/readout`              | `<randsum-readout>`: the total and every step                    |
 | `@randsum/ui/roll-steps`           | `<randsum-roll-steps>`: just the steps of a roll                 |
-| `@randsum/ui/table-roller`         | `<randsum-table-roller>`: an unstyled roll on a table you own (`react/` and `vue/` too) |
-| `@randsum/ui/react/roller` (and `react/<part>`) | `Roller`, `useRoller` and each part, for React     |
-| `@randsum/ui/vue/roller` (and `vue/<part>`)     | `Roller`, `useRoller` and each part, for Vue       |
+| `@randsum/ui/table-roller`         | `<randsum-table-roller>`: an unstyled roll on a table you own    |
+| `@randsum/ui/game-card`            | `<randsum-game-card>`: a `@randsum/games` result with its headline, effects and steps |
+| `@randsum/ui/react/roller` (and `react/<element>`) | `Roller`, `useRoller`, `Scope` and every element, for React |
+| `@randsum/ui/vue/roller` (and `vue/<element>`)     | `Roller`, `useRoller`, `Scope` and every element, for Vue   |
+| `@randsum/ui/astro/roller` (and `astro/<element>`) | Every element as an Astro component, rendered on the server |
 | `@randsum/ui/native/roller` (and `native/<part>`) | `Roller`, `useRoller`, each part and the theme, for React Native |
 | `@randsum/ui/svelte`               | Types for every tag in Svelte markup                             |
-| `@randsum/ui/ssr`                  | `renderToString`: the elements as HTML, rendered on the server   |
+| `@randsum/ui/ssr`                  | `renderToString`, `renderElement`: the elements as HTML, rendered on the server |
 | `@randsum/ui/roller-state`         | `RollerState`: the state with no framework                       |
 | `@randsum/ui/keys`                 | `DEFAULT_KEYS`, `modifierKeys(name)`, `applyKey`                 |
 | `@randsum/ui/presets`              | `modifierPresets(name)`, from the roller's own docs              |
@@ -146,6 +157,13 @@ const html = await renderToString('<randsum-roller size="mini" notation="4d6L"><
 | `@randsum/ui/game-roll`            | `describeGameRoll(game, roll)`: a game roll's headline and effects in words |
 | `@randsum/ui/mcp-app`              | `<randsum-mcp-app>`: a server's roll inside an MCP Apps host such as Claude |
 | `@randsum/ui/mcp-app-page`         | That element as one self-contained HTML page, as a string        |
+
+## Accessibility
+
+Every control is named and works from the keyboard with a visible focus ring;
+a new total is announced through a polite live region; no element adds a
+landmark, so a page can hold many. The package's tests run axe over every
+element.
 
 ## Styling
 

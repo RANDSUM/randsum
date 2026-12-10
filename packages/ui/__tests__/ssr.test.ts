@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import '../src/roller'
-import { renderToString } from '../src/ssr'
+import { elementMarkup, renderElement, renderToString } from '../src/ssr'
 
 describe('server rendering', () => {
   test('fills each element’s shadow root with declarative Shadow DOM', async () => {
@@ -19,6 +19,36 @@ describe('server rendering', () => {
     )
     expect(out).toContain('rsui-compact')
     expect(out).toContain('value="2d6+1"')
+  })
+})
+
+describe('elementMarkup and renderElement', () => {
+  test('write properties as attributes: kebab names, JSON for data, bare true, no false', () => {
+    expect(
+      elementMarkup('randsum-table-roller', {
+        showRows: true,
+        disabled: false,
+        sides: 6,
+        label: 'Say "hi"',
+        rows: { '1-6': 'Any' },
+        columns: undefined
+      })
+    ).toBe(
+      `<randsum-table-roller show-rows sides="6" label="Say &quot;hi&quot;" rows="{&quot;1-6&quot;:&quot;Any&quot;}"></randsum-table-roller>`
+    )
+  })
+
+  test('render a game card and a table roller from JSON attributes on the server', async () => {
+    const card = await renderElement('randsum-game-card', {
+      game: 'daggerheart',
+      roll: { total: 13, result: 'hope', headline: '13 with Hope' }
+    })
+    expect(card).toContain('Daggerheart: 13 with Hope')
+    const table = await renderElement('randsum-table-roller', {
+      rows: { '20': 'Top', '1-19': 'Rest' },
+      showRows: true
+    })
+    expect(table.indexOf('1-19')).toBeLessThan(table.indexOf('>20<'))
   })
 })
 

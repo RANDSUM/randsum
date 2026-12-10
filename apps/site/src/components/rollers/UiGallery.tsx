@@ -2,10 +2,10 @@
 // useRoller state; the game roll, lanes text and table roller sit beside them.
 import { roll as daggerheart } from '@randsum/games/daggerheart'
 import { roll } from '@randsum/roller/roll'
-import { describeGameRoll } from '@randsum/ui/game-roll'
 import { DEFAULT_KEYS } from '@randsum/ui/keys'
 import { lanesText } from '@randsum/ui/lanes-text'
 import type { Preset } from '@randsum/ui/presets'
+import { GameCard } from '@randsum/ui/react/game-card'
 import { KeyPad } from '@randsum/ui/react/key-pad'
 import { NotationField } from '@randsum/ui/react/notation-field'
 import { PresetList } from '@randsum/ui/react/preset-list'
@@ -90,17 +90,10 @@ function Parts(): React.JSX.Element {
 
 function GameRoll(): React.JSX.Element {
   const [result, setResult] = useState(() => daggerheart({ modifier: 2, difficulty: 13 }))
-  const view = describeGameRoll('daggerheart', result)
   return (
-    <Frame id="game" title="Game roll" imports="game-roll · roll-steps">
+    <Frame id="game" title="Game card" imports="game-card">
       <div className="site-rsui ui-gallery-game">
-        <p className="ui-gallery-said">
-          <strong>{view.title}</strong> {view.said ?? String(view.total)}
-          {view.effects.length > 0
-            ? ` · ${view.effects.map(effect => effect.text).join(', ')}`
-            : ''}
-        </p>
-        <RollSteps records={view.records} className="ui-gallery-steps" />
+        <GameCard game="daggerheart" roll={result} />
         <button
           type="button"
           className="ui-gallery-button"

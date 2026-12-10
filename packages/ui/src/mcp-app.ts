@@ -10,12 +10,11 @@ import { css, html, LitElement, nothing } from 'lit'
 import type { CSSResultGroup, PropertyDeclarations, TemplateResult } from 'lit'
 import type { RollRecord } from '@randsum/roller'
 import type { NotationCheck, RollResult } from './check'
-import { describeGameRoll } from './game-roll'
 import { define, freshShadowRoot } from './internal/element'
+import { gameRollResult } from './internal/game-result'
 import { applyHostContext, McpHost } from './internal/mcp-host'
 import type { ToolResult } from './internal/mcp-host'
 import { readout } from './internal/parts/readout'
-import { poolName } from './internal/steps'
 import { sheet } from './internal/styles'
 
 export type { RollResult } from './check'
@@ -58,7 +57,7 @@ export function toRollResult(result: ToolResult): RollResult | null {
   const shown = isRecordList(records) ? records : []
   if (typeof data['game'] === 'string') {
     const announcement = isFields(data['announcement']) ? data['announcement'] : {}
-    const view = describeGameRoll(data['game'], {
+    return gameRollResult(data['game'], {
       total: data['total'],
       result: data['result'],
       rolls: shown,
@@ -67,15 +66,6 @@ export function toRollResult(result: ToolResult): RollResult | null {
         : {}),
       ...(isFields(announcement['effects']) ? { effects: numbersOf(announcement['effects']) } : {})
     })
-    const said = [view.said, ...view.effects.map(effect => effect.text)]
-      .filter(part => part !== undefined)
-      .join(' · ')
-    return {
-      total: data['total'],
-      records: shown,
-      notation: shown.map(record => poolName(record).text).join(' + ') || view.title,
-      description: said === '' ? view.title : `${view.title}: ${said}`
-    }
   }
   return {
     total: data['total'],
@@ -212,15 +202,15 @@ export class RandsumMcpApp extends LitElement {
   #body(): TemplateResult {
     const view = this._view
     if (view.kind === 'waiting') {
-      return html`<section class="rsui-readout" data-empty="" aria-label="Result" aria-busy="true">
+      return html`<div class="rsui-readout" role="group" data-empty="" aria-label="Result" aria-busy="true">
         <p class="rsui-readout-title">Rolling${view.notation === '' ? '' : ` ${view.notation}`}…</p>
-      </section>`
+      </div>`
     }
     if (view.kind === 'failed') {
-      return html`<section class="rsui-readout" data-empty="" aria-label="Result">
+      return html`<div class="rsui-readout" role="group" data-empty="" aria-label="Result">
         <p class="rsui-readout-title">No roll</p>
         <p class="rsui-readout-hint">${view.message}</p>
-      </section>`
+      </div>`
     }
     const check: NotationCheck = { kind: 'valid', description: view.result.description }
     const actions =

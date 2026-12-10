@@ -13,10 +13,12 @@ It rolls with `@randsum/roller`, so a roll in the element follows exactly the
 rules a roll in code does. The elements are built with [Lit](https://lit.dev)
 and carry their own styles in Shadow DOM: there is no stylesheet to import.
 
-## Plain HTML, htmx and Astro
+## Plain HTML and htmx
 
-Import an element once and use its tag. Nothing else is needed, which is why
-htmx and Astro have no wrapper: an element htmx swaps in upgrades by itself.
+Every component is a Lit web component first; the React, Vue, Astro and Svelte
+support is a thin layer over the same element. In plain HTML, import an
+element once and use its tag. Nothing else is needed: an element htmx swaps in
+upgrades by itself.
 
 ```html
 <script type="module">
@@ -32,8 +34,8 @@ htmx and Astro have no wrapper: an element htmx swaps in upgrades by itself.
 </script>
 ```
 
-Lists such as `presets` and `keys` can be set as JSON attributes, or as
-properties from script:
+Lists and data, such as `presets`, `keys`, a table roller's `rows` and a game
+card's `roll`, can be set as JSON attributes, or as properties from script:
 
 ```html
 <randsum-roller
@@ -131,9 +133,27 @@ const html = await renderToString(
 ```
 
 It works in any server that runs JavaScript, so an htmx backend can return
-rendered rollers in its fragments. In Astro, put the result in
-`<Fragment set:html={html} />`; the rollers on this site are rendered this
-way.
+rendered rollers in its fragments. `renderElement(tag, properties)` builds the
+markup for you, writing each property as its attribute.
+
+## Astro
+
+Each element has an Astro component at `@randsum/ui/astro/<element>`. It
+renders the element on the server (so it needs `@lit-labs/ssr`) and loads the
+element's script, which upgrades it in the browser. Props are the element's
+own properties; `class` and `id` go on the element.
+
+```astro
+---
+import Roller from '@randsum/ui/astro/roller'
+import GameCard from '@randsum/ui/astro/game-card'
+---
+
+<Roller size="compact" notation="2d20H+5" />
+<GameCard game="fifth" roll={{ total: 17, result: 17 }} />
+```
+
+Every roller on this site is rendered this way.
 
 ## Theme it
 

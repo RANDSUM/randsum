@@ -427,7 +427,7 @@ export class RandsumRoller extends LitElement {
         </button>`
     return html`<div class="rsui rsui-max">
       <div class="rsui-max-grid">
-        <section class="rsui-max-builder" aria-label="Build a roll">
+        <div class="rsui-max-builder" role="group" aria-label="Build a roll">
           <div class="rsui-row">
             ${notationField(state, { statusId: 'status', placeholder: this.placeholder })}
             ${rollButton(state)}
@@ -441,7 +441,7 @@ export class RandsumRoller extends LitElement {
               </div>`
               : nothing
           }
-        </section>
+        </div>
         ${readout(state, again)} ${this.history ? this.#recent() : nothing}
       </div>
     </div>`
@@ -449,7 +449,7 @@ export class RandsumRoller extends LitElement {
 
   #recent(): TemplateResult {
     const history = this._history
-    return html`<section class="rsui-recent" aria-label="Recent rolls">
+    return html`<div class="rsui-recent" role="group" aria-label="Recent rolls">
       <div class="rsui-recent-head">
         <h2 class="rsui-recent-title">Recent</h2>
         <button
@@ -500,7 +500,7 @@ export class RandsumRoller extends LitElement {
         </div>
         ${this.#historyList(history)}
       </dialog>
-    </section>`
+    </div>`
   }
 }
 

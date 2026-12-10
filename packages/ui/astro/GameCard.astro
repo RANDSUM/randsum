@@ -1,0 +1,27 @@
+---
+// <randsum-game-card> for Astro, rendered on the server with its shadow root filled in
+// (so it shows before any script runs), then upgraded in the browser by the
+// element itself. Props are the element's own properties.
+import { renderElement } from '../dist/ssr.js'
+import type { GameRollLike, StepsLayout } from '../dist/game-card.js'
+
+interface Props {
+  /** The game's shortcode: `daggerheart`, `fifth`. */
+  readonly game?: string | undefined
+  /** Any `@randsum/games` result. */
+  readonly roll?: GameRollLike | undefined
+  /** `lanes` (the default) or `stacks`. */
+  readonly layout?: StepsLayout | undefined
+  readonly class?: string | undefined
+  readonly id?: string | undefined
+}
+
+const { class: className, id, ...properties } = Astro.props
+const html = await renderElement('randsum-game-card', { ...properties, class: className, id }, '')
+---
+
+<Fragment set:html={html} />
+
+<script>
+import '../dist/game-card.js'
+</script>

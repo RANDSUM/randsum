@@ -1,0 +1,39 @@
+---
+// <randsum-table-roller> for Astro, rendered on the server with its shadow root filled in
+// (so it shows before any script runs), then upgraded in the browser by the
+// element itself. Props are the element's own properties.
+import { renderElement } from '../dist/ssr.js'
+import type { TableRows } from '../dist/table-roller.js'
+
+interface Props {
+  /** The table's rows by total: `{ '1-5': … }`. */
+  readonly rows?: TableRows<unknown> | undefined
+  /** A table rolled twice: a column, then a row. */
+  readonly columns?: TableRows<TableRows<unknown>> | undefined
+  /** Each die's sides (default 20). */
+  readonly sides?: number | undefined
+  /** How many dice (default 1). */
+  readonly quantity?: number | undefined
+  /** The button's text. */
+  readonly label?: string | undefined
+  /** Lists every row and marks the one it lands on. */
+  readonly showRows?: boolean | undefined
+  /** Disables the button. */
+  readonly disabled?: boolean | undefined
+  readonly class?: string | undefined
+  readonly id?: string | undefined
+}
+
+const { class: className, id, ...properties } = Astro.props
+const html = await renderElement(
+  'randsum-table-roller',
+  { ...properties, class: className, id },
+  ''
+)
+---
+
+<Fragment set:html={html} />
+
+<script>
+import '../dist/table-roller.js'
+</script>

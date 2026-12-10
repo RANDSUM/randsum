@@ -238,7 +238,7 @@ export function rollSteps(
       const pool = poolName(record)
       if (multiPool && visibleSteps(record).length === 1) return plainPool(record, pool)
       const t = timeline(record)
-      return html`<section class="rsui-pool-group" aria-label=${pool.text}>
+      return html`<div class="rsui-pool-group" role="group" aria-label=${pool.text}>
         ${
           multiPool
             ? html`<h3 class="rsui-pool-heading">
@@ -247,7 +247,7 @@ export function rollSteps(
             : nothing
         }
         ${layout === 'stacks' ? stacks(t) : lanes(t)}
-      </section>`
+      </div>`
     })}
   </div>`
 }

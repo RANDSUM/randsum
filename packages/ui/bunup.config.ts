@@ -3,6 +3,7 @@ import { defineConfig } from 'bunup'
 export default defineConfig({
   entry: [
     'src/check.ts',
+    'src/game-card.ts',
     'src/game-roll.ts',
     'src/key-pad.ts',
     'src/keys.ts',
@@ -21,6 +22,7 @@ export default defineConfig({
     'src/notation-field.ts',
     'src/preset-list.ts',
     'src/presets.ts',
+    'src/react/game-card.ts',
     'src/react/key-pad.ts',
     'src/react/notation-field.ts',
     'src/react/preset-list.ts',
@@ -28,6 +30,7 @@ export default defineConfig({
     'src/react/roll-button.ts',
     'src/react/roll-steps.ts',
     'src/react/roller.ts',
+    'src/react/scope.ts',
     'src/react/status-line.ts',
     'src/react/table-roller.ts',
     'src/react/use-roller.ts',
@@ -42,6 +45,7 @@ export default defineConfig({
     'src/svelte.ts',
     'src/table-roller.ts',
     'src/timeline.ts',
+    'src/vue/game-card.ts',
     'src/vue/key-pad.ts',
     'src/vue/notation-field.ts',
     'src/vue/preset-list.ts',
@@ -49,6 +53,7 @@ export default defineConfig({
     'src/vue/roll-button.ts',
     'src/vue/roll-steps.ts',
     'src/vue/roller.ts',
+    'src/vue/scope.ts',
     'src/vue/status-line.ts',
     'src/vue/table-roller.ts',
     'src/vue/use-roller.ts'
