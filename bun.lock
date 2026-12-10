@@ -55,6 +55,7 @@
         "@randsum/notation-spec": "workspace:~",
         "@randsum/roller": "workspace:~",
         "@randsum/ui": "workspace:~",
+        "@srdtown/ui": "~0.2.0",
         "@stackblitz/sdk": "~1.11.1",
         "astro": "7.4.13",
         "astro-expressive-code": "0.44.4",

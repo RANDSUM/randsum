@@ -1,6 +1,9 @@
 ---
 // The landing page's footer: the family with each product's die, the docs
-// people look for most, and where the project lives.
+// people look for most, and where the project lives. It is @srdtown/ui's
+// st-footer in the RANDSUM theme, so it carries the JRVS.works stamp on the
+// small-print line.
+import StFooter from '@srdtown/ui/astro/footer'
 import PipMark from '../PipMark.astro'
 import { PRODUCT_LABELS, PRODUCTS } from '../../utils/product'
 import { projectLinks, RELEASE_URL, ROLLER_VERSION } from '../../utils/project'
@@ -22,14 +25,14 @@ const columns = [
 const year = new Date().getFullYear()
 ---
 
-<footer class="landing-footer not-content">
+<StFooter class="landing-footer not-content" label="Footer">
   <div class="footer-grid">
     <div class="footer-brand">
       <p class="footer-wordmark"><PipMark variant="knockout" size={22} /> RANDSUM</p>
       <p class="footer-tagline">Throw Dice, Not Exceptions.</p>
       <a class="footer-version" href={RELEASE_URL}>@randsum/roller v{ROLLER_VERSION}</a>
     </div>
-    <nav class="footer-links" aria-label="Footer">
+    <div class="footer-links">
       <div class="footer-col">
         <h2>Products</h2>
         <ul>
@@ -61,23 +64,36 @@ const year = new Date().getFullYear()
           </ul>
         </div>
       ))}
-    </nav>
+    </div>
   </div>
-  <p class="footer-legal">
+  <p slot="note" class="footer-legal">
     &copy; {year} RANDSUM, made by <a href="https://alxjrvs.com/" rel="author">Alex Jarvis</a>. Open
     source under the MIT license.
   </p>
-</footer>
+</StFooter>
 
-<style>
+<style is:global>
+/* Global: the class sits on the kit element, which Astro's scoping never
+   reaches. Its links and small print are styled, scoped, below. */
 .landing-footer {
   max-width: 72rem;
   margin: 5rem auto 0;
   padding: 3rem 0.5rem 2rem;
   border-top: var(--rs-border);
+  background: none;
+  color: var(--rs-gray-3);
 }
 
+.landing-footer::part(footer) {
+  inline-size: 100%;
+  gap: 2.5rem;
+  padding-block: 0;
+}
+</style>
+
+<style>
 .footer-grid {
+  flex: 1 1 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 2rem;
@@ -161,7 +177,7 @@ const year = new Date().getFullYear()
 }
 
 .footer-legal {
-  margin: 2.5rem 0 0;
+  margin: 0;
   font-size: var(--rs-text-xs);
   color: var(--rs-gray-3);
 }

@@ -3,7 +3,8 @@
  *
  * randsum.dev loads it first through Starlight's customCss, and custom.css maps
  * Starlight's --sl-color-* onto it. components/rollers/rollers.css maps
- * @randsum/ui's --rsui-* tokens onto it. The /spec pages' spec.css @imports it and aliases its own
+ * @randsum/ui's --rsui-* tokens onto it, and the block after :root fills
+ * @srdtown/ui's --st-* roles from it. The /spec pages' spec.css @imports it and aliases its own
  * --bg/--surface/--text-* names to it.
  *
  * Every mode-dependent colour is written once as light-dark(light, dark). The
@@ -162,6 +163,37 @@
 
   --rs-duration: 150ms;
   --rs-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The @srdtown/ui roles (the kit randsum.dev's footer and buttons come from,
+   and that @randsum/ui extends), filled from the theme above so the kit wears
+   RANDSUM's look. On html, so each product page's --rs-accent reaches
+   --st-brand. */
+:root {
+  --st-ground: var(--rs-bg);
+  --st-raised: var(--rs-bg);
+  --st-sunken: var(--rs-gray-7);
+  --st-overlay: var(--rs-scrim);
+  --st-line: var(--rs-gray-5);
+  --st-line-strong: var(--rs-gray-4);
+  --st-ink: var(--rs-fg);
+  --st-ink-muted: var(--rs-gray-2);
+  --st-ink-subtle: var(--rs-gray-3);
+  --st-brand: var(--rs-accent);
+  --st-on-brand: var(--rs-on-accent);
+  --st-danger: var(--rs-error);
+  --st-success: var(--rs-success);
+  --st-warning: var(--rs-warn);
+  --st-focus: var(--rs-accent);
+  --st-font-body: var(--rs-font-sans);
+  --st-font-display: var(--rs-font-heading);
+  --st-font-mono: var(--rs-font-mono);
+  --st-text-sm: var(--rs-text-sm);
+  --st-text-md: var(--rs-text-base);
+  --st-radius: var(--rs-radius-md);
+  --st-radius-lg: var(--rs-radius-lg);
+  --st-shadow: var(--rs-shadow-overlay);
+  --st-motion: var(--rs-duration);
 }
 
 html[data-product='roller'] {
