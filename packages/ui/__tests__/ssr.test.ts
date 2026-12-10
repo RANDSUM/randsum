@@ -64,3 +64,13 @@ describe('upgrading a server-rendered element', () => {
     expect(el.shadowRoot?.querySelectorAll('.rsui-compact')).toHaveLength(1)
   })
 })
+
+describe('the @srdtown/ui extension', () => {
+  test('renders the kit’s footer with the Rolls by RANDSUM stamp in one call', async () => {
+    const out = await renderToString(
+      '<st-footer><a href="/about/">About</a><randsum-rolls-by slot="stamps"></randsum-rolls-by></st-footer>'
+    )
+    expect(out).toContain('st-jrvs-works-stamp')
+    expect(out).toContain('aria-label="Rolls by RANDSUM"')
+  })
+})

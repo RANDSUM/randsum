@@ -7,10 +7,15 @@
 //   import { renderToString } from '@randsum/ui/ssr'
 //   const html = await renderToString('<randsum-roller size="mini" notation="4d6L"></randsum-roller>')
 //
+// @randsum/ui extends @srdtown/ui, so the markup may mix both kits' tags:
+// `<st-footer>` with a `<randsum-rolls-by slot="stamps">` renders in one call.
+//
 // Runs in Node, Bun, Deno and edge runtimes. Needs @lit-labs/ssr installed.
 import { render } from '@lit-labs/ssr'
 import { collectResult } from '@lit-labs/ssr/lib/render-result.js'
 import { unsafeStatic, html as staticHtml } from 'lit/static-html.js'
+// Defines every st-* element for the server (after @lit-labs/ssr's DOM shim).
+import '@srdtown/ui/ssr'
 import './roller'
 import './scope'
 import './notation-field'
@@ -22,9 +27,10 @@ import './game-card'
 import './readout'
 import './roll-steps'
 import './table-roller'
+import './rolls-by'
 
 /**
- * Renders HTML that contains `<randsum-*>` tags. Attributes carry the
+ * Renders HTML that contains `<randsum-*>` (and `<st-*>`) tags. Attributes carry the
  * properties (`presets` and `keys` as JSON). Resolves to the HTML string.
  */
 export async function renderToString(markup: string): Promise<string> {
