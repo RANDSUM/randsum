@@ -74,7 +74,13 @@ also writes the notation spec (`dist-notation/`) and the Roller app
   the rollback commands below. Redeploying an unchanged surface is a no-op
   version upload, so this costs CI minutes rather than correctness. A manual run
   can narrow to one surface — see below.
-- Without the `CLOUDFLARE_API_TOKEN` repository secret every deploy job **fails
+- Workflow credentials (`CLOUDFLARE_API_TOKEN`, `DISCORD_TOKEN`,
+  `NOTATION_SPEC_PUSH_TOKEN`, `CODECOV_TOKEN`) live in the `randsum` 1Password
+  Environment. GitHub holds only the org secret `OP_SERVICE_ACCOUNT_TOKEN` (the
+  `randsum-ci` service account, read-only on that Environment) and the org
+  variable `OP_ENVIRONMENT_ID`; `.github/actions/op-env` loads the values into a
+  job, masked.
+- Without `CLOUDFLARE_API_TOKEN` every deploy job **fails
   red** with an `::error::` line: there is no second host, so a missing or
   renamed secret must not read as green. New **version IDs** in the deploy log
   are the proof a deploy happened.
@@ -211,8 +217,8 @@ thing that changed about operating this service.
 
 - The Worker needs **no `DISCORD_TOKEN`**. HTTP interactions are authenticated by
   request signature, so the most sensitive credential is simply not deployed. The
-  token lives only in the `DISCORD_TOKEN` repository secret, for command
-  registration.
+  token lives only as `DISCORD_TOKEN` in the `randsum` 1Password Environment,
+  for command registration.
   `DISCORD_PUBLIC_KEY` is a committed `var`, not a secret — the reasoning is in
   `wrangler.jsonc`, and it verifies signatures rather than producing them.
 - `bot.randsum.dev` is declared in `routes` as a `custom_domain`, so a deploy
@@ -269,7 +275,7 @@ never writes it. The bot deploy job does instead: after the Worker deploy it run
 `deploy-commands`, one idempotent bulk-overwrite PUT of the whole barrel, whenever
 `src/commands/**` or `deploy-commands.ts` changed since the last successful
 deploy, and on every manual bot deploy.
-It fails red if the `DISCORD_TOKEN` secret is missing.
+It fails red if `DISCORD_TOKEN` is missing from the 1Password Environment.
 
 That closes the gap behind #1191, which renamed `/su` to `/salvageunion` without a
 registration write: every invocation timed out for a week while the bot was
@@ -298,7 +304,7 @@ A rolled-back command *schema* does not roll back the registry: re-run
 The Worker does not hold this token; only command registration uses it.
 
 1. Discord Developer Portal → application → **Bot** → **Reset Token**.
-2. `gh secret set DISCORD_TOKEN --repo RANDSUM/randsum`, and use the new value
+2. Replace `DISCORD_TOKEN` in the `randsum` 1Password Environment (desktop app), and use the new value
    wherever you run `deploy-commands` locally.
 
 Resetting revokes the old token immediately. `DISCORD_CLIENT_ID` is the
