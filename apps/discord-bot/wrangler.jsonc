@@ -30,9 +30,13 @@
       "custom_domain": true
     }
   ],
+  // Workers Issues groups this Worker's errors (uncaught throws, 5xx,
+  // console.error) so they can be watched; source maps point them at src/.
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "issues": { "enabled": true }
   },
+  "upload_source_maps": true,
   // DISCORD_PUBLIC_KEY is committed, deliberately, reversing what an earlier
   // revision of this file argued.
   //
