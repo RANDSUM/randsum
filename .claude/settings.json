@@ -11,5 +11,19 @@
         ]
       }
     ]
+  },
+  "env": {
+    "SRDTOWN_HOOKS_OFF": "typecheck"
+  },
+  "extraKnownMarketplaces": {
+    "srdtown": {
+      "source": {
+        "source": "github",
+        "repo": "jrvs-works/srdtown"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "srdtown@srdtown": true
   }
 }
