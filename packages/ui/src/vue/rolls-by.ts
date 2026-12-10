@@ -9,6 +9,8 @@ export type { RollsByVariant } from '../rolls-by'
 
 export interface RollsByProps {
   readonly href?: string
+  /** The link's target, such as `_blank` (which adds `rel="noopener"`). */
+  readonly target?: string
   /** `outline` (the default) or `knockout`, for small sizes. */
   readonly variant?: RollsByVariant
   /** Shows only the mark, without "Rolls by". */
@@ -17,5 +19,5 @@ export interface RollsByProps {
 
 export const RollsBy: DefineSetupFnComponent<RollsByProps> = defineComponent(
   (props: RollsByProps) => () => renderElement('randsum-rolls-by', { ...props }),
-  { name: 'RandsumRollsBy', props: ['href', 'variant', 'markOnly'] }
+  { name: 'RandsumRollsBy', props: ['href', 'target', 'variant', 'markOnly'] }
 )

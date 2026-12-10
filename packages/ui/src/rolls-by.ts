@@ -5,7 +5,7 @@
 // host's ink; it links to randsum.dev. The words are Gabarito 700 drawn as
 // outlines, so the stamp needs no font. apps/site/public/brand/rolls-by-randsum*.svg
 // are the same art as standalone files.
-import { css, html, LitElement, svg } from 'lit'
+import { css, html, LitElement, nothing, svg } from 'lit'
 import type { CSSResultGroup, PropertyDeclarations, SVGTemplateResult, TemplateResult } from 'lit'
 import { define, freshShadowRoot } from './internal/element'
 
@@ -84,12 +84,15 @@ export class RandsumRollsBy extends LitElement {
 
   static override properties: PropertyDeclarations = {
     href: { type: String },
+    target: { type: String },
     variant: { type: String, reflect: true },
     markOnly: { type: Boolean, attribute: 'mark-only', reflect: true }
   }
 
   /** Where the stamp links. Defaults to https://randsum.dev. */
   declare href: string
+  /** The link's target, such as `_blank` for a new tab (which also sets `rel="noopener"`). Unset by default. */
+  declare target: string | undefined
   /** The mark's finish. Defaults to `outline`. */
   declare variant: RollsByVariant
   /** Shows only the mark, without "Rolls by". */
@@ -98,6 +101,7 @@ export class RandsumRollsBy extends LitElement {
   constructor() {
     super()
     this.href = ROLLS_BY_HREF
+    this.target = undefined
     this.variant = 'outline'
     this.markOnly = false
   }
@@ -111,7 +115,13 @@ export class RandsumRollsBy extends LitElement {
     const variant: RollsByVariant = this.variant === 'knockout' ? 'knockout' : 'outline'
     const width = this.markOnly ? 100 : STAMP_WIDTH
     const x = this.markOnly ? 0 : MARK_X
-    return html`<a part="link" href=${this.href} aria-label=${ROLLS_BY_LABEL}
+    const target = this.target || undefined
+    return html`<a
+      part="link"
+      href=${this.href}
+      target=${target ?? nothing}
+      rel=${target === '_blank' ? 'noopener' : nothing}
+      aria-label=${ROLLS_BY_LABEL}
       ><svg part="stamp" viewBox=${`0 0 ${width} 100`} fill="currentColor" aria-hidden="true" focusable="false">
         ${this.markOnly ? svg`` : svg`<path part="words" d=${WORDS}></path>`}
         <g part="mark" transform=${`translate(${x} 0)`}>${rollsByMark(variant)}</g>

@@ -80,6 +80,7 @@ declare module 'svelte/elements' {
     }
     'randsum-rolls-by': HTMLAttributes<HTMLElement> & {
       readonly href?: string
+      readonly target?: string
       readonly variant?: RollsByVariant
       readonly 'mark-only'?: boolean
     }
