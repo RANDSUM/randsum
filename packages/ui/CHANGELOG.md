@@ -1,5 +1,13 @@
 # @randsum/ui
 
+## 0.4.0
+
+### Minor Changes
+
+- [#1465](https://github.com/RANDSUM/randsum/pull/1465) [`720e681`](https://github.com/RANDSUM/randsum/commit/720e6818bb26691b3f0c4d1e9f230cbf2669cf45) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Add `<randsum-rolls-by>`, the "Rolls by RANDSUM" footer stamp: "Rolls by" and the RANDSUM mark in one colour, linked to randsum.dev, with `variant` (`outline`, `knockout`) and `mark-only`. React and Vue wrappers, an Astro component and Svelte types come with it.
+
+- [#1469](https://github.com/RANDSUM/randsum/pull/1469) [`3ca605d`](https://github.com/RANDSUM/randsum/commit/3ca605db42e199f8e526a1802bbf8259c5c9d248) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `@randsum/ui` now extends `@srdtown/ui`. Every `--rsui-*` token falls back to the matching `--st-*` theme role, so a page themed for the kit themes the roller too. `@randsum/ui/ssr` renders `st-*` tags as well as `randsum-*` ones, and it now renders `<randsum-rolls-by>`, which it used to leave empty. The Rolls by RANDSUM stamp is now one line of the surrounding text tall (`1lh`), so it no longer adds height to a footer.
+
 ## 0.3.0
 
 ### Minor Changes
