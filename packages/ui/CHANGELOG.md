@@ -1,5 +1,11 @@
 # @randsum/ui
 
+## 0.5.0
+
+### Minor Changes
+
+- [#1470](https://github.com/RANDSUM/randsum/pull/1470) [`2e5dae8`](https://github.com/RANDSUM/randsum/commit/2e5dae8d1706e2d24ac4de5b6e3a1ba206778df3) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `<randsum-rolls-by>` takes `target` (React, Vue, Astro and Svelte too): `target="_blank"` opens randsum.dev in a new tab with `rel="noopener"`. `@randsum/ui` now depends on `@srdtown/ui` `>=0.4.0 <1`, so a site on any 0.x kit from 0.4 on gets one copy of it.
+
 ## 0.4.0
 
 ### Minor Changes
