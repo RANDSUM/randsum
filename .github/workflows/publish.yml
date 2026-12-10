@@ -91,7 +91,9 @@ jobs:
         with:
           # The input defaults to github.token; it is also handed to the script
           # as GITHUB_TOKEN, which changelog-github needs.
-          script: bun changeset version && bun run sync:template-pins
+          # changesets/action runs this without a shell, so the two steps
+          # (version, then the Discord template's pins) are one root script.
+          script: bun run version:packages
           pr-title: 'chore: version packages'
           commit-message: 'chore: version packages'
       - name: Start CI on the version PR
