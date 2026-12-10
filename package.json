@@ -36,6 +36,7 @@
   "scripts": {
     "prepare": "[ -z \"$CI\" ] && [ -d .git ] && (git config --unset-all --local core.hooksPath 2>/dev/null; lefthook install) || true",
     "check:workspace-scripts": "bun scripts/check-workspace-scripts.ts",
+    "sync:template-pins": "bun scripts/sync-template-pins.ts",
     "skills:sync": "bun scripts/sync-cloudflare-skills.ts",
     "check:ci-aggregator": "bun scripts/check-ci-aggregator.ts",
     "check:changesets": "bun scripts/check-changesets.ts",
