@@ -1,0 +1,19 @@
+name: Audit (weekly)
+# The whole-tree advisory report, weekly and on demand, so advisories newly
+# published against unchanged code surface. It gates nothing: PRs and pushes to
+# main are gated by ci.yml's `audit` job, which fails only on what a change adds.
+# Both are the shared check from https://github.com/jrvs-works/ci.
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    permissions:
+      contents: read
+      checks: read
+    uses: jrvs-works/ci/.github/workflows/audit.yml@v1

@@ -41,6 +41,8 @@ bun run                                  # List every root script
 
 Run `bun run check` before you push. `bun test` does not typecheck, so a passing test can still break `typecheck`.
 
+Then review the change (`/code-review` in Claude Code) until it passes, and stamp it: `bun review-stamp stamp pass`. CI's Review check, shared from [jrvs-works/ci](https://github.com/jrvs-works/ci) with its Audit check, fails any commit without a passing stamp for its exact diff. Never stamp without the review.
+
 ## TypeScript Conventions
 
 - Strict mode with `isolatedDeclarations`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`

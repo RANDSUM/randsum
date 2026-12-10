@@ -61,6 +61,8 @@ Run `bun run fix:all` to auto-fix lint and format issues.
 4. Use conventional commit messages (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`)
 5. Open a PR with a clear description of what and why
 
+Every commit also needs a review stamp: the Review check (shared from [jrvs-works/ci](https://github.com/jrvs-works/ci)) fails a commit without one. With Claude Code, run `/code-review` until it passes, then `bun review-stamp stamp pass`, before you push. Without it, open the PR anyway: a maintainer reviews it and adds the stamp before it merges.
+
 ### Git Hooks (Lefthook)
 
 `bun install` installs the hooks through the root `prepare` script. It skips that when `$CI` is set, so CI runners never install them and a CI `git push` does not run pre-push.

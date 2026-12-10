@@ -1,6 +1,8 @@
-# Every action here is pinned to a commit SHA.
+# Every action here is pinned to a commit SHA, except the shared JRVS.works
+# checks, which follow their `v1` tag by design (their own actions do too).
 rules:
   unpinned-uses:
     config:
       policies:
+        'jrvs-works/*': ref-pin
         '*': hash-pin
