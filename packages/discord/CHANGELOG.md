@@ -1,5 +1,11 @@
 # @randsum/discord
 
+## 0.2.0
+
+### Minor Changes
+
+- [#1461](https://github.com/RANDSUM/randsum/pull/1461) [`c2b7fd9`](https://github.com/RANDSUM/randsum/commit/c2b7fd9495c5b3131087e72fd047fbc1bd44a9ad) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Grow a bot past dice without leaving the kit: commands can defer (the reply is edited in through the webhook), answer autocomplete, use subcommands and groups, and read the user, guild, channel and locale. Views may mix builders with raw Components V2 JSON. `createWorker` takes a `fallback` for a bot's own routes, an optional `interactionsPath` and an `onError` hook. `dispatchInteraction` is now async.
+
 ## 0.1.0
 
 ### Minor Changes

@@ -1,5 +1,25 @@
 # @randsum/ui
 
+## 0.3.0
+
+### Minor Changes
+
+- [#1462](https://github.com/RANDSUM/randsum/pull/1462) [`85b6559`](https://github.com/RANDSUM/randsum/commit/85b6559861b4e5dbbbba581063734c1bf3d33e94) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Every component is a Lit element first, with a wrapper for each framework:
+  
+  - New `<randsum-game-card>` (`@randsum/ui/game-card`, plus `react/game-card` and `vue/game-card`) shows any `@randsum/games` result: the total, the game's headline and effects, and every step of the dice.
+  - New Astro components for every element at `@randsum/ui/astro/<element>`. They render on the server and upgrade in the browser.
+  - New React and Vue `Scope` wrappers.
+  - `@randsum/ui/ssr` adds `renderElement(tag, properties)` and `elementMarkup`.
+  - A table roller's `rows` and `columns`, a game card's `roll` and the roll steps' `records` can be set as JSON attributes.
+  - Accessibility: result and step groups no longer create landmarks, so a page can hold many rollers. The table roller's row list is labelled.
+
+- [#1460](https://github.com/RANDSUM/randsum/pull/1460) [`fc4767b`](https://github.com/RANDSUM/randsum/commit/fc4767b97e49ad4e31411e17896ea5a19ede66a7) Thanks [@alxjrvs](https://github.com/alxjrvs)! - New `<randsum-table-roller>` (`@randsum/ui/table-roller`, plus `react/table-roller` and `vue/table-roller`): rolls on a table the page owns through `@randsum/games/tables` and shows the row it landed on. It is unstyled, with `part`s for `::part()` styling, so a site such as salvageunion.io keeps its own design. `@randsum/ui` now depends on `@randsum/games`.
+
+### Patch Changes
+
+- Updated dependencies [[`68ef7f6`](https://github.com/RANDSUM/randsum/commit/68ef7f62447299eb8537090e1fdf2baf3d65317b)]:
+  - @randsum/games@6.0.0
+
 ## 0.2.0
 
 ### Minor Changes
