@@ -1364,7 +1364,7 @@
 
     "jose": ["jose@6.2.14", "", {}, "sha512-3JasLuki1NRLQvY4wCoC37KZk4qxoBx2k2aFqLxT84IezqW0bkJKnNtxnZj/Fu1xsQivoc/lytxaRHJoGLjJ1A=="],
 
-    "jrvs-works-ci": ["jrvs-works-ci@github:jrvs-works/ci#2f38b14", { "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs" } }, "jrvs-works-ci-2f38b14", "sha512-3UEAeIjkUWbf9pO7E3xtmrJ7msQszZl2ea0BGMLxkFdidp6rY2hohkewsJZjxFCMBbzGNcrJD8WOXH4igzADVg=="],
+    "jrvs-works-ci": ["jrvs-works-ci@github:jrvs-works/ci#4ab9196", { "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs" } }, "jrvs-works-ci-4ab9196", "sha512-FO4A+AVo5iCHsn0XJvWKmIaSRka3QaIlhNRrkvu9GgqpSXCEecq0P7Xu9y7ym+Wi/rQ1zgwZqWxwUrL23Mtyqw=="],
 
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 
