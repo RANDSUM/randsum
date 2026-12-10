@@ -8,6 +8,8 @@ import type { RollsByVariant } from '../dist/rolls-by.js'
 interface Props {
   /** Where the stamp links (default https://randsum.dev). */
   readonly href?: string | undefined
+  /** The link's target, such as `_blank` (which adds `rel="noopener"`). */
+  readonly target?: string | undefined
   /** `outline` (the default) or `knockout`. */
   readonly variant?: RollsByVariant | undefined
   /** Shows only the mark. */

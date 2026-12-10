@@ -29,6 +29,17 @@ describe('<randsum-rolls-by>', () => {
     expect(part(el, 'stamp')?.getAttribute('fill')).toBe('currentColor')
   })
 
+  test('opens in the same tab by default, and in a new one with target="_blank" (rel noopener)', async () => {
+    const plain = await mount()
+    expect(part(plain, 'link')?.hasAttribute('target')).toBe(false)
+    expect(part(plain, 'link')?.hasAttribute('rel')).toBe(false)
+    const fresh = await mount(e => {
+      e.target = '_blank'
+    })
+    expect(part(fresh, 'link')?.getAttribute('target')).toBe('_blank')
+    expect(part(fresh, 'link')?.getAttribute('rel')).toBe('noopener')
+  })
+
   test('mark-only drops the words and squares the stamp', async () => {
     const el = await mount(e => {
       e.markOnly = true
