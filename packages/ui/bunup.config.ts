@@ -29,6 +29,7 @@ export default defineConfig({
     'src/react/roll-steps.ts',
     'src/react/roller.ts',
     'src/react/status-line.ts',
+    'src/react/table-roller.ts',
     'src/react/use-roller.ts',
     'src/readout.ts',
     'src/roll-button.ts',
@@ -39,6 +40,7 @@ export default defineConfig({
     'src/ssr.ts',
     'src/status-line.ts',
     'src/svelte.ts',
+    'src/table-roller.ts',
     'src/timeline.ts',
     'src/vue/key-pad.ts',
     'src/vue/notation-field.ts',
@@ -48,6 +50,7 @@ export default defineConfig({
     'src/vue/roll-steps.ts',
     'src/vue/roller.ts',
     'src/vue/status-line.ts',
+    'src/vue/table-roller.ts',
     'src/vue/use-roller.ts'
   ],
   format: ['esm'],

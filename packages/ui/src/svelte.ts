@@ -15,8 +15,10 @@ import type { Key } from './keys'
 import type { Preset } from './presets'
 import type { RollerSize } from './roller'
 import type { RollerState } from './roller-state'
+import type { RandsumTableRollEvent, RowText, TableRollerResult, TableRows } from './table-roller'
 
 export type { RandsumChangeEvent, RandsumRollEvent } from './internal/element'
+export type { RandsumTableRollEvent } from './table-roller'
 
 interface RandsumEvents {
   readonly 'onrandsum-change'?: (event: RandsumChangeEvent) => void
@@ -56,5 +58,18 @@ declare module 'svelte/elements' {
     }
     'randsum-readout': PartAttributes & { readonly layout?: StepsLayout }
     'randsum-roll-steps': PartAttributes & { readonly layout?: StepsLayout }
+    'randsum-table-roller': HTMLAttributes<HTMLElement> & {
+      readonly rows?: TableRows<unknown>
+      readonly columns?: TableRows<TableRows<unknown>>
+      readonly sides?: number
+      readonly quantity?: number
+      readonly label?: string
+      readonly 'show-rows'?: boolean
+      readonly disabled?: boolean
+      readonly result?: TableRollerResult
+      readonly rowText?: (row: unknown) => RowText
+      readonly randomFn?: () => number
+      readonly 'onrandsum-table-roll'?: (event: RandsumTableRollEvent) => void
+    }
   }
 }

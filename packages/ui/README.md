@@ -132,6 +132,7 @@ const html = await renderToString('<randsum-roller size="mini" notation="4d6L"><
 | `@randsum/ui/preset-list`          | `<randsum-preset-list>`: named rolls, as chips or a list         |
 | `@randsum/ui/readout`              | `<randsum-readout>`: the total and every step                    |
 | `@randsum/ui/roll-steps`           | `<randsum-roll-steps>`: just the steps of a roll                 |
+| `@randsum/ui/table-roller`         | `<randsum-table-roller>`: an unstyled roll on a table you own (`react/` and `vue/` too) |
 | `@randsum/ui/react/roller` (and `react/<part>`) | `Roller`, `useRoller` and each part, for React     |
 | `@randsum/ui/vue/roller` (and `vue/<part>`)     | `Roller`, `useRoller` and each part, for Vue       |
 | `@randsum/ui/native/roller` (and `native/<part>`) | `Roller`, `useRoller`, each part and the theme, for React Native |

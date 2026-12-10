@@ -50,6 +50,7 @@
       "dependencies": {
         "@astrojs/react": "7.1.9",
         "@astrojs/starlight": "0.43.2",
+        "@randsum/games": "workspace:~",
         "@randsum/notation-spec": "workspace:~",
         "@randsum/roller": "workspace:~",
         "@randsum/ui": "workspace:~",
@@ -135,6 +136,7 @@
       "name": "@randsum/ui",
       "version": "0.2.0",
       "dependencies": {
+        "@randsum/games": "workspace:~",
         "@randsum/roller": "workspace:~",
         "lit": "3.3.3",
       },

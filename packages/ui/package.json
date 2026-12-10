@@ -179,6 +179,12 @@
         "default": "./dist/react/status-line.js"
       }
     },
+    "./react/table-roller": {
+      "import": {
+        "types": "./dist/react/table-roller.d.ts",
+        "default": "./dist/react/table-roller.js"
+      }
+    },
     "./react/use-roller": {
       "import": {
         "types": "./dist/react/use-roller.d.ts",
@@ -239,6 +245,12 @@
         "default": "./dist/svelte.js"
       }
     },
+    "./table-roller": {
+      "import": {
+        "types": "./dist/table-roller.d.ts",
+        "default": "./dist/table-roller.js"
+      }
+    },
     "./timeline": {
       "import": {
         "types": "./dist/timeline.d.ts",
@@ -293,6 +305,12 @@
         "default": "./dist/vue/status-line.js"
       }
     },
+    "./vue/table-roller": {
+      "import": {
+        "types": "./dist/vue/table-roller.d.ts",
+        "default": "./dist/vue/table-roller.js"
+      }
+    },
     "./vue/use-roller": {
       "import": {
         "types": "./dist/vue/use-roller.d.ts",
@@ -336,6 +354,7 @@
     "randsum"
   ],
   "dependencies": {
+    "@randsum/games": "workspace:~",
     "@randsum/roller": "workspace:~",
     "lit": "3.3.3"
   },
@@ -495,6 +514,10 @@
       "limit": "11.5 KB"
     },
     {
+      "path": "dist/react/table-roller.js",
+      "limit": "23.15 KB"
+    },
+    {
       "path": "dist/react/use-roller.js",
       "limit": "14 KB"
     },
@@ -531,6 +554,10 @@
       "limit": "0.25 KB"
     },
     {
+      "path": "dist/table-roller.js",
+      "limit": "22.85 KB"
+    },
+    {
       "path": "dist/timeline.js",
       "limit": "9 KB"
     },
@@ -565,6 +592,10 @@
     {
       "path": "dist/vue/status-line.js",
       "limit": "11.4 KB"
+    },
+    {
+      "path": "dist/vue/table-roller.js",
+      "limit": "23.05 KB"
     },
     {
       "path": "dist/vue/use-roller.js",
