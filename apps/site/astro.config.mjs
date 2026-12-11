@@ -1,12 +1,12 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config'
 
-import sitemap from '@astrojs/sitemap'
+import fs from 'node:fs'
 import starlight from '@astrojs/starlight'
 import starlightPageActions from 'starlight-page-actions'
 import starlightSidebarTopics from 'starlight-sidebar-topics'
 import react from '@astrojs/react'
-import { curatedLlmsTxt } from './src/integrations/curated-llms-txt'
+import srdtown from '@srdtown/astro'
 
 // https://astro.build/config
 export default defineConfig({
@@ -47,10 +47,28 @@ export default defineConfig({
     environments: { prerender: { resolve: { external: ['satteri'] } } }
   },
   integrations: [
-    // /app-shell/ is the Roller's shell, moved to app.randsum.dev by
-    // scripts/build-app.ts; randsum.dev never serves it.
-    sitemap({
-      filter: page => !page.includes('/app-shell/') && !page.includes('/spec/')
+    // The SrdTown kit's build tooling: the sitemap, llms.txt and the build
+    // refusals (dead links, page titles). Only this private site uses
+    // @srdtown/astro; no published RANDSUM package depends on it. Listed before starlight(), which
+    // otherwise adds a sitemap of its own; its files still go in after every
+    // other integration's, so its llms.txt replaces the page list
+    // starlight-page-actions writes.
+    srdtown({
+      // Not a game's site: only its name and address.
+      game: { name: 'RANDSUM', site: 'https://randsum.dev' },
+      info: false,
+      llms: {
+        // The one hand-edited source, the repo root.
+        text: fs.readFileSync(new URL('../../llms.txt', import.meta.url), 'utf-8'),
+        pages: 'Documentation Pages'
+      },
+      replaces: ['/llms.txt'],
+      // /app-shell/ is the Roller's shell, moved to app.randsum.dev by
+      // scripts/build-app.ts, and /spec/ moves to notation.randsum.dev
+      // (scripts/build-notation.ts): randsum.dev serves neither.
+      sitemap: { exclude: ['/app-shell/*', '/spec/*'] },
+      // Those two hosts' pages link files that live on their own hosts.
+      refuse: { ignore: ['/app-shell', '/spec'] }
     }),
     starlight({
       title: 'RANDSUM',
@@ -233,9 +251,6 @@ export default defineConfig({
       ],
       customCss: ['./src/styles/theme.css', './src/styles/custom.css']
     }),
-    // Must stay after starlight(): it rewrites the llms.txt that
-    // starlight-page-actions generates in the same build:done phase.
-    curatedLlmsTxt(),
     react()
   ],
   prefetch: false,
