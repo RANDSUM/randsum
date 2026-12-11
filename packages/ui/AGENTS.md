@@ -18,8 +18,9 @@ native views on the same state.
 `@randsum/ui` is an extension of `@srdtown/ui`, the shared UI of the
 JRVS.works sites: the kit owns layout, controls, the footer and the JRVS.works
 stamp; this package adds the dice (the roller, its parts, the game card, the
-table roller and the Rolls by RANDSUM stamp). It depends on `@srdtown/ui`,
-never the reverse. Two things tie them together:
+table roller and the Rolls by RANDSUM stamp). `@srdtown/ui` is an optional
+peer, never a dependency, so a page without the kit never installs it; the
+kit never imports this package. Two things tie them together:
 
 - Theme: `src/tokens.css` falls back from each `--rsui-*` token to the
   matching `--st-*` role (`--st-brand`, `--st-ink`, …), so a page themed for
@@ -27,7 +28,8 @@ never the reverse. Two things tie them together:
   `--rsui-*` still wins.
 - Server rendering: `src/ssr.ts` imports `@srdtown/ui/ssr`, so one
   `renderToString` call renders markup that mixes `st-*` and `randsum-*`
-  tags (an `st-footer` carrying `randsum-rolls-by`).
+  tags (an `st-footer` carrying `randsum-rolls-by`). So `@randsum/ui/ssr`
+  needs `@srdtown/ui` installed, as it needs `@lit-labs/ssr`.
 
 Put a dice element in the kit's elements, never a copy of one: layout,
 buttons and the footer come from `@srdtown/ui`.
