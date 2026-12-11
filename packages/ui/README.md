@@ -121,8 +121,8 @@ the web use the elements instead.
 
 `@randsum/ui/ssr` renders the elements on the server with their shadow roots
 filled in (Declarative Shadow DOM), so the roller shows before any script
-runs. Install `@lit-labs/ssr` alongside it. It renders `@srdtown/ui`'s `st-*`
-tags too, so a kit footer carrying the Rolls by RANDSUM stamp renders in one
+runs. Install `@lit-labs/ssr` and `@srdtown/ui` alongside it. It renders
+`@srdtown/ui`'s `st-*` tags too, so a kit footer carrying the Rolls by RANDSUM stamp renders in one
 call.
 
 ```ts
@@ -187,7 +187,8 @@ Colours use `light-dark()`, so set `color-scheme` on the page to pick the arm.
 JRVS.works sites are built on. Where a `--rsui-*` token is unset, the
 matching kit role fills it (`--st-brand` for the accent, `--st-ink`,
 `--st-line`, `--st-font-body`, …), so a page themed for the kit themes the
-roller with nothing more.
+roller with nothing more. The kit is an optional peer: the elements work
+without it.
 
 ## License
 
