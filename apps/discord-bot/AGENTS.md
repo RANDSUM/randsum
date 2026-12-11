@@ -38,7 +38,7 @@ The codebase has no error tracker or logger, deliberately. Cloudflare Workers Ob
 
 ## Deployment
 
-`.github/workflows/deploy-cloudflare.yml` deploys `apps/discord-bot/wrangler.jsonc` once CI is green on `main`, then runs `deploy-commands` (an idempotent bulk overwrite) whenever `src/commands/**` or `deploy-commands.ts` changed. Triage, rollback and DR live in `docs/operations.md`.
+`.github/workflows/deploy-cloudflare.yml` deploys `apps/discord-bot/wrangler.jsonc` once CI is green on `main` (the shared Deploy from jrvs-works/ci), then its `commands` job runs `deploy-commands` (an idempotent bulk overwrite) whenever `src/commands/**` or `deploy-commands.ts` changed. Triage, rollback and DR live in `docs/operations.md`.
 
 - `bot.randsum.dev` is a `custom_domain` route, so a deploy cannot detach the hostname Discord calls.
 - The dispatcher does **not** defer: a roll is sub-millisecond against a 3-second deadline, so it replies directly.

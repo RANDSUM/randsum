@@ -1,379 +1,155 @@
-# Deploy every Cloudflare surface once CI is green on main.
+# Deploy every Cloudflare surface once CI is green on main, through the shared
+# Deploy from jrvs-works/ci (one deploy path for every JRVS.works site).
 #
-# Deploys live here rather than in Workers Builds, whose monorepo handling has
-# a flakiness report for workspace dependency resolution and nothing
-# authoritative for Bun, while this repo needs cross-package build ordering
-# (roller -> games -> site) that CI already sequences. Deployment runs only
-# after the build is known-good.
+# The shared gate deploys only a green CI run from a push (or a manual CI run)
+# on main's head, from this repository, and never a fork's. It checks out the
+# commit CI tested. A run whose commit is no longer main's head skips: the newer
+# commit's own run deploys it.
 #
-# "Known-good" is enforced, not assumed. The trigger is `workflow_run` on CI, as
-# publish.yml does it, and nothing deploys unless that CI run concluded
-# `success`. Every job checks out the commit CI tested (`workflow_run.head_sha`),
-# not whatever main has moved on to since. Under the old `push` trigger the
-# deploy ran beside CI, so a red main still shipped the site and the only bot
-# host.
+# Each surface has its own GitHub environment, so `paths` diffs against that
+# surface's last successful deploy: a cancelled or failed deploy carries its
+# changes forward to the next one. A re-run of a Deploy run ignores `paths` and
+# deploys again, which is how drift gets repaired (docs/operations.md).
 #
-# SECURITY — workflow_run runs in the privileged base-repo context and holds the
-# Cloudflare and Discord secrets. `branches: [main]` matches the triggering
-# run's head BRANCH NAME, which a fork PR can also call `main`, so `plan` also
-# requires the CI run to come from a push to this repository. Only commits that
-# are on main get checked out, and nothing the CI run uploaded is downloaded.
+# Every job FAILS RED when a credential is absent (the shared op-env step
+# refuses a missing key). There is no second host behind any surface: Discord
+# posts interactions to bot.randsum.dev with no second transport, so the
+# deployed Worker IS the bot.
 #
-# `plan` keeps the economy the old `paths:` filter bought. It diffs the commit
-# against the one the last successful CI-triggered run of THIS workflow
-# deployed, and deploys only when something a surface ships from changed. As
-# before, a relevant change deploys every surface: redeploying an unchanged surface
-# is a no-op version upload. Diffing from the last deploy, not the last green CI
-# commit, is what makes a cancelled deploy safe: the concurrency group drops a
-# pending run when a newer one queues, and the newer run still carries the
-# dropped run's changes, slash-command changes included.
+# wrangler is pinned per app through the root `catalog`, so every deploy runs
+# the locked version through the app's own `deploy` script.
 #
-# Each run records its commit explicitly, in the run name below, and `plan` reads
-# it back from `displayTitle`. A run's own `headSha` is not that commit: for a
-# workflow_run event it is the default branch's tip when the run was created.
-# The base is NOT simply the newest successful run's commit. A run refused for
-# being older (below) also concludes success under its older title, so `plan`
-# reads the last 50 successful runs and takes the newest commit by ancestry,
-# skipping any recorded commit that a later recorded commit descends from. A
-# refused run's commit is always an ancestor of the deploy that refused it, so it
-# never becomes a base, however many old CI runs are re-run in turn.
-# When the commit is a strict ancestor of that base (a CI re-run on an older main
-# commit), `plan` deploys nothing rather than ship the older code and command set
-# over a newer deploy. Only an unrelated history (or no earlier deploy in that
-# window) deploys everything.
+# The jobs run one after another, never side by side: the shared Deploy cancels
+# its whole run when main moves on while a job waits its turn, and that must
+# never land on another surface's upload halfway through. `!cancelled()` keeps a
+# failed surface from holding the rest back.
 #
-# Every job FAILS RED when CLOUDFLARE_API_TOKEN is absent. There is no second
-# host behind any of these: a skipped site deploy would leave randsum.dev
-# serving stale content, and Discord posts interactions to bot.randsum.dev with
-# no second transport, so the deployed Worker IS the bot. A missing or renamed
-# secret must not read as green.
+# A green commit overtaken by a newer one is not deployed on its own: the newer
+# commit's green run carries it. If that run is red, nothing ships until main is
+# green again.
 #
-# wrangler is pinned per app through the root `catalog`, so every deploy runs the
-# locked version through the app's own `deploy` script, never a floating
-# `bunx wrangler@4`.
-#
-# `workflow_dispatch` is the manual escape hatch, and it exists because a push
-# event is not guaranteed to fire. On 2026-09-01 the merge of #1235 produced
-# ZERO workflow runs — not this one, not CI, not CodeQL. `actions/runs?head_sha=`
-# returned `total_count: 0` twenty minutes later. GitHub dropped the push event,
-# and with no CI run there is no `workflow_run` either. A manual run deploys main
-# as it stands, without the CI gate, so check main is green before dispatching.
+# If GitHub drops a push event (it did for #1235 on 2026-09-01: no CI run at
+# all), run CI by hand on main; its green run deploys.
 name: Deploy (Cloudflare)
-# `plan` parses the deployed commit back out of this title; keep the format.
-run-name: Deploy ${{ github.event.workflow_run.head_sha || github.sha }}
 
 on:
-  # zizmor: ignore[dangerous-triggers] — workflow_run is used deliberately and
-  # safely here per the security note above: push-to-main commits only, and no
-  # PR-controlled input or artifacts consumed.
+  # zizmor: ignore[dangerous-triggers] — the shared gate acts only on a green CI
+  # run from this repository's main, and consumes no PR input or artifacts.
   workflow_run:
     workflows: ['CI']
     types: [completed]
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      surface:
-        description: 'Which surface to deploy'
-        type: choice
-        default: all
-        options: [all, site, bot, api]
 
-permissions:
-  contents: read
-
-concurrency:
-  # Never let two deploys race to the same Worker. Not cancel-in-progress: a
-  # half-finished asset upload that gets cancelled is worse than a short queue.
-  group: deploy-cloudflare
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  plan:
-    name: plan
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_repository.full_name == github.repository)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      actions: read # gh run list, to find the last deployed commit
-    outputs:
-      sha: ${{ steps.select.outputs.sha }}
-      site: ${{ steps.select.outputs.site }}
-      bot: ${{ steps.select.outputs.bot }}
-      api: ${{ steps.select.outputs.api }}
-      commands: ${{ steps.select.outputs.commands }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Select surfaces
-        id: select
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          SURFACE: ${{ inputs.surface }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-        run: |
-          set -euo pipefail
-          echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
-
-          # A manual run deploys what it is asked to. A manual bot deploy always
-          # rewrites the command registry: that is how drift gets repaired.
-          if [ "$EVENT" = workflow_dispatch ]; then
-            for s in site bot api; do
-              if [ "$SURFACE" = all ] || [ "$SURFACE" = "$s" ]; then v=true; else v=false; fi
-              echo "$s=$v" >> "$GITHUB_OUTPUT"
-            done
-            if [ "$SURFACE" = all ] || [ "$SURFACE" = bot ]; then v=true; else v=false; fi
-            echo "commands=$v" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # The newest commit a successful CI-triggered run of this workflow
-          # recorded, parsed from its run name ("Deploy <sha>", set by
-          # `run-name` above). The run's own headSha is not that commit: a
-          # workflow_run run records the default branch's tip at creation.
-          # Diffing from it, rather than from HEAD^ or the previous green CI
-          # commit, carries forward every change whose deploy was cancelled or
-          # failed. Manual runs are left out: one may have deployed a single
-          # surface. A run that deployed nothing because nothing had changed
-          # still counts, since nothing a surface ships from had changed up to
-          # its commit.
-          #
-          # "Newest" is by ancestry, not by run order. A run refused below for
-          # being older than the last deploy also concludes success, titled with
-          # its older commit, so the most recent successful run is not always the
-          # last deploy. Walk the last 50, newest run first, and move the base
-          # forward only to a commit that descends from it. A refused commit is
-          # an ancestor of the deploy that refused it, so it is never chosen. A
-          # commit missing from this clone (rewritten history) is skipped. The
-          # list is captured first so a failed `gh` call fails the job instead
-          # of reading as "no earlier deploy".
-          titles=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-cloudflare.yml \
-            --branch main --event workflow_run --status success --limit 50 \
-            --json displayTitle --jq '.[].displayTitle')
-          base=""
-          while IFS= read -r title; do
-            [[ "$title" =~ ^Deploy\ ([0-9a-f]{40})$ ]] || continue
-            candidate="${BASH_REMATCH[1]}"
-            git cat-file -e "${candidate}^{commit}" 2>/dev/null || continue
-            if [ -z "$base" ]; then
-              base="$candidate"
-            elif [ "$candidate" != "$base" ] && git merge-base --is-ancestor "$base" "$candidate"; then
-              base="$candidate"
-            fi
-          done <<< "$titles"
-
-          if [ -n "$base" ] && git merge-base --is-ancestor "$base" "$HEAD_SHA" 2>/dev/null; then
-            changed=$(git diff --name-only "$base" "$HEAD_SHA")
-          elif [ -n "$base" ] && git merge-base --is-ancestor "$HEAD_SHA" "$base" 2>/dev/null; then
-            # A CI re-run on a main commit older than the last deploy. Shipping
-            # it would roll every surface, and the command registry, back. This
-            # run still concludes success under its older title; the ancestry
-            # walk above is what keeps that title from becoming the next base.
-            echo "::notice::$HEAD_SHA is older than the last deployed commit $base; deploying nothing."
-            {
-              echo "site=false"
-              echo "bot=false"
-              echo "api=false"
-              echo "commands=false"
-            } >> "$GITHUB_OUTPUT"
-            exit 0
-          else
-            echo "::notice::No earlier successful deploy on this history to diff against; deploying everything."
-            changed=ALL
-          fi
-
-          # The site build also reads outside apps/: the repo-root llms.txt (its
-          # dist/llms.txt) and plugins/ (the Claude Code plugin page embeds the
-          # skill's Markdown). .bun-version is the runtime every deploy builds on.
-          deploy=false
-          commands=false
-          if [ "$changed" = ALL ] || grep -qE '^(apps/(site|discord-bot|api)/|packages/|plugins/|llms\.txt$|\.bun-version$|bun\.lock$|\.github/workflows/deploy-cloudflare\.yml$)' <<< "$changed"; then
-            deploy=true
-          fi
-          # Only the command sources trigger registration. A command schema that
-          # starts deriving from packages/ (choices generated from a game spec,
-          # say) would change without matching this; widen it if that happens.
-          if [ "$changed" = ALL ] || grep -qE '^apps/discord-bot/src/(commands/|deploy-commands\.ts$)' <<< "$changed"; then
-            commands=true
-          fi
-          {
-            echo "site=$deploy"
-            echo "bot=$deploy"
-            echo "api=$deploy"
-            echo "commands=$commands"
-          } >> "$GITHUB_OUTPUT"
-
+  # randsum.dev, notation.randsum.dev and app.randsum.dev, from one site build.
+  # notation deploys before the site, whose _redirects send randsum.dev/spec/*
+  # there, so a redirect never lands on a host that does not serve the page yet.
+  # The site build also reads the repo-root llms.txt and plugins/ (the plugin
+  # page embeds the skill's Markdown).
   site:
-    name: randsum.dev
-    needs: plan
-    if: needs.plan.outputs.site == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.plan.outputs.sha }}
-          # Full history: each docs page shows the date of its last commit
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/bun-setup
-        with:
-          # Astro 7.4 needs Node >= 22.23.4. '22' can resolve to an older 22.x
-          # already cached on the runner, so take 24, which always satisfies it.
-          node-version: '24'
+    uses: jrvs-works/ci/.github/workflows/deploy.yml@v1
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
+      deployments: read
+    secrets:
+      OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+    with:
+      name: randsum-site
+      environment: randsum-site
+      paths: '^(apps/site/|packages/|plugins/|llms\.txt$|\.bun-version$|bun\.lock$|bunfig\.toml$|package\.json$|tsconfig[^/]*\.json$|\.github/workflows/deploy-cloudflare\.yml$)'
+      op-environment-id: ${{ vars.OP_ENVIRONMENT_ID }}
+      keys: CLOUDFLARE_API_TOKEN
+      # Full history: each docs page shows the date of its last commit.
+      fetch-depth: 0
+      # Astro 7.4 needs Node >= 22.23.4; '22' can resolve to an older cached 22.x.
+      node-version: '24'
+      build: bun run --filter '@randsum/site...' build
+      # health-url checks randsum.dev; the other two hosts are checked here.
+      run: |
+        bun run --filter @randsum/site deploy:notation
+        bun run --filter @randsum/site deploy
+        bun run --filter @randsum/site deploy:app
+        for host in notation.randsum.dev app.randsum.dev; do
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors --max-time 20 -o /dev/null "https://$host/"
+        done
+      url: https://randsum.dev
+      health-url: https://randsum.dev/
 
-      # Credentials live in the randsum 1Password Environment.
-      - uses: ./.github/actions/op-env
-        with:
-          token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          environment: ${{ vars.OP_ENVIRONMENT_ID }}
-          keys: CLOUDFLARE_API_TOKEN
-
-      # The site imports roller through a workspace subpath export; `site...`
-      # builds roller first, then the site.
-      - name: Build
-        run: bun run --filter '@randsum/site...' build
-
-      # notation.randsum.dev serves the spec: static assets in dist-notation/,
-      # which the site build above writes (scripts/build-notation.ts). It runs
-      # before the site deploy, whose _redirects send randsum.dev/spec/* here,
-      # so a redirect never lands on a host that does not serve the page yet.
-      # The assets go to the existing `randsum-rdn` Worker, which keeps the
-      # hostname's Custom Domain (docs/operations.md).
-      - name: Deploy notation.randsum.dev
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is not set — cannot deploy."
-            exit 1
-          fi
-          bun run --filter @randsum/site deploy:notation
-
-      # The site's `deploy` script ships apps/site/wrangler.jsonc: an assets-only
-      # Worker serving dist, with redirects from dist/_redirects.
-      - name: Deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is not set — cannot deploy."
-            exit 1
-          fi
-          bun run --filter @randsum/site deploy
-
-      # app.randsum.dev is the installable Roller: static assets in dist-app/,
-      # which the site build above writes (scripts/build-app.ts). Its custom
-      # domain route creates the hostname's DNS record on the first deploy.
-      - name: Deploy app.randsum.dev
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is not set — cannot deploy."
-            exit 1
-          fi
-          bun run --filter @randsum/site deploy:app
-
+  # bot.randsum.dev. wrangler compiles the Worker; the workspace packages it
+  # imports resolve to dist, so they build first.
   bot:
-    name: bot.randsum.dev
-    needs: plan
-    if: needs.plan.outputs.bot == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.plan.outputs.sha }}
-          persist-credentials: false
-      - uses: ./.github/actions/bun-setup
+    needs: site
+    if: ${{ !cancelled() }}
+    uses: jrvs-works/ci/.github/workflows/deploy.yml@v1
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
+      deployments: read
+    secrets:
+      OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+    with:
+      name: randsum-bot
+      environment: randsum-bot
+      paths: '^(apps/discord-bot/|packages/|\.bun-version$|bun\.lock$|bunfig\.toml$|package\.json$|tsconfig[^/]*\.json$|\.github/workflows/deploy-cloudflare\.yml$)'
+      op-environment-id: ${{ vars.OP_ENVIRONMENT_ID }}
+      keys: CLOUDFLARE_API_TOKEN
+      build: bun run --filter '@randsum/discord-bot^...' build
+      run: bun run --filter @randsum/discord-bot deploy
+      url: https://bot.randsum.dev
+      health-url: https://bot.randsum.dev/health
 
-      # Credentials live in the randsum 1Password Environment.
-      - uses: ./.github/actions/op-env
-        with:
-          token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          environment: ${{ vars.OP_ENVIRONMENT_ID }}
-          keys: CLOUDFLARE_API_TOKEN DISCORD_TOKEN
+  # The Worker reads Discord's command registry and never writes it, so a
+  # command change needs this write too (#1191 renamed /su without one and every
+  # invocation timed out for a week). One idempotent bulk-overwrite PUT, global
+  # because DISCORD_GUILD_ID is not set, after the Worker deploy, so Discord
+  # never offers a command the live Worker cannot answer. The command sources
+  # and what their choices derive from (the game specs, the kit) trigger it.
+  commands:
+    needs: bot
+    if: ${{ !cancelled() && needs.bot.result == 'success' }}
+    uses: jrvs-works/ci/.github/workflows/deploy.yml@v1
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
+      deployments: read
+    secrets:
+      OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+    with:
+      name: randsum-commands
+      environment: randsum-commands
+      paths: '^(apps/discord-bot/src/(commands/|deploy-commands\.ts$)|packages/(games|discord)/|\.github/workflows/deploy-cloudflare\.yml$)'
+      op-environment-id: ${{ vars.OP_ENVIRONMENT_ID }}
+      keys: DISCORD_TOKEN
+      build: bun run --filter '@randsum/discord-bot^...' build
+      # The application id, not a secret: it is in every "Add to Discord" link.
+      run: DISCORD_CLIENT_ID=1290434147159904276 bun run --filter @randsum/discord-bot deploy-commands
 
-      # The game packages must be built first: the Worker imports them through
-      # workspace subpath exports, and wrangler bundles from dist. Unlike the
-      # sites there is no separate app build step — wrangler compiles the
-      # TypeScript entry itself.
-      - name: Build dependencies
-        run: bun run --filter '@randsum/discord-bot^...' build
-
-      - name: Deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is not set — cannot deploy."
-            exit 1
-          fi
-          bun run --filter @randsum/discord-bot deploy
-
-      # The Worker reads Discord's command registry and never writes it, so a
-      # command change needs this write too. #1191 renamed /su without one and
-      # every invocation timed out for a week while the bot was healthy.
-      # deploy-commands is one bulk-overwrite PUT of the whole barrel: idempotent,
-      # and global because DISCORD_GUILD_ID is not set. It runs after the Worker
-      # deploy, so Discord never offers a command the live Worker cannot answer.
-      - name: Register slash commands
-        if: needs.plan.outputs.commands == 'true'
-        env:
-          DISCORD_TOKEN: ${{ env.DISCORD_TOKEN }}
-          # The application id, not a secret: it is in every "Add to Discord" link.
-          DISCORD_CLIENT_ID: '1290434147159904276'
-        run: |
-          if [ -z "$DISCORD_TOKEN" ]; then
-            echo "::error::DISCORD_TOKEN is not set — the Worker deployed, but the command registry was not written."
-            exit 1
-          fi
-          bun run --filter @randsum/discord-bot deploy-commands
-
+  # api.randsum.dev: /v1 and /mcp. Its workspace imports (roller, games, mcp's
+  # `./remote`) resolve to dist, so they build first.
   api:
-    name: api.randsum.dev
-    needs: plan
-    if: needs.plan.outputs.api == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.plan.outputs.sha }}
-          persist-credentials: false
-      - uses: ./.github/actions/bun-setup
-
-      # Credentials live in the randsum 1Password Environment.
-      - uses: ./.github/actions/op-env
-        with:
-          token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          environment: ${{ vars.OP_ENVIRONMENT_ID }}
-          keys: CLOUDFLARE_API_TOKEN
-
-      # Like the bot: wrangler compiles the Worker itself, but the workspace
-      # packages it imports (roller, games, and mcp's `./remote` subpath) resolve
-      # to dist, so they build first.
-      - name: Build dependencies
-        run: bun run --filter '@randsum/api^...' build
-
-      # The first deploy also creates api.randsum.dev's DNS record and
-      # certificate, from the custom domain route in apps/api/wrangler.jsonc.
-      - name: Deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is not set — cannot deploy."
-            exit 1
-          fi
-          bun run --filter @randsum/api deploy
+    needs: commands
+    if: ${{ !cancelled() }}
+    uses: jrvs-works/ci/.github/workflows/deploy.yml@v1
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
+      deployments: read
+    secrets:
+      OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+    with:
+      name: randsum-api
+      environment: randsum-api
+      paths: '^(apps/api/|packages/|\.bun-version$|bun\.lock$|bunfig\.toml$|package\.json$|tsconfig[^/]*\.json$|\.github/workflows/deploy-cloudflare\.yml$)'
+      op-environment-id: ${{ vars.OP_ENVIRONMENT_ID }}
+      keys: CLOUDFLARE_API_TOKEN
+      build: bun run --filter '@randsum/api^...' build
+      run: bun run --filter @randsum/api deploy
+      url: https://api.randsum.dev
+      health-url: https://api.randsum.dev/v1
