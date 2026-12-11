@@ -6,9 +6,9 @@
 # revision as v<version>-rev.<n> from the newest spec file's front matter.
 #
 # SECURITY: workflow_run runs in the base-repo context with the push token.
-# Like deploy-cloudflare.yml it acts only on a CI run from a push to main in
-# this repository, checks out that run's commit, and downloads nothing the run
-# uploaded.
+# It acts only on a CI run from a push to main in this repository (the shared
+# Deploy in deploy-cloudflare.yml also takes a manual CI run on main), checks
+# out that run's commit, and downloads nothing the run uploaded.
 #
 # Needs NOTATION_SPEC_PUSH_TOKEN: a fine-grained token with Contents read and
 # write on RANDSUM/notation-spec only. Without it the job skips with a notice.

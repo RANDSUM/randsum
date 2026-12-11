@@ -56,24 +56,20 @@ also writes the notation spec (`dist-notation/`) and the Roller app
 - **site** — `output: 'static'`, no adapter, deployed as an assets-only Worker
   (no script). Redirects live in `apps/site/public/_redirects`. Deploy
   `apps/site/wrangler.jsonc`.
-- The trigger is `workflow_run` on CI: nothing deploys unless CI concluded
-  `success` for a push to `main`, and the jobs check out the commit CI tested.
-  The `plan` job diffs that commit against the commit the last successful
-  CI-triggered deploy shipped, so a deploy the concurrency group cancelled has
-  its changes carried by the next one; a change to any of
-  `apps/{site,discord-bot,api}/**`, `packages/**`, `plugins/**`, `llms.txt`,
-  `.bun-version`, `bun.lock` or the workflow itself runs every deploy job. Each run records its commit in its run name (`Deploy <sha>`), and
-  `plan` reads it back from there. If the commit is *older* than the last
-  deployed one — a CI re-run on an earlier `main` commit — `plan` deploys
-  nothing and says so in a notice, rather than roll every surface and the
-  command registry back. That refused run still concludes success under its
-  older title, so `plan` reads the last 50 successful runs and picks the newest
-  commit by ancestry, skipping any recorded commit that a later one descends
-  from. Only when there is no earlier deploy in that window, or it is on an
-  unrelated history, does `plan` deploy everything. To roll back on purpose, use
-  the rollback commands below. Redeploying an unchanged surface is a no-op
-  version upload, so this costs CI minutes rather than correctness. A manual run
-  can narrow to one surface — see below.
+- The workflow calls the shared Deploy from
+  [jrvs-works/ci](https://github.com/jrvs-works/ci), the one deploy path every
+  JRVS.works site uses. The trigger is `workflow_run` on CI: nothing deploys
+  unless CI concluded `success` for a push (or a manual CI run) on `main`'s head,
+  and each job checks out the commit CI tested. A run whose commit is no longer
+  the head skips, because the newer commit's run deploys it; if that run is
+  red, nothing ships until `main` is green again. The surfaces deploy one after
+  another.
+- Each surface (site, bot, commands, api) has its own GitHub environment
+  (`randsum-site`, `randsum-bot`, `randsum-commands`, `randsum-api`), and
+  deploys only when a file its `paths` names changed since that environment's
+  last successful deploy, so a cancelled or failed deploy has its changes
+  carried by the next one. To roll back on purpose, use the rollback commands
+  below.
 - Workflow credentials (`CLOUDFLARE_API_TOKEN`, `DISCORD_TOKEN`,
   `NOTATION_SPEC_PUSH_TOKEN`, `CODECOV_TOKEN`) live in the `randsum` 1Password
   Environment. GitHub holds only the org secret `OP_SERVICE_ACCOUNT_TOKEN` (the
@@ -133,20 +129,17 @@ later. GitHub dropped the push event; the workflow was correct and had run
 normally for the merge forty minutes before. With no CI run there is no
 `workflow_run` either, and a red CI run deploys nothing by design.
 
-There is no re-run for a run that never existed, so `workflow_dispatch` is the
-way out. A manual run deploys main as it stands, without the CI gate, so check
-main is green first:
+There is no re-run for a run that never existed. Run CI by hand on `main`
+instead; its green run deploys whatever changed:
 
 ```bash
-gh workflow run deploy-cloudflare.yml --ref main                    # all surfaces
-gh workflow run deploy-cloudflare.yml --ref main -f surface=bot     # just the bot
-gh workflow run deploy-cloudflare.yml --ref main -f surface=site    # randsum.dev, notation, app
-gh workflow run deploy-cloudflare.yml --ref main -f surface=api     # api.randsum.dev
+gh workflow run ci.yml --ref main
 ```
 
-Or use the **Run workflow** button on the workflow's Actions page. It shares the
-`deploy-cloudflare` concurrency group with the CI-triggered runs, so a manual
-run queues behind an in-flight deploy rather than racing it.
+To redeploy a surface that changed nothing (drift, a lost secret), open the
+**Deploy (Cloudflare)** run for `main`'s current head (its CI must be green) and
+use **Re-run job** on that surface's Deploy job: a re-run ignores `paths` and
+deploys again. A run for an older commit just skips again.
 
 **Confirm a merge actually deployed** — a green PR says nothing about the push
 that followed it:
@@ -155,8 +148,9 @@ that followed it:
 gh api "repos/RANDSUM/randsum/actions/runs?head_sha=$(git rev-parse origin/main)" --jq '.total_count'
 ```
 
-`0` means no workflow ran for that commit at all. Dispatch manually. A CI run with
-no deploy run after it means CI was red, or `plan` found nothing to deploy.
+`0` means no workflow ran for that commit at all: run CI by hand. A CI run with
+a deploy run that skipped means CI was red, nothing a surface ships from changed,
+or a newer commit had already landed on `main`.
 
 ### Rollback — roll back to a previous version
 
@@ -271,16 +265,16 @@ not a transport one — see the next section.
 ### Slash command registration
 
 The gateway process reconciled the command registry on every boot; the Worker
-never writes it. The bot deploy job does instead: after the Worker deploy it runs
-`deploy-commands`, one idempotent bulk-overwrite PUT of the whole barrel, whenever
-`src/commands/**` or `deploy-commands.ts` changed since the last successful
-deploy, and on every manual bot deploy.
+never writes it. The `commands` deploy job does instead: after the bot deploy it
+runs `deploy-commands`, one idempotent bulk-overwrite PUT of the whole barrel,
+whenever `src/commands/**` or `deploy-commands.ts` changed since its last
+successful deploy, and on every re-run.
 It fails red if `DISCORD_TOKEN` is missing from the 1Password Environment.
 
 That closes the gap behind #1191, which renamed `/su` to `/salvageunion` without a
 registration write: every invocation timed out for a week while the bot was
 healthy. A stale registry is invisible from the endpoint probe above, so if one is
-suspected, repair it with `gh workflow run deploy-cloudflare.yml --ref main -f surface=bot`.
+suspected, repair it by re-running the `commands` job (see above).
 
 (Run `bun run deploy-commands` locally with `DISCORD_GUILD_ID` set for instant
 per-guild registration while developing.)
