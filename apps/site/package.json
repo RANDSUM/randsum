@@ -23,6 +23,7 @@
     "@randsum/notation-spec": "workspace:~",
     "@randsum/roller": "workspace:~",
     "@randsum/ui": "workspace:~",
+    "@srdtown/astro": "0.20.0",
     "@srdtown/ui": "^0.4.0",
     "@stackblitz/sdk": "~1.11.1",
     "astro": "7.4.13",
@@ -43,7 +44,6 @@
     "check": "bun run build && bun run typecheck && bun run test"
   },
   "devDependencies": {
-    "@astrojs/sitemap": "3.7.6",
     "@astrojs/ts-content-mapper": "0.2.0",
     "@happy-dom/global-registrator": "21.0.4",
     "@testing-library/dom": "10.4.2",

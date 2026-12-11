@@ -24,6 +24,11 @@ Private app, deploys to Cloudflare Workers once CI is green on `main` via
   carries the JRVS.works stamp. RANDSUM's own sites carry no Rolls by RANDSUM stamp.
   `theme.css` fills the kit's `--st-*` roles from the `--rs-*` theme, so the kit wears
   RANDSUM's look; per-component proportions go through `::part(control)`.
+- **`@srdtown/astro`** — the kit's build tooling, `srdtown()` in `astro.config.mjs`
+  (listed before `starlight()`, which otherwise adds its own sitemap): the sitemap,
+  `/llms.txt` and the build refusals (dead links, a title on every page, a styled home
+  page). Only this private site uses `@srdtown/astro`; no published RANDSUM package
+  depends on it.
 - Fonts (Gabarito for text and headings, JetBrains Mono for code)
   via Astro's Google font provider, loaded by the `<Font />` tags in `Head.astro`
 - Brand: the pip mark (`src/components/PipMark.astro`, outline and knockout) and a
@@ -225,9 +230,11 @@ Interactive / shared components:
 
 ## Build Pipeline
 
-- `src/integrations/curated-llms-txt.ts` — prepends the repo-root `llms.txt` to
-  the page list `starlight-page-actions` writes to `dist/llms.txt`. Edit the
-  root file; there is no `public/` copy. It must stay after `starlight()`.
+- `/llms.txt` is the repo-root `llms.txt` with every page the sitemap lists after
+  it, written by `srdtown()` over the page list `starlight-page-actions` writes
+  (`replaces`). Edit the root file; there is no `public/` copy.
+- A build that links a page or file it doesn't serve is refused, with every dead
+  link listed. `/app-shell/` and `/spec/` are not read: they move to their own hosts.
 - `public/schemas/v1/randsum.json` — checked-in copy of
   `packages/games/randsum.json`, served at the schema's `$id` by both `astro dev`
   and the production build. `__tests__/schema-sync.test.ts` fails if it drifts.

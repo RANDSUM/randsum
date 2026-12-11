@@ -7,14 +7,23 @@ interface Props {
   readonly content: () => string | Promise<string>
   // Levels to shift each heading by; 2 nests the file's h1 under the page's h2
   readonly shift?: number
+  // Where the file's own relative links point (its folder on GitHub, say): on
+  // this page they would resolve against the page's address and miss
+  readonly linkBase?: string
 }
 
-const { content, shift = 2 } = Astro.props
-const html = (await content()).replace(
-  /<(\/?)h([1-6])\b/g,
-  (_match: string, slash: string, level: string) =>
-    `<${slash}h${Math.min(6, Number(level) + shift)}`
-)
+const { content, shift = 2, linkBase } = Astro.props
+const html = (await content())
+  .replace(
+    /<(\/?)h([1-6])\b/g,
+    (_match: string, slash: string, level: string) =>
+      `<${slash}h${Math.min(6, Number(level) + shift)}`
+  )
+  .replace(
+    /(\s)href="(?![a-z][a-z0-9+.-]*:|\/|#)([^"]*)"/gi,
+    (match: string, space: string, href: string) =>
+      linkBase ? `${space}href="${new URL(href, linkBase).href}"` : match
+  )
 ---
 
 <Fragment set:html={html} />

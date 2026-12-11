@@ -10,5 +10,6 @@ linker = 'isolated'
 # version published less than 7 days ago. Matches Dependabot's `cooldown` in
 # .github/dependabot.yml. Versions already in bun.lock are unaffected.
 minimumReleaseAge = 604800 # seconds
-# First-party: @randsum/ui extends @srdtown/ui, adopted the day it ships.
-minimumReleaseAgeExcludes = ['@srdtown/ui', '@srdtown/core']
+# First-party (Jrvs's own @srdtown kit): @randsum/ui extends @srdtown/ui, and the
+# site builds on @srdtown/astro; each is adopted the day it ships.
+minimumReleaseAgeExcludes = ['@srdtown/ui', '@srdtown/core', '@srdtown/astro', '@srdtown/api']
