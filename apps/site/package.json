@@ -26,7 +26,7 @@
     "@srdtown/astro": "0.20.0",
     "@srdtown/ui": "^0.4.0",
     "@stackblitz/sdk": "~1.11.1",
-    "astro": "7.4.13",
+    "astro": "7.4.14",
     "astro-expressive-code": "0.44.4",
     "react": "catalog:",
     "react-dom": "catalog:"
