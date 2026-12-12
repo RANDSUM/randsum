@@ -47,7 +47,7 @@ export default defineConfig({
     environments: { prerender: { resolve: { external: ['satteri'] } } }
   },
   integrations: [
-    // The SrdTown kit's build tooling: the sitemap, llms.txt and the build
+    // The SRD.town kit's build tooling: the sitemap, llms.txt and the build
     // refusals (dead links, page titles). Only this private site uses
     // @srdtown/astro; no published RANDSUM package depends on it. Listed before starlight(), which
     // otherwise adds a sitemap of its own; its files still go in after every
