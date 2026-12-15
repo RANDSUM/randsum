@@ -16,7 +16,7 @@
 import type { APIInteraction } from 'discord-api-types/v10'
 import type { Command, DispatchOptions } from './dispatch'
 import { commandMap, dispatchInteraction, fallbackErrorResponse } from './dispatch'
-import { verifyDiscordRequest } from './verify'
+import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verifyDiscordRequest } from './verify'
 
 export interface BotEnv {
   readonly DISCORD_PUBLIC_KEY: string
@@ -81,8 +81,8 @@ export function createWorker<Env extends BotEnv = BotEnv>(
       const rawBody = await request.text()
       const verified = await verifyDiscordRequest({
         publicKey: env.DISCORD_PUBLIC_KEY,
-        signature: request.headers.get('x-signature-ed25519'),
-        timestamp: request.headers.get('x-signature-timestamp'),
+        signature: request.headers.get(SIGNATURE_HEADER),
+        timestamp: request.headers.get(TIMESTAMP_HEADER),
         rawBody
       })
       // Discord probes the URL with a bad signature when it is saved, and wants a 401.

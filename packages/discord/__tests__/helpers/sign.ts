@@ -19,7 +19,7 @@ export async function makeSigner(): Promise<Signer> {
   const publicKey = toHex(await crypto.subtle.exportKey('raw', pair.publicKey))
   return {
     publicKey,
-    async sign(body: string, timestamp = '1700000000'): Promise<Request> {
+    async sign(body: string, timestamp = String(Math.floor(Date.now() / 1000))): Promise<Request> {
       const signature = await crypto.subtle.sign(
         { name: 'Ed25519' },
         pair.privateKey,

@@ -18,6 +18,10 @@
  *    for valid requests — or, worse, someone "fixes" that by skipping the check.
  * 2. **Fail closed.** Any malformed header, bad hex, or thrown error is a
  *    rejection, never a pass. There is no partial credit here.
+ *
+ * It also refuses a request whose signed timestamp is more than five minutes
+ * from the clock: the signature covers the timestamp, so a body captured and
+ * sent again later fails here instead of being replayed.
  */
 
 /** Discord signs `timestamp + rawBody` with the application's public key. */
@@ -37,21 +41,37 @@ function hexToBytes(hex: string): Uint8Array<ArrayBuffer> | undefined {
   return bytes
 }
 
+/** How far a signed timestamp may sit from the clock, in seconds. */
+export const TIMESTAMP_WINDOW_SECONDS: number = 5 * 60
+
+/** Discord's signature headers, exactly as sent. */
+export const SIGNATURE_HEADER: string = 'x-signature-ed25519'
+export const TIMESTAMP_HEADER: string = 'x-signature-timestamp'
+
 export interface VerifyInput {
   readonly publicKey: string
   readonly signature: string | null
   readonly timestamp: string | null
   /** The raw request body, exactly as received. */
   readonly rawBody: string
+  /** The clock, in milliseconds; `Date.now()` unless a test pins it. */
+  readonly now?: number
+}
+
+/** The signed timestamp (Unix seconds) is within the window of `now`. */
+function isFresh(timestamp: string, now: number): boolean {
+  if (!/^\d{1,12}$/.test(timestamp)) return false
+  return Math.abs(now / 1000 - Number(timestamp)) <= TIMESTAMP_WINDOW_SECONDS
 }
 
 /**
  * Returns true only for a request genuinely signed by Discord for this
- * application. Never throws — every failure path returns false.
+ * application, recently. Never throws — every failure path returns false.
  */
 export async function verifyDiscordRequest(input: VerifyInput): Promise<boolean> {
   const { publicKey, signature, timestamp, rawBody } = input
   if (signature === null || timestamp === null) return false
+  if (!isFresh(timestamp, input.now ?? Date.now())) return false
 
   const signatureBytes = hexToBytes(signature)
   const publicKeyBytes = hexToBytes(publicKey)

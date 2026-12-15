@@ -22,7 +22,12 @@ export {
   viewComponents
 } from './dispatch'
 export type { VerifyInput } from './verify'
-export { verifyDiscordRequest } from './verify'
+export {
+  SIGNATURE_HEADER,
+  TIMESTAMP_HEADER,
+  TIMESTAMP_WINDOW_SECONDS,
+  verifyDiscordRequest
+} from './verify'
 export type { CommandContext, CommandOptions, CommandUser, FocusedOption } from './options'
 export {
   commandContext,
