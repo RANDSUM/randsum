@@ -3,9 +3,9 @@
    --_* name its styles use. Custom properties inherit through Shadow DOM, so a
    host page restyles every element with a plain rule on any ancestor:
    `.my-page { --rsui-accent: … }`. Colours follow the page's color-scheme.
-   @randsum/ui extends @srdtown/ui: where a --rsui-* token is unset, the
-   matching @srdtown/ui role (--st-brand, --st-ink, …) fills it, so a page
-   themed for the kit themes the roller too. */
+   Where a --rsui-* token is unset, a Kith.town role the page sets
+   (--st-brand, --st-ink, …) fills it, so a page themed with Kith.town, which
+   uses RANDSUM, themes the roller too. A variable name only, no import. */
 :host {
   --_accent: var(--rsui-accent, var(--st-brand, #ef656b));
   --_on-accent: var(--rsui-on-accent, var(--st-on-brand, #18181b));

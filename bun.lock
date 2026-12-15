@@ -145,7 +145,6 @@
       "devDependencies": {
         "@happy-dom/global-registrator": "21.0.4",
         "@lit-labs/ssr": "4.1.0",
-        "@srdtown/ui": "0.4.0",
         "@testing-library/dom": "10.4.2",
         "@testing-library/react": "16.3.3",
         "@types/react": "catalog:",
@@ -160,7 +159,6 @@
       },
       "peerDependencies": {
         "@lit-labs/ssr": ">=3",
-        "@srdtown/ui": ">=0.4.0 <2",
         "astro": ">=5",
         "react": ">=18",
         "react-native": ">=0.76",
@@ -169,7 +167,6 @@
       },
       "optionalPeers": [
         "@lit-labs/ssr",
-        "@srdtown/ui",
         "astro",
         "react",
         "react-native",

@@ -121,9 +121,9 @@ the web use the elements instead.
 
 `@randsum/ui/ssr` renders the elements on the server with their shadow roots
 filled in (Declarative Shadow DOM), so the roller shows before any script
-runs. Install `@lit-labs/ssr` and `@srdtown/ui` alongside it. It renders
-`@srdtown/ui`'s `st-*` tags too, so a kit footer carrying the Rolls by RANDSUM stamp renders in one
-call.
+runs. Install `@lit-labs/ssr` alongside it. To render another kit's tags in
+the same call, such as a Kith.town footer carrying the Rolls by RANDSUM stamp,
+import that kit's SSR entry (`@kithtown/ui/ssr`) first.
 
 ```ts
 import { renderToString } from '@randsum/ui/ssr'
@@ -183,12 +183,11 @@ randsum-roller {
 
 Colours use `light-dark()`, so set `color-scheme` on the page to pick the arm.
 
-`@randsum/ui` extends [`@srdtown/ui`](https://srd.town), the kit the
-JRVS.works sites are built on. Where a `--rsui-*` token is unset, the
-matching kit role fills it (`--st-brand` for the accent, `--st-ink`,
-`--st-line`, `--st-font-body`, …), so a page themed for the kit themes the
-roller with nothing more. The kit is an optional peer: the elements work
-without it.
+On a page built with [Kith.town](https://dev.kith.town), which uses RANDSUM
+for its dice, an unset `--rsui-*` token takes the matching Kith.town role
+(`--st-brand` for the accent, `--st-ink`, `--st-line`, `--st-font-body`, …),
+so the roller wears the page's theme with nothing more. `@randsum/ui`
+installs nothing from Kith.town.
 
 ## License
 
