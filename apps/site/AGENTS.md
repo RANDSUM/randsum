@@ -19,15 +19,15 @@ Private app, deploys to Cloudflare Workers once CI is green on `main` via
 - **`astro-expressive-code`** — code block rendering
 - **`@randsum/roller`** — workspace-linked, powers the live notation components
 - **`@randsum/ui`** — every roller on the site; **`@randsum/notation-spec`** — the `/spec` content
-- **`@srdtown/ui`** — the JRVS.works kit that `@randsum/ui` extends: `Button` is its
+- **`@kithtown/ui`** — the Kith.town kit (`@randsum/ui` never depends on it): `Button` is its
   `st-button`, and every footer (`FooterLinks`, `LandingFooter`) is its `st-footer`, which
-  carries the JRVS.works stamp. RANDSUM's own sites carry no Rolls by RANDSUM stamp.
+  carries the Kith.town and JRVS.works stamps. RANDSUM's own sites carry no Rolls by RANDSUM stamp.
   `theme.css` fills the kit's `--st-*` roles from the `--rs-*` theme, so the kit wears
   RANDSUM's look; per-component proportions go through `::part(control)`.
-- **`@srdtown/astro`** — the kit's build tooling, `srdtown()` in `astro.config.mjs`
+- **`@kithtown/astro`** — the kit's build tooling, `kithtown()` in `astro.config.mjs`
   (listed before `starlight()`, which otherwise adds its own sitemap): the sitemap,
   `/llms.txt` and the build refusals (dead links, a title on every page, a styled home
-  page). Only this private site uses `@srdtown/astro`; no published RANDSUM package
+  page). Only this private site uses `@kithtown/astro`; no published RANDSUM package
   depends on it.
 - Fonts (Gabarito for text and headings, JetBrains Mono for code)
   via Astro's Google font provider, loaded by the `<Font />` tags in `Head.astro`
@@ -231,7 +231,7 @@ Interactive / shared components:
 ## Build Pipeline
 
 - `/llms.txt` is the repo-root `llms.txt` with every page the sitemap lists after
-  it, written by `srdtown()` over the page list `starlight-page-actions` writes
+  it, written by `kithtown()` over the page list `starlight-page-actions` writes
   (`replaces`). Edit the root file; there is no `public/` copy.
 - A build that links a page or file it doesn't serve is refused, with every dead
   link listed. `/app-shell/` and `/spec/` are not read: they move to their own hosts.

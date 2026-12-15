@@ -1,9 +1,9 @@
 ---
 // The landing page's footer: the family with each product's die, the docs
-// people look for most, and where the project lives. It is @srdtown/ui's
-// st-footer in the RANDSUM theme, so it carries the JRVS.works stamp on the
-// small-print line.
-import StFooter from '@srdtown/ui/astro/footer'
+// people look for most, and where the project lives. It is @kithtown/ui's
+// st-footer in the RANDSUM theme, so it carries the Kith.town and JRVS.works
+// stamps.
+import StFooter from '@kithtown/ui/astro/footer'
 import PipMark from '../PipMark.astro'
 import { PRODUCT_LABELS, PRODUCTS } from '../../utils/product'
 import { projectLinks, RELEASE_URL, ROLLER_VERSION } from '../../utils/project'
@@ -90,9 +90,30 @@ const year = new Date().getFullYear()
   padding-block: 0;
 }
 
-/* The stamp sits on the headings' line, top right, beside the columns */
+/* The stamps sit on the headings' line, top right, beside the columns */
 .landing-footer::part(stamps) {
   align-self: flex-start;
+}
+
+/* One column: the stamps sit on the brand's line, top right, so they add no
+   row of their own. Under 19.5rem they would cover the wordmark, so they take a
+   row after all. */
+@media (max-width: 900px) {
+  .landing-footer {
+    position: relative;
+  }
+
+  .landing-footer::part(stamps) {
+    position: absolute;
+    inset-block-start: 3rem;
+    inset-inline-end: 0.5rem;
+  }
+}
+
+@media (max-width: 19.5rem) {
+  .landing-footer::part(stamps) {
+    position: static;
+  }
 }
 </style>
 
