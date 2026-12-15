@@ -183,11 +183,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/bun-setup
+      - uses: jrvs-works/ci/setup-bun@v1
         with:
           # site pins node 24 so CI builds it on a fixed runtime rather
           # than drifting with the runner default; other legs pass '',
-          # which bun-setup treats as "skip node setup".
+          # which setup-bun treats as "skip node setup".
           node-version: ${{ matrix.node || '' }}
       - name: Build dependencies
         # `^...` selects the package's workspace dependencies (devDependencies
@@ -270,7 +270,7 @@ jobs:
         with:
           persist-credentials: false
       - id: setup
-        uses: ./.github/actions/bun-setup
+        uses: jrvs-works/ci/setup-bun@v1
       - name: workspace-scripts
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: bun run check:workspace-scripts
@@ -298,7 +298,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/bun-setup
+      - uses: jrvs-works/ci/setup-bun@v1
       - run: bun run check:doc-claims
 
   skill:
@@ -326,7 +326,7 @@ jobs:
         run: claude plugin test plugins/randsum
         env:
           CLAUDE_CODE_ENABLE_FUNCTION_HOOKS: '1'
-      - uses: ./.github/actions/bun-setup
+      - uses: jrvs-works/ci/setup-bun@v1
       - name: Plugin roller bundle is fresh
         run: bun run check:plugin-roller
       - name: No plugin directory scan patterns
@@ -349,7 +349,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/bun-setup
+      - uses: jrvs-works/ci/setup-bun@v1
       - name: Require an @randsum/mcp bump alongside roller or games
         # mcp bundles roller and games (noExternal in its bunup config) but lists
         # them only as devDependencies, and changesets never bumps a dependent

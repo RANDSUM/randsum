@@ -58,7 +58,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/bun-setup
+      # Pinned by commit, not the moving v1 tag: these jobs hold the npm and
+      # release credentials.
+      - uses: jrvs-works/ci/setup-bun@ab81a87d5fa54a5560954ed5b9afb0ee64a420e5 # v1
         with:
           # changesets/action runs the Changesets CLI with `node`; CLI 3 needs node >= 22.11.
           node-version: '24'
@@ -82,7 +84,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/bun-setup
+      - uses: jrvs-works/ci/setup-bun@ab81a87d5fa54a5560954ed5b9afb0ee64a420e5 # v1
         with:
           node-version: '24'
       - name: Create or update the version PR
@@ -144,7 +146,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/bun-setup
+      - uses: jrvs-works/ci/setup-bun@ab81a87d5fa54a5560954ed5b9afb0ee64a420e5 # v1
         with:
           # No registry-url: that makes setup-node write an .npmrc _authToken line
           # (with a placeholder token) which shadows OIDC Trusted Publishing. The
