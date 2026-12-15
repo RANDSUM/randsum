@@ -1,5 +1,11 @@
 # @randsum/ui
 
+## 0.7.0
+
+### Minor Changes
+
+- [#1486](https://github.com/RANDSUM/randsum/pull/1486) [`1a8387c`](https://github.com/RANDSUM/randsum/commit/1a8387c0f282d6e4b3f04476f3f1bd9d5a48f468) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `@randsum/ui` no longer names the SRD.town kit: the optional `@srdtown/ui` peer is gone, and `@randsum/ui/ssr` no longer imports `@srdtown/ui/ssr`. Kith.town (the kit's new name) uses RANDSUM, never the other way round. To server-render Kith.town tags alongside the dice in one call, import `@kithtown/ui/ssr` before `renderToString`. The roller still takes a page's `--st-*` theme roles where its `--rsui-*` tokens are unset.
+
 ## 0.6.0
 
 ### Minor Changes
