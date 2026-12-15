@@ -9,4 +9,4 @@
  * hand in nine command files and omitted from the tenth surface entirely (the
  * error response). It went when the last embed renderer did.
  */
-export const FOOTER_ATTRIBUTION = 'rolled with 👹 by randsum.dev'
+export const FOOTER_ATTRIBUTION = '[randsum.dev](https://randsum.dev) \\|\\| Rolls by Randsum'
