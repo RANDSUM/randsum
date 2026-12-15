@@ -13,26 +13,21 @@ and each framework gets a thin wrapper over that element (React and Vue in
 wrapper. React Native has no DOM, so `src/native/` rebuilds each part from
 native views on the same state.
 
-## The kit underneath
+## Standing alone
 
-`@randsum/ui` is an extension of `@srdtown/ui`, the shared UI of the
-JRVS.works sites: the kit owns layout, controls, the footer and the JRVS.works
-stamp; this package adds the dice (the roller, its parts, the game card, the
-table roller and the Rolls by RANDSUM stamp). `@srdtown/ui` is an optional
-peer, never a dependency, so a page without the kit never installs it; the
-kit never imports this package. Two things tie them together:
+`@randsum/ui` depends on nothing outside RANDSUM: Kith.town (`@kithtown/ui`)
+uses RANDSUM, never the other way round, so no published `@randsum/*` package
+names a Kith.town package, not even as an optional peer.
 
 - Theme: `src/tokens.css` falls back from each `--rsui-*` token to the
-  matching `--st-*` role (`--st-brand`, `--st-ink`, …), so a page themed for
-  the kit themes the roller with no mapping of its own. An explicit
+  matching `--st-*` role (`--st-brand`, `--st-ink`, …) when a page sets one,
+  so a page themed with Kith.town's roles themes the roller with no mapping
+  of its own. It is a CSS variable name, not an import. An explicit
   `--rsui-*` still wins.
-- Server rendering: `src/ssr.ts` imports `@srdtown/ui/ssr`, so one
-  `renderToString` call renders markup that mixes `st-*` and `randsum-*`
-  tags (an `st-footer` carrying `randsum-rolls-by`). So `@randsum/ui/ssr`
-  needs `@srdtown/ui` installed, as it needs `@lit-labs/ssr`.
-
-Put a dice element in the kit's elements, never a copy of one: layout,
-buttons and the footer come from `@srdtown/ui`.
+- Server rendering: `src/ssr.ts` defines only the `randsum-*` elements. A page
+  that mixes in another kit's tags (an `st-footer` carrying
+  `randsum-rolls-by`) imports that kit's own SSR entry first, such as
+  `@kithtown/ui/ssr`, and then one `renderToString` call renders both.
 
 ## Layout
 
