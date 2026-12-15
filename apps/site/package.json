@@ -23,7 +23,7 @@
     "@randsum/notation-spec": "workspace:~",
     "@randsum/roller": "workspace:~",
     "@randsum/ui": "workspace:~",
-    "@kithtown/astro": "2.0.0",
+    "@kithtown/astro": "2.1.0",
     "@kithtown/ui": "2.0.0",
     "@stackblitz/sdk": "~1.11.1",
     "astro": "7.4.14",
