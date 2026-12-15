@@ -2,10 +2,10 @@ name: Workflow Lint
 
 # Static analysis of the GitHub Actions workflows themselves (audit CI-tooling).
 # Not a required check / not wired into the CI Success gate — it's an advisory
-# hardening pass. actionlint validates workflow syntax + shellcheck's the `run:`
-# scripts; zizmor audits for CI security smells. Both actions are SHA-pinned like
-# every other action in this repo. `lefthook validate` checks lefthook.yml against
-# its schema: an invalid key there is silently ignored, not rejected.
+# hardening pass. actionlint and zizmor (reading .github/zizmor.yml) are the
+# shared JRVS.works check from jrvs-works/ci. `lefthook validate` checks
+# lefthook.yml against its schema: an invalid key there is silently ignored,
+# not rejected.
 on:
   push:
     branches: [main]
@@ -32,29 +32,7 @@ concurrency:
 
 jobs:
   lint:
-    name: actionlint + zizmor
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: actionlint
-        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
-      - name: zizmor
-        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
-        with:
-          version: 1.20.0
-          # Every confidence level: each checkout sets persist-credentials: false
-          # except the mirror push, and every remaining finding is documented and
-          # inline `# zizmor: ignore`d at its site.
-          # Offline audits only: deterministic, no dependence on the GHSA feed.
-          online-audits: false
-          # Emit inline annotations instead of uploading SARIF — the repo uses
-          # GitHub default-setup code scanning, so an advanced-security upload here
-          # would collide with it.
-          advanced-security: false
-          annotations: true
+    uses: jrvs-works/ci/.github/workflows/workflow-lint.yml@v1
 
   lefthook:
     name: lefthook validate
@@ -64,5 +42,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/bun-setup
+      - uses: jrvs-works/ci/setup-bun@v1
       - run: bunx lefthook validate
