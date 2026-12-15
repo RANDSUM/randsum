@@ -1,5 +1,11 @@
 # @randsum/discord
 
+## 0.3.0
+
+### Minor Changes
+
+- [#1494](https://github.com/RANDSUM/randsum/pull/1494) [`820de40`](https://github.com/RANDSUM/randsum/commit/820de4000325bed0c924d8c5bf20dc626fb6b172) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `verifyDiscordRequest` (and so `createWorker`) now refuses a request whose signed timestamp is more than five minutes from the clock, so a captured interaction can't be replayed later. It exports `SIGNATURE_HEADER`, `TIMESTAMP_HEADER` and `TIMESTAMP_WINDOW_SECONDS`, and takes an optional `now` for tests.
+
 ## 0.2.0
 
 ### Minor Changes
