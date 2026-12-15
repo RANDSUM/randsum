@@ -67,7 +67,7 @@ interactions and `GET /health`).
 | `encodeReroll`, `decodeReroll` | Reroll state in a button id |
 | `dispatchInteraction` | One interaction in, one response out |
 | `commandContext` | A context for tests, every field defaulted |
-| `verifyDiscordRequest` | Ed25519 signature check |
+| `verifyDiscordRequest` | Ed25519 signature check; refuses a timestamp more than five minutes off (a replay) |
 | `registerCommands` | Register commands with Discord |
 
 MIT licensed.

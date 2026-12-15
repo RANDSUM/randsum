@@ -12,7 +12,10 @@
  * fixtures, so these exercise the same primitives the Worker uses.
  */
 import { describe, expect, test } from 'bun:test'
-import { verifyDiscordRequest } from '../src/verify'
+import { TIMESTAMP_WINDOW_SECONDS, verifyDiscordRequest } from '../src/verify'
+
+/** The clock the fixed timestamp below was signed at. */
+const NOW = 1_700_000_000_000
 
 function toHex(buffer: ArrayBuffer): string {
   return [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
@@ -41,7 +44,8 @@ async function makeSignedRequest(body: string, timestamp = '1700000000') {
     publicKey: toHex(publicKey),
     signature: toHex(signature),
     timestamp,
-    rawBody: body
+    rawBody: body,
+    now: NOW
   }
 }
 
@@ -90,5 +94,25 @@ describe('verifyDiscordRequest', () => {
     // An unset DISCORD_PUBLIC_KEY env var arrives as '' — that must reject
     // everything, not accept everything.
     expect(await verifyDiscordRequest({ ...input, publicKey: '' })).toBe(false)
+  })
+
+  test('rejects a replayed request outside the window', async () => {
+    const input = await makeSignedRequest('{"type":1}')
+    // A genuine signature, sent again later: the timestamp it covers is stale.
+    const late = NOW + (TIMESTAMP_WINDOW_SECONDS + 1) * 1000
+    expect(await verifyDiscordRequest({ ...input, now: late })).toBe(false)
+    const early = NOW - (TIMESTAMP_WINDOW_SECONDS + 1) * 1000
+    expect(await verifyDiscordRequest({ ...input, now: early })).toBe(false)
+  })
+
+  test('accepts a request inside the window', async () => {
+    const input = await makeSignedRequest('{"type":1}')
+    const edge = NOW + TIMESTAMP_WINDOW_SECONDS * 1000
+    expect(await verifyDiscordRequest({ ...input, now: edge })).toBe(true)
+  })
+
+  test('rejects a timestamp that is not whole seconds', async () => {
+    const input = await makeSignedRequest('{"type":1}', '1700000000.5')
+    expect(await verifyDiscordRequest(input)).toBe(false)
   })
 })

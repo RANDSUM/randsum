@@ -101,7 +101,7 @@ export default createWorker({
 | `dispatchInteraction` | One interaction in, one response out, with no Worker |
 | `commandContext` | A context for tests, every field defaulted |
 | `viewComponents` | A view as the JSON Discord takes |
-| `verifyDiscordRequest` | The Ed25519 signature check |
+| `verifyDiscordRequest` | The Ed25519 signature check; refuses a timestamp more than five minutes off (a replay) |
 | `registerCommands` | Register commands with Discord from a deploy step |
 
 Every reply suppresses mentions, a `hidden` option makes it ephemeral, and a Reroll posts a new message so nobody can overwrite someone else's roll.
