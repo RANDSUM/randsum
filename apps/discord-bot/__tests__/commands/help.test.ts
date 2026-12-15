@@ -35,6 +35,6 @@ describe('helpCommand', () => {
 
   test('carries the brand accent and the attribution', () => {
     expect(accentsOf(view)[0]).toBe(BRAND)
-    expect(text).toContain('rolled with 👹 by randsum.dev')
+    expect(text).toContain('[randsum.dev](https://randsum.dev) \\|\\| Rolls by Randsum')
   })
 })
