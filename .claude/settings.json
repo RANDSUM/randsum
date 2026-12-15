@@ -13,17 +13,17 @@
     ]
   },
   "env": {
-    "SRDTOWN_HOOKS_OFF": "typecheck"
+    "KITHTOWN_HOOKS_OFF": "typecheck"
   },
   "extraKnownMarketplaces": {
-    "srdtown": {
+    "kithtown": {
       "source": {
         "source": "github",
-        "repo": "jrvs-works/srdtown"
+        "repo": "kith-town/kith-town"
       }
     }
   },
   "enabledPlugins": {
-    "srdtown@srdtown": true
+    "kithtown@kithtown": true
   }
 }

@@ -6,7 +6,7 @@ import starlight from '@astrojs/starlight'
 import starlightPageActions from 'starlight-page-actions'
 import starlightSidebarTopics from 'starlight-sidebar-topics'
 import react from '@astrojs/react'
-import srdtown from '@srdtown/astro'
+import kithtown from '@kithtown/astro'
 
 // https://astro.build/config
 export default defineConfig({
@@ -47,13 +47,13 @@ export default defineConfig({
     environments: { prerender: { resolve: { external: ['satteri'] } } }
   },
   integrations: [
-    // The SRD.town kit's build tooling: the sitemap, llms.txt and the build
+    // The Kith.town kit's build tooling: the sitemap, llms.txt and the build
     // refusals (dead links, page titles). Only this private site uses
-    // @srdtown/astro; no published RANDSUM package depends on it. Listed before starlight(), which
+    // @kithtown/astro; no published RANDSUM package depends on it. Listed before starlight(), which
     // otherwise adds a sitemap of its own; its files still go in after every
     // other integration's, so its llms.txt replaces the page list
     // starlight-page-actions writes.
-    srdtown({
+    kithtown({
       // Not a game's site: only its name and address.
       game: { name: 'RANDSUM', site: 'https://randsum.dev' },
       info: false,
