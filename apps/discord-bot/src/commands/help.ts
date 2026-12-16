@@ -10,6 +10,10 @@ import { commandRegistry } from './lib/registry.js'
 import { BRAND } from '../utils/palette.js'
 import type { Command } from '../types.js'
 
+/** Jrvs's tip jar; the words and address follow github.com/jrvs-works/donations. */
+export const TIP_JAR_LINE =
+  "Free forever. If the bot's earned its keep, there's a [tip jar](https://ko-fi.com/C3Z82382ZC)."
+
 /**
  * `/help` reads the registry rather than `client.commands`, which is what makes
  * it work without a gateway — a Worker has no client to read a registry off.
@@ -68,7 +72,10 @@ export const helpCommand: Command = {
             lines.length > 0 ? lines.join('\n') : '-# No commands are registered.'
           )
         )
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${FOOTER_ATTRIBUTION}`))
+        .addTextDisplayComponents(
+          new TextDisplayBuilder().setContent(TIP_JAR_LINE),
+          new TextDisplayBuilder().setContent(`-# ${FOOTER_ATTRIBUTION}`)
+        )
     ]
   }
 }
