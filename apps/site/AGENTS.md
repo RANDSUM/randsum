@@ -19,15 +19,15 @@ Private app, deploys to Cloudflare Workers once CI is green on `main` via
 - **`astro-expressive-code`** — code block rendering
 - **`@randsum/roller`** — workspace-linked, powers the live notation components
 - **`@randsum/ui`** — every roller on the site; **`@randsum/notation-spec`** — the `/spec` content
-- **`@kithtown/ui`** — the Kith.town kit (`@randsum/ui` never depends on it): `Button` is its
+- **`kithtown/ui`** — the Kith.town kit, from the single `kithtown` package (`@randsum/ui` never depends on it): `Button` is its
   `st-button`, and every footer (`FooterLinks`, `LandingFooter`) is its `st-footer`, which
   carries the Kith.town and JRVS.works stamps. RANDSUM's own sites carry no Rolls by RANDSUM stamp.
   `theme.css` fills the kit's `--st-*` roles from the `--rs-*` theme, so the kit wears
   RANDSUM's look; per-component proportions go through `::part(control)`.
-- **`@kithtown/astro`** — the kit's build tooling, `kithtown()` in `astro.config.mjs`
+- **`kithtown/astro`** — the kit's build tooling, `kithtown()` in `astro.config.mjs`
   (listed before `starlight()`, which otherwise adds its own sitemap): the sitemap,
   `/llms.txt` and the build refusals (dead links, a title on every page, a styled home
-  page). Only this private site uses `@kithtown/astro`; no published RANDSUM package
+  page). Only this private site uses `kithtown`; no published RANDSUM package
   depends on it.
 - Fonts (Gabarito for text and headings, JetBrains Mono for code)
   via Astro's Google font provider, loaded by the `<Font />` tags in `Head.astro`

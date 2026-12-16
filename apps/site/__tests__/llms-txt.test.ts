@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { sitemapUrls } from '@kithtown/astro'
+import { sitemapUrls } from 'kithtown/astro'
 
 const testDir = path.dirname(fileURLToPath(import.meta.url))
 const rootLlmsTxt = path.resolve(testDir, '../../../llms.txt')

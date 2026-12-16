@@ -17,7 +17,7 @@ updates:
       default-days: 7
       # Jrvs's own Kith.town kit ships and is adopted the same day (as in
       # bunfig.toml's minimumReleaseAgeExcludes).
-      exclude: ['@kithtown/*']
+      exclude: ['kithtown']
     # One PR a week for every minor and patch bump instead of one per package.
     # No workflow auto-merges them (a merge made with GITHUB_TOKEN would start no
     # CI, Deploy or Release on main); a person or agent merges, or enables
@@ -26,9 +26,12 @@ updates:
     groups:
       # The kit in one PR, majors included (its exact pins never float).
       kithtown:
-        patterns: ['@kithtown/*']
+        patterns: ['kithtown']
+      # Without the exclude, this group counts as the more specific one and
+      # takes the kit too.
       bun-minor-patch:
         update-types: ['minor', 'patch']
+        exclude-patterns: ['kithtown']
 
   # Keep GitHub Actions up to date. Actions are pinned to commit SHAs, and
   # Dependabot bumps the SHA. It rewrites the trailing version comment only when
