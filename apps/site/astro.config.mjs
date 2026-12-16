@@ -60,7 +60,10 @@ export default defineConfig({
       llms: {
         // The one hand-edited source, the repo root.
         text: fs.readFileSync(new URL('../../llms.txt', import.meta.url), 'utf-8'),
-        pages: 'Documentation Pages'
+        pages: 'Documentation Pages',
+        // RANDSUM invites agents in (its API and MCP server are for them), so
+        // the kit's game-site rule, read but never operate, is left out.
+        agentUse: false
       },
       replaces: ['/llms.txt'],
       // /app-shell/ is the Roller's shell, moved to app.randsum.dev by

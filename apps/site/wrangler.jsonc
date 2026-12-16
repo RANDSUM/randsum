@@ -1,9 +1,10 @@
 {
   // Cloudflare Workers deployment for randsum.dev.
   //
-  // The site is plain `output: 'static'` Astro with no adapter, deployed as an
-  // assets-only Worker: there is no script, so every request is served from
-  // static assets, which is free and unbilled. Redirects live in public/_redirects.
+  // The site is plain `output: 'static'` Astro with no adapter, served from
+  // static assets, which is free and unbilled. The one script (src/worker.ts)
+  // runs only for `/__usage`, the anonymous page count (`run_worker_first`);
+  // every other request never reaches it. Redirects live in public/_redirects.
   //
   // This file is the deployable config: `wrangler deploy -c apps/site/wrangler.jsonc`.
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -16,11 +17,21 @@
   // public/_redirects and _headers. Cloudflare's own servers would accept a newer date; local ones will
   // not. Raise it deliberately, alongside a wrangler upgrade, never by reflex.
   "compatibility_date": "2026-07-13",
+  "main": "src/worker.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/__usage"],
     // Astro's own 404 page rather than Cloudflare's bare platform error.
     "not_found_handling": "404-page"
   },
+  // USAGE: anonymous page counts (kithtown/worker/usage): a site, an event and
+  // a route with ids taken out, nothing about the person.
+  "analytics_engine_datasets": [{ "binding": "USAGE", "dataset": "randsum_site_usage" }],
+  // USAGE_LIMIT: at most 120 page counts a minute per address.
+  "ratelimits": [
+    { "name": "USAGE_LIMIT", "namespace_id": "1702", "simple": { "limit": 120, "period": 60 } }
+  ],
   // randsum.dev is the only front page. Without these, every deploy also
   // answers at randsum-site.<account>.workers.dev and at per-version preview
   // URLs: full copies of the site on hostnames nobody links to. The custom
