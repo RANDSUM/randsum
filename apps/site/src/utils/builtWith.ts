@@ -20,9 +20,11 @@ export interface BuiltWithTool {
   readonly description: string
   /** The RANDSUM packages it rolls with, as it imports them. */
   readonly uses: readonly string[]
+  /** Left off the site for now; drop the flag to show it again. */
+  readonly hidden?: true
 }
 
-export const BUILT_WITH: readonly BuiltWithTool[] = [
+const TOOLS: readonly BuiltWithTool[] = [
   {
     id: 'duality-town',
     name: 'Duality.town',
@@ -39,7 +41,9 @@ export const BUILT_WITH: readonly BuiltWithTool[] = [
     game: 'daggerheart',
     description:
       'Your Daggerheart character sheet as a camera overlay: Hope, HP, Stress and Armor on your video tile.',
-    uses: ['@randsum/games/daggerheart']
+    uses: ['@randsum/games/daggerheart'],
+    // Links to Vellum are hidden for now (Jrvs, 16 Dec 2026).
+    hidden: true
   },
   {
     id: 'salvageunion-io',
@@ -51,6 +55,9 @@ export const BUILT_WITH: readonly BuiltWithTool[] = [
     uses: ['@randsum/games/salvageunion', '@randsum/roller']
   }
 ]
+
+/** The tools the site shows: all but the hidden ones. */
+export const BUILT_WITH: readonly BuiltWithTool[] = TOOLS.filter(tool => !tool.hidden)
 
 export function toolsFor(game: GameId): readonly BuiltWithTool[] {
   return BUILT_WITH.filter(tool => tool.game === game)
