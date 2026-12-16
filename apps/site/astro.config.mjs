@@ -142,6 +142,7 @@ export default defineConfig({
               { label: 'Introduction', slug: 'welcome/introduction' },
               { label: 'Ecosystem overview', slug: 'welcome/ecosystem-overview' },
               { label: 'Attribution', slug: 'welcome/attribution' },
+              { label: 'About the dev', slug: 'welcome/about' },
               { label: 'Privacy policy', slug: 'privacy' }
             ]
           },
