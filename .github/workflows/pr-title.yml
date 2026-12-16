@@ -1,0 +1,18 @@
+# The PR title is a conventional commit: on squash merge it becomes the commit
+# subject. The shared check from https://github.com/jrvs-works/ci, in a
+# workflow of its own because CI does not run on `edited`.
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    uses: jrvs-works/ci/.github/workflows/pr-title.yml@v1

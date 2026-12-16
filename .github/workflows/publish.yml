@@ -111,13 +111,22 @@ jobs:
         run: |
           set -euo pipefail
           sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)
-          # The runs appear a few seconds after the push.
+          # The runs appear a few seconds after the push, and not all at once:
+          # CI, PR title and CodeQL each start their own. Once the first is
+          # waiting, look again for the rest before approving.
+          waiting() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=pull_request&status=action_required" \
+              --jq '.workflow_runs[].id'
+          }
           for _ in $(seq 1 24); do
-            ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=pull_request&status=action_required" \
-              --jq '.workflow_runs[].id')
+            ids=$(waiting)
             [ -n "$ids" ] && break
             sleep 5
           done
+          if [ -n "$ids" ]; then
+            sleep 15
+            ids=$(waiting)
+          fi
           if [ -z "$ids" ]; then
             echo "::notice::No pull_request run is waiting for approval on $sha."
             exit 0

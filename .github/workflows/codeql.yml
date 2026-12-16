@@ -1,0 +1,33 @@
+# CodeQL security analysis of the shipped TypeScript, on every PR, main and
+# weekly for new queries. The shared check from https://github.com/jrvs-works/ci.
+# pull_request stays unfiltered: a skipped run never uploads results.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '30 5 * * 1' # Mondays 05:30 UTC
+
+permissions: {}
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    uses: jrvs-works/ci/.github/workflows/codeql.yml@v1
+    with:
+      # Test code never ships.
+      config: |
+        paths-ignore:
+          - '**/__tests__/**'
+          - '**/*.test.ts'
+          - '**/*.test.tsx'
+          - '**/e2e/**'
