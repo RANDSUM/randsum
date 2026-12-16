@@ -26,6 +26,7 @@ export const projectLinks = (siteOrigin = ''): readonly ProjectLink[] => [
   { label: 'Security', href: `${REPO_URL}/security/policy` },
   { label: 'License', href: `${REPO_URL}/blob/main/LICENSE` },
   { label: 'Privacy', href: `${siteOrigin}/privacy/` },
+  { label: 'About', href: `${siteOrigin}/welcome/about/` },
   { label: 'Report a problem', href: `${REPO_URL}/issues/new/choose` },
   { label: 'Sponsor', href: 'https://ko-fi.com/C3Z82382ZC' }
 ]
