@@ -14,6 +14,11 @@ const product = productForPath(Astro.url.pathname)
     document.documentElement.dataset.product = product
   </script>
 )}
+<script>
+// Anonymous page counts; skipped when the browser asks not to be tracked.
+import { countViews } from 'kithtown/worker/usage/browser'
+countViews()
+</script>
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <Font cssVariable="--font-gabarito" preload />
 <Font cssVariable="--font-jetbrains-mono" />
