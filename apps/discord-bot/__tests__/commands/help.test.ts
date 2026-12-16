@@ -37,4 +37,9 @@ describe('helpCommand', () => {
     expect(accentsOf(view)[0]).toBe(BRAND)
     expect(text).toContain('[randsum.dev](https://randsum.dev) \\|\\| Rolls by Randsum')
   })
+
+  test('ends with the tip jar, once, before the attribution', () => {
+    expect(text).toContain('[tip jar](https://ko-fi.com/C3Z82382ZC)')
+    expect(text.indexOf('tip jar')).toBeLessThan(text.indexOf('Rolls by Randsum'))
+  })
 })
