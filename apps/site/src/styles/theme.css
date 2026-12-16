@@ -4,7 +4,7 @@
  * randsum.dev loads it first through Starlight's customCss, and custom.css maps
  * Starlight's --sl-color-* onto it. components/rollers/rollers.css maps
  * @randsum/ui's --rsui-* tokens onto it, and the block after :root fills
- * @kithtown/ui's --st-* roles from it. The /spec pages' spec.css @imports it and aliases its own
+ * kithtown/ui's --st-* roles from it. The /spec pages' spec.css @imports it and aliases its own
  * --bg/--surface/--text-* names to it.
  *
  * Every mode-dependent colour is written once as light-dark(light, dark). The
@@ -165,7 +165,7 @@
   --rs-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* The @kithtown/ui roles (the kit randsum.dev's footer and buttons come from;
+/* The kithtown/ui roles (the kit randsum.dev's footer and buttons come from;
    @randsum/ui reads them only as fallbacks), filled from the theme above so the kit wears
    RANDSUM's look. On html, so each product page's --rs-accent reaches
    --st-brand. */
