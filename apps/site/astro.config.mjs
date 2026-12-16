@@ -60,7 +60,9 @@ export default defineConfig({
       llms: {
         // The one hand-edited source, the repo root.
         text: fs.readFileSync(new URL('../../llms.txt', import.meta.url), 'utf-8'),
-        pages: 'Documentation Pages'
+        pages: 'Documentation Pages',
+        // RANDSUM's docs invite agents in, so the game sites' "Agent use" rule stays off
+        agentUse: false
       },
       replaces: ['/llms.txt'],
       // /app-shell/ is the Roller's shell, moved to app.randsum.dev by
@@ -139,6 +141,7 @@ export default defineConfig({
               { label: 'Introduction', slug: 'welcome/introduction' },
               { label: 'Ecosystem overview', slug: 'welcome/ecosystem-overview' },
               { label: 'Attribution', slug: 'welcome/attribution' },
+              { label: 'About the dev', slug: 'welcome/about' },
               { label: 'Privacy policy', slug: 'privacy' }
             ]
           },
