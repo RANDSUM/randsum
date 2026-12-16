@@ -111,24 +111,63 @@ jobs:
         run: |
           set -euo pipefail
           sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)
-          # The runs appear a few seconds after the push.
-          for _ in $(seq 1 24); do
-            ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=pull_request&status=action_required" \
-              --jq '.workflow_runs[].id')
-            [ -n "$ids" ] && break
-            sleep 5
-          done
-          if [ -z "$ids" ]; then
-            echo "::notice::No pull_request run is waiting for approval on $sha."
-            exit 0
-          fi
-          for id in $ids; do
-            if ! gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" >/dev/null; then
-              echo "::error::Could not approve run $id. Approve it on PR #$PR (Approve workflows to run), or run: gh api -X POST repos/$GITHUB_REPOSITORY/actions/runs/$id/approve"
-              exit 1
+          # The runs appear a few seconds after the push, and not all at once:
+          # CI and PR title each start their own. Approve whatever is
+          # waiting on every pass, and stop once one has waited and six
+          # passes in a row (a minute) found nothing new. The listing can lag
+          # an approval, so an id already tried is skipped. A run that comes
+          # later still needs "Approve workflows to run" on the PR.
+          quiet=0
+          listed=0
+          tried=' '
+          refused=''
+          for _ in $(seq 1 30); do
+            # A failed listing (a 5xx, a rate limit) is a lost pass, not a
+            # quiet one; if none ever answers, the step fails below.
+            if ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=pull_request&status=action_required" \
+              --jq '.workflow_runs[].id'); then
+              listed=1
+            else
+              sleep 10
+              continue
             fi
-            echo "Approved run $id."
+            fresh=0
+            for id in $ids; do
+              case "$tried" in *" $id "*) continue ;; esac
+              tried="$tried$id "
+              fresh=1
+              if gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" >/dev/null; then
+                echo "Approved run $id."
+                continue
+              fi
+              # A run superseded (cancel-in-progress) between the listing and
+              # the approval no longer waits: skip it. One that still waits was
+              # refused, and fails the step once the others are approved.
+              # A waiting run reads status `completed`, conclusion
+              # `action_required`.
+              state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq '"\(.status)/\(.conclusion)"') || state=unknown
+              case "$state" in
+                action_required/* | */action_required | unknown) refused="$refused $id" ;;
+                *) echo "::notice::Run $id is $state now, so it needs no approval." ;;
+              esac
+            done
+            if [ "$fresh" -eq 1 ]; then quiet=0; else quiet=$((quiet + 1)); fi
+            [ "$tried" != ' ' ] && [ "$quiet" -ge 6 ] && break
+            sleep 10
           done
+          if [ "$listed" -eq 0 ]; then
+            echo "::error::Could not list the runs waiting on $sha. Approve them on PR #$PR (Approve workflows to run)."
+            exit 1
+          fi
+          if [ -n "$refused" ]; then
+            for id in $refused; do
+              echo "::error::Could not approve run $id. Approve it on PR #$PR (Approve workflows to run), or run: gh api -X POST repos/$GITHUB_REPOSITORY/actions/runs/$id/approve"
+            done
+            exit 1
+          fi
+          if [ "$tried" = ' ' ]; then
+            echo "::notice::No pull_request run is waiting for approval on $sha."
+          fi
 
   publish:
     name: Publish
