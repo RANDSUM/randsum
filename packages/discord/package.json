@@ -45,7 +45,7 @@
   "dependencies": {
     "@discordjs/builders": "1.15.0",
     "@randsum/roller": "workspace:~",
-    "discord-api-types": "0.38.62"
+    "discord-api-types": "0.38.63"
   },
   "devDependencies": {
     "@randsum/games": "workspace:~",
