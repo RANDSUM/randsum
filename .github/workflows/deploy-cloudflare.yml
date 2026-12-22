@@ -9,7 +9,7 @@
 # Each surface has its own GitHub environment, so `paths` diffs against that
 # surface's last successful deploy: a cancelled or failed deploy carries its
 # changes forward to the next one. A re-run of a Deploy run ignores `paths` and
-# deploys again, which is how drift gets repaired. cf (api, bot) stops instead
+# deploys again, which is how drift gets repaired. cf stops instead
 # when the drift is a dashboard edit (docs/operations.md).
 #
 # Every job FAILS RED when a credential is absent (the shared op-env step
@@ -17,9 +17,10 @@
 # posts interactions to bot.randsum.dev with no second transport, so the
 # deployed Worker IS the bot.
 #
-# cf (api, bot) and wrangler (site) are pinned per app through the root
+# cf (and the wrangler it bundles with) is pinned per app through the root
 # `catalog`, so every deploy runs the locked version through the app's own
-# `deploy` script.
+# `deploy` script. The site's scripts run `cf deploy --mode <worker>` in
+# apps/site/cloudflare on the assets the `build` step wrote.
 #
 # The jobs run one after another, never side by side: the shared Deploy cancels
 # its whole run when main moves on while a job waits its turn, and that must

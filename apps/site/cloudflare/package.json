@@ -1,0 +1,23 @@
+{
+  "name": "@randsum/site-cloudflare",
+  "version": "0.0.0",
+  "description": "Deploy config for apps/site's three Workers: randsum.dev, notation.randsum.dev and app.randsum.dev",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev --mode site",
+    "deploy": "cf deploy --mode site",
+    "deploy:notation": "cf deploy --mode notation",
+    "deploy:app": "cf deploy --mode app",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "check": "bun run typecheck && bun run test"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "cf": "catalog:",
+    "typescript": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

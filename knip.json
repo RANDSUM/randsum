@@ -71,6 +71,9 @@
       ],
       "project": ["src/**/*.ts", "__tests__/**/*.ts"]
     },
+    "apps/site/cloudflare": {
+      "entry": ["cloudflare.config.ts", "wrangler.config.ts", "__tests__/**/*.ts"]
+    },
     "apps/site": {
       "entry": [
         "scripts/*.ts",

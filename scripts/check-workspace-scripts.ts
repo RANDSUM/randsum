@@ -18,8 +18,8 @@
  * CI job feeding the CI Success gate, so a newly-added package that forgets a
  * standard script fails the build instead of quietly opting out.
  *
- * It also asserts that every Worker config (apps/<app>/wrangler*.jsonc and
- * apps/<app>/cloudflare.config.ts) declares the same compatibility date, so every Worker shares one runtime baseline and no
+ * It also asserts that every Worker config (apps/<app>/cloudflare.config.ts and
+ * apps/<app>/cloudflare/cloudflare.config.ts) declares the same compatibility date, so every Worker shares one runtime baseline and no
  * config comment can claim a match that is not there.
  *
  * Config parity it also holds:
@@ -52,7 +52,14 @@ const REQUIRED_SCRIPTS = ['test', 'typecheck', 'check'] as const
 // gateway process that bunup had to bundle for a host to run; with that gone
 // there is no artifact left to produce. `@randsum/api` is the same case: its
 // `src/index.ts` is compiled at deploy time.
-const BUILD_EXEMPT = new Set<string>(['@randsum/api', '@randsum/discord-bot'])
+//
+// `@randsum/site-cloudflare` holds only the site's deploy config; the site it
+// deploys is built by `@randsum/site`.
+const BUILD_EXEMPT = new Set<string>([
+  '@randsum/api',
+  '@randsum/discord-bot',
+  '@randsum/site-cloudflare'
+])
 
 const WORKSPACE_DIRS = ['packages', 'apps'] as const
 
@@ -100,22 +107,19 @@ for (const { dir, manifest } of manifests) {
   }
 }
 
-// One compatibility date across every Worker config: the Wrangler files the
-// site still deploys with (wrangler.jsonc, wrangler.notation.jsonc,
-// wrangler.app.jsonc) and the cf configs (cloudflare.config.ts) of the api and
-// the bot. A targeted regex rather than a parse: the files carry comments, the
-// cf config is TypeScript, and only this one key matters here.
-const COMPAT_DATE = /^\s*(?:"compatibility_date"\s*:\s*"|compatibilityDate\s*:\s*')([^"']+)["']/m
+// One compatibility date across every Worker config: apps/<app>/cloudflare.config.ts
+// (the api and the bot) and apps/site/cloudflare/cloudflare.config.ts (the
+// site's three Workers, which share one COMPATIBILITY_DATE). A targeted regex
+// rather than evaluating the TypeScript: only this one value matters here.
+const COMPAT_DATE = /^\s*(?:compatibilityDate\s*:|const COMPATIBILITY_DATE\s*=)\s*'([^']+)'/m
 
 const appsDir = join(ROOT, 'apps')
-const WORKER_CONFIG = /^(wrangler(\.[a-z-]+)?\.jsonc|cloudflare\.config\.ts)$/
+const WORKER_CONFIG = 'cloudflare.config.ts'
 const compatDates = readdirSync(appsDir)
   .filter(entry => statSync(join(appsDir, entry)).isDirectory())
-  .flatMap(entry =>
-    readdirSync(join(appsDir, entry))
-      .filter(file => WORKER_CONFIG.test(file))
-      .map(file => join(appsDir, entry, file))
-  )
+  .flatMap(entry => [join(appsDir, entry), join(appsDir, entry, 'cloudflare')])
+  .map(dir => join(dir, WORKER_CONFIG))
+  .filter(path => existsSync(path))
   .map(path => ({
     path: path.slice(ROOT.length + 1),
     date: COMPAT_DATE.exec(readFileSync(path, 'utf8'))?.[1]

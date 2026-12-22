@@ -31,10 +31,11 @@ describe('app.randsum.dev', () => {
     expect(read('app-public/sw.js')).not.toContain("'/app/")
   })
 
+  // cloudflare/__tests__/config.test.ts resolves every mode; this pins the
+  // app's line from the site's side.
   test('the Worker serves dist-app on app.randsum.dev', () => {
-    const config = read('wrangler.app.jsonc')
-    expect(config).toContain('"directory": "./dist-app"')
-    expect(config).toContain('"pattern": "app.randsum.dev"')
+    expect(read('cloudflare/wrangler.config.ts')).toContain("app: '../dist-app'")
+    expect(read('cloudflare/cloudflare.config.ts')).toContain("domains: ['app.randsum.dev']")
   })
 })
 

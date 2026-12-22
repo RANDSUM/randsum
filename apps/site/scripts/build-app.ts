@@ -1,5 +1,5 @@
 /**
- * Assembles dist-app/, the static assets for app.randsum.dev (wrangler.app.jsonc).
+ * Assembles dist-app/, the static assets for app.randsum.dev (`--mode app` in cloudflare/cloudflare.config.ts).
  *
  * Astro builds the Roller's shell with the rest of the site, at /app-shell/.
  * This lifts it to dist-app/index.html beside the app's own files from

@@ -44,7 +44,7 @@ const DEST = join(ROOT, '.claude', 'skills')
 const WANTED: Readonly<Record<string, string>> = {
   'workers-best-practices': 'The site, the api and the bot run on Workers',
   wrangler:
-    'The site deploys with `wrangler deploy` from three wrangler configs (randsum.dev, notation.randsum.dev, app.randsum.dev); cf bundles the api and the bot through Wrangler'
+    'Every Worker deploys with `cf deploy`, which bundles through Wrangler (each app keeps a wrangler.config.ts for its bundler options)'
 }
 
 /**

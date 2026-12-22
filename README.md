@@ -149,8 +149,8 @@ Bun automatically handles inter-package dependencies through workspace linking, 
 
 ### Deployment & operations
 
-The documentation site (`@randsum/site`) is deployed to **Cloudflare Workers**, configured via
-`apps/site/wrangler.jsonc` and deployed automatically on push to main. For the full operational
+The documentation site (`@randsum/site`) is deployed to **Cloudflare Workers** with the `cf` CLI,
+configured via `apps/site/cloudflare/cloudflare.config.ts` and deployed automatically on push to main. For the full operational
 runbook — every app's host, deploy, restart, token rotation, and per-platform rollback/DR
 steps — see [`docs/operations.md`](docs/operations.md).
 

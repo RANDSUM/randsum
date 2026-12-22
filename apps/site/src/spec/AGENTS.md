@@ -10,7 +10,7 @@ imported only by `SpecLayout`, since its resets are global to the page.
 - Hosting: Astro builds the pages under `/spec/`; `apps/site/scripts/build-notation.ts`
   (the last step of `bun run build`) lifts `dist/spec/` to the root of
   `dist-notation/`, adds `/_astro/`, the favicons, `robots.txt` and
-  `sitemap.xml`, and deletes `dist/spec/`. `apps/site/wrangler.notation.jsonc` serves
+  `sitemap.xml`, and deletes `dist/spec/`. `apps/site/cloudflare/cloudflare.config.ts` (`--mode notation`) serves
   `dist-notation/` as static assets from the `randsum-rdn` Worker, which holds the
   hostname's Custom Domain (`docs/operations.md`). randsum.dev's
   `apps/site/public/_redirects` 301s `/spec`, `/spec/*` and `/conformance/*` there.
