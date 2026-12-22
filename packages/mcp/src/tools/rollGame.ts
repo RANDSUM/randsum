@@ -9,7 +9,8 @@ import type { GameShortcode } from '@randsum/games'
 import type { InputDeclaration } from '@randsum/games/schema'
 import type { RollRecord } from '@randsum/roller'
 import type { TablesFetch } from '@randsum/games/salvageunion'
-import { salvageUnionTables } from './gameTables'
+import { ERROR_CODES, RandsumError } from '@randsum/roller/errors'
+import { matchTableName, salvageUnionTables } from './gameTables'
 
 /** One game's input declarations, keyed by input name. */
 export type GameInputs = Readonly<Record<string, InputDeclaration>>
@@ -51,7 +52,10 @@ function gameInput(game: GameShortcode, params: GameParams): Readonly<Record<str
     ([name, decl]) => isRequiredInput(decl) && params[name] === undefined
   )
   if (missing !== undefined) {
-    throw new Error(`roll_game: "${game}" requires params.${missing[0]}`)
+    throw new RandsumError(
+      `roll_game: "${game}" requires params.${missing[0]}`,
+      ERROR_CODES.VALIDATION_ERROR
+    )
   }
   return Object.fromEntries(
     declared.flatMap(([name]) => {
@@ -164,14 +168,14 @@ export async function rollGameWithRecords(
       return normalize(game, rollPbta(input as Parameters<typeof rollPbta>[0]))
     case 'root-rpg':
       return normalize(game, rollRootRpg(input as Parameters<typeof rollRootRpg>[0]))
-    case 'salvageunion':
+    case 'salvageunion': {
+      const tables = await salvageUnionTables(options?.fetchTables)
+      const { tableName } = input as { tableName: string }
       return normalize(
         game,
-        rollSalvageunion({
-          ...(input as { tableName: string }),
-          tables: await salvageUnionTables(options?.fetchTables)
-        })
+        rollSalvageunion({ tableName: matchTableName(tables, tableName), tables })
       )
+    }
     default: {
       const exhaustive: never = game
       throw new Error(`roll_game: unknown game "${String(exhaustive)}"`)

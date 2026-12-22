@@ -6,7 +6,8 @@
  * Worker cannot provide. A dispatcher tested only against a stub command proves
  * the dispatcher works and says nothing about whether the bot does.
  */
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
+import { RollError } from '@randsum/roller/errors'
 import { commands as commandList } from '../../src/commands/index.js'
 import { encodeReroll } from '../../src/commands/lib/index.js'
 import {
@@ -15,7 +16,7 @@ import {
   TextDisplayBuilder
 } from '../../src/utils/builders.js'
 import type { APIInteraction } from '../../src/utils/builders.js'
-import { dispatchInteraction } from '../../src/worker/dispatch.js'
+import { DISPATCH_OPTIONS, dispatchInteraction } from '../../src/worker/dispatch.js'
 import type { Command, RollView } from '../../src/types.js'
 
 /**
@@ -446,5 +447,26 @@ describe('dispatchInteraction', () => {
       )
       expect(payload).toContain('@everyone')
     })
+  })
+})
+
+test('a roll that is only too large is refused without a spelling suggestion', async () => {
+  const response = await invoke('roll', [{ name: 'notation', value: '2000d6' }])
+  const text = JSON.stringify(response.data)
+  expect(text).toContain('At most 1000 dice')
+  expect(text).not.toContain('Did you mean')
+})
+
+describe('error logging', () => {
+  test('logs a fault, but not what a user mistyped', () => {
+    const logged = spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      DISPATCH_OPTIONS.onError?.(new RollError('At most 1000 dice in a roll.'), undefined)
+      expect(logged).not.toHaveBeenCalled()
+      DISPATCH_OPTIONS.onError?.(new TypeError('undefined is not a function'), undefined)
+      expect(logged).toHaveBeenCalledTimes(1)
+    } finally {
+      logged.mockRestore()
+    }
   })
 })

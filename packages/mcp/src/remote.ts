@@ -9,6 +9,7 @@ import { createServer } from './server'
  */
 export { GAME_INPUTS, isRequiredInput, rollGame } from './tools/rollGame'
 export type { GameInputs, GameParams, RollGameToolResult } from './tools/rollGame'
+export { errorCode, isCallerError } from './tools/errors'
 export { rollNotation } from './tools/roll'
 export type { RollPoolResult, RollToolInput, RollToolResult } from './tools/roll'
 export { validateNotationInput } from './tools/validate'

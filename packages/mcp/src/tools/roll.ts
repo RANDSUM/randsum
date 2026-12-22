@@ -4,6 +4,8 @@ import { ERROR_CODES, RandsumError } from '@randsum/roller/errors'
 import { roll } from '@randsum/roller/roll'
 import { isDiceNotation } from '@randsum/roller/validate'
 import { createSeededRandom } from '@randsum/roller/random'
+import { cappedRandom } from '@randsum/roller/results'
+import { limitProblem, MAX_DRAWS } from './limits'
 
 /** Input for the `roll` tool handler. */
 export interface RollToolInput {
@@ -58,11 +60,14 @@ export function rollNotationWithRecords(input: RollToolInput): {
     )
   }
 
-  const config: RollConfig | undefined =
-    input.seed !== undefined ? { randomFn: createSeededRandom(input.seed) } : undefined
+  const problem = limitProblem(input.notation)
+  if (problem !== undefined) {
+    throw new RandsumError(problem, ERROR_CODES.ROLL_ERROR, { notation: input.notation })
+  }
 
-  const argument = input.notation as RollArgument
-  const result = config ? roll(argument, config) : roll(argument)
+  const source = input.seed !== undefined ? createSeededRandom(input.seed) : undefined
+  const config: RollConfig = { randomFn: cappedRandom(MAX_DRAWS, source) }
+  const result = roll(input.notation as RollArgument, config)
 
   const pools: RollPoolResult[] = result.rolls.map(record => ({
     notation: record.notation,

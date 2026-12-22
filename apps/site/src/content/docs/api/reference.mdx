@@ -80,12 +80,13 @@ since there is no session or stream to open or end.
 | `200`  | Success                                                                                    |
 | `204`  | A CORS preflight (`OPTIONS`)                                                               |
 | `302`  | `GET /` redirects to `/v1`                                                                 |
-| `400`  | Invalid input: bad notation, a long-form problem, a game input out of range, a non-integer |
+| `400`  | Invalid input: bad notation, too many dice, a game input out of range, an unknown table    |
 | `404`  | Unknown path or method, or an unknown game (the body lists the real ones)                 |
 | `405`  | `GET` or `DELETE` on `/mcp`                                                               |
 | `413`  | A request body over 4 KB                                                                  |
 | `429`  | Rate limit exceeded                                                                        |
 | `500`  | A fault on our side; the body is `{ "error": "Internal error." }`                          |
+| `502`  | A Salvage Union roll could not read its tables from salvageunion.io                        |
 
 A `400` for notation the roller can guess a fix for includes `suggestion`. A
 `400` from a game includes that game's `inputs`. A `400` that the engine itself
@@ -97,6 +98,11 @@ raises includes its error `code`.
   Past that the API answers `429` with `Retry-After: 60`. The count is kept per
   Cloudflare location, so treat it as a ceiling, not an exact quota.
 - **Notation.** At most 1000 characters.
+- **Dice.** At most 1000 dice and 100 pools in one roll, counting repeats
+  (`4d6x6` is 24 dice in 6 pools), and 10,000 sides on a die. A roll whose
+  explosions and rerolls need more than 10,000 random draws is stopped. Each is a
+  `400`, and `/v1/validate` reports all but the last as not valid. The npm library
+  has no such limits.
 - **Body.** At most 4 KB.
 - **Random.** At most 1000 values per request.
 

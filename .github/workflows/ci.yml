@@ -85,6 +85,8 @@ jobs:
             mcp:
               - 'packages/roller/**'
               - 'packages/games/**'
+              # The roll card mcp inlines is built from ui.
+              - 'packages/ui/**'
               - 'packages/mcp/**'
               - '.github/workflows/ci.yml'
             notation-spec:
@@ -126,6 +128,7 @@ jobs:
               - 'apps/api/**'
               - 'packages/roller/**'
               - 'packages/games/**'
+              - 'packages/ui/**'
               - 'packages/mcp/**'
               - '.github/workflows/ci.yml'
             changesets:

@@ -1,5 +1,7 @@
 import { roll } from '@randsum/roller/roll'
 import { suggestNotationFix } from '@randsum/roller'
+import { NotationParseError, RollError } from '@randsum/roller/errors'
+import { cappedRandom, exceedsLimits } from '@randsum/roller/results'
 import { notation as createNotation } from '@randsum/roller/validate'
 import { SlashCommandBuilder } from '../utils/builders.js'
 import { BRAND } from '../utils/palette.js'
@@ -56,6 +58,10 @@ const MAX_CHARACTERS = 4000
  */
 const NOTATION_ECHO_LIMIT = 200
 
+/** What the hosted API allows too. The draw cap stops runaway explosions and rerolls. */
+const ROLL_LIMITS = { maxTotalDice: 1000, maxPools: 100, maxSides: 10_000 } as const
+const MAX_DRAWS = 10_000
+
 /** Shortens a value for inline display, with an ellipsis rather than a notice. */
 function truncateInline(value: string, limit: number): string {
   return value.length <= limit ? value : `${value.slice(0, limit - 1)}…`
@@ -97,7 +103,9 @@ function measureView(view: RollView): number {
 function buildRollView(context: CommandContext): RollView {
   const notationString = context.options.getString('notation', true)
   const validNotation = createNotation(notationString)
-  const result = roll(validNotation)
+  const problem = exceedsLimits(validNotation, ROLL_LIMITS)
+  if (problem !== undefined) throw new RollError(problem)
+  const result = roll(validNotation, { randomFn: cappedRandom(MAX_DRAWS) })
 
   const multiple = result.rolls.length > 1
   const capped = result.rolls.slice(0, MAX_POOLS)
@@ -189,6 +197,8 @@ function buildRollView(context: CommandContext): RollView {
 function describeRollError(error: unknown, context: CommandContext): string {
   const notationString = context.options.getString('notation', true)
   const baseMessage = defaultErrorMessage(error)
+  // A roll that is only too large needs no spelling help.
+  if (!(error instanceof NotationParseError)) return baseMessage
   const suggestion = suggestNotationFix(notationString)
   if (!suggestion) return baseMessage
 

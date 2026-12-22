@@ -13,7 +13,9 @@ const build = await Bun.build({
   entrypoints: [join(root, 'src/mcp-app.ts')],
   target: 'browser',
   format: 'esm',
-  minify: true
+  minify: true,
+  // Lit ships a development build, with console warnings, unless told otherwise.
+  define: { 'process.env.NODE_ENV': '"production"' }
 })
 const [output] = build.outputs
 if (!build.success || output === undefined) {
@@ -23,6 +25,11 @@ if (!build.success || output === undefined) {
 
 // A literal "</script" inside the bundle would end the inline script early.
 const script = (await output.text()).replaceAll('</script', '<\\/script')
+
+if (script.includes('dev mode')) {
+  console.error('mcp-app-html: the page bundles a development build of Lit')
+  process.exit(1)
+}
 
 // The body stays transparent so the conversation shows through, and
 // color-scheme covers the first paint before the host's theme arrives.

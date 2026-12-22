@@ -265,7 +265,7 @@ describe('rollCommand', () => {
         appliedTotal: 15000
       }))
     }))
-    const view = render('300d100x8')
+    const view = render('120d100x8')
     expect(characterCountOf(view)).toBeLessThanOrEqual(4000)
     expect(componentCountOf(view)).toBeLessThanOrEqual(40)
   })

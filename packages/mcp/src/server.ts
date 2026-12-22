@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { version as VERSION } from '../package.json'
 import { GAME_INPUTS, isRequiredInput, rollGameWithRecords } from './tools/rollGame'
 import { rollNotationWithRecords } from './tools/roll'
+import { isCallerError } from './tools/errors'
 import { validateNotationInput } from './tools/validate'
 
 /** What a handler returns: its result, and for a roll the records behind it. */
@@ -46,13 +47,15 @@ async function toResultAsync(produce: () => Promise<Produced>): Promise<CallTool
 
 function success({ value, records }: Produced): CallToolResult {
   return {
-    content: [{ type: 'text', text: JSON.stringify(value, null, 2) }],
+    content: [{ type: 'text', text: JSON.stringify(value) }],
     structuredContent: value,
     ...(records === undefined ? {} : { _meta: { [RECORDS_META_KEY]: records } })
   }
 }
 
 function failure(error: unknown): CallToolResult {
+  // To stderr, which stdio leaves free and a Worker's logs collect.
+  if (!isCallerError(error)) console.error(error)
   const message = error instanceof Error ? error.message : String(error)
   const details =
     error instanceof RandsumError
