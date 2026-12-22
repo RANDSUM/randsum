@@ -21,13 +21,14 @@
     "@randsum/roller": "workspace:~"
   },
   "scripts": {
-    "dev": "wrangler dev -c wrangler.jsonc",
-    "deploy": "wrangler deploy -c wrangler.jsonc",
+    "dev": "cf dev",
+    "deploy": "cf deploy",
     "test": "bun test --parallel --randomize",
     "typecheck": "tsc --noEmit",
     "check": "bun run typecheck && bun run test"
   },
   "devDependencies": {
+    "cf": "catalog:",
     "wrangler": "catalog:"
   }
 }

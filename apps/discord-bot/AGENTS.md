@@ -4,7 +4,7 @@ Private Discord bot that exposes RANDSUM dice mechanics as slash commands. It is
 
 It is a **Cloudflare Worker serving HTTP interactions**. Discord POSTs each interaction to `https://bot.randsum.dev/` and reads the response body. There is no gateway connection, no session and no single-instance constraint, and there is no second transport or fallback: a broken Worker deploy is a user-visible outage. discord.js is not a dependency; ignore any older material that describes a gateway bot.
 
-There is **no `build` script**: wrangler compiles `src/worker/index.ts` itself. The app is listed in `BUILD_EXEMPT` in `scripts/check-workspace-scripts.ts` for that reason.
+There is **no `build` script**: `cf deploy` has Wrangler compile `src/worker/index.ts` itself. The Worker is declared in `cloudflare.config.ts` (Cloudflare's `cf` CLI); `wrangler.config.ts` holds only bundler options. The app is listed in `BUILD_EXEMPT` in `scripts/check-workspace-scripts.ts` for that reason.
 
 ## Layout
 
@@ -19,8 +19,8 @@ There is **no `build` script**: wrangler compiles `src/worker/index.ts` itself. 
 ## Commands
 
 ```bash
-bun run dev              # wrangler dev: run the Worker locally
-bun run deploy           # wrangler deploy (CI runs this once CI is green on main)
+bun run dev              # cf dev: run the Worker locally
+bun run deploy           # cf deploy (CI runs this once CI is green on main)
 bun run deploy-commands  # write the slash command registry (the deploy job runs it)
 bun run typecheck        # tsc --noEmit
 bun run check            # typecheck + test
@@ -28,19 +28,19 @@ bun run check            # typecheck + test
 
 ## Configuration
 
-The Worker's only input is `DISCORD_PUBLIC_KEY`, a committed `var` in `wrangler.jsonc`. It is not a secret: it verifies Discord's signatures and cannot produce one.
+The Worker's only input is `DISCORD_PUBLIC_KEY`, a committed text binding in `cloudflare.config.ts`. It is not a secret: it verifies Discord's signatures and cannot produce one.
 
 `DISCORD_TOKEN` and `DISCORD_CLIENT_ID` (required) and `DISCORD_GUILD_ID` (optional; registers to one guild for instant propagation) are read by `src/utils/config.ts`, which only `deploy-commands.ts` imports. The Worker needs none of them.
 
 ## Errors and logging
 
-The codebase has no error tracker or logger, deliberately. Cloudflare Workers Observability (enabled in `wrangler.jsonc`) captures uncaught exceptions and request telemetry at the platform level. Structured logging, if ever needed, must be written against the Worker's `env` argument and called from `dispatch.ts`; workerd has no `process.env`.
+The codebase has no error tracker or logger, deliberately. Cloudflare Workers Observability (enabled in `cloudflare.config.ts`) captures uncaught exceptions and request telemetry at the platform level. Structured logging, if ever needed, must be written against the Worker's `env` argument and called from `dispatch.ts`; workerd has no `process.env`.
 
 ## Deployment
 
-`.github/workflows/deploy-cloudflare.yml` deploys `apps/discord-bot/wrangler.jsonc` once CI is green on `main` (the shared Deploy from alxjrvs/ci), then its `commands` job runs `deploy-commands` (an idempotent bulk overwrite) whenever `src/commands/**` or `deploy-commands.ts` changed. Triage, rollback and DR live in `docs/operations.md`.
+`.github/workflows/deploy-cloudflare.yml` deploys `apps/discord-bot/cloudflare.config.ts` with `cf deploy` once CI is green on `main` (the shared Deploy from alxjrvs/ci), then its `commands` job runs `deploy-commands` (an idempotent bulk overwrite) whenever `src/commands/**` or `deploy-commands.ts` changed. Triage, rollback and DR live in `docs/operations.md`.
 
-- `bot.randsum.dev` is a `custom_domain` route, so a deploy cannot detach the hostname Discord calls.
+- `bot.randsum.dev` is declared in `domains`, so a deploy cannot detach the hostname Discord calls.
 - The dispatcher does **not** defer: a roll is sub-millisecond against a 3-second deadline, so it replies directly.
 
 ## Slash command structure

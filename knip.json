@@ -59,10 +59,16 @@
       "ignoreDependencies": ["astro"]
     },
     "apps/api": {
+      "entry": ["src/index.ts", "cloudflare.config.ts", "wrangler.config.ts"],
       "project": ["src/**/*.ts"]
     },
     "apps/discord-bot": {
-      "entry": ["__tests__/**/*.ts"],
+      "entry": [
+        "src/worker/index.ts",
+        "cloudflare.config.ts",
+        "wrangler.config.ts",
+        "__tests__/**/*.ts"
+      ],
       "project": ["src/**/*.ts", "__tests__/**/*.ts"]
     },
     "apps/site": {

@@ -24,8 +24,11 @@ serves from a Worker with a custom domain.
 > (the spec at `notation.randsum.dev`, static assets deployed to the `randsum-rdn` Worker),
 > `apps/site/wrangler.app.jsonc` (the Roller app at `app.randsum.dev`, the `randsum-app`
 > Worker, whose custom domain route creates its DNS record),
-> `apps/api/wrangler.jsonc` (`api.randsum.dev`, the `randsum-api` Worker, likewise) and
-> `apps/discord-bot/wrangler.jsonc`. Deployment runs from
+> `apps/api/cloudflare.config.ts` (`api.randsum.dev`, the `randsum-api` Worker, likewise) and
+> `apps/discord-bot/cloudflare.config.ts`. The api and the bot deploy with Cloudflare's `cf`
+> CLI (`cf deploy`, which hands the bundle to Wrangler); the three site Workers still deploy
+> with Wrangler, because cf 1.1 expects an Astro adapter's build output and one config per
+> directory. Deployment runs from
 > `.github/workflows/deploy-cloudflare.yml`. There are no other deploy configs.
 >
 > **randsum.dev is the only docs front page.** `randsum.io` and `www.randsum.io` 301 to
@@ -165,6 +168,10 @@ Same shape for `randsum-rdn`, `randsum-app` and `randsum-api` (from their own
 app directory) and `randsum-discord-bot`. This is atomic and
 reversible — rolling back does not delete newer versions.
 
+Wrangler stays installed in every app (cf bundles through it), and these
+commands name the Worker with `--name`, so they need no config file and work
+for the cf-deployed api and bot too.
+
 > **`wrangler rollback` restores code, not configuration.** Custom domains,
 > routes and vars live on the Worker rather than in the version, so a rollback
 > will not undo a bad `routes` change. Fix that by deploying a corrected config.
@@ -206,7 +213,7 @@ reversible — rolling back does not delete newer versions.
 
 ## Cloudflare Worker — the Discord bot (apps/discord-bot → bot.randsum.dev)
 
-The bot is `apps/discord-bot/wrangler.jsonc`, deployed by
+The bot is `apps/discord-bot/cloudflare.config.ts`, deployed with `cf deploy` by
 `.github/workflows/deploy-cloudflare.yml` once CI is green on `main`. Discord POSTs each
 interaction to `https://bot.randsum.dev/`, set as the application's Interactions
 Endpoint URL.
@@ -222,12 +229,12 @@ thing that changed about operating this service.
   token lives only as `DISCORD_TOKEN` in the `randsum` 1Password Environment,
   for command registration.
   `DISCORD_PUBLIC_KEY` is a committed `var`, not a secret — the reasoning is in
-  `wrangler.jsonc`, and it verifies signatures rather than producing them.
-- `bot.randsum.dev` is declared in `routes` as a `custom_domain`, so a deploy
+  `cloudflare.config.ts`, and it verifies signatures rather than producing them.
+- `bot.randsum.dev` is declared in `domains`, so a deploy
   cannot silently detach the hostname Discord calls. Discord stores an absolute
   URL and never rediscovers it.
-- The app has **no `build` script**. Wrangler compiles `src/worker/index.ts`
-  itself; only `@randsum/roller` and `@randsum/games` are built first, because
+- The app has **no `build` script**. `cf deploy` has Wrangler compile
+  `src/worker/index.ts` itself; only `@randsum/roller` and `@randsum/games` are built first, because
   the Worker imports them through workspace subpath exports.
 
 ### Deploy
@@ -262,7 +269,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://bot.randsum.dev/ \
 bun run --cwd apps/discord-bot wrangler tail --name randsum-discord-bot   # live
 ```
 
-Observability is enabled in `wrangler.jsonc`, so Workers Logs in the dashboard
+Observability is enabled in `cloudflare.config.ts`, so Workers Logs in the dashboard
 is the durable view. A fault there is logged at error level with its name,
 message and stack, and the API and MCP server do the same; a user's own mistake
 is not logged. A Cloudflare alert, "RANDSUM API and bot errors", emails when these
@@ -317,7 +324,7 @@ application ID, not a secret.
 
 ### DR notes
 
-- Fully reproducible from git: `wrangler deploy` from a clean checkout is
+- Fully reproducible from git: `cf deploy` from a clean checkout is
   complete, because `DISCORD_PUBLIC_KEY` is committed rather than a Worker secret.
 - The non-git state is the **Discord application** itself — the Interactions
   Endpoint URL and the registered command list. Keep the application's owner/team
@@ -329,10 +336,10 @@ application ID, not a secret.
 
 ## Cloudflare Worker — the API (apps/api → api.randsum.dev)
 
-`apps/api/wrangler.jsonc` (the `randsum-api` Worker), deployed by the `api` job of
+`apps/api/cloudflare.config.ts` (the `randsum-api` Worker), deployed with `cf deploy` by the `api` job of
 `.github/workflows/deploy-cloudflare.yml`. It serves `/v1` and `/mcp`, the URL behind
 the Claude connector and the plugin's `.mcp.json`. Like the bot it has no `build`
-script: roller, games and mcp are built first, then Wrangler compiles `src/index.ts`.
+script: roller, games and mcp are built first, then `cf deploy` has Wrangler compile `src/index.ts`.
 
 ```bash
 bun run --filter '@randsum/api^...' build
@@ -340,7 +347,7 @@ bun run --filter @randsum/api deploy
 bun run --cwd apps/api wrangler rollback --name randsum-api [<version-id>]
 ```
 
-It is fully reproducible from git; its custom domain route recreates the DNS record
+It is fully reproducible from git; its custom domain recreates the DNS record
 and certificate on deploy.
 
 ---
