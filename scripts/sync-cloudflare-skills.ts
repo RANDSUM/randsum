@@ -31,8 +31,8 @@ import { mkdir, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const REPO = 'cloudflare/skills'
-/** cloudflare/skills main on 2026-08-07, the tree vendored in #1225. */
-const COMMIT = 'f96bff754e428838818017f75817f0f9428acd48'
+/** cloudflare/skills main on 2026-12-22. */
+const COMMIT = '632f781b4a1f889050af7dbf70e83375135ba1ad'
 const TARBALL = `https://codeload.github.com/${REPO}/tar.gz/${COMMIT}`
 const ROOT = join(import.meta.dir, '..')
 const DEST = join(ROOT, '.claude', 'skills')
