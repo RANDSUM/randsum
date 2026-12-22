@@ -142,7 +142,9 @@ gh workflow run ci.yml --ref main
 To redeploy a surface that changed nothing (drift, a lost secret), open the
 **Deploy (Cloudflare)** run for `main`'s current head (its CI must be green) and
 use **Re-run job** on that surface's Deploy job: a re-run ignores `paths` and
-deploys again. A run for an older commit just skips again.
+deploys again. A run for an older commit just skips again. On the api and the bot
+a re-run does not overwrite dashboard edits: see
+[Rollback](#rollback--roll-back-to-a-previous-version).
 
 **Confirm a merge actually deployed** — a green PR says nothing about the push
 that followed it:
@@ -172,10 +174,19 @@ Wrangler stays installed in every app (cf bundles through it), and these
 commands name the Worker with `--name`, so they need no config file and work
 for the cf-deployed api and bot too.
 
-Keep rollouts at 100%. `cf deploy` refuses a non-interactive deploy while a
-Worker has an active traffic split (a gradual `wrangler versions deploy`), so a
-split on the api or the bot turns their next CI deploy red until someone deploys
-by hand. A rollback is a 100% deploy of an older version, so it does not do this.
+Keep rollouts at 100%, and change the api and the bot in their
+`cloudflare.config.ts`, never in the dashboard. In CI, `cf deploy` stops instead
+of overwriting a Worker that has an active traffic split (a gradual
+`wrangler versions deploy`), whose dashboard settings differ from the config, or
+that was last changed through Cloudflare's script API. The deploy job goes red
+and a re-run stops the same way. Copy any setting worth keeping into the config,
+then overwrite the rest by hand:
+
+```bash
+bun run --cwd apps/api cf deploy --force   # or apps/discord-bot
+```
+
+A rollback is a 100% deploy of an older version, so it is not a traffic split.
 
 > **`wrangler rollback` restores code, not configuration.** Custom domains,
 > routes and vars live on the Worker rather than in the version, so a rollback
