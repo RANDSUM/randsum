@@ -34,14 +34,14 @@
     "dev": "astro dev",
     "build": "astro build && bun scripts/build-app.ts && bun scripts/build-notation.ts",
     "preview": "astro preview",
-    "deploy": "wrangler deploy -c wrangler.jsonc",
-    "deploy:notation": "wrangler deploy -c wrangler.notation.jsonc",
-    "deploy:app": "wrangler deploy -c wrangler.app.jsonc",
+    "deploy": "bun run --cwd cloudflare deploy",
+    "deploy:notation": "bun run --cwd cloudflare deploy:notation",
+    "deploy:app": "bun run --cwd cloudflare deploy:app",
     "astro": "astro",
-    "test": "bun test --parallel --randomize",
+    "test": "bun test --parallel --randomize && bun run --cwd cloudflare test",
     "check:browser": "bun scripts/check-browser.ts",
     "pictures": "bun scripts/pictures.ts",
-    "typecheck": "astro sync && tsc --noEmit --runExternalCode",
+    "typecheck": "astro sync && tsc --noEmit --runExternalCode && tsc --noEmit -p cloudflare",
     "check": "bun run build && bun run typecheck && bun run test"
   },
   "devDependencies": {
@@ -56,7 +56,6 @@
     "satteri": "0.11.7",
     "starlight-page-actions": "0.7.1",
     "starlight-sidebar-topics": "0.9.0",
-    "typescript": "catalog:",
-    "wrangler": "catalog:"
+    "typescript": "catalog:"
   }
 }

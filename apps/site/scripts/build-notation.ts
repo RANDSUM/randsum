@@ -1,6 +1,6 @@
 /**
  * Assembles dist-notation/, the static assets for notation.randsum.dev
- * (wrangler.notation.jsonc), the spec's own host.
+ * (`--mode notation` in cloudflare/cloudflare.config.ts), the spec's own host.
  *
  * Astro builds the spec pages with the rest of the site, under /spec/
  * (src/pages/spec/). This lifts them to the root of dist-notation/ beside the

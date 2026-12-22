@@ -1,6 +1,6 @@
 // The spec's own host. Astro builds the spec pages under /spec/ with the rest of
 // the site, and scripts/build-notation.ts lifts them to the root of
-// dist-notation/, which notation.randsum.dev serves (wrangler.notation.jsonc).
+// dist-notation/, which notation.randsum.dev serves (`--mode notation` in cloudflare/cloudflare.config.ts).
 // randsum.dev/spec/* 301s there. So a spec page links within the spec by its
 // path on that host, and to the rest of the site by randsum.dev's full URL.
 

@@ -73,6 +73,7 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "apps/site/cloudflare"
   ]
 }
