@@ -60,6 +60,17 @@ const VERBATIM = /(\[[^[\]]*\]?|\{[^{}]*\}?)/
 export function tightenSigns(notation: string): string {
   return notation
     .split(VERBATIM)
-    .map((part, index) => (index % 2 === 1 ? part : part.replace(/\s*([+-])\s*/g, '$1')))
+    .map((part, index) => (index % 2 === 1 ? part : tightenPart(part)))
+    .join('')
+}
+
+// Split and trim, not /\s*([+-])\s*/, which backtracks over a long run of spaces
+function tightenPart(part: string): string {
+  return part
+    .split(/([+-])/)
+    .map((piece, index, pieces) => {
+      const start = index === 0 ? piece : piece.trimStart()
+      return index === pieces.length - 1 ? start : start.trimEnd()
+    })
     .join('')
 }

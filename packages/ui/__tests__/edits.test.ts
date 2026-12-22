@@ -56,10 +56,18 @@ describe('tightenSigns', () => {
     ['d20 + 5', 'd20+5'],
     ['2d6 - 1 + 1d4', '2d6-1+1d4'],
     ['d20 +', 'd20+'],
+    [' d20 ', ' d20 '],
+    ['d20 + -5', 'd20+-5'],
     ['2d6[a - b] + 1', '2d6[a - b]+1'],
     ['d{a + b, c} + 1', 'd{a + b, c}+1'],
     ['4 d 6', '4 d 6']
   ])('%j becomes %j', (typed, tight) => {
     expect(tightenSigns(typed)).toBe(tight)
+  })
+
+  test('a long run of spaces does not slow it down', () => {
+    const spaces = ' '.repeat(200_000)
+    expect(tightenSigns(`d20${spaces}+${spaces}5`)).toBe('d20+5')
+    expect(tightenSigns(`d20${spaces}x`)).toBe(`d20${spaces}x`)
   })
 })
