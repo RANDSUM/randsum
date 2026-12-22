@@ -12,7 +12,13 @@ Private app, deploys to Cloudflare Workers once CI is green on `main` via
   Deployed as static assets plus a small Worker script,
   `src/worker.ts`, that only counts page views. Redirects live in
   `public/_redirects`, not Astro's `redirects` option. Check them locally with
-  `bun run build && bunx wrangler dev -c wrangler.jsonc`.
+  `bun run build && bun run --cwd cloudflare dev`.
+- **Deploy config** is its own workspace, `cloudflare/` (`@randsum/site-cloudflare`):
+  `cloudflare.config.ts` declares the three Workers, one per `cf --mode` (`site`,
+  `notation`, `app`), and `wrangler.config.ts` picks each one's assets (`dist/`,
+  `dist-notation/`, `dist-app/`). It is not beside `astro.config.mjs` because cf
+  would then hand the build to Astro and expect an adapter. `bun run deploy`,
+  `deploy:notation` and `deploy:app` run it after `bun run build`.
 - **`@astrojs/starlight`** — docs framework (sidebar, search, routing)
   - `starlight-sidebar-topics` — top-level topic grouping in the sidebar
   - `starlight-page-actions` — per-page action links
@@ -109,7 +115,7 @@ to `/spec/` or a bare `/`. Read `src/spec/AGENTS.md` before you touch
 ## Roller app (app.randsum.dev)
 
 The installable roller, the "app" product (lime), is served from its own
-host, `app.randsum.dev`, by `wrangler.app.jsonc` (the `randsum-app` Worker,
+host, `app.randsum.dev`, by `--mode app` in `cloudflare/cloudflare.config.ts` (the `randsum-app` Worker,
 static assets only). `randsum.dev/app/` (`src/pages/app/index.astro`) is its
 product page: a Starlight splash page that opens with the app's `ProductHero`.
 

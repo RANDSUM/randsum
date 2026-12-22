@@ -10,8 +10,8 @@ It documents how each surface is hosted, deployed, rolled back, and recovered.
 | Surface            | App                                             | Host                | Trigger                  | URL                   |
 | ------------------ | ----------------------------------------------- | ------------------- | ------------------------ | --------------------- |
 | Docs site          | `apps/site`                                     | **Cloudflare**      | green CI on `main`       | randsum.dev           |
-| Notation spec      | `apps/site` (`wrangler.notation.jsonc`, static) | **Cloudflare**      | green CI on `main`       | notation.randsum.dev  |
-| Roller app         | `apps/site` (`wrangler.app.jsonc`, static)      | **Cloudflare**      | green CI on `main`       | app.randsum.dev       |
+| Notation spec      | `apps/site` (`--mode notation`, static)         | **Cloudflare**      | green CI on `main`       | notation.randsum.dev  |
+| Roller app         | `apps/site` (`--mode app`, static)              | **Cloudflare**      | green CI on `main`       | app.randsum.dev       |
 | REST API + MCP     | `apps/api`                                      | **Cloudflare**      | green CI on `main`       | api.randsum.dev       |
 | Discord bot        | `apps/discord-bot`                              | **Cloudflare**      | green CI on `main`       | bot.randsum.dev       |
 | npm packages       | `packages/roller`, `games`, `mcp`, `ui`, `discord`, `notation-spec` | npm registry | changesets on merge | npmjs.com/org/randsum |
@@ -20,15 +20,16 @@ DNS and registration for `randsum.dev` are both on Cloudflare (nameservers
 `davina`/`rajeev`.ns.cloudflare.com), and every Cloudflare surface above
 serves from a Worker with a custom domain.
 
-> Config sources: `apps/site/wrangler.jsonc`, `apps/site/wrangler.notation.jsonc`
-> (the spec at `notation.randsum.dev`, static assets deployed to the `randsum-rdn` Worker),
-> `apps/site/wrangler.app.jsonc` (the Roller app at `app.randsum.dev`, the `randsum-app`
-> Worker, whose custom domain route creates its DNS record),
-> `apps/api/cloudflare.config.ts` (`api.randsum.dev`, the `randsum-api` Worker, likewise) and
-> `apps/discord-bot/cloudflare.config.ts`. The api and the bot deploy with Cloudflare's `cf`
-> CLI (`cf deploy`, which hands the bundle to Wrangler); the three site Workers still deploy
-> with Wrangler, because cf 1.1 expects an Astro adapter's build output and one config per
-> directory. Deployment runs from
+> Config sources: `apps/site/cloudflare/cloudflare.config.ts`, one Worker per `--mode`:
+> `site` (`randsum.dev` and `www`, the `randsum-site` Worker), `notation` (the spec at
+> `notation.randsum.dev`, static assets deployed to the `randsum-rdn` Worker) and `app` (the
+> Roller app at `app.randsum.dev`, the `randsum-app` Worker); `apps/api/cloudflare.config.ts`
+> (`api.randsum.dev`, the `randsum-api` Worker) and `apps/discord-bot/cloudflare.config.ts`.
+> Each declares its hosts in `domains`. Every Worker deploys with Cloudflare's `cf` CLI
+> (`cf deploy`, which hands the bundle to Wrangler). The site's config lives in its own
+> workspace, `apps/site/cloudflare/`, because cf run beside `astro.config.mjs` hands the
+> build to Astro and expects an adapter the site does not use; from there it deploys the
+> assets `bun run build` already wrote. Deployment runs from
 > `.github/workflows/deploy-cloudflare.yml`. There are no other deploy configs.
 >
 > **randsum.dev is the only docs front page.** `randsum.io` and `www.randsum.io` 301 to
@@ -58,7 +59,8 @@ also writes the notation spec (`dist-notation/`) and the Roller app
 - **site** — `output: 'static'`, no adapter, deployed as static assets. Its one
   script (`apps/site/src/worker.ts`) answers only `/__usage`, the anonymous page
   count; every other request is served without it. Redirects live in `apps/site/public/_redirects`. Deploy
-  `apps/site/wrangler.jsonc`.
+  with `bun run --filter @randsum/site deploy` (`cf deploy --mode site` in
+  `apps/site/cloudflare/`).
 - The workflow calls the shared Deploy from
   [alxjrvs/ci](https://github.com/alxjrvs/ci), the one deploy path every
   JRVS.works site uses. The trigger is `workflow_run` on CI: nothing deploys
@@ -102,7 +104,7 @@ bun run --filter @randsum/site deploy:app        # app.randsum.dev (the Roller a
 The notation spec is served at `notation.randsum.dev`. Astro builds its pages
 under `/spec/` with the site; `apps/site/scripts/build-notation.ts` lifts them
 into `apps/site/dist-notation/` (the last step of the site's `build`), and the
-site job deploys that directory from `apps/site/wrangler.notation.jsonc`, static
+site job deploys that directory with `cf deploy --mode notation`, static
 assets only, right after the site itself. randsum.dev keeps no copy:
 `apps/site/public/_redirects` sends `/spec`, `/spec/*` and `/conformance/*`
 there with a 301, path kept.
@@ -142,8 +144,8 @@ gh workflow run ci.yml --ref main
 To redeploy a surface that changed nothing (drift, a lost secret), open the
 **Deploy (Cloudflare)** run for `main`'s current head (its CI must be green) and
 use **Re-run job** on that surface's Deploy job: a re-run ignores `paths` and
-deploys again. A run for an older commit just skips again. On the api and the bot
-a re-run does not overwrite dashboard edits: see
+deploys again. A run for an older commit just skips again. A re-run
+does not overwrite dashboard edits: see
 [Rollback](#rollback--roll-back-to-a-previous-version).
 
 **Confirm a merge actually deployed** — a green PR says nothing about the push
@@ -162,20 +164,20 @@ or a newer commit had already landed on `main`.
 Workers keeps every uploaded version, so rollback needs no rebuild:
 
 ```bash
-bun run --cwd apps/site wrangler deployments list --name randsum-site
-bun run --cwd apps/site wrangler rollback --name randsum-site [<version-id>]
+bun run --cwd apps/site/cloudflare wrangler deployments list --name randsum-site
+bun run --cwd apps/site/cloudflare wrangler rollback --name randsum-site [<version-id>]
 ```
 
-Same shape for `randsum-rdn`, `randsum-app` and `randsum-api` (from their own
-app directory) and `randsum-discord-bot`. This is atomic and
+Same shape for `randsum-rdn` and `randsum-app` (also from `apps/site/cloudflare`),
+`randsum-api` and `randsum-discord-bot` (from their own app directory). This is atomic and
 reversible — rolling back does not delete newer versions.
 
 Wrangler stays installed in every app (cf bundles through it), and these
 commands name the Worker with `--name`, so they need no config file and work
-for the cf-deployed api and bot too.
+for every Worker.
 
-Keep rollouts at 100%, and change the api and the bot in their
-`cloudflare.config.ts`, never in the dashboard. In CI, `cf deploy` stops instead
+Keep rollouts at 100%, and change a Worker in its `cloudflare.config.ts`, never
+in the dashboard. In CI, `cf deploy` stops instead
 of overwriting a Worker that has an active traffic split (a gradual
 `wrangler versions deploy`), whose dashboard settings differ from the config, or
 that was last changed through Cloudflare's script API. The deploy job goes red
@@ -184,6 +186,7 @@ then overwrite the rest by hand:
 
 ```bash
 bun run --cwd apps/api cf deploy --force   # or apps/discord-bot
+bun run --cwd apps/site/cloudflare cf deploy --mode site --force   # or notation, app
 ```
 
 A rollback is a 100% deploy of an older version, so it is not a traffic split.
@@ -207,10 +210,10 @@ A rollback is a 100% deploy of an older version, so it is not a traffic split.
   `api` and `bot` — all pointing at Workers custom domains.
 - The old Netlify DNS zones (`randsum.dev`, `randsum.io`) were deleted on
   2026-10-30. Nothing RANDSUM-related is left on Netlify.
-- **Re-attaching `randsum.dev`:** its Custom Domains (the apex and `www`) are set
-  on the `randsum-site` Worker in the dashboard, not in
-  `apps/site/wrangler.jsonc`, so a deploy does not bring them back. If the site
-  answers 522 or 530, or does not resolve, while deploys are green:
+- **Re-attaching `randsum.dev`:** its Custom Domains (the apex and `www`) are
+  declared in `domains` for `--mode site` in `apps/site/cloudflare/cloudflare.config.ts`,
+  so the next deploy should bring them back; re-run the site's Deploy first. If the
+  site still answers 522 or 530, or does not resolve, while deploys are green:
   1. Cloudflare dashboard → Workers & Pages → `randsum-site` → Settings →
      Domains & Routes → Add → Custom Domain. Add `randsum.dev`, then
      `www.randsum.dev`. Cloudflare creates the DNS record and the certificate;

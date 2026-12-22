@@ -1,13 +1,13 @@
 /**
- * The randsum-site Worker script, `wrangler.jsonc`'s `main`. Every page is a
- * static asset; the script runs only for the anonymous page count
- * (`run_worker_first`), answered by `kithtown/worker/usage`: no cookie, no
+ * The randsum-site Worker script, the `entrypoint` of `--mode site` in
+ * cloudflare/cloudflare.config.ts. Every page is a static asset; the script
+ * runs only for the anonymous page count (`runWorkerFirst`), answered by `kithtown/worker/usage`: no cookie, no
  * address, no account. Anything else that reaches it goes to the assets.
  */
 import { handleUsage, USAGE_PATH, type UsageDataset } from 'kithtown/worker/usage'
 
 interface Env {
-  /** The built site (`wrangler.jsonc`'s `assets`). */
+  /** The built site (the `ASSETS` binding in cloudflare/cloudflare.config.ts). */
   readonly ASSETS: { fetch(request: Request): Promise<Response> }
   /** Anonymous page counts, an Analytics Engine dataset. Unset, nothing is counted. */
   readonly USAGE?: UsageDataset

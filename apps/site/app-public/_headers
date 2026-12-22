@@ -1,4 +1,4 @@
-# Headers for app.randsum.dev (wrangler.app.jsonc), copied into dist-app/ by
+# Headers for app.randsum.dev (`--mode app` in cloudflare/cloudflare.config.ts), copied into dist-app/ by
 # scripts/build-app.ts.
 
 # Never guess a file's type, and send other sites only our origin, not the page.

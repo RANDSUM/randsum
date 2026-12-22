@@ -1,6 +1,6 @@
 # Redirects served by Workers Static Assets.
 #
-# `astro dev` does not read this file; check redirects with `wrangler dev`.
+# `astro dev` does not read this file; check redirects with `bun run --cwd cloudflare dev` after a build.
 
 # The notation spec's home is its own host, notation.randsum.dev
 # (scripts/build-notation.ts); its badges and conformance files moved with it.
