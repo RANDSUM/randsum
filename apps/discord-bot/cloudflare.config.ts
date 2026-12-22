@@ -28,6 +28,9 @@ const config: CloudflareConfig = defineConfig({
     // account's workers.dev subdomain, which is a Cloudflare account detail and
     // not something Discord's config should depend on.
     domains: ['bot.randsum.dev'],
+    // No workers.dev or preview URLs: Discord only calls bot.randsum.dev.
+    workersDev: false,
+    previewUrls: false,
     // Workers Issues groups this Worker's errors (uncaught throws, 5xx,
     // console.error) so they can be watched; source maps point them at src/.
     observability: {
