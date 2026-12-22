@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { clearGameTables, salvageUnionTables, TABLES_TTL_MS } from '../src/tools/gameTables'
+import {
+  clearGameTables,
+  matchTableName,
+  salvageUnionTables,
+  TABLES_TTL_MS
+} from '../src/tools/gameTables'
 
 const LIST = [{ name: 'Morale', table: { '1-20': { label: 'Hold' } } }]
 
@@ -42,4 +47,28 @@ describe('salvageUnionTables', () => {
     expect(await salvageUnionTables(fetchTables, 1)).toEqual(LIST)
     expect(calls).toHaveLength(1)
   })
+})
+
+describe('matchTableName', () => {
+  const tables = [
+    { name: 'Core Mechanic' },
+    { name: 'Reactor Overload' },
+    { name: 'Critical Injury' }
+  ]
+
+  test('ignores capitals and outer spaces', () => {
+    expect(matchTableName(tables, 'Core Mechanic')).toBe('Core Mechanic')
+    expect(matchTableName(tables, ' core mechanic ')).toBe('Core Mechanic')
+  })
+
+  test('names the closest tables, or where the list is', () => {
+    expect(() => matchTableName(tables, 'mechanic')).toThrow('Closest: "Core Mechanic".')
+    expect(() => matchTableName(tables, 'nope')).toThrow('salvageunion.io/schema/roll-tables.json')
+  })
+})
+
+test('a network failure reads as the table owner being unreachable', async () => {
+  clearGameTables()
+  const offline = (): Promise<Response> => Promise.reject(new TypeError('fetch failed'))
+  await expect(salvageUnionTables(offline)).rejects.toMatchObject({ code: 'EXTERNAL_REF_FAILED' })
 })

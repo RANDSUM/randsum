@@ -40,7 +40,7 @@ Dice notation is a compact way to represent dice rolls and their modifications. 
 
 RANDSUM extends standard dice notation with modifiers like dropping the lowest rolls, rerolling specific values, and ensuring unique results. This reference covers the common features; the [Notation Syntax Guide](https://randsum.dev/notation/randsum-dice-notation/) and the [specification](https://notation.randsum.dev/) cover the rest, including Fate, percentile, zero-bias and custom-faced dice, reroll once (`ro{..}`), explode sequences (`!s{..}`, `!i`, `!r`), keep middle (`KM`), margin of success (`ms{..}`) and sort (`sa`, `sd`).
 
-The core `roll()` function accepts several argument types: a **number** (sides for a single die, e.g. `roll(20)` for 1d20), a **notation string** (e.g. `roll("4d6L")`), an **options object** (e.g. `roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })`), or **multiple arguments** combined into one total (e.g. `roll("1d20+5", "2d6")`).
+The core `roll()` function accepts several argument types: a **number** (sides for a single die, e.g. `roll(20)` for 1d20), a **notation string** (e.g. `roll("4d6L")`), an **options object** (e.g. `roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })`), or **multiple arguments** combined into one total (e.g. `roll("1d6+3", "3d6")`).
 
 ## Basic Syntax
 

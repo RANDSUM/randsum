@@ -2,14 +2,15 @@ import { AVAILABLE_GAMES } from '@randsum/games'
 import type { GameShortcode } from '@randsum/games'
 import type { InputDeclaration } from '@randsum/games/schema'
 import {
+  errorCode,
   GAME_INPUTS,
+  isCallerError,
   isRequiredInput,
   rollGame,
   rollNotation,
   validateNotationInput
 } from '@randsum/mcp/remote'
 import { notationToOptions } from '@randsum/roller'
-import { RandsumError } from '@randsum/roller/errors'
 import { isLongform, longformToNotation } from './longform'
 import { MAX_COUNT, randomIntProblem, randomInts } from './random'
 import type { WordSource } from './random'
@@ -225,9 +226,9 @@ async function gameRoll(
 }
 
 /**
- * Runs a tool handler. A RandsumError is the caller's to fix (notation the
- * parser rejects, a game input the game's own `roll()` refuses), so it is a
- * 400; anything else is ours, a 500.
+ * Runs a tool handler. Notation the parser rejects, too many dice or a game input
+ * the game's own `roll()` refuses is the caller's to fix, a 400; anything else is
+ * ours, a 500.
  */
 function attempt(produce: () => unknown): V1Result {
   try {
@@ -238,8 +239,13 @@ function attempt(produce: () => unknown): V1Result {
 }
 
 function failed(error: unknown): V1Result {
-  if (error instanceof RandsumError) return fail(400, error.message, { code: error.code })
+  const code = errorCode(error)
+  if (error instanceof Error && isCallerError(error)) return fail(400, error.message, { code })
   console.error(error)
+  // The game's owner could not be reached or answered nonsense (salvageunion.io).
+  if (error instanceof Error && code === 'EXTERNAL_REF_FAILED') {
+    return fail(502, error.message, { code })
+  }
   return fail(500, 'Internal error.')
 }
 

@@ -35,11 +35,11 @@ describe('helpCommand', () => {
 
   test('carries the brand accent and the attribution', () => {
     expect(accentsOf(view)[0]).toBe(BRAND)
-    expect(text).toContain('[randsum.dev](https://randsum.dev) \\|\\| Rolls by Randsum')
+    expect(text).toContain('[randsum.dev](https://randsum.dev) \\|\\| Rolls by RANDSUM')
   })
 
   test('ends with the tip jar, once, before the attribution', () => {
     expect(text).toContain('[tip jar](https://ko-fi.com/C3Z82382ZC)')
-    expect(text.indexOf('tip jar')).toBeLessThan(text.indexOf('Rolls by Randsum'))
+    expect(text.indexOf('tip jar')).toBeLessThan(text.indexOf('Rolls by RANDSUM'))
   })
 })

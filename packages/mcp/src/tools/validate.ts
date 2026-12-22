@@ -1,5 +1,6 @@
 import { suggestNotationFix } from '@randsum/roller'
 import { validateNotation } from '@randsum/roller/validate'
+import { limitProblem } from './limits'
 
 /** Input for the `validate` tool handler. */
 export interface ValidateToolInput {
@@ -20,6 +21,17 @@ export interface ValidateToolResult {
  * valid and a suggested fix when invalid.
  */
 export function validateNotationInput(input: ValidateToolInput): ValidateToolResult {
+  const problem = limitProblem(input.notation)
+  if (problem !== undefined) {
+    return {
+      notation: input.notation,
+      valid: false,
+      description: undefined,
+      suggestion: undefined,
+      error: problem
+    }
+  }
+
   const result = validateNotation(input.notation)
 
   if (result.valid) {

@@ -89,7 +89,7 @@ function isRollConfig(arg: unknown): arg is RollConfig {
  *
  * @example Multiple rolls
  * ```ts
- * const result = roll("1d20+5", "2d6+3")
+ * const result = roll("1d6+3", "3d6")
  * // Returns combined total of both rolls
  * ```
  *

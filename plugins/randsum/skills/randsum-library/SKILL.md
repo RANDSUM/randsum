@@ -34,7 +34,7 @@ import { roll } from '@randsum/roller'
 roll(20)                     // 1d20
 roll('4d6L')                 // notation string
 roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })  // same as 4d6L
-roll('1d20+5', '2d6')        // several arguments, one combined total
+roll('1d6+3', '3d6')         // several arguments, one combined total
 roll('4d6L', { randomFn })   // a RollConfig, always the LAST argument
 ```
 

@@ -6,19 +6,20 @@ import type { RegistryProcessResult } from '../modifiers/schema'
 import type { RollParams, RollRecord } from '../types'
 
 /**
- * Create a shuffled pool of [1..sides] using Fisher-Yates.
+ * `count` values from [1..sides] in random order: Fisher-Yates, stopped once
+ * enough places are settled, so one card from a large deck costs one draw.
  */
-function shuffledPool(sides: number, rng: RandomFn): number[] {
+function shuffledPool(sides: number, count: number, rng: RandomFn): number[] {
   const pool = Array.from({ length: sides }, (_, i) => i + 1)
 
-  for (const i of Array.from({ length: sides - 1 }, (_, k) => sides - 1 - k)) {
+  for (const i of Array.from({ length: Math.min(count, sides - 1) }, (_, k) => sides - 1 - k)) {
     const j = Math.floor(rng() * (i + 1))
     const temp = pool[i] ?? 0
     pool[i] = pool[j] ?? 0
     pool[j] = temp
   }
 
-  return pool
+  return pool.slice(sides - count)
 }
 
 /**
@@ -33,12 +34,10 @@ function shuffledPool(sides: number, rng: RandomFn): number[] {
  */
 function drawWithoutReplacement(quantity: number, sides: number, rng: RandomFn): number[] {
   const fullBatches = Array.from({ length: Math.floor(quantity / sides) }, () =>
-    shuffledPool(sides, rng)
+    shuffledPool(sides, sides, rng)
   ).flat()
   const remainder = quantity % sides
-  return remainder > 0
-    ? [...fullBatches, ...shuffledPool(sides, rng).slice(0, remainder)]
-    : fullBatches
+  return remainder > 0 ? [...fullBatches, ...shuffledPool(sides, remainder, rng)] : fullBatches
 }
 
 /**

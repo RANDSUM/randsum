@@ -5,9 +5,9 @@
  *
  * Usage: bun run check:changesets
  *
- * @randsum/mcp bundles @randsum/roller and @randsum/games into its own dist
+ * @randsum/mcp bundles @randsum/roller, @randsum/games and @randsum/ui into its own dist
  * (workspace devDependencies + bunup `noExternal`). Changesets never releases a
- * package because a devDependency changed, so a roller or games release leaves
+ * package because a devDependency changed, so a release of one leaves
  * mcp on npm shipping the old engine until someone remembers a manual mcp
  * changeset (audit rel-mcp-never-bumped). Putting mcp in `fixed` would drag it
  * onto the engine's version line, so this check asks for the changeset instead.
@@ -23,7 +23,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const CHANGESET_DIR = join(import.meta.dir, '..', '.changeset')
-const ENGINE = new Set(['@randsum/roller', '@randsum/games'])
+// ui too: mcp inlines its roll card (`@randsum/ui/mcp-app-page`).
+const ENGINE = new Set(['@randsum/roller', '@randsum/games', '@randsum/ui'])
 const BUNDLER = '@randsum/mcp'
 
 /** Packages a changeset file releases, i.e. its frontmatter entries other than `none`. */

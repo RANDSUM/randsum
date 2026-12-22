@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { AVAILABLE_GAMES } from '@randsum/games'
 import { handleV1 } from '../src/v1'
 
@@ -204,5 +204,38 @@ describe('/v1/games', () => {
       status: 404,
       body: { games: [...AVAILABLE_GAMES] }
     })
+  })
+})
+
+describe('errors by whose they are', () => {
+  test('too many dice is a 400, rolled or validated', async () => {
+    expect(await get('/v1/roll', { notation: '10000d6x1000' })).toMatchObject({ status: 400 })
+    expect(await get('/v1/roll', { notation: '100d6!{>0}' })).toMatchObject({
+      status: 400,
+      body: { code: 'ROLL_ERROR' }
+    })
+    expect(await get('/v1/validate', { notation: '10000d6x1000' })).toMatchObject({
+      status: 200,
+      body: { valid: false }
+    })
+  })
+
+  test("an unknown Salvage Union table is a 400, and its owner's outage a 502", async () => {
+    const answer = spyOn(globalThis, 'fetch')
+    const logged = spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      answer.mockResolvedValueOnce(new Response('down', { status: 503 }))
+      const outage = await get('/v1/games/salvageunion/roll', { tableName: 'Morale' })
+      expect(outage).toMatchObject({ status: 502, body: { code: 'EXTERNAL_REF_FAILED' } })
+      expect(logged).toHaveBeenCalledTimes(1)
+
+      answer.mockResolvedValueOnce(Response.json([{ name: 'Morale', table: { '1-20': {} } }]))
+      const unknown = await get('/v1/games/salvageunion/roll', { tableName: 'nope' })
+      expect(unknown).toMatchObject({ status: 400, body: { code: 'NO_TABLE_MATCH' } })
+      expect(logged).toHaveBeenCalledTimes(1)
+    } finally {
+      answer.mockRestore()
+      logged.mockRestore()
+    }
   })
 })
