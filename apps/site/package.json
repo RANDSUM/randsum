@@ -26,7 +26,7 @@
     "@stackblitz/sdk": "~1.11.1",
     "astro": "7.5.1",
     "astro-expressive-code": "0.44.4",
-    "kithtown": "3.1.0",
+    "kithtown": "3.2.0",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
