@@ -1,5 +1,20 @@
 # @randsum/roller
 
+## 6.1.0
+
+### Minor Changes
+
+- [#1516](https://github.com/RANDSUM/randsum/pull/1516) [`eec4683`](https://github.com/RANDSUM/randsum/commit/eec4683318ab8cb092b7ba1bb1783ea7b803b173) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `require()` works, from Node 20.19 and in bundlers. The packages are still ESM only; their exports no longer hide behind the `import` condition.
+
+- [#1514](https://github.com/RANDSUM/randsum/pull/1514) [`26169c1`](https://github.com/RANDSUM/randsum/commit/26169c1077d571ce61ef9a1778c8cf6b6bb03ecb) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `@randsum/roller/results`: `exceedsLimits` can now limit the whole roll, with `maxTotalDice` and `maxPools` (both count repeats). The new `cappedRandom(maxDraws)` is a random source that throws a `RollError` once a roll has drawn too many numbers, so exploding and rerolled dice cannot run away.
+  
+  A draw die (`DDN`) makes one random draw per die instead of shuffling the whole deck. Results are as random as before, but a seeded draw of fewer dice than the deck holds gives different values than in 5.1.
+
+- [#1519](https://github.com/RANDSUM/randsum/pull/1519) [`59a2ccc`](https://github.com/RANDSUM/randsum/commit/59a2ccc7de59e25ff87c8c96bed0a8389a4da064) Thanks [@alxjrvs](https://github.com/alxjrvs)! - - Dice with words on their faces, such as `2d{fire,ice}`, say what they show. The MCP `roll` tool adds `faces` to the pool, the roller and the roll card show the words in place of a total that means nothing, and `wordFaces(record)` in `@randsum/roller/results` returns them.
+  - `optionsToNotation` writes a `sides` array as a custom die: `{ sides: [2, 3, 5] }` is `1d{2,3,5}`, where it was `1d3`. A face that notation cannot hold, such as one with a comma, throws a `NotationParseError`.
+  - `suggestNotationFix` returns only valid notation that keeps every part of the roll, or `undefined`. It now reads spellings from other dice tools: `4d6dl1` becomes `4d6L`, `4d6r<2` becomes `4d6R{<2}`, `5d10>=7` becomes `5d10S{7}`.
+  - `@randsum/mcp/remote` exports `faultRecord`, an unexpected error's name, message and stack as an object for a log.
+
 ## 5.1.0
 
 ### Minor Changes

@@ -6,7 +6,7 @@ RANDSUM ships as scoped packages under `@randsum/*`. Only the versions below rec
 
 | Package                  | Supported version | Notes                                               |
 | ------------------------ | ----------------- | --------------------------------------------------- |
-| `@randsum/roller`        | 5.x               | Core dice engine. Version-linked with games         |
+| `@randsum/roller`        | 6.x               | Core dice engine. Version-linked with games         |
 | `@randsum/games`         | 6.x               | Game interpretations. Version-linked with roller    |
 | `@randsum/mcp`           | 3.x               | MCP server; bundles roller, games and ui            |
 | `@randsum/ui`            | 0.x               | Roller Web Components                               |
