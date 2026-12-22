@@ -186,6 +186,7 @@ elements follow it.
 | `history`                         | `boolean`                            | Max: recent rolls and a History dialog. Defaults to true    |
 | `storageKey` (`storage-key`)      | `string`                             | Max: keeps history in localStorage                          |
 | `historyLimit` (`history-limit`)  | `number`                             | Max: how many rolls history keeps. Defaults to 50           |
+| `quiet`                           | `boolean`                            | Results and hints change without being read out             |
 
 Compact also has a `footer` slot. The element fires `randsum-change` (detail
 `{ notation }`) on every edit and `randsum-roll` (detail: the result) after

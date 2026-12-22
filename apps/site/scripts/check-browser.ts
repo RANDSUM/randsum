@@ -6,41 +6,16 @@
  * after a Starlight upgrade. This fails on any uncaught page error, and checks the
  * controls and layout a visitor meets first, at desktop and phone width.
  *
- * Uses the machine's Chrome (preinstalled on GitHub's Ubuntu runners). Set
- * CHROMIUM_PATH to use another build. Run it with `bun run check:browser`.
+ * Run it with `bun run check:browser`.
  */
-import { existsSync, statSync } from 'node:fs'
-import { join } from 'node:path'
-import { type Browser, chromium, type Page } from 'playwright-core'
-
-const site = join(import.meta.dir, '..')
+import type { Browser, Page } from 'playwright-core'
+import { launchBrowser, serve } from './browser'
 
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
   { name: 'phone', width: 390, height: 844 }
 ] as const
 type Viewport = (typeof VIEWPORTS)[number]
-
-/** Serves one built directory as Workers static assets would: folders by their index.html. */
-function serve(dir: string): { readonly origin: string; stop(): void } {
-  const root = join(site, dir)
-  if (!existsSync(join(root, 'index.html'))) {
-    console.error(`check-browser: ${dir}/ is missing; run \`bun run build\` first`)
-    process.exit(1)
-  }
-  const server = Bun.serve({
-    port: 0,
-    fetch(request): Response {
-      const path = join(root, decodeURIComponent(new URL(request.url).pathname))
-      const file =
-        existsSync(path) && statSync(path).isDirectory() ? join(path, 'index.html') : path
-      if (path.startsWith(root) && existsSync(file)) return new Response(Bun.file(file))
-      const missing = join(root, '404.html')
-      return new Response(existsSync(missing) ? Bun.file(missing) : 'Not found', { status: 404 })
-    }
-  })
-  return { origin: `http://localhost:${server.port}`, stop: () => server.stop(true) }
-}
 
 const failures: string[] = []
 const expect = (ok: boolean, message: string): void => {
@@ -94,8 +69,7 @@ async function checkRoll(page: Page, label: string, notation: string): Promise<v
 const main = serve('dist')
 const app = serve('dist-app')
 const spec = serve('dist-notation')
-const executablePath = process.env['CHROMIUM_PATH']
-const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' })
+const browser = await launchBrowser()
 
 try {
   for (const viewport of VIEWPORTS) {

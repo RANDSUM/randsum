@@ -4,8 +4,7 @@ description: Add a free dice bot to your Discord server. Roll any notation, or D
 ---
 
 import Button from '../../../components/ui/Button.astro'
-import Card from '../../../components/ui/Card.astro'
-import CardGrid from '../../../components/ui/CardGrid.astro'
+import GameCells from '../../../components/games/GameCells.astro'
 import DiscordGlyph from '../../../components/ui/DiscordGlyph.astro'
 import { DISCORD_INSTALL_URL } from '../../../utils/product'
 
@@ -13,11 +12,11 @@ The **RANDSUM Discord Bot** is a Discord application for rolling dice in chat. I
 
 ## What a roll looks like
 
-Each reply breaks the roll down step by step, coloured by outcome.
+Each reply breaks the roll down step by step: a line for every die, from the first roll through each modifier to the total. These pictures are drawn from the bot's own replies.
 
-![The bot's reply to /roll 10d20, totalling 100](/discord-ss-roll-10d20.png)
+![The bot's reply to /roll 4d6R{1}L+2: four dice, one rerolled, the lowest dropped, and 2 added](/discord-roll-drop.png)
 
-![The bot's reply to /roll 2d12+1](/discord-ss-roll-2d12.png)
+![The bot's reply to /roll 3d8!+5: three dice, an 8 that explodes into a fourth, and 5 added](/discord-roll-explode.png)
 
 ## Add to your server
 
@@ -129,26 +128,16 @@ Lists all available RANDSUM slash commands with descriptions.
 
 Six games have their own slash command, each resolving the roll by that game's rules:
 
-<CardGrid>
-  <Card href="/games/fifth/" eyebrow="/fifth" title="D&D 5th Edition" accent="var(--game-fifth)">
-    d20 + modifier with advantage or disadvantage. Natural 20s and 1s stand out.
-  </Card>
-  <Card href="/games/blades/" eyebrow="/blades" title="Blades in the Dark" accent="var(--game-blades)">
-    Action dice pool: critical, success, partial or failure.
-  </Card>
-  <Card href="/games/daggerheart/" eyebrow="/dh" title="Daggerheart" accent="var(--game-daggerheart)">
-    Hope and fear dice with modifiers and amplification.
-  </Card>
-  <Card href="/games/fate/" eyebrow="/fate" title="Fate Core" accent="var(--game-fate)">
-    4dF + skill on the Fate ladder, with shifts against opposition.
-  </Card>
-  <Card href="/games/pbta/" eyebrow="/pbta" title="Powered by the Apocalypse" accent="var(--game-pbta)">
-    2d6 + stat. Miss, weak hit or strong hit for any PbtA game.
-  </Card>
-  <Card href="/games/root-rpg/" eyebrow="/root" title="Root RPG" accent="var(--game-root-rpg)">
-    2d6 + bonus. Strong hit, weak hit or miss.
-  </Card>
-</CardGrid>
+<GameCells
+  cells={[
+    { id: 'fifth', code: '/fifth', name: 'D&D 5th Edition', description: 'd20 + modifier with advantage or disadvantage. Natural 20s and 1s stand out.' },
+    { id: 'blades', code: '/blades', name: 'Blades in the Dark', description: 'Action dice pool: critical, success, partial or failure.' },
+    { id: 'daggerheart', code: '/dh', name: 'Daggerheart', description: 'Hope and fear dice with modifiers and amplification.' },
+    { id: 'fate', code: '/fate', name: 'Fate Core', description: '4dF + skill on the Fate ladder, with shifts against opposition.' },
+    { id: 'pbta', code: '/pbta', name: 'Powered by the Apocalypse', description: '2d6 + stat. Miss, weak hit or strong hit for any PbtA game.' },
+    { id: 'root-rpg', code: '/root', name: 'Root RPG', description: '2d6 + bonus. Strong hit, weak hit or miss.' }
+  ]}
+/>
 
 Salvage Union is served by the [SURef bot](https://salvageunion.io/discord) instead; `/salvageunion` points there. The `@randsum/games/salvageunion` package is still published and usable in your own code.
 

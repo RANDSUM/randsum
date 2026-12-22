@@ -83,6 +83,11 @@ h6 {
   font-weight: var(--rs-weight-semibold);
 }
 
+/* Inside a tinted row the accent alone falls just short of readable in light mode */
+:root[data-theme='light'] .sidebar-content a[aria-current='page'] {
+  color: color-mix(in srgb, var(--rs-accent-high) 88%, var(--rs-ink));
+}
+
 /* ===== Edit link and last-updated date ===== */
 .sl-container .meta {
   font-size: var(--sl-text-sm);
@@ -144,4 +149,26 @@ h6 {
   border: var(--rs-border);
   border-radius: var(--rs-radius-md);
   background: transparent;
+}
+
+/* On a phone the copy button is always on show, so it gets a row of its own
+   above the code; a one-line command keeps its height and scrolls clear of it. */
+@media (max-width: 50rem) {
+  .expressive-code .copy button {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .expressive-code .copy button::before {
+    background: var(--rs-bg);
+    opacity: 1;
+  }
+
+  .expressive-code pre > code:has(.ec-line + .ec-line) {
+    padding-block-start: 2.5rem;
+  }
+
+  .expressive-code pre > code:not(:has(.ec-line + .ec-line)) {
+    padding-inline-end: 3rem;
+  }
 }

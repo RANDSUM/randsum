@@ -20,7 +20,10 @@ const external = /^https?:\/\//.test(href) && !/^https:\/\/([a-z]+\.)?randsum\.d
 // A product button is the kit's primary in ink on a fill: the given product's,
 // or else the page's own accent (--st-brand is --rs-accent)
 const brand = product ? `--st-brand: var(--product-${product}-fill); ` : ''
-const style = variant === 'product' ? `${brand}--st-on-brand: var(--rs-ink)` : undefined
+const style =
+  variant === 'product'
+    ? `${brand}--st-on-brand: var(--product-${product}-on-fill, var(--rs-ink))`
+    : undefined
 const classes = ['rs-button', `rs-button--${variant}`, `rs-button--${size}`, className]
   .filter(Boolean)
   .join(' ')

@@ -1,6 +1,7 @@
 // The landing page's roller: the compact Roller with the landing presets (the only
 // roller that gets them), rolled on arrival and re-rolled every few seconds
-// until the visitor takes over. Clicking the tagline spins the presets like a
+// while it is on screen, until the visitor takes over. Those rolls are not read
+// out to a screen reader; the visitor's own are. Clicking the tagline spins the presets like a
 // slot machine.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Roller } from '@randsum/ui/react/roller'
@@ -40,7 +41,8 @@ export function HeroRoller(): React.JSX.Element {
   const [notation, setNotation] = useState(FIRST)
   // The first preset rolls on arrival, so the panel opens on a real result
   const [rollSignal, setRollSignal] = useState(1)
-  const cycling = useRef(true)
+  const [cycling, setCycling] = useState(true)
+  const root = useRef<HTMLDivElement>(null)
   const slotRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const show = useCallback((idx: number, rollIt: boolean) => {
@@ -51,21 +53,26 @@ export function HeroRoller(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    if (prefersReducedMotion()) return
-    const cycle = { idx: 0 }
+    if (!cycling || prefersReducedMotion() || root.current === null) return
+    const cycle = { idx: 0, visible: false }
+    const observer = new IntersectionObserver(([entry]) => {
+      cycle.visible = entry?.isIntersecting ?? false
+    })
+    observer.observe(root.current)
     const timer = setInterval(() => {
-      if (!cycling.current) return
+      if (!cycle.visible) return
       cycle.idx = (cycle.idx + 1) % LANDING_PRESETS.length
       show(cycle.idx, true)
     }, CYCLE_MS)
     return () => {
+      observer.disconnect()
       clearInterval(timer)
     }
-  }, [show])
+  }, [show, cycling])
 
   useEffect(() => {
     const handler = (): void => {
-      cycling.current = false
+      setCycling(false)
       if (slotRef.current) clearTimeout(slotRef.current)
       const pick = (): number => roll(LANDING_PRESETS.length).total - 1
       const finalIdx = pick()
@@ -88,18 +95,22 @@ export function HeroRoller(): React.JSX.Element {
     }
   }, [show])
 
+  const takeOver = (): void => {
+    setCycling(false)
+  }
+
   return (
-    <Roller
-      size="compact"
-      notation={notation}
-      onChange={next => {
-        cycling.current = false
-        setNotation(next)
-      }}
-      rollSignal={rollSignal}
-      presets={LANDING_PRESETS}
-      appLink={APP_URL}
-      footer={<StackBlitzAction notation={notation} />}
-    />
+    <div ref={root} onPointerDown={takeOver} onKeyDown={takeOver} onFocus={takeOver}>
+      <Roller
+        size="compact"
+        notation={notation}
+        onChange={setNotation}
+        rollSignal={rollSignal}
+        quiet={cycling}
+        presets={LANDING_PRESETS}
+        appLink={APP_URL}
+        footer={<StackBlitzAction notation={notation} />}
+      />
+    </div>
   )
 }

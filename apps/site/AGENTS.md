@@ -76,7 +76,7 @@ Every page is built from tokens and shared components, and tools hold them there
 - **Components** (`src/components/ui/`): `Button` (the kit's `st-button`: primary,
   secondary, or a product's colour), `Section` (heading, lede, actions slot; `product` adds
   that product's die-and-name lockup, `layout="split"` puts the header beside
-  the content), `Card` and `CardGrid`, `CodePanel`
+  the content), `CodePanel`
   (Expressive Code with wrapping), `CodeFrame` (a named file with an action on
   its header bar) and `DiscordGlyph`.
   `ProductHero` and `ProductCarousel` render from `PRODUCTS` in `src/utils/product.ts`.
@@ -127,6 +127,9 @@ product page: a Starlight splash page that opens with the app's `ProductHero`.
   the old `randsum.dev/app/` registered: it clears their caches and
   unregisters. The product page sends a standalone (installed) window on to
   `app.randsum.dev`. Keep both while old installs may still open.
+- `bun run pictures` (after a build) redraws the social cards (`public/og-image.png`,
+  `public/og/`), the Discord replies (`public/discord-roll-*.png`) and the phone
+  pictures below. Run it when a product's look, name or tagline changes
 - `public/app/roller-phone-{dark,light}.png` are the product page's screenshots
   of the real app at 390x844 @2x; retake them when the app's look changes.
 
@@ -179,7 +182,7 @@ Interactive / shared components:
 - `live-repl/` — `<CodeExample>` wraps a fenced `ts` block in MDX and adds Open in
   StackBlitz. Never pass a multi-line sample as an attribute: MDX flattens its
   indentation (`__tests__/code-samples.test.ts`). Other languages are plain fences.
-- `games/GameCells.astro` — the panel of games on the home page and the games docs
+- `games/GameCells.astro` — the panel of games on the home page, the games docs and the Discord page
 - `rollers/` — the site's wrappers around `@randsum/ui`: `ServerRoller` (a
   `<randsum-roller>` server-rendered with `@randsum/ui/ssr`, alone or as a React
   island's fallback), `HeroRoller` (the landing hero's compact `Roller`, with

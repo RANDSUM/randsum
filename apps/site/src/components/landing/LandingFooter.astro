@@ -76,9 +76,10 @@ const year = new Date().getFullYear()
 /* Global: the class sits on the kit element, which Astro's scoping never
    reaches. Its links and small print are styled, scoped, below. */
 .landing-footer {
-  max-width: 72rem;
+  width: calc(100% - 1rem);
+  max-width: 71rem;
   margin: 5rem auto 0;
-  padding: 3rem 0.5rem 2rem;
+  padding: 3rem 0 2rem;
   border-top: var(--rs-border);
   background: none;
   color: var(--rs-gray-3);
@@ -106,7 +107,7 @@ const year = new Date().getFullYear()
   .landing-footer::part(stamps) {
     position: absolute;
     inset-block-start: 3rem;
-    inset-inline-end: 0.5rem;
+    inset-inline-end: 0;
   }
 }
 

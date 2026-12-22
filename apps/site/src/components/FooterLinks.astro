@@ -55,6 +55,11 @@ const year = new Date().getFullYear()
   transition: color var(--rs-duration) var(--rs-ease);
 }
 
+.rs-footer-links [slot='note'] a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .rs-footer-links a:hover {
   color: var(--rs-fg);
 }
