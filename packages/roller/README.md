@@ -158,7 +158,7 @@ The package exposes focused subpaths so you can import only what you need:
 | `@randsum/roller/docs`     | Static notation/modifier documentation data                             |
 | `@randsum/roller/trace`    | Turn a `RollRecord` into a step-by-step display trace                   |
 | `@randsum/roller/random`   | `createSeededRandom`, `createQueueRandom` — deterministic RNG factories |
-| `@randsum/roller/results`  | `removedDice`, `diceMaximum`, `exceedsLimits`, `cappedRandom` — readings and size limits |
+| `@randsum/roller/results`  | `removedDice`, `wordFaces`, `diceMaximum`, `exceedsLimits`, `cappedRandom` — readings and size limits |
 
 **`@randsum/roller/tokenize`** — tokenizes notation without pulling in the roll
 engine, RNG, or modifier behaviors. Use it in UI components and form validators.

@@ -21,6 +21,7 @@ import { readout } from './internal/parts/readout'
 import { rollButton } from './internal/parts/roll-button'
 import { statusLine } from './internal/parts/status-line'
 import { sheet } from './internal/styles'
+import { shownWords } from './internal/words'
 import { DEFAULT_KEYS } from './keys'
 import type { Key } from './keys'
 import type { Preset } from './presets'
@@ -39,6 +40,8 @@ export interface HistoryEntry {
   readonly id: number
   readonly notation: string
   readonly total: number
+  /** What word dice (`2d{fire,ice}`) showed, in place of a total. */
+  readonly words?: string
   readonly description: string
 }
 
@@ -51,6 +54,7 @@ function isHistoryEntry(value: unknown): value is HistoryEntry {
     typeof entry['id'] === 'number' &&
     typeof entry['notation'] === 'string' &&
     typeof entry['total'] === 'number' &&
+    (entry['words'] === undefined || typeof entry['words'] === 'string') &&
     typeof entry['description'] === 'string'
   )
 }
@@ -202,11 +206,13 @@ export class RandsumRoller extends LitElement {
 
   #record(result: RollResult): void {
     if (this.size !== 'max' || !this.history) return
+    const words = shownWords(result)
     const entry: HistoryEntry = {
       // Unique even for two rolls in one millisecond
       id: Math.max(Date.now(), (this._history[0]?.id ?? 0) + 1),
       notation: result.notation,
       total: result.total,
+      ...(words === undefined ? {} : { words }),
       description: result.description
     }
     this._history = [entry, ...this._history].slice(0, this.historyLimit)
@@ -391,7 +397,7 @@ export class RandsumRoller extends LitElement {
           <button
             type="button"
             class="rsui-history-item"
-            aria-label=${`Roll ${entry.notation} again (last total ${entry.total})`}
+            aria-label=${`Roll ${entry.notation} again (last ${entry.words ?? `total ${entry.total}`})`}
             @click=${() => {
               this.#dialog()?.close?.()
               this.state.choose(entry)
@@ -399,7 +405,7 @@ export class RandsumRoller extends LitElement {
           >
             <code class="rsui-history-notation">${entry.notation}</code>
             <span class="rsui-history-desc">${entry.description}</span>
-            <span class="rsui-history-total">${entry.total}</span>
+            <span class="rsui-history-total">${entry.words ?? entry.total}</span>
           </button>
         </li>`
       )}

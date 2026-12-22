@@ -376,7 +376,7 @@
     },
     {
       "path": "dist/mcp-app.js",
-      "limit": "23 KB"
+      "limit": "23.4 KB"
     },
     {
       "path": "dist/native/key-pad.js",
@@ -420,7 +420,7 @@
     },
     {
       "path": "dist/notation-field.js",
-      "limit": "17.4 KB"
+      "limit": "17.65 KB"
     },
     {
       "path": "dist/preset-list.js",
@@ -468,7 +468,7 @@
     },
     {
       "path": "dist/react/table-roller.js",
-      "limit": "23.15 KB"
+      "limit": "23.55 KB"
     },
     {
       "path": "dist/react/use-roller.js",
@@ -512,7 +512,7 @@
     },
     {
       "path": "dist/table-roller.js",
-      "limit": "22.85 KB"
+      "limit": "23.25 KB"
     },
     {
       "path": "dist/timeline.js",
@@ -556,7 +556,7 @@
     },
     {
       "path": "dist/vue/table-roller.js",
-      "limit": "23.05 KB"
+      "limit": "23.45 KB"
     },
     {
       "path": "dist/vue/use-roller.js",
@@ -564,15 +564,15 @@
     },
     {
       "path": "dist/game-card.js",
-      "limit": "20.95 KB"
+      "limit": "21.35 KB"
     },
     {
       "path": "dist/react/game-card.js",
-      "limit": "21.25 KB"
+      "limit": "21.65 KB"
     },
     {
       "path": "dist/vue/game-card.js",
-      "limit": "21.1 KB"
+      "limit": "21.5 KB"
     },
     {
       "path": "dist/react/scope.js",

@@ -231,7 +231,9 @@ describe('optionsToNotation', () => {
   })
 
   test('converts custom string faces (uses sides.length)', () => {
-    expect(optionsToNotation({ sides: ['a', 'b', 'c', 'd', 'e', 'f'] })).toBe('1d6')
+    expect<string>(optionsToNotation({ sides: ['a', 'b', 'c', 'd', 'e', 'f'] })).toBe(
+      '1d{a,b,c,d,e,f}'
+    )
   })
 
   test('converts subtract arithmetic', () => {

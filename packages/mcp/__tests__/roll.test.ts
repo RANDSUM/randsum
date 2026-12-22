@@ -53,6 +53,12 @@ describe('rollNotation', () => {
     expect(result.total).toBeLessThanOrEqual(15)
   })
 
+  test('names the faces of dice with words on them, and only of those', () => {
+    const [words] = rollNotation({ notation: '3d{fire,ice}L', seed: 7 }).pools
+    expect(words?.faces).toEqual(words?.rolls.map(value => (value === 1 ? 'fire' : 'ice')))
+    expect(rollNotation({ notation: '2d6' }).pools[0]).not.toHaveProperty('faces')
+  })
+
   test('throws with a suggestion on invalid notation', () => {
     expect(() => rollNotation({ notation: 'not-dice' })).toThrow(/Invalid dice notation/)
     const caught = (() => {

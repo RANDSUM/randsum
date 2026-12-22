@@ -16,6 +16,7 @@ import { EMPTY_HISTORY } from '../internal/copy'
 import { useStyles } from '../internal/native/styles'
 import type { RollerStyles } from '../internal/native/styles'
 import type { PresetsLayout } from '../internal/parts/preset-list'
+import { shownWords } from '../internal/words'
 import { DEFAULT_KEYS } from '../keys'
 import type { Key } from '../keys'
 import type { Preset } from '../presets'
@@ -39,6 +40,8 @@ export interface HistoryEntry {
   readonly id: number
   readonly notation: string
   readonly total: number
+  /** What word dice (`2d{fire,ice}`) showed, in place of a total. */
+  readonly words?: string
   readonly description: string
 }
 
@@ -356,7 +359,7 @@ function HistoryList({
         {
           key: entry.id,
           accessibilityRole: 'button',
-          accessibilityLabel: `Roll ${entry.notation} again (last total ${entry.total})`,
+          accessibilityLabel: `Roll ${entry.notation} again (last ${entry.words ?? `total ${entry.total}`})`,
           onPress: () => {
             onChoose(entry)
           },
@@ -371,7 +374,7 @@ function HistoryList({
           h(Text, { style: styles.resultNotation }, entry.notation),
           h(Text, { style: styles.resultDesc, numberOfLines: 1 }, entry.description)
         ),
-        h(Text, { style: styles.historyTotal }, entry.total)
+        h(Text, { style: styles.historyTotal }, entry.words ?? entry.total)
       )
     )
   )
@@ -502,12 +505,14 @@ export function Roller(props: RollerProps): React.JSX.Element {
   const record = useCallback((result: RollResult) => {
     const now = latest.current
     if (now.size !== 'max' || !now.keepHistory) return
+    const words = shownWords(result)
     setHistory(prev => {
       const entry: HistoryEntry = {
         // Unique even for two rolls in one millisecond
         id: Math.max(Date.now(), (prev[0]?.id ?? 0) + 1),
         notation: result.notation,
         total: result.total,
+        ...(words === undefined ? {} : { words }),
         description: result.description
       }
       return [entry, ...prev].slice(0, now.historyLimit)

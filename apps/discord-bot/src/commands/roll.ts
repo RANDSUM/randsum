@@ -1,7 +1,7 @@
 import { roll } from '@randsum/roller/roll'
 import { suggestNotationFix } from '@randsum/roller'
 import { NotationParseError, RollError } from '@randsum/roller/errors'
-import { cappedRandom, exceedsLimits } from '@randsum/roller/results'
+import { cappedRandom, exceedsLimits, wordFaces } from '@randsum/roller/results'
 import { notation as createNotation } from '@randsum/roller/validate'
 import { SlashCommandBuilder } from '../utils/builders.js'
 import { BRAND } from '../utils/palette.js'
@@ -72,6 +72,8 @@ function truncateInline(value: string, limit: number): string {
  * lines when the lanes would be too wide to stay straight on a phone.
  */
 function renderBody(record: RollRecord): readonly string[] {
+  // The steps would show a word die's face positions, which mean nothing.
+  if (wordFaces(record) !== undefined) return []
   return renderLanes(record) ?? renderTrace(record)
 }
 
@@ -132,7 +134,12 @@ function buildRollView(context: CommandContext): RollView {
         // line below.
         headline: multiple
           ? `${truncateInline(record.notation, NOTATION_ECHO_LIMIT)}  ·  ${record.total}`
-          : String(result.total),
+          : // Dice with words on them have no total: say what they show. They
+            // are always the only pool, which roll() enforces.
+            truncateInline(
+              wordFaces(record)?.join(', ') ?? String(result.total),
+              NOTATION_ECHO_LIMIT
+            ),
         ...(description.length > 0 ? { consequence: description } : {}),
         body: renderBody(record),
         derivation: multiple ? `Pool ${index + 1} of ${result.rolls.length}` : notationEcho,

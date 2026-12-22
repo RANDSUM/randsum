@@ -16,6 +16,7 @@ import { applyHostContext, McpHost } from './internal/mcp-host'
 import type { ToolResult } from './internal/mcp-host'
 import { readout } from './internal/parts/readout'
 import { sheet } from './internal/styles'
+import { shownWords } from './internal/words'
 
 export type { RollResult } from './check'
 
@@ -182,7 +183,7 @@ export class RandsumMcpApp extends LitElement {
       if (this._view.kind === 'rolled') {
         const { notation, total, description } = this._view.result
         await host.updateModelContext(
-          `The user rolled again from the RANDSUM card: ${notation} came to ${total} (${description}). This roll replaces the one above.`
+          `The user rolled again from the RANDSUM card: ${notation} came to ${shownWords(this._view.result) ?? total} (${description}). This roll replaces the one above.`
         )
       }
     } catch (error) {

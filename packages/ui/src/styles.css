@@ -384,6 +384,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Words on dice (fire, ice) run longer than a total, so they wrap */
+.rsui-total[data-words],
+.rsui-max .rsui-total[data-words] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--_text-lg);
+  line-height: 1.2;
+}
+
 .rsui-result-meta {
   display: flex;
   flex-direction: column;
@@ -982,7 +991,7 @@
 
 .rsui-history-item {
   display: grid;
-  grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr) fit-content(50%);
   gap: 0.75rem;
   align-items: center;
   width: 100%;
@@ -1011,6 +1020,9 @@
 }
 
 .rsui-history-total {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
   font-size: var(--_text-md);
   font-weight: var(--_weight-bold);
   font-variant-numeric: tabular-nums;

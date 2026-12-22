@@ -14,7 +14,13 @@ const USER_CODES: ReadonlySet<unknown> = new Set([...Object.values(ERROR_CODES),
 
 function logFault(error: unknown): void {
   if (error instanceof Error && 'code' in error && USER_CODES.has(error.code)) return
-  console.error(error)
+  // An object, so Workers Logs gives each part its own field. Logged bare, an
+  // error can show up there as stack frames only.
+  console.error(
+    error instanceof Error
+      ? { name: error.name, message: error.message, stack: error.stack }
+      : { message: String(error) }
+  )
 }
 
 export const DISPATCH_OPTIONS: DispatchOptions = {

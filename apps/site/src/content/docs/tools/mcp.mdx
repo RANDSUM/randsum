@@ -95,7 +95,8 @@ roll. Invalid notation returns a tool error (`isError: true`) with the reason an
 
 The result carries the combined `total`, a `pools` array (one entry per dice
 pool, each with its own `initialRolls`, `rolls`, `total`, and `description`), and a top-level
-`description` string.
+`description` string. Dice with words on their faces, such as `2d{fire,ice}`, add
+`faces`, what they show; their `total` means nothing.
 
 ### `validate`
 

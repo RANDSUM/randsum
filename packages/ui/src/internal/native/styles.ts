@@ -46,6 +46,7 @@ type StyleName =
   | 'resultHead'
   | 'total'
   | 'totalMax'
+  | 'totalWords'
   | 'resultMeta'
   | 'resultNotation'
   | 'resultDesc'
@@ -253,6 +254,8 @@ function build(t: RollerTheme): RollerStyles {
       fontVariant: ['tabular-nums']
     },
     totalMax: { fontSize: t.totalMax, lineHeight: t.totalMax },
+    // Words on dice (fire, ice): sized to wrap beside the notation
+    totalWords: { flexShrink: 1, fontSize: t.textMd, lineHeight: t.textMd * 1.25 },
     // minWidth, not just flexBasis: Yoga shrinks a flex item before it wraps,
     // so without it a beside-the-total action squeezes the description
     resultMeta: { flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 160, gap: 2 },
@@ -399,7 +402,13 @@ function build(t: RollerTheme): RollerStyles {
       backgroundColor: t.raised
     },
     historyText: { flexGrow: 1, flexShrink: 1, gap: 2 },
-    historyTotal: { ...text, fontSize: t.textLg, fontWeight: '800', fontVariant: ['tabular-nums'] },
+    historyTotal: {
+      ...text,
+      flexShrink: 1,
+      fontSize: t.textLg,
+      fontWeight: '800',
+      fontVariant: ['tabular-nums']
+    },
     sheet: {
       flexGrow: 1,
       gap: 12,

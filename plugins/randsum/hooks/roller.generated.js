@@ -1513,13 +1513,6 @@ function optionsToDescription(options) {
   ].filter(Boolean);
 }
 
-// packages/roller/src/notation/isDiceNotation.ts
-function isDiceNotation(argument) {
-  if (typeof argument !== "string")
-    return false;
-  return parseNotation(argument).valid;
-}
-
 // packages/roller/src/notation/transformers/optionsToNotation.ts
 function formatDie(quantity, sides, { dieType, fateVariant, customFaces }) {
   switch (dieType) {
@@ -1544,9 +1537,9 @@ function formatNotation(options) {
   const annotation = label === undefined ? "" : `[${label}]`;
   return `${arithmeticPrefix}${formatDie(quantity, sides, options)}${modifiersToNotation(modifiers)}${annotation}`;
 }
-function optionsToNotation(options) {
+function checkedNotation(options) {
   const proposed = formatNotation(options);
-  if (!isDiceNotation(proposed)) {
+  if (!parseNotation(proposed).valid) {
     throw new NotationParseError(proposed, "Generated notation is invalid", undefined, {
       value: options
     });
@@ -2462,7 +2455,7 @@ function genericOptionsToParams(options, argument, key, index) {
     arithmetic,
     argument,
     ...label !== undefined ? { label } : {},
-    notation: typeof argument === "string" ? formatNotation(renderOptions) : optionsToNotation(renderOptions),
+    notation: typeof argument === "string" ? formatNotation(renderOptions) : checkedNotation(renderOptions),
     description: optionsToDescription(renderOptions)
   };
 }

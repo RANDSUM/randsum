@@ -324,6 +324,22 @@ describe('native <Roller>', () => {
     expect(second.queryByText('Recent')).toBeNull()
   })
 
+  test('history shows the words of word dice, not a total', () => {
+    const entry = {
+      id: 1,
+      notation: '2d{fire,ice}',
+      total: 3,
+      words: 'ice, fire',
+      description: 'Roll 2d{fire,ice}'
+    }
+    const { getByText, queryByText, unmount } = render(
+      <Roller size="max" initialHistory={[entry]} />
+    )
+    expect(getByText('ice, fire')).toBeDefined()
+    expect(queryByText('3')).toBeNull()
+    unmount()
+  })
+
   test('a new rollSignal rolls the new notation', async () => {
     signalRolls.length = 0
     const rolls = signalRolls

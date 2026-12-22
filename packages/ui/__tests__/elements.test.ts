@@ -167,6 +167,16 @@ describe('<randsum-roller>', () => {
     expect(JSON.parse(localStorage.getItem('rsui-test') ?? '[]')).toHaveLength(1)
   })
 
+  test('history lists what word dice showed, not a total', async () => {
+    const el = await mount('randsum-roller', { size: 'max', notation: '2d{fire,fire}' })
+    el.roll()
+    await el.updateComplete
+    expect(q(shadow(el), '.rsui-history-total').textContent).toBe('fire, fire')
+    expect(q(shadow(el), '.rsui-history-item').getAttribute('aria-label')).toBe(
+      'Roll 2d{fire,fire} again (last fire, fire)'
+    )
+  })
+
   test('mini opens the key pad and closes it on Escape', async () => {
     const el = await mount('randsum-roller', { size: 'mini' })
     q<HTMLButtonElement>(shadow(el), '.rsui-keys-toggle').click()
