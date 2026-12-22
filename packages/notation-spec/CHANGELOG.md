@@ -1,5 +1,11 @@
 # @randsum/notation-spec
 
+## 0.2.0
+
+### Minor Changes
+
+- [#1516](https://github.com/RANDSUM/randsum/pull/1516) [`eec4683`](https://github.com/RANDSUM/randsum/commit/eec4683318ab8cb092b7ba1bb1783ea7b803b173) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `require()` works, from Node 20.19 and in bundlers. The packages are still ESM only; their exports no longer hide behind the `import` condition.
+
 ## 0.1.1
 
 ### Patch Changes

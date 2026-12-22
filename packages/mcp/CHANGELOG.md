@@ -1,5 +1,29 @@
 # @randsum/mcp
 
+## 3.1.0
+
+### Minor Changes
+
+- [#1514](https://github.com/RANDSUM/randsum/pull/1514) [`26169c1`](https://github.com/RANDSUM/randsum/commit/26169c1077d571ce61ef9a1778c8cf6b6bb03ecb) Thanks [@alxjrvs](https://github.com/alxjrvs)! - - Rolls are limited to 1,000 dice, 100 pools, 10,000 sides and 10,000 random draws, and `validate` reports notation over the first three as not valid.
+  - Salvage Union table names match whatever their capitals, and an unknown name comes back with the closest ones.
+  - Unexpected failures are logged to stderr. Mistakes in the input are not.
+  - `@randsum/mcp/remote` exports `errorCode` and `isCallerError`.
+  - The roll card uses Lit's production build, and results are sent as compact JSON.
+
+- [#1519](https://github.com/RANDSUM/randsum/pull/1519) [`59a2ccc`](https://github.com/RANDSUM/randsum/commit/59a2ccc7de59e25ff87c8c96bed0a8389a4da064) Thanks [@alxjrvs](https://github.com/alxjrvs)! - - Dice with words on their faces, such as `2d{fire,ice}`, say what they show. The MCP `roll` tool adds `faces` to the pool, the roller and the roll card show the words in place of a total that means nothing, and `wordFaces(record)` in `@randsum/roller/results` returns them.
+  - `optionsToNotation` writes a `sides` array as a custom die: `{ sides: [2, 3, 5] }` is `1d{2,3,5}`, where it was `1d3`. A face that notation cannot hold, such as one with a comma, throws a `NotationParseError`.
+  - `suggestNotationFix` returns only valid notation that keeps every part of the roll, or `undefined`. It now reads spellings from other dice tools: `4d6dl1` becomes `4d6L`, `4d6r<2` becomes `4d6R{<2}`, `5d10>=7` becomes `5d10S{7}`.
+  - `@randsum/mcp/remote` exports `faultRecord`, an unexpected error's name, message and stack as an object for a log.
+
+### Patch Changes
+
+- [#1516](https://github.com/RANDSUM/randsum/pull/1516) [`eec4683`](https://github.com/RANDSUM/randsum/commit/eec4683318ab8cb092b7ba1bb1783ea7b803b173) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `require()` works, from Node 20.19 and in bundlers. The packages are still ESM only; their exports no longer hide behind the `import` condition.
+
+- [#1509](https://github.com/RANDSUM/randsum/pull/1509) [`4bcad15`](https://github.com/RANDSUM/randsum/commit/4bcad151df233eb80a7abe529409ea48bf371ded) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Roll steps always show their whole label. On narrow screens, and for large pools at any width, the labels shrank to unexplained dots; now the label column keeps its width and a wide pool scrolls.
+
+- [#1520](https://github.com/RANDSUM/randsum/pull/1520) [`82e5bf1`](https://github.com/RANDSUM/randsum/commit/82e5bf1fd0cca07cadbc2afd6c4422449d286e6c) Thanks [@alxjrvs](https://github.com/alxjrvs)! - - The notation field drops the spaces people write around `+` and `-`, so `d20 + 5` rolls. Any other stray space is named in words.
+  - `quiet` on `<randsum-roller>` and its React, Vue, Svelte and Astro forms: results and hints change without being read out, for a page that rolls by itself.
+
 ## 3.0.0
 
 ### Major Changes

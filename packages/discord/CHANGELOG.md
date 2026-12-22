@@ -1,5 +1,17 @@
 # @randsum/discord
 
+## 0.4.0
+
+### Minor Changes
+
+- [#1516](https://github.com/RANDSUM/randsum/pull/1516) [`eec4683`](https://github.com/RANDSUM/randsum/commit/eec4683318ab8cb092b7ba1bb1783ea7b803b173) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `require()` works, from Node 20.19 and in bundlers. The packages are still ESM only; their exports no longer hide behind the `import` condition.
+
+### Patch Changes
+
+- [#1511](https://github.com/RANDSUM/randsum/pull/1511) [`865b005`](https://github.com/RANDSUM/randsum/commit/865b0056fc8c1bd94898503c25731c5eb5bb65b9) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Update `discord-api-types` to 0.38.63.
+- Updated dependencies [[`eec4683`](https://github.com/RANDSUM/randsum/commit/eec4683318ab8cb092b7ba1bb1783ea7b803b173), [`26169c1`](https://github.com/RANDSUM/randsum/commit/26169c1077d571ce61ef9a1778c8cf6b6bb03ecb), [`59a2ccc`](https://github.com/RANDSUM/randsum/commit/59a2ccc7de59e25ff87c8c96bed0a8389a4da064)]:
+  - @randsum/roller@6.1.0
+
 ## 0.3.0
 
 ### Minor Changes
