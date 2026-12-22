@@ -62,6 +62,8 @@ Run `bun run fix:all` to auto-fix lint and format issues.
 
 Every commit also needs a review stamp: the Review check (shared from [jrvs-works/ci](https://github.com/jrvs-works/ci)) fails a commit without one. With Claude Code, run `/code-review` until it passes, then `bun review-stamp stamp pass`, before you push. Without it, open the PR anyway: a maintainer reviews it and adds the stamp before it merges.
 
+CodeQL may not start on a pull request opened with all its commits already pushed. If the PR stays blocked while every other check is green, look for a missing CodeQL result: it runs on the next push. Push the next real change, never an empty commit.
+
 ### Git Hooks (Lefthook)
 
 `bun install` installs the hooks through the root `prepare` script. It skips that when `$CI` is set, so CI runners never install them and a CI `git push` does not run pre-push.
