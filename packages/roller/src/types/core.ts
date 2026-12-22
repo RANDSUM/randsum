@@ -24,18 +24,7 @@ export type PercentileDie = 'd%' | 'D%' | `${number}${'d' | 'D'}%`
  * Case-insensitive (dF and DF are equivalent).
  */
 type FateDieLiteral =
-  | 'dF'
-  | 'DF'
-  | 'df'
-  | 'Df'
-  | 'dF.1'
-  | 'DF.1'
-  | 'df.1'
-  | 'Df.1'
-  | 'dF.2'
-  | 'DF.2'
-  | 'df.2'
-  | 'Df.2'
+  'dF' | 'DF' | 'df' | 'Df' | 'dF.1' | 'DF.1' | 'df.1' | 'Df.1' | 'dF.2' | 'DF.2' | 'df.2' | 'Df.2'
 
 /**
  * Fate/Fudge dice notation with optional quantity prefix.
@@ -72,8 +61,7 @@ export type CustomFacesNotation = `${'d' | 'D'}{${string}}` | `${number}${'d' | 
  * Case-insensitive: DD, dd, Dd, dD all work.
  */
 export type DrawDieNotation =
-  | `${'dd' | 'DD' | 'Dd' | 'dD'}${number}`
-  | `${number}${'dd' | 'DD' | 'Dd' | 'dD'}${number}`
+  `${'dd' | 'DD' | 'Dd' | 'dD'}${number}` | `${number}${'dd' | 'DD' | 'Dd' | 'dD'}${number}`
 
 /**
  * Geometric die notation: roll dN again while it shows N, summing every roll.

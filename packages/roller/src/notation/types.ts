@@ -114,13 +114,7 @@ export interface ModifierOptions {
  * must survive parsing.
  */
 export type ParsedDieType =
-  | 'standard'
-  | 'percentile'
-  | 'fate'
-  | 'custom'
-  | 'draw'
-  | 'geometric'
-  | 'zeroBias'
+  'standard' | 'percentile' | 'fate' | 'custom' | 'draw' | 'geometric' | 'zeroBias'
 
 /**
  * The result of parsing a dice notation string.

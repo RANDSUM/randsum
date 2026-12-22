@@ -33,13 +33,7 @@ export type TokenCategory = ModifierCategory | 'unknown'
 
 /** The die-type of a pool head. `standard` covers NdS; the rest are special dice. */
 export type PoolKind =
-  | 'standard'
-  | 'percentile'
-  | 'fate'
-  | 'custom'
-  | 'draw'
-  | 'geometric'
-  | 'zeroBias'
+  'standard' | 'percentile' | 'fate' | 'custom' | 'draw' | 'geometric' | 'zeroBias'
 
 /** The schema fields the lexer and the options builder read. */
 type ModifierSchema = Pick<NotationSchema, 'pattern' | 'parse' | 'priority'>

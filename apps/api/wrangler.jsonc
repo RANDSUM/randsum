@@ -9,7 +9,7 @@
   // Matches the other Workers (scripts/check-workspace-scripts.ts holds them
   // equal). Raise it alongside a wrangler upgrade, not by reflex: a date newer
   // than the local workerd makes `wrangler dev` refuse to start.
-  "compatibility_date": "2026-07-13",
+  "compatibility_date": "2026-12-07",
   // Declared here, not passed as `--domains`, so a deploy cannot detach the
   // hostname that docs, skills and every configured connector call. The zone is
   // on Cloudflare, so the first deploy creates the DNS record and certificate.

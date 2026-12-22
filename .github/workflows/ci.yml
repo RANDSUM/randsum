@@ -318,7 +318,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code@2.1.333
+        run: npm install -g @anthropic-ai/claude-code@2.1.352
       - name: Verify project agent config
         run: claude plugin validate --strict .claude
       # Strict, so a warning fails CI too: Anthropic's plugin directory runs the

@@ -16,7 +16,7 @@
   // to run the site locally under wrangler, the only way to check
   // public/_redirects and _headers. Cloudflare's own servers would accept a newer date; local ones will
   // not. Raise it deliberately, alongside a wrangler upgrade, never by reflex.
-  "compatibility_date": "2026-07-13",
+  "compatibility_date": "2026-12-07",
   "main": "src/worker.ts",
   "assets": {
     "directory": "./dist",
