@@ -454,12 +454,12 @@
     "@testing-library/react": "16.3.3",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "astro": "7.4.14",
+    "astro": "7.5.1",
     "axe-core": "4.14.1",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-native": "0.88.2",
-    "svelte": "5.60.2",
+    "react-native": "0.89.0",
+    "svelte": "5.61.0",
     "vue": "3.5.47"
   },
   "scripts": {
