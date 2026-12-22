@@ -103,6 +103,7 @@ export class RandsumRoller extends LitElement {
     history: { converter: trueUnlessFalse },
     storageKey: { attribute: 'storage-key' },
     historyLimit: { attribute: 'history-limit', type: Number },
+    quiet: { type: Boolean },
     _open: { state: true },
     _tab: { state: true },
     _history: { state: true },
@@ -129,6 +130,8 @@ export class RandsumRoller extends LitElement {
   declare storageKey: string | undefined
   /** Max: how many rolls history keeps. Defaults to 50. */
   declare historyLimit: number
+  /** Results and hints change without being read out, for a page that rolls by itself. */
+  declare quiet: boolean
 
   declare _open: boolean
   declare _tab: 'keys' | 'presets'
@@ -148,6 +151,7 @@ export class RandsumRoller extends LitElement {
     this.presetsLayout = 'chips'
     this.history = true
     this.historyLimit = 50
+    this.quiet = false
     this._open = false
     this._tab = 'keys'
     this._history = []
@@ -262,7 +266,7 @@ export class RandsumRoller extends LitElement {
         Close
       </button>
     </span>`
-    return html`<div class=${className}>${readout(this.state, actions, 'stacks')}</div>`
+    return html`<div class=${className}>${readout(this.state, actions, 'stacks', this.quiet)}</div>`
   }
 
   #mini(): TemplateResult {
@@ -307,6 +311,7 @@ export class RandsumRoller extends LitElement {
           }
         </span>
         ${statusLine(state.check, {
+          quiet: this.quiet,
           id: 'status',
           hint: 'Type notation, or open the dice keys.',
           showValid: fresh
@@ -346,7 +351,7 @@ export class RandsumRoller extends LitElement {
           ${rollButton(state)}
         </div>
         <div class="rsui-compact-builder">
-          ${statusLine(state.check, { id: 'status' })}
+          ${statusLine(state.check, { id: 'status', quiet: this.quiet })}
           ${
             hasPresets
               ? html`<div class="rsui-tabs" role="tablist" aria-label="Build with">
@@ -438,7 +443,7 @@ export class RandsumRoller extends LitElement {
             ${notationField(state, { statusId: 'status', placeholder: this.placeholder })}
             ${rollButton(state)}
           </div>
-          ${statusLine(state.check, { id: 'status' })} ${keyPad(state, this.keys)}
+          ${statusLine(state.check, { id: 'status', quiet: this.quiet })} ${keyPad(state, this.keys)}
           ${
             this.presets.length > 0
               ? html`<div class="rsui-max-presets">
@@ -448,7 +453,7 @@ export class RandsumRoller extends LitElement {
               : nothing
           }
         </div>
-        ${readout(state, again)} ${this.history ? this.#recent() : nothing}
+        ${readout(state, again, 'lanes', this.quiet)} ${this.history ? this.#recent() : nothing}
       </div>
     </div>`
   }

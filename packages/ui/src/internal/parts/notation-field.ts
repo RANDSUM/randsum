@@ -8,6 +8,7 @@ import { repeat } from 'lit/directives/repeat.js'
 import { styleMap } from 'lit/directives/style-map.js'
 import type { Token } from '@randsum/roller/tokenize'
 import type { RollerState } from '../../roller-state'
+import { tightenSigns } from '../edits'
 import { tokenInk } from '../ink'
 
 const MARKS = { empty: '', valid: '✓', invalid: '✕' } as const
@@ -44,6 +45,22 @@ function overlay(tokens: readonly Token[]): TemplateResult {
   )}</div>`
 }
 
+/**
+ * Hands the roller what was typed. When the roller drops a space, the field is
+ * rewritten here with the caret kept in place: a rewrite moves it to the end.
+ */
+function typed(roller: RollerState, input: HTMLInputElement): void {
+  const { value, selectionStart } = input
+  roller.edit(value)
+  if (roller.notation === value) return
+  const caret = selectionStart ?? value.length
+  const before = value.slice(0, caret)
+  const atSign = /^\s*[+-]/.test(value.slice(caret))
+  const kept = tightenSigns(atSign ? before.trimEnd() : before).length
+  input.value = roller.notation
+  input.setSelectionRange(kept, kept)
+}
+
 /** The input, with each notation token in its modifier's colour behind it. */
 export function notationField(
   roller: RollerState,
@@ -65,7 +82,7 @@ export function notationField(
         aria-invalid=${check.kind === 'invalid' ? 'true' : 'false'}
         aria-describedby=${ifDefined(statusId)}
         @input=${(event: Event) => {
-          if (event.target instanceof HTMLInputElement) roller.edit(event.target.value)
+          if (event.target instanceof HTMLInputElement) typed(roller, event.target)
         }}
         @keydown=${(event: KeyboardEvent) => {
           if (event.key === 'Enter') {

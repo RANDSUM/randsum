@@ -41,4 +41,16 @@ describe('Vue <Roller>', () => {
     await nextTick()
     expect(roller.state.notation).toBe('1d20')
   })
+
+  test('the bare quiet attribute of a template turns it on', async () => {
+    const root = document.createElement('div')
+    document.body.append(root)
+    // `<Roller quiet />` compiles to an empty string
+    const attributes: Record<string, unknown> = { quiet: '' }
+    createApp({ render: () => h(Roller, attributes) }).mount(root)
+    const el = root.querySelector('randsum-roller')
+    if (el === null) throw new Error('no roller')
+    await el.updateComplete
+    expect(el.quiet).toBe(true)
+  })
 })

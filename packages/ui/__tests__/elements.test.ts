@@ -177,6 +177,43 @@ describe('<randsum-roller>', () => {
     )
   })
 
+  test('spaces around a sign are dropped as they are typed', async () => {
+    const el = await mount('randsum-roller', { notation: '1d20' })
+    const input = q<HTMLInputElement>(shadow(el), 'input')
+    input.value = '1d20 + 5'
+    input.dispatchEvent(new Event('input'))
+    await el.updateComplete
+    expect(input.value).toBe('1d20+5')
+    expect(el.state.check.kind).toBe('valid')
+  })
+
+  test('dropping a space keeps the caret where the typing is', async () => {
+    const el = await mount('randsum-roller', { notation: '2d6+1d4' })
+    const input = q<HTMLInputElement>(shadow(el), 'input')
+    const type = async (text: string): Promise<void> => {
+      for (const char of text) {
+        const at = input.selectionStart ?? 0
+        input.value = input.value.slice(0, at) + char + input.value.slice(at)
+        input.setSelectionRange(at + 1, at + 1)
+        input.dispatchEvent(new Event('input'))
+        await el.updateComplete
+      }
+    }
+    input.setSelectionRange(3, 3)
+    await type(' - 1')
+    expect(input.value).toBe('2d6-1+1d4')
+    expect(input.selectionStart).toBe(5)
+  })
+
+  test('quiet rolls are not read out', async () => {
+    const el = await mount('randsum-roller', { notation: '1d20', quiet: '' })
+    el.roll()
+    await el.updateComplete
+    const live = [...shadow(el).querySelectorAll('[aria-live]')]
+    expect(live.length).toBeGreaterThan(0)
+    expect(live.map(part => part.getAttribute('aria-live'))).toEqual(live.map(() => 'off'))
+  })
+
   test('mini opens the key pad and closes it on Escape', async () => {
     const el = await mount('randsum-roller', { size: 'mini' })
     q<HTMLButtonElement>(shadow(el), '.rsui-keys-toggle').click()

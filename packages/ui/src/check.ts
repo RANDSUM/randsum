@@ -42,7 +42,9 @@ export function checkNotation(notation: string): NotationCheck {
     const message =
       char.length === 0
         ? 'The roll ends too soon.'
-        : `Can’t read “${char}” at character ${position + 1}.`
+        : /\s/.test(char)
+          ? `Take out the space at character ${position + 1}.`
+          : `Can’t read “${char}” at character ${position + 1}.`
     return { kind: 'invalid', message, position }
   }
   const failure = trialRoll(validated.argument)
