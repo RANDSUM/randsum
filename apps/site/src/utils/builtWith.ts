@@ -4,13 +4,7 @@
 // showcase) and PlayItWith.astro (each game page's "Play it with" links).
 /** A game with a `--game-<id>` colour and a page at /games/<id>/. */
 export type GameId =
-  | 'blades'
-  | 'daggerheart'
-  | 'fate'
-  | 'fifth'
-  | 'pbta'
-  | 'root-rpg'
-  | 'salvageunion'
+  'blades' | 'daggerheart' | 'fate' | 'fifth' | 'pbta' | 'root-rpg' | 'salvageunion'
 
 export interface BuiltWithTool {
   readonly id: string

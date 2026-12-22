@@ -186,8 +186,7 @@ export type DetailsFieldDef =
 
 /** A headline: one line, or one per success, failure and no target. `${total}` is the roll's total. */
 export type AnnounceHeadline =
-  | string
-  | { readonly default: string; readonly success?: string; readonly failure?: string }
+  string | { readonly default: string; readonly success?: string; readonly failure?: string }
 
 export interface AnnounceResult {
   readonly headline: AnnounceHeadline
