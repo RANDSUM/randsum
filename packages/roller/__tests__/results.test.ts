@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { roll } from '../src/roll'
 import { createSeededRandom } from '../src/random'
-import { diceMaximum, exceedsLimits, removedDice } from '../src/results'
+import { notation as toNotation } from '../src/validate'
+import { diceMaximum, exceedsLimits, removedDice, wordFaces } from '../src/results'
 import { STRESS_ITERATIONS } from './stressIterations'
 
 describe('removedDice', () => {
@@ -59,4 +60,22 @@ describe('exceedsLimits', () => {
   test('leaves notation that does not parse to validateNotation', () => {
     expect(exceedsLimits('not dice', limits)).toBeUndefined()
   })
+})
+
+describe('wordFaces', () => {
+  test('names the faces of the dice that count', () => {
+    const [pool] = roll(toNotation('4d{fire,ice}L')).rolls
+    if (pool === undefined) throw new Error('no pool')
+    expect(wordFaces(pool)).toEqual(pool.rolls.map(value => (value === 1 ? 'fire' : 'ice')))
+    expect(wordFaces(pool)).toHaveLength(3)
+  })
+
+  test.each(['2d6', '2d{2,3,5}', '4d{fire,ice}S{2}'])(
+    '%s has a total, so there are none',
+    notation => {
+      const [pool] = roll(toNotation(notation)).rolls
+      if (pool === undefined) throw new Error('no pool')
+      expect(wordFaces(pool)).toBeUndefined()
+    }
+  )
 })

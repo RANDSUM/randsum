@@ -62,7 +62,7 @@ Use this instead of `isDiceNotation()` when you need to show error messages to t
 
 ### `suggestNotationFix(notation)`
 
-Suggests a corrected version of invalid notation. Returns `undefined` if no suggestion is available.
+Suggests a corrected version of invalid notation. A suggestion is always valid and keeps every part of the roll. Returns `undefined` when no such spelling is known, or when the notation is already valid.
 
 <CodeExample>
 
@@ -71,7 +71,7 @@ import { suggestNotationFix } from '@randsum/roller'
 
 suggestNotationFix('4 d 6')   // '4d6': whitespace between tokens
 suggestNotationFix('46')      // '4d6': missing 'd' separator
-suggestNotationFix('d6')      // '1d6': adds the implied quantity
+suggestNotationFix('4d6dl1')  // '4d6L': a spelling from another dice tool
 suggestNotationFix('xyz')     // undefined: no suggestion
 ```
 

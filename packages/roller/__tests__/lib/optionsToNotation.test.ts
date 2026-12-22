@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { NotationParseError } from '../../src/errors'
 import { optionsToNotation } from '../../src/notation/transformers/optionsToNotation'
 import { createRollOptions } from '../support/fixtures'
 
@@ -44,13 +45,15 @@ describe(optionsToNotation, () => {
     expect(result).toBe('-2d6')
   })
 
-  test('handles custom faces (array of strings)', () => {
-    const options = {
-      sides: ['+', '+', ' ', ' ', '-', '-'],
-      quantity: 4
-    }
-    const result = optionsToNotation(options)
-    expect(result).toBe('4d6')
+  test('writes a sides array as a custom die', () => {
+    expect<string>(optionsToNotation({ sides: [2, 3, 5] })).toBe('1d{2,3,5}')
+    expect<string>(
+      optionsToNotation({ sides: ['fire', 'ice'], quantity: 2, modifiers: { plus: 1 } })
+    ).toBe('2d{fire,ice}+1')
+  })
+
+  test.each([' ', '', 'a,b', '{a}', ' a'])('rejects %j, a face notation cannot hold', face => {
+    expect(() => optionsToNotation({ sides: ['x', face] })).toThrow(NotationParseError)
   })
 
   test('handles default quantity of 1', () => {

@@ -7,6 +7,7 @@ import type { StyleProp, ViewStyle } from 'react-native'
 import { EMPTY_COPY } from '../internal/copy'
 import { useStyles } from '../internal/native/styles'
 import { useWatch } from '../internal/native/watch'
+import { shownWords } from '../internal/words'
 import type { RollerState } from '../roller-state'
 import { RollSteps } from './roll-steps'
 import type { StepsLayout } from './roll-steps'
@@ -45,6 +46,7 @@ export function Readout({
     )
   }
   const stale = result.notation !== notation
+  const words = shownWords(result)
   return h(
     View,
     { accessibilityLabel: 'Result', style: [styles.readout, style] },
@@ -55,10 +57,14 @@ export function Readout({
         Text,
         {
           accessibilityLiveRegion: 'polite',
-          accessibilityLabel: `Total ${result.total}`,
-          style: [styles.total, large ? styles.totalMax : null]
+          accessibilityLabel: words ?? `Total ${result.total}`,
+          style: [
+            styles.total,
+            large ? styles.totalMax : null,
+            words === undefined ? null : styles.totalWords
+          ]
         },
-        result.total
+        words ?? result.total
       ),
       h(
         View,
@@ -68,6 +74,8 @@ export function Readout({
       ),
       actions
     ),
-    h(RollSteps, { records: result.records, layout, style: stale ? styles.stale : undefined })
+    words === undefined
+      ? h(RollSteps, { records: result.records, layout, style: stale ? styles.stale : undefined })
+      : null
   )
 }

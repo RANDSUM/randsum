@@ -21,6 +21,25 @@ export function removedDice(record: RollRecord): number[] {
 }
 
 /**
+ * The faces shown by the dice that count, for a die with words on it
+ * (`2d{fire,ice}`), or `undefined` when the record's total is worth showing: the
+ * dice are numbers, or a modifier counts them (`4d{fire,ice}S{2}`). A sum of
+ * words means nothing, so show these in place of `record.total`.
+ *
+ * @example
+ * ```ts
+ * const [pool] = roll('2d{fire,ice}').rolls
+ * wordFaces(pool) // ['ice', 'fire']
+ * ```
+ */
+export function wordFaces<T>(record: RollRecord<T>): string[] | undefined {
+  const { faces, numericFaces, modifiers } = record.parameters
+  if (faces === undefined || numericFaces !== undefined) return undefined
+  if (modifiers.count !== undefined) return undefined
+  return record.rolls.map(value => String(faces[value - 1] ?? value))
+}
+
+/**
  * The most a roll's dice could have shown: each pool's quantity times its
  * sides, less the fewest a subtracted pool can take away. Modifiers and flat
  * numbers are left out. Daggerheart adds this to a critical's damage.

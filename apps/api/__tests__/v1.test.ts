@@ -91,6 +91,18 @@ describe('long form', () => {
     ).toMatchObject({ status: 200, body: { notation: '3d6R{1,2}' } })
   })
 
+  test('a list of sides rolls those faces', async () => {
+    const numbers = await get('/v1/roll', { sides: '[2,3,5]', quantity: '20' })
+    expect(numbers).toMatchObject({ status: 200, body: { notation: '20d{2,3,5}' } })
+    expect(numbers.body).not.toHaveProperty('pools.0.faces')
+
+    expect(await post('/v1/roll', { sides: ['fire', 'fire'], quantity: 2 })).toMatchObject({
+      status: 200,
+      body: { notation: '2d{fire,fire}', pools: [{ faces: ['fire', 'fire'] }] }
+    })
+    expect(await post('/v1/roll', { sides: ['a,b', 'c'] })).toMatchObject({ status: 400 })
+  })
+
   test('validate answers in both forms', async () => {
     expect((await get('/v1/validate', { notation: '4d6L' })).body).toMatchObject({
       valid: true,
@@ -228,6 +240,11 @@ describe('errors by whose they are', () => {
       const outage = await get('/v1/games/salvageunion/roll', { tableName: 'Morale' })
       expect(outage).toMatchObject({ status: 502, body: { code: 'EXTERNAL_REF_FAILED' } })
       expect(logged).toHaveBeenCalledTimes(1)
+      // A log line has to say what went wrong, not only where.
+      expect(logged.mock.calls[0]?.[0]).toMatchObject({
+        code: 'EXTERNAL_REF_FAILED',
+        message: expect.stringContaining('salvageunion.io')
+      })
 
       answer.mockResolvedValueOnce(Response.json([{ name: 'Morale', table: { '1-20': {} } }]))
       const unknown = await get('/v1/games/salvageunion/roll', { tableName: 'nope' })

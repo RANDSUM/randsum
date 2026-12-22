@@ -85,12 +85,18 @@ describe('rollCommand', () => {
     mockRoll.mockImplementationOnce(() => ({
       total: 15,
       result: ['8', '7'],
-      rolls: [{ initialRolls: [8, 7], rolls: [8, 7], modifierLogs: [] }]
+      rolls: [{ initialRolls: [8, 7], rolls: [8, 7], parameters: {}, modifierLogs: [] }]
     }))
     const view = render('2d6')
     expect(mockRoll).toHaveBeenCalledTimes(1)
     expect(linesOf(view)[0]).toBe('## 15')
     expect(textOf(view)).toContain('2d6')
+  })
+
+  test('dice with words on them lead with the words, not a total', () => {
+    const lines = linesOf(render('2d{fire,fire}'))
+    expect(lines[0]).toBe('## fire, fire')
+    expect(lines.join('\n')).not.toContain('```')
   })
 
   test('invalid notation: throws before roll is reached', () => {
@@ -120,6 +126,7 @@ describe('rollCommand', () => {
           total: 5,
           initialRolls: [5],
           rolls: [5],
+          parameters: {},
           modifierLogs: [],
           appliedTotal: 5
         }
@@ -144,6 +151,7 @@ describe('rollCommand', () => {
           total: 9,
           initialRolls: [4, 5, 1],
           rolls: [4, 5],
+          parameters: {},
           modifierLogs: [{ modifier: 'drop', options: { lowest: 1 }, added: [], removed: [1] }],
           appliedTotal: 9
         }
@@ -166,6 +174,7 @@ describe('rollCommand', () => {
           total: 70,
           initialRolls: dice,
           rolls: dice,
+          parameters: {},
           modifierLogs: [],
           appliedTotal: 70
         }
@@ -187,6 +196,7 @@ describe('rollCommand', () => {
           total: 9,
           initialRolls: [4, 5, 1],
           rolls: [4, 5],
+          parameters: {},
           modifierLogs: [{ modifier: 'drop', options: { lowest: 1 }, added: [], removed: [1] }],
           appliedTotal: 9
         }
@@ -207,6 +217,7 @@ describe('rollCommand', () => {
           total: 7,
           initialRolls: [3, 4],
           rolls: [3, 4],
+          parameters: {},
           modifierLogs: [],
           appliedTotal: 7
         },
@@ -216,6 +227,7 @@ describe('rollCommand', () => {
           total: 7,
           initialRolls: [7],
           rolls: [7],
+          parameters: {},
           modifierLogs: [],
           appliedTotal: 7
         }
@@ -241,6 +253,7 @@ describe('rollCommand', () => {
         total: 3,
         initialRolls: [1, 1, 1],
         rolls: [1, 1, 1],
+        parameters: {},
         modifierLogs: [],
         appliedTotal: 3
       }))
@@ -261,6 +274,7 @@ describe('rollCommand', () => {
         total: 15000,
         initialRolls: Array.from({ length: 300 }, () => 100),
         rolls: Array.from({ length: 300 }, () => 100),
+        parameters: {},
         modifierLogs: [],
         appliedTotal: 15000
       }))
@@ -285,6 +299,7 @@ describe('rollCommand', () => {
         total: 4000,
         initialRolls: [1000, 1000, 1000, 1000],
         rolls: [1000, 1000, 1000, 1000],
+        parameters: {},
         modifierLogs: [],
         appliedTotal: 4000
       }))
@@ -307,6 +322,7 @@ describe('rollCommand', () => {
           total: 500000,
           initialRolls: Array.from({ length: 1000 }, () => 1000),
           rolls: Array.from({ length: 500 }, () => 1000),
+          parameters: {},
           modifierLogs: [
             {
               modifier: 'drop',
@@ -339,6 +355,7 @@ describe('rollCommand', () => {
           total: 1503,
           initialRolls: [3],
           rolls: [3],
+          parameters: {},
           modifierLogs: [],
           appliedTotal: 1503
         }
@@ -361,6 +378,7 @@ describe('rollCommand', () => {
           total: 100000,
           initialRolls: Array.from({ length: 1000 }, () => 1000),
           rolls: Array.from({ length: 1000 }, () => 1000),
+          parameters: {},
           modifierLogs: [],
           appliedTotal: 100000
         }
@@ -381,6 +399,7 @@ describe('rollCommand', () => {
           total: 4,
           initialRolls: [4],
           rolls: [4],
+          parameters: {},
           modifierLogs: [],
           appliedTotal: 4
         }
@@ -399,6 +418,7 @@ describe('rollCommand', () => {
           total: 4,
           initialRolls: [4],
           rolls: [4],
+          parameters: {},
           modifierLogs: [],
           appliedTotal: 4
         }
@@ -420,6 +440,7 @@ describe('rollCommand', () => {
           total: 7,
           initialRolls: [3, 4],
           rolls: [3, 4],
+          parameters: {},
           modifierLogs: [],
           appliedTotal: 7
         }

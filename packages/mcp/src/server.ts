@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { version as VERSION } from '../package.json'
 import { GAME_INPUTS, isRequiredInput, rollGameWithRecords } from './tools/rollGame'
 import { rollNotationWithRecords } from './tools/roll'
-import { isCallerError } from './tools/errors'
+import { faultRecord, isCallerError } from './tools/errors'
 import { validateNotationInput } from './tools/validate'
 
 /** What a handler returns: its result, and for a roll the records behind it. */
@@ -55,7 +55,7 @@ function success({ value, records }: Produced): CallToolResult {
 
 function failure(error: unknown): CallToolResult {
   // To stderr, which stdio leaves free and a Worker's logs collect.
-  if (!isCallerError(error)) console.error(error)
+  if (!isCallerError(error)) console.error(faultRecord(error))
   const message = error instanceof Error ? error.message : String(error)
   const details =
     error instanceof RandsumError
@@ -87,6 +87,12 @@ const rollOutput = {
           .array(z.number())
           .describe('Every die as first rolled, before modifiers: dropped dice included'),
         rolls: z.array(z.number()).describe('Die values after modifiers: the dice that count'),
+        faces: z
+          .array(z.string())
+          .optional()
+          .describe(
+            'Only for dice with words on their faces, e.g. "2d{fire,ice}": what the dice that count show. Report these; rolls and total are then face positions, not a result'
+          ),
         total: z.number(),
         description: z.string()
       })

@@ -213,6 +213,19 @@ describe('<randsum-mcp-app>', () => {
     el.remove()
   })
 
+  test('shows what word dice say in place of a total and its steps', async () => {
+    await import('../src/mcp-app')
+    const el = document.createElement('randsum-mcp-app') as RandsumMcpApp
+    document.body.append(el)
+    el.show(rollToolResult('2d{fire,fire}' as DiceNotation))
+    await el.updateComplete
+    const total = el.shadowRoot?.querySelector('.rsui-total')
+    expect(total?.textContent?.trim()).toBe('fire, fire')
+    expect(total?.getAttribute('aria-label')).toBe('fire, fire')
+    expect(el.shadowRoot?.querySelector('.rsui-steps')).toBeNull()
+    el.remove()
+  })
+
   test('applies the host tokens on its own host, leaving the accent alone', async () => {
     const { RandsumMcpApp } = await import('../src/mcp-app')
     const css = [RandsumMcpApp.styles].flat(2).map(String).join('\n')

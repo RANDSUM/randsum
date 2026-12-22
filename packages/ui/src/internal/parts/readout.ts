@@ -3,6 +3,7 @@ import type { TemplateResult } from 'lit'
 import { ifDefined } from 'lit/directives/if-defined.js'
 import type { RollerState } from '../../roller-state'
 import { EMPTY_COPY } from '../copy'
+import { shownWords } from '../words'
 import { rollSteps } from './roll-steps'
 import type { StepsLayout } from './roll-steps'
 
@@ -23,6 +24,8 @@ export function readout(
       <p class="rsui-readout-hint">${hint}</p>
     </div>`
   }
+  const words = shownWords(result)
+  const total = words ?? String(result.total)
   return html`<div
     class="rsui-readout"
     role="group"
@@ -30,8 +33,12 @@ export function readout(
     aria-label="Result"
   >
     <div class="rsui-result-head">
-      <output class="rsui-total" aria-live="polite" aria-label=${`Total ${result.total}`}
-        >${result.total}</output
+      <output
+        class="rsui-total"
+        data-words=${ifDefined(words === undefined ? undefined : '')}
+        aria-live="polite"
+        aria-label=${words ?? `Total ${total}`}
+        >${total}</output
       >
       <span class="rsui-result-meta">
         <code class="rsui-result-notation">${result.notation}</code>
@@ -39,6 +46,6 @@ export function readout(
       </span>
       ${actions}
     </div>
-    ${rollSteps(result.records, layout)}
+    ${words === undefined ? rollSteps(result.records, layout) : nothing}
   </div>`
 }

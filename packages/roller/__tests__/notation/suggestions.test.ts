@@ -1,104 +1,77 @@
 import { describe, expect, test } from 'bun:test'
 import { suggestNotationFix } from '../../src/notation/suggestions'
+import { validateNotation } from '../../src/notation/validateNotation'
+
+const FIXED: readonly (readonly [string, string])[] = [
+  // Spaces between tokens
+  ['4 d 6', '4d6'],
+  ['3\td\t8', '3d8'],
+  ['4d6 L', '4d6L'],
+  ['2d6 + 3', '2d6+3'],
+  // A sign with nothing after it
+  ['1d20+', '1d20'],
+  // A missing d
+  ['46', '4d6'],
+  ['108', '10d8'],
+  ['220', '2d20'],
+  ['2620', '26d20'],
+  ['46+3', '4d6+3'],
+  // Spellings from other dice tools
+  ['4d6dl1', '4d6L'],
+  ['4d6dl2', '4d6L2'],
+  ['4d6dh1', '4d6H'],
+  ['4d6r1', '4d6R{1}'],
+  ['4d6r<2', '4d6R{<2}'],
+  ['4d6ro<=2', '4d6ro{<=2}'],
+  ['4d6!>5', '4d6!{>5}'],
+  ['5d10>=7', '5d10S{7}'],
+  ['5d10cs>=7', '5d10S{7}'],
+  ['2d20 kh1', '2d20K1'],
+  // Labels and faces keep the caller's own text
+  ['2d6 [big dl]', '2d6[big dl]'],
+  ['3d{a b, c d} L', '3d{a b, c d}L']
+]
+
+const NO_FIX = [
+  // Already valid: the spelling is not the problem
+  'd6',
+  '2d6+3',
+  // Too many dice: spelled right, and no respelling helps
+  '99999d6',
+  '99999 d 6',
+  // Dropping the part it cannot read would roll something else
+  'd20 adv',
+  '2d6XYZ',
+  '4d20!!!invalid',
+  // Could mean "over 7" or "7 and up"
+  '5d10>7',
+  // Checks the total, not each die
+  '1d20+5>=15',
+  // A plain number before a die is not a die
+  '14+1d6',
+  '18-1d4',
+  '6',
+  '11',
+  'hello',
+  '',
+  '   ',
+  '!!!'
+]
 
 describe('suggestNotationFix', () => {
-  describe('missing quantity (d6 -> 1d6)', () => {
-    test('fixes lowercase d prefix', () => {
-      expect(suggestNotationFix('d6')).toBe('1d6')
-    })
-
-    test('fixes uppercase D prefix', () => {
-      expect(suggestNotationFix('D20')).toBe('1d20')
-    })
-
-    test('handles d100', () => {
-      expect(suggestNotationFix('d100')).toBe('1d100')
-    })
-
-    test('trims whitespace before fixing', () => {
-      expect(suggestNotationFix('  d6  ')).toBe('1d6')
-    })
+  test.each(FIXED)('%j becomes %j', (input, expected) => {
+    expect(validateNotation(input).valid).toBe(false)
+    expect(suggestNotationFix(input)).toBe(expected)
+    expect(validateNotation(expected).valid).toBe(true)
   })
 
-  describe('extra spaces (4 d 6 -> 4d6)', () => {
-    test('fixes spaces around d separator', () => {
-      expect(suggestNotationFix('4 d 6')).toBe('4d6')
-    })
-
-    test('fixes multiple spaces', () => {
-      expect(suggestNotationFix('2  d  20')).toBe('2d20')
-    })
-
-    test('fixes tabs and other whitespace', () => {
-      expect(suggestNotationFix('3\td\t8')).toBe('3d8')
-    })
+  test.each(NO_FIX)('%j has no suggestion', input => {
+    expect(suggestNotationFix(input)).toBeUndefined()
   })
 
-  describe('missing d separator (46 -> 4d6)', () => {
-    test('suggests fix for two-digit number that looks like dice', () => {
-      expect(suggestNotationFix('46')).toBe('4d6')
-    })
-
-    test('greedy regex captures maximum digits for quantity', () => {
-      // Regex is greedy: (\d+)(\d+) captures "22" and "0" from "220"
-      expect(suggestNotationFix('220')).toBe('22d0')
-    })
-
-    test('handles three digits as quantity + single side', () => {
-      // "108" -> "10d8" (10 quantity, 8 sides)
-      expect(suggestNotationFix('108')).toBe('10d8')
-    })
-
-    test('handles four digits', () => {
-      // "2620" -> "262d0" (greedy match)
-      expect(suggestNotationFix('2620')).toBe('262d0')
-    })
-
-    test('does not suggest when second digit is below 2', () => {
-      // "11" -> "1d1" but 1 < 2 so validation fails
-      // However the code checks >= 2, so 1d1 would fail validation
-      // Let's check what actually happens
-      expect(suggestNotationFix('11')).toBe('1d1')
-    })
-  })
-
-  describe('extracting valid core from invalid notation', () => {
-    test('extracts core from notation with invalid modifiers', () => {
-      expect(suggestNotationFix('2d6XYZ')).toBe('2d6')
-    })
-
-    test('extracts core from notation with garbage suffix', () => {
-      expect(suggestNotationFix('4d20!!!invalid')).toBe('4d20')
-    })
-  })
-
-  describe('no suggestion possible', () => {
-    test('returns undefined for completely invalid input', () => {
-      expect(suggestNotationFix('hello')).toBeUndefined()
-    })
-
-    test('returns undefined for empty string', () => {
-      expect(suggestNotationFix('')).toBeUndefined()
-    })
-
-    test('returns undefined for just whitespace', () => {
-      expect(suggestNotationFix('   ')).toBeUndefined()
-    })
-
-    test('returns undefined for symbols only', () => {
-      expect(suggestNotationFix('!!!')).toBeUndefined()
-    })
-  })
-
-  describe('edge cases', () => {
-    test('handles single digit input', () => {
-      // Single digit can't form valid NdS
-      expect(suggestNotationFix('6')).toBeUndefined()
-    })
-
-    test('handles valid notation (returns core)', () => {
-      // Already valid, but extracts core
-      expect(suggestNotationFix('2d6+3')).toBe('2d6')
-    })
+  test('stays fast on long hostile input', () => {
+    const start = performance.now()
+    suggestNotationFix('{['.repeat(50_000))
+    expect(performance.now() - start).toBeLessThan(1000)
   })
 })

@@ -4,7 +4,7 @@ import {
   geometricDescription,
   optionsToDescription
 } from '../notation/transformers/optionsToDescription'
-import { formatNotation, optionsToNotation } from '../notation/transformers/optionsToNotation'
+import { checkedNotation, formatNotation } from '../notation/transformers/optionsToNotation'
 import { optionsToSidesFaces } from '../notation/transformers/optionsToSidesFaces'
 import {
   modifiersToDescription,
@@ -250,9 +250,7 @@ function genericOptionsToParams<T>(
     ...(label !== undefined ? { label } : {}),
     // Notation the parser already accepted renders without a second parse.
     notation:
-      typeof argument === 'string'
-        ? formatNotation(renderOptions)
-        : optionsToNotation(renderOptions),
+      typeof argument === 'string' ? formatNotation(renderOptions) : checkedNotation(renderOptions),
     description: optionsToDescription(renderOptions)
   }
 }
