@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { isDiceNotation } from '@randsum/roller/validate'
-import { addDie, adjustConstant, toggleModifier } from '../src/internal/edits'
+import { addDie, adjustConstant, tightenSigns, toggleModifier } from '../src/internal/edits'
 
 describe('notation edits', () => {
   test('a die adds to a matching pool or starts a new one', () => {
@@ -48,5 +48,26 @@ describe('notation edits', () => {
     const built = toggleModifier(adjustConstant(addDie(addDie('', 6), 6), 2), '!')
     expect(built).toBe('2d6!+2')
     expect(isDiceNotation(built)).toBe(true)
+  })
+})
+
+describe('tightenSigns', () => {
+  test.each([
+    ['d20 + 5', 'd20+5'],
+    ['2d6 - 1 + 1d4', '2d6-1+1d4'],
+    ['d20 +', 'd20+'],
+    [' d20 ', ' d20 '],
+    ['d20 + -5', 'd20+-5'],
+    ['2d6[a - b] + 1', '2d6[a - b]+1'],
+    ['d{a + b, c} + 1', 'd{a + b, c}+1'],
+    ['4 d 6', '4 d 6']
+  ])('%j becomes %j', (typed, tight) => {
+    expect(tightenSigns(typed)).toBe(tight)
+  })
+
+  test('a long run of spaces does not slow it down', () => {
+    const spaces = ' '.repeat(200_000)
+    expect(tightenSigns(`d20${spaces}+${spaces}5`)).toBe('d20+5')
+    expect(tightenSigns(`d20${spaces}x`)).toBe(`d20${spaces}x`)
   })
 })

@@ -128,6 +128,15 @@ body:has(.landing) .content-panel:has(.landing-title-slot) {
   transition: color var(--rs-duration) var(--rs-ease);
 }
 
+/* What a press did, in place of the icon */
+.install-copy-icon[data-copied] svg {
+  display: none;
+}
+
+.install-copy-icon[data-copied]::after {
+  content: attr(data-copied);
+}
+
 .install-cmd:hover .install-copy-icon {
   color: var(--sl-color-white);
 }

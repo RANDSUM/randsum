@@ -436,7 +436,7 @@
     },
     {
       "path": "dist/react/notation-field.js",
-      "limit": "17.8 KB"
+      "limit": "18.05 KB"
     },
     {
       "path": "dist/react/preset-list.js",
@@ -568,7 +568,7 @@
     },
     {
       "path": "dist/react/game-card.js",
-      "limit": "21.65 KB"
+      "limit": "21.9 KB"
     },
     {
       "path": "dist/vue/game-card.js",

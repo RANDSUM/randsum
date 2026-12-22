@@ -39,6 +39,7 @@ import { PRODUCT_LABELS, PRODUCTS } from '../../utils/product'
         </button>
       ))}
     </div>
+    <button type="button" class="carousel-pause" hidden>Pause</button>
     <div class="carousel-window">
       <div class="carousel-track">
         {PRODUCTS.map(product => (
@@ -94,6 +95,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
   const track = root.querySelector<HTMLElement>('.carousel-track')
   const list = root.querySelector<HTMLElement>('[role="tablist"]')
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const toggle = root.querySelector<HTMLButtonElement>('.carousel-pause')
   const state = { index: 0, timer: 0, paused: false, visible: false, stopped: still }
 
   // The window is as tall as the tallest pane, so nothing jumps as it slides
@@ -127,6 +129,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
 
   const schedule = (): void => {
     window.clearTimeout(state.timer)
+    if (toggle) toggle.textContent = state.stopped ? 'Play' : 'Pause'
     const running = !state.stopped && !state.paused && state.visible
     root.dataset['playing'] = String(running)
     if (running) state.timer = window.setTimeout(() => show(state.index + 1, false), DWELL_MS)
@@ -156,6 +159,16 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
     })
   })
 
+  // Shown only once the script can move the panes, and never to a visitor who
+  // asked for less motion, whose carousel does not move
+  if (toggle) toggle.hidden = still
+  toggle?.addEventListener('click', () => {
+    state.stopped = !state.stopped
+    // Play means now, though the press left the pointer and focus inside
+    state.paused = false
+    schedule()
+  })
+
   const pause = (paused: boolean) => (): void => {
     state.paused = paused
     schedule()
@@ -182,6 +195,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
 
 <style>
 .carousel {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
   border: var(--rs-border);
@@ -275,6 +289,29 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
   to {
     transform: scaleX(1);
   }
+}
+
+.carousel-pause {
+  position: absolute;
+  inset: auto 0.75rem 0.75rem auto;
+  z-index: 1;
+  padding: 0.25rem 0.625rem;
+  border: var(--rs-border);
+  border-radius: var(--rs-radius-sm);
+  background: var(--rs-bg);
+  color: var(--rs-gray-2);
+  font-family: var(--rs-font-sans);
+  font-size: var(--rs-text-xs);
+  cursor: pointer;
+}
+
+.carousel-pause:hover {
+  color: var(--rs-fg);
+}
+
+.carousel-pause:focus-visible {
+  outline: none;
+  box-shadow: var(--rs-focus-ring);
 }
 
 .carousel-window {

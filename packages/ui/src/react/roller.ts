@@ -47,6 +47,8 @@ export interface RollerProps {
   readonly storageKey?: string
   /** Max: how many rolls history keeps. Defaults to 50. */
   readonly historyLimit?: number
+  /** Results and hints change without being read out, for a page that rolls by itself. */
+  readonly quiet?: boolean
   readonly className?: string
 }
 

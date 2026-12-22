@@ -52,3 +52,25 @@ export function toggleModifier(notation: string, modifier: string): string {
   }
   return `${base}${modifier}${tail}`
 }
+
+// A label or a list of faces keeps the spaces it was written with
+const VERBATIM = /(\[[^[\]]*\]?|\{[^{}]*\}?)/
+
+/** Drops the spaces people write around + and -, which the notation does not have: d20 + 5 → d20+5. */
+export function tightenSigns(notation: string): string {
+  return notation
+    .split(VERBATIM)
+    .map((part, index) => (index % 2 === 1 ? part : tightenPart(part)))
+    .join('')
+}
+
+// Split and trim, not /\s*([+-])\s*/, which backtracks over a long run of spaces
+function tightenPart(part: string): string {
+  return part
+    .split(/([+-])/)
+    .map((piece, index, pieces) => {
+      const start = index === 0 ? piece : piece.trimStart()
+      return index === pieces.length - 1 ? start : start.trimEnd()
+    })
+    .join('')
+}

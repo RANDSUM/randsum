@@ -11,14 +11,19 @@ import sdk from '@stackblitz/sdk'
 document.querySelectorAll<HTMLButtonElement>('.install-cmd').forEach(btn => {
   btn.addEventListener('click', async () => {
     const cmd = btn.dataset['cmd'] ?? btn.textContent?.trim() ?? ''
-    await navigator.clipboard.writeText(cmd)
-    const icon = btn.querySelector('.install-copy-icon')
-    if (icon) {
-      ;(icon as HTMLElement).style.color = 'var(--sl-color-accent-high)'
-      setTimeout(() => {
-        ;(icon as HTMLElement).style.color = ''
-      }, 1500)
-    }
+    const code = btn.querySelector('code')
+    const icon = btn.querySelector<HTMLElement>('.install-copy-icon')
+    if (!code || !icon) return
+    const copied = await navigator.clipboard.writeText(cmd).then(
+      () => true,
+      () => false
+    )
+    // Without the clipboard, select the command so the visitor can copy it
+    if (!copied) window.getSelection()?.selectAllChildren(code)
+    icon.dataset['copied'] = copied ? 'Copied' : 'Press copy'
+    setTimeout(() => {
+      delete icon.dataset['copied']
+    }, 1500)
   })
 })
 

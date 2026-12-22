@@ -43,6 +43,7 @@ export interface RandsumRollerAttributes extends HTMLAttributes<HTMLElement>, Ra
   readonly history?: boolean
   readonly storageKey?: string
   readonly historyLimit?: number
+  readonly quiet?: boolean
 }
 
 declare module 'svelte/elements' {

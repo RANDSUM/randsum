@@ -14,6 +14,13 @@ describe('checkNotation', () => {
     })
   })
 
+  test('a stray space is named in words', () => {
+    expect(checkNotation('4d6 L')).toMatchObject({
+      kind: 'invalid',
+      message: 'Take out the space at character 4.'
+    })
+  })
+
   test('invalid notation names the character the parser stopped at', () => {
     expect(checkNotation('4d6Lq+2')).toEqual({
       kind: 'invalid',

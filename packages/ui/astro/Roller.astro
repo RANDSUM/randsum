@@ -30,6 +30,8 @@ interface Props {
   readonly storageKey?: string | undefined
   /** How many rolls history keeps. */
   readonly historyLimit?: number | undefined
+  /** Change without being read out, for a page that rolls by itself. */
+  readonly quiet?: boolean | undefined
   readonly class?: string | undefined
   readonly id?: string | undefined
 }

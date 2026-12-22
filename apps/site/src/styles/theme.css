@@ -51,6 +51,8 @@
   --product-app-fill: #94c11f;
   --product-discord: light-dark(#4752c4, #949cf7);
   --product-discord-fill: #5865f2;
+  /* Ink on blurple is too faint, so its buttons take white */
+  --product-discord-on-fill: #ffffff;
   --product-plugin: light-dark(#a8501a, #f2a066);
   --product-plugin-fill: #e07a2f;
   --product-spec: light-dark(#1f68bc, #7dbaff);

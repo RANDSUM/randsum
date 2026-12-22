@@ -14,7 +14,7 @@ const { currentVersion, allVersions, isLatest } = Astro.props
   <button
     class="version-dropdown-trigger"
     aria-expanded="false"
-    aria-label="Select specification version"
+    aria-label={`${currentVersion}${isLatest ? ' latest' : ''}, choose a version`}
   >
     <span class="version-current">
       {currentVersion}

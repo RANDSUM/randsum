@@ -30,6 +30,7 @@ export interface RollerProps {
   readonly history?: boolean
   readonly storageKey?: string
   readonly historyLimit?: number
+  readonly quiet?: boolean
 }
 
 export type RollerEmits = {
@@ -55,7 +56,8 @@ const PROPS = [
   'appLink',
   'history',
   'storageKey',
-  'historyLimit'
+  'historyLimit',
+  'quiet'
 ] as const
 
 export const Roller: DefineSetupFnComponent<RollerProps, RollerEmits> = defineComponent<

@@ -1,34 +1,58 @@
 ---
 // Every game @randsum/games ships, as cells in one panel like the carousel's:
 // each game's die in its own colour, what it resolves, and the subpath to
-// import. On the home page and at the top of the games docs.
+// import. On the home page and at the top of the games docs. The Discord bot's
+// page passes its own `cells`, with a command where the subpath goes.
 import PipMark from '../PipMark.astro'
 import { gamePackages } from '../../utils/packageData'
+
+interface Cell {
+  readonly id: string
+  readonly name: string
+  readonly description: string
+  readonly code: string
+}
+
+interface Props {
+  readonly cells?: readonly Cell[]
+}
+
+const { cells } = Astro.props
+const shown: readonly Cell[] =
+  cells ??
+  gamePackages.map(pkg => ({
+    id: pkg.id,
+    name: pkg.displayName,
+    description: pkg.description,
+    code: pkg.npmPackage
+  }))
 ---
 
 <div class="games-frame not-content">
   <ul class="games">
-    {gamePackages.map(pkg => (
-      <li style={`--g: var(--game-${pkg.id})`}>
-        <a href={`/games/${pkg.id}/`} class="game">
+    {shown.map(game => (
+      <li style={`--g: var(--game-${game.id})`}>
+        <a href={`/games/${game.id}/`} class="game">
           <PipMark variant="knockout" product="games" size={28} />
-          <span class="game-name">{pkg.displayName}</span>
-          <span class="game-desc">{pkg.description}</span>
-          <code class="game-import">{pkg.npmPackage}</code>
+          <span class="game-name">{game.name}</span>
+          <span class="game-desc">{game.description}</span>
+          <code class="game-import">{game.code}</code>
         </a>
       </li>
     ))}
-    <li>
-      <a href="/games/schema/contributing-a-game/" class="game game--yours">
-        <PipMark variant="outline" product="games" size={28} />
-        <span class="game-name">Your game here</span>
-        <span class="game-desc">
-          Write your system's rules as a .randsum.json spec and contribute it, or keep it in your
-          own project.
-        </span>
-        <span class="game-import">Write a game spec</span>
-      </a>
-    </li>
+    {cells === undefined && (
+      <li>
+        <a href="/games/schema/contributing-a-game/" class="game game--yours">
+          <PipMark variant="outline" product="games" size={28} />
+          <span class="game-name">Your game here</span>
+          <span class="game-desc">
+            Write your system's rules as a .randsum.json spec and contribute it, or keep it in your
+            own project.
+          </span>
+          <span class="game-import">Write a game spec</span>
+        </a>
+      </li>
+    )}
   </ul>
 </div>
 

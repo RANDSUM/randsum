@@ -5,6 +5,7 @@ import type { Token } from '@randsum/roller/tokenize'
 import { tokenize } from '@randsum/roller/tokenize'
 import { checkNotation, rollNotation } from './check'
 import type { NotationCheck, RollResult } from './check'
+import { tightenSigns } from './internal/edits'
 import { applyKey } from './keys'
 import type { Key } from './keys'
 import type { Preset } from './presets'
@@ -64,9 +65,10 @@ export class RollerState {
     if (this.#update(notation)) this.#emit({ type: 'set', notation })
   }
 
-  /** A user edit: typing, a key, or a preset. */
+  /** A user edit: typing, a key, or a preset. Spaces around + and - are dropped: `d20 + 5` is `d20+5`. */
   edit(next: string): void {
-    if (this.#update(next)) this.#emit({ type: 'change', notation: next })
+    const notation = tightenSigns(next)
+    if (this.#update(notation)) this.#emit({ type: 'change', notation })
   }
 
   #update(notation: string): boolean {
@@ -89,7 +91,7 @@ export class RollerState {
   /** Sets a preset's notation and rolls it. */
   choose(preset: Pick<Preset, 'notation'>): void {
     this.edit(preset.notation)
-    this.#rollThis(preset.notation)
+    this.#rollThis(this.#notation)
   }
 
   #rollThis(value: string): void {

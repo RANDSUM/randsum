@@ -14,7 +14,8 @@ export type ReadoutSource = Pick<RollerState, 'result' | 'check' | 'notation'>
 export function readout(
   roller: ReadoutSource,
   actions: TemplateResult | typeof nothing = nothing,
-  layout: StepsLayout = 'lanes'
+  layout: StepsLayout = 'lanes',
+  quiet = false
 ): TemplateResult {
   const { result, check, notation } = roller
   if (result === null) {
@@ -36,7 +37,7 @@ export function readout(
       <output
         class="rsui-total"
         data-words=${ifDefined(words === undefined ? undefined : '')}
-        aria-live="polite"
+        aria-live=${quiet ? 'off' : 'polite'}
         aria-label=${words ?? `Total ${total}`}
         >${total}</output
       >

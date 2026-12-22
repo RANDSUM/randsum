@@ -40,12 +40,14 @@
     "astro": "astro",
     "test": "bun test --parallel --randomize",
     "check:browser": "bun scripts/check-browser.ts",
+    "pictures": "bun scripts/pictures.ts",
     "typecheck": "astro sync && tsc --noEmit --runExternalCode",
     "check": "bun run build && bun run typecheck && bun run test"
   },
   "devDependencies": {
     "@astrojs/ts-content-mapper": "0.2.1",
     "@happy-dom/global-registrator": "21.0.4",
+    "@randsum/discord": "workspace:~",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/react": "catalog:",
