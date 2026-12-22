@@ -67,11 +67,11 @@ writeFileSync(
     .map(p => `  <url><loc>${NOTATION_ORIGIN}${p}</loc></url>`)
     .join('\n')}\n</urlset>\n`
 )
-// Astro fingerprints every file under /_astro/, so it can be cached forever,
-// as randsum.dev (public/_headers) and app.randsum.dev (app-public/_headers) do.
+// The security headers, and /_astro/ cached forever (Astro fingerprints it), as
+// randsum.dev (public/_headers) and app.randsum.dev (app-public/_headers) do.
 writeFileSync(
   join(out, '_headers'),
-  '/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n'
+  '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n\n/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n'
 )
 writeFileSync(
   join(out, 'robots.txt'),

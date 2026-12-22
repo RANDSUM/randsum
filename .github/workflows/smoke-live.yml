@@ -1,0 +1,36 @@
+# Asks every live service to do its job once (scripts/smoke-live.ts), after each
+# deploy and every three hours. A deploy's own health check only sees that a page
+# answers. It holds no credentials; notify-red.yml posts when it goes red.
+name: Live checks
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] checks out main, runs no PR code, holds no secrets
+    workflows: ['Deploy (Cloudflare)']
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  smoke:
+    name: Live checks
+    # A failed deploy has its own alert; a cancelled one shipped nothing.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # On the job, so a run the `if` skips never cancels a check that is running.
+    concurrency:
+      group: smoke-live
+      cancel-in-progress: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: jrvs-works/ci/setup-bun@v1
+      - run: bun scripts/smoke-live.ts

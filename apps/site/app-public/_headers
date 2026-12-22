@@ -1,6 +1,11 @@
 # Headers for app.randsum.dev (wrangler.app.jsonc), copied into dist-app/ by
 # scripts/build-app.ts.
 
+# Never guess a file's type, and send other sites only our origin, not the page.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
 # Astro fingerprints every file under /_astro/, so it can be cached forever.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable

@@ -232,6 +232,9 @@ exceedsLimits("100d6x20", { maxTotalDice: 1000, maxPools: 100 })
 roll("20d6!", { randomFn: cappedRandom(10_000) })
 ```
 
+The default generator is `Math.random`, which is fine for games but is not
+cryptographically secure. Pass your own `randomFn` when that matters.
+
 ## Related packages
 
 Game packages wrap this engine with system-specific interpretation:

@@ -1,59 +1,23 @@
 /**
- * Public API surface guarantees for the main barrel (`@randsum/roller`).
- *
- * Verifies:
- * - The documented public exports are importable and callable from the barrel.
- * - Internal helpers pruned in the dead-code audit are NOT re-exported from the
- *   barrel (they remain internal modules, imported directly by src where needed).
+ * The names `@randsum/roller` and its subpaths export, held to a snapshot: a name
+ * added or dropped shows up in review instead of slipping into a release. After
+ * a deliberate change, run `bun test --update-snapshots` on this file. Types are
+ * erased, so only functions, classes and constants are listed.
  */
 import { describe, expect, test } from 'bun:test'
-import * as roller from '../src/index'
+import manifest from '../package.json'
 
-describe('main barrel public surface', () => {
-  describe('documented public exports are accessible', () => {
-    test('roll is a callable function', () => {
-      expect(typeof roller.roll).toBe('function')
-    })
+const entries = Object.entries(manifest.exports).flatMap(([subpath, target]) =>
+  typeof target === 'string' ? [] : [{ subpath, file: target.default }]
+)
 
-    test('notation() is a callable function', () => {
-      expect(typeof roller.notation).toBe('function')
-      expect(roller.notation('4d6')).toBe('4d6')
-      expect(() => roller.notation('not-dice')).toThrow()
-    })
+/** The source a dist file is built from: `./dist/roll/index.js` is `../src/roll/index`. */
+const sourceOf = (file: string): string =>
+  file.replace(/^\.\/dist\//, '../src/').replace(/\.js$/, '')
 
-    test('notation conversion helpers are callable', () => {
-      expect(typeof roller.notationToOptions).toBe('function')
-      expect(typeof roller.optionsToNotation).toBe('function')
-      expect(typeof roller.optionsToDescription).toBe('function')
-      expect(typeof roller.modifiersToNotation).toBe('function')
-      expect(typeof roller.modifiersToDescription).toBe('function')
-    })
-
-    test('validation + suggestion helpers are callable', () => {
-      expect(typeof roller.validateNotation).toBe('function')
-      expect(typeof roller.isDiceNotation).toBe('function')
-      expect(typeof roller.suggestNotationFix).toBe('function')
-      expect(typeof roller.tokenize).toBe('function')
-    })
-  })
-
-  describe('pruned internals are not re-exported from the barrel', () => {
-    const removed = [
-      'optionsToSidesFaces',
-      'listOfNotations',
-      'coreNotationPattern',
-      'formatHumanList',
-      'TTRPG_STANDARD_DIE_SET',
-      'parseComparisonNotation',
-      'hasConditions',
-      'formatComparisonNotation',
-      'formatComparisonDescription'
-    ] as const
-
-    for (const name of removed) {
-      test(`${name} is not exported from the barrel`, () => {
-        expect(name in roller).toBe(false)
-      })
-    }
+describe('public surface', () => {
+  test.each(entries)('$subpath', async ({ file }) => {
+    const module: object = await import(sourceOf(file))
+    expect(Object.keys(module).sort()).toMatchSnapshot()
   })
 })

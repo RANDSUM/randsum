@@ -2,15 +2,16 @@
 
 ## Supported Versions
 
-RANDSUM ships as scoped packages under `@randsum/*`. Version 5.0.0 of the roller and games is a fresh release line; only the versions below receive fixes.
+RANDSUM ships as scoped packages under `@randsum/*`. Only the versions below receive fixes.
 
 | Package                  | Supported version | Notes                                               |
 | ------------------------ | ----------------- | --------------------------------------------------- |
 | `@randsum/roller`        | 5.x               | Core dice engine. Version-linked with games         |
-| `@randsum/games`         | 5.x               | Game interpretations. Version-linked with roller    |
-| `@randsum/mcp`           | 2.x               | MCP server; bundles roller and games                |
+| `@randsum/games`         | 6.x               | Game interpretations. Version-linked with roller    |
+| `@randsum/mcp`           | 3.x               | MCP server; bundles roller, games and ui            |
 | `@randsum/ui`            | 0.x               | Roller Web Components                               |
-| `@randsum/notation-spec` | 0.1.x             | Notation spec, conformance vectors and runner       |
+| `@randsum/discord`       | 0.x               | Discord bot kit                                     |
+| `@randsum/notation-spec` | 0.x               | Notation spec, conformance vectors and runner       |
 
 Security patches land on the latest minor of each supported major; older minors are not backported.
 

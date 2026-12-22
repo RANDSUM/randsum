@@ -1,0 +1,87 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`public surface ./fifth 1`] = `
+[
+  "SchemaError",
+  "inputs",
+  "roll",
+]
+`;
+
+exports[`public surface ./pbta 1`] = `
+[
+  "SchemaError",
+  "inputs",
+  "roll",
+]
+`;
+
+exports[`public surface ./blades 1`] = `
+[
+  "SchemaError",
+  "inputs",
+  "roll",
+]
+`;
+
+exports[`public surface ./daggerheart 1`] = `
+[
+  "SchemaError",
+  "inputs",
+  "roll",
+]
+`;
+
+exports[`public surface ./fate 1`] = `
+[
+  "SchemaError",
+  "inputs",
+  "roll",
+]
+`;
+
+exports[`public surface ./salvageunion 1`] = `
+[
+  "SchemaError",
+  "TABLES_URL",
+  "inputs",
+  "loadTables",
+  "roll",
+  "tableNames",
+]
+`;
+
+exports[`public surface ./root-rpg 1`] = `
+[
+  "SchemaError",
+  "inputs",
+  "roll",
+]
+`;
+
+exports[`public surface . 1`] = `
+[
+  "AVAILABLE_GAMES",
+  "SchemaError",
+]
+`;
+
+exports[`public surface ./schema 1`] = `
+[
+  "SchemaError",
+  "generateCode",
+  "lookupByRange",
+  "resolveExternalRefs",
+  "specToFilename",
+  "validateSpec",
+]
+`;
+
+exports[`public surface ./tables 1`] = `
+[
+  "findRow",
+  "rollColumnsTable",
+  "rollTable",
+  "rowBounds",
+]
+`;

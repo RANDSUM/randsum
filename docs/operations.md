@@ -1,6 +1,6 @@
 # Operations Runbook — Deploy, Rollback & DR
 
-_Last verified against source: 2026-10-30. Covers all deployable apps in this monorepo._
+_Last verified against source: 2026-12-22. Covers all deployable apps in this monorepo._
 
 This is the operational counterpart to each app's `AGENTS.md` (which covers development).
 It documents how each surface is hosted, deployed, rolled back, and recovered.
@@ -14,11 +14,10 @@ It documents how each surface is hosted, deployed, rolled back, and recovered.
 | Roller app         | `apps/site` (`wrangler.app.jsonc`, static)      | **Cloudflare**      | green CI on `main`       | app.randsum.dev       |
 | REST API + MCP     | `apps/api`                                      | **Cloudflare**      | green CI on `main`       | api.randsum.dev       |
 | Discord bot        | `apps/discord-bot`                              | **Cloudflare**      | green CI on `main`       | bot.randsum.dev       |
-| npm packages       | `packages/roller`, `games`, `mcp`, `ui`, `notation-spec` | npm registry | changesets on merge | npmjs.com/org/randsum |
+| npm packages       | `packages/roller`, `games`, `mcp`, `ui`, `discord`, `notation-spec` | npm registry | changesets on merge | npmjs.com/org/randsum |
 
-DNS for `randsum.dev` is on Cloudflare (nameservers
-`davina`/`rajeev`.ns.cloudflare.com; registrar moving from Hover to Cloudflare
-Registrar, transfer started 2026-10-30), and every Cloudflare surface above
+DNS and registration for `randsum.dev` are both on Cloudflare (nameservers
+`davina`/`rajeev`.ns.cloudflare.com), and every Cloudflare surface above
 serves from a Worker with a custom domain.
 
 > Config sources: `apps/site/wrangler.jsonc`, `apps/site/wrangler.notation.jsonc`
@@ -53,8 +52,9 @@ also writes the notation spec (`dist-notation/`) and the Roller app
 (`dist-app/`); randsum.dev 301s `/spec` and `/conformance/` to
 `notation.randsum.dev` (see below).
 
-- **site** — `output: 'static'`, no adapter, deployed as an assets-only Worker
-  (no script). Redirects live in `apps/site/public/_redirects`. Deploy
+- **site** — `output: 'static'`, no adapter, deployed as static assets. Its one
+  script (`apps/site/src/worker.ts`) answers only `/__usage`, the anonymous page
+  count; every other request is served without it. Redirects live in `apps/site/public/_redirects`. Deploy
   `apps/site/wrangler.jsonc`.
 - The workflow calls the shared Deploy from
   [jrvs-works/ci](https://github.com/jrvs-works/ci), the one deploy path every
@@ -177,16 +177,24 @@ reversible — rolling back does not delete newer versions.
   deploy:notation`); if the `randsum-rdn` Worker itself is
   lost, re-add `notation.randsum.dev` as its Custom Domain after deploying.
 - The non-git state is **DNS and the zones**: `randsum.dev` and `randsum.io`
-  are on Cloudflare nameservers, with both registrations moving from Hover to
-  Cloudflare Registrar (started 2026-10-30). The `randsum.io` zone holds only
+  are registered with Cloudflare Registrar and on its nameservers. The `randsum.io` zone holds only
   its redirect rule. Keep the registrar credentials
   and the Cloudflare account documented in the password vault. The zone holds
   six proxied names — the apex, `www`, `notation` (the spec Worker), `app`,
   `api` and `bot` — all pointing at Workers custom domains.
 - The old Netlify DNS zones (`randsum.dev`, `randsum.io`) were deleted on
   2026-10-30. Nothing RANDSUM-related is left on Netlify.
-- **Owner action outstanding:** finish the Hover → Cloudflare Registrar
-  transfers for `randsum.dev` and `randsum.io`, then close the Hover account.
+- **Re-attaching `randsum.dev`:** its Custom Domains (the apex and `www`) are set
+  on the `randsum-site` Worker in the dashboard, not in
+  `apps/site/wrangler.jsonc`, so a deploy does not bring them back. If the site
+  answers 522 or 530, or does not resolve, while deploys are green:
+  1. Cloudflare dashboard → Workers & Pages → `randsum-site` → Settings →
+     Domains & Routes → Add → Custom Domain. Add `randsum.dev`, then
+     `www.randsum.dev`. Cloudflare creates the DNS record and the certificate;
+     delete a leftover record of the same name first if it objects.
+  2. Check that the `www` to apex Redirect Rule still exists (see the note under
+     the surface map).
+  3. Run `bun scripts/smoke-live.ts`.
 - **A trailing-slash redirect returns 307, not 301**, because Workers Static
   Assets hardcodes it and `html_handling` cannot change it. This is not a
   regression to chase: pages emit `<link rel="canonical">` and the sitemap uses
@@ -255,9 +263,10 @@ bun run --cwd apps/discord-bot wrangler tail --name randsum-discord-bot   # live
 ```
 
 Observability is enabled in `wrangler.jsonc`, so Workers Logs in the dashboard
-is the durable view. **It is the only place bot errors surface** — the Discord
-webhook alerting and Healthchecks heartbeat belonged to the gateway process and
-did not come along.
+is the durable view. A command that fails unexpectedly logs one JSON line there
+naming the command and the error, and the API and MCP server do the same.
+`.github/workflows/smoke-live.yml` probes the endpoint after each deploy and every
+three hours.
 
 If the endpoint is healthy but a command misbehaves, it is a registry problem,
 not a transport one — see the next section.
@@ -334,7 +343,39 @@ and certificate on deploy.
 
 ---
 
-## npm packages (roller, games, mcp, ui, notation-spec)
+## Live checks
+
+`scripts/smoke-live.ts` asks every service to do its job once: one roll, the MCP
+tool list, the bot's refusal of an unsigned request, the `/spec/` redirect, the
+game schema and the Roller app. The **Live checks** workflow runs it after each
+deploy and every three hours, and `.github/workflows/notify-red.yml` posts to
+Slack when it fails. It needs no credentials, so run it from anywhere:
+
+```bash
+bun scripts/smoke-live.ts
+```
+
+---
+
+## Rotating credentials
+
+Every workflow credential lives in the `randsum` 1Password Environment; GitHub
+holds only the service account that reads it. To rotate one, make the new value,
+replace it in 1Password, prove it works, and only then revoke the old one. Account
+names and recovery details stay in 1Password, never in this public repo.
+
+| Credential | Make a new one | Prove it | Then |
+| --- | --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard → My Profile → API Tokens, with the same permissions as the current token | Re-run one surface's job in the latest **Deploy (Cloudflare)** run | Delete the old token |
+| `NOTATION_SPEC_PUSH_TOKEN` | GitHub → Settings → Developer settings → Fine-grained tokens: `RANDSUM/notation-spec` only, Contents read and write | `gh workflow run sync-notation-spec.yml --ref main` | Revoke the old token. It expires, so note the date in 1Password |
+| `OP_SERVICE_ACCOUNT_TOKEN` | 1Password → Developer → Service accounts: rotate `randsum-ci`, read-only on this Environment | Update the GitHub organization secret, then re-run a deploy job | Let the old token expire |
+| `DISCORD_TOKEN` | See [Token rotation](#token-rotation-discord_token): a reset revokes the old one at once | Re-run the `commands` job | Nothing |
+
+npm needs no token: packages publish through Trusted Publishing.
+
+---
+
+## npm packages (roller, games, mcp, ui, discord, notation-spec)
 
 Publishing is automated by changesets and npm Trusted Publishing. The flow, the local
 fallback and the `workspace:~` rule are in the Releases section of `CONTRIBUTING.md`.

@@ -24,8 +24,9 @@ roll("2d6+3[fire]") // Annotation
 ## Packages
 
 - [@randsum/roller](https://randsum.dev/roller/introduction/): core dice engine with the built-in RDN notation parser
-- [@randsum/games](https://randsum.dev/games/introduction/): game interpretations as subpath exports: `/fifth` (D&D 5e), `/blades` (Blades in the Dark), `/pbta`, `/daggerheart`, `/fate` (Fate Core), `/root-rpg`, `/salvageunion`, and `/schema` (codegen and validation for game specs)
+- [@randsum/games](https://randsum.dev/games/introduction/): game interpretations as subpath exports: `/fifth` (D&D 5e), `/blades` (Blades in the Dark), `/pbta`, `/daggerheart`, `/fate` (Fate Core), `/root-rpg`, `/salvageunion`, plus `/tables` (rolls on tables you supply) and `/schema` (codegen and validation for game specs)
 - [@randsum/ui](https://randsum.dev/ui/introduction/): the roller as Lit Web Components, `<randsum-roller size="mini|compact|max">` from `/roller` and each part as its own element (`/notation-field`, `/key-pad`, `/readout` and more), with React (`/react/*`), Vue (`/vue/*`) and React Native (`/native/*`) entries, `/svelte` types and `/ssr`; no root entry
+- [@randsum/discord](https://randsum.dev/tools/discord-kit/): a kit for writing a Discord dice bot: request verification, command dispatch, reroll buttons, the reply renderer, and `gameCommand`, which makes a slash command from a game's spec
 - [@randsum/notation-spec](https://notation.randsum.dev/conformance/): the RDN spec, its conformance vectors and the `rdn-conformance` runner for testing any roller
 - [@randsum/mcp](https://randsum.dev/tools/mcp/): the MCP server behind the Claude connector (see AI Agents), also runnable over stdio with `bunx @randsum/mcp`
 

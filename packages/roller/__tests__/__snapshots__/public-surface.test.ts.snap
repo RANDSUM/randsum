@@ -1,0 +1,93 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`public surface . 1`] = `
+[
+  "ERROR_CODES",
+  "ModifierError",
+  "NotationParseError",
+  "RandsumError",
+  "RollError",
+  "ValidationError",
+  "isDiceNotation",
+  "modifiersToDescription",
+  "modifiersToNotation",
+  "notation",
+  "notationToOptions",
+  "optionsToDescription",
+  "optionsToNotation",
+  "roll",
+  "suggestNotationFix",
+  "tokenize",
+  "validateFinite",
+  "validateInteger",
+  "validateNonNegative",
+  "validateNotation",
+  "validateRange",
+]
+`;
+
+exports[`public surface ./results 1`] = `
+[
+  "cappedRandom",
+  "diceMaximum",
+  "exceedsLimits",
+  "removedDice",
+]
+`;
+
+exports[`public surface ./roll 1`] = `
+[
+  "roll",
+]
+`;
+
+exports[`public surface ./errors 1`] = `
+[
+  "ERROR_CODES",
+  "ModifierError",
+  "NotationParseError",
+  "RandsumError",
+  "RollError",
+  "ValidationError",
+]
+`;
+
+exports[`public surface ./validate 1`] = `
+[
+  "isDiceNotation",
+  "notation",
+  "validateFinite",
+  "validateInteger",
+  "validateNonNegative",
+  "validateNotation",
+  "validateRange",
+]
+`;
+
+exports[`public surface ./tokenize 1`] = `
+[
+  "tokenize",
+]
+`;
+
+exports[`public surface ./docs 1`] = `
+[
+  "DICE_DOCS",
+  "MODIFIER_DOCS",
+  "NOTATION_DOCS",
+]
+`;
+
+exports[`public surface ./trace 1`] = `
+[
+  "formatAsMath",
+  "traceRoll",
+]
+`;
+
+exports[`public surface ./random 1`] = `
+[
+  "createQueueRandom",
+  "createSeededRandom",
+]
+`;
