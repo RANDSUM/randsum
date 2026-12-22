@@ -29,7 +29,7 @@ bun run build                            # Build all packages (bunup: ESM + DTS,
 bun run test                             # Run all tests (bun:test, recursive)
 bun run typecheck                        # TypeScript strict check (packages + scripts/)
 bun run knip                             # Find unused files, deps, and exports
-bun run check                            # Repo gates + per-package build, typecheck, test
+bun run check                            # Repo gates, per-package build + typecheck + test, knip, size, plugin version
 bun run fix:all                          # Auto-fix lint + format issues (Biome)
 
 bun run --filter @randsum/roller test    # One package
@@ -71,7 +71,19 @@ Publishable packages produce ESM only: `dist/<entry>.js` plus `dist/<entry>.d.ts
 
 ## Releases
 
-Releases are automated with changesets and npm Trusted Publishing. Your part is one step: add a changeset with `bun run changeset` when a published package (`roller`, `games`, `mcp`, `ui`, `discord`, `notation-spec`) changes. `roller` and `games` are linked and version together; `bun run check:changesets` fails when a changeset releases roller or games without also releasing mcp, which bundles them.
+Releases are automated with changesets and npm Trusted Publishing. Your part is one step: when a published package (`roller`, `games`, `mcp`, `ui`, `discord`, `notation-spec`) changes, add a changeset. Write `.changeset/<short-name>.md` by hand (`bun run changeset` is an interactive menu, for people), then run `bun run check:changesets`:
+
+```markdown
+---
+'@randsum/roller': patch
+'@randsum/games': patch
+'@randsum/mcp': patch
+---
+
+Say what changes for someone who uses the package.
+```
+
+`roller` and `games` are linked and version together, and the check fails when a changeset releases roller, games or ui without also releasing mcp, which bundles them.
 
 Never run `npm publish` or `bun publish` yourself: npm would ship the literal `workspace:~` range. Publishing goes only through `scripts/publish.ts`. The release workflow is described in `CONTRIBUTING.md`.
 
@@ -103,7 +115,7 @@ Key syntax: `NdS`, `+X`/`-X`, `L`/`H` (drop lowest/highest), `R{<3}` (reroll), `
 ## Git Hooks (Lefthook)
 
 - **pre-commit**: `bun install --frozen-lockfile`, then in parallel Biome (`check --write`), typecheck and `gen:check`.
-- **pre-push**: build, then in parallel `gen:check`, tests and knip.
+- **pre-push**: in a Claude Code session, the review stamp first; then build, then in parallel `gen:check`, tests, knip and the plugin version bump.
 
 A failing step prints its own fix (`fail_text` in `lefthook.yml`). Do not `--no-verify` past a real failure. CI never installs the hooks.
 
