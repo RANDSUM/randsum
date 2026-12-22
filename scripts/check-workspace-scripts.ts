@@ -25,6 +25,8 @@
  * Config parity it also holds:
  * - every published package declares the same `engines` block, and private
  *   workspaces declare none (the root manifest owns the dev toolchain floor);
+ * - Bun's version in `.bun-version` is also the catalog's `@types/bun` and the floor in
+ *   the root `engines.bun`;
  * - every LICENSE under packages/ or apps/ is byte-identical to the root LICENSE,
  *   and every published package ships one.
  */
@@ -152,6 +154,20 @@ if (privateWithEngines.length > 0) {
   )
 }
 
+const rootManifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
+  readonly engines?: { readonly bun?: string }
+  readonly catalog?: Readonly<Record<string, string>>
+}
+const bunVersion = readFileSync(join(ROOT, '.bun-version'), 'utf8').trim()
+const bunFloor = rootManifest.engines?.bun
+const bunTypes = rootManifest.catalog?.['@types/bun']
+if (bunFloor !== `>=${bunVersion}` || bunTypes !== bunVersion) {
+  parityProblems.push(
+    `.bun-version is ${bunVersion}, so the root package.json needs engines.bun ">=${bunVersion}" ` +
+      `(now ${bunFloor ?? 'missing'}) and catalog @types/bun "${bunVersion}" (now ${bunTypes ?? 'missing'}).`
+  )
+}
+
 const rootLicense = readFileSync(join(ROOT, 'LICENSE'))
 const licenseProblems = manifests.flatMap(({ dir, manifest }) => {
   const license = join(dirname(dir), 'LICENSE')
@@ -191,5 +207,5 @@ if (parityProblems.length > 0) {
 }
 
 console.log(
-  'Workspace script guard passed: all packages declare the standard set, all Workers share one compatibility_date, and engines and LICENSE are in parity.'
+  'Workspace script guard passed: all packages declare the standard set, all Workers share one compatibility_date, and engines, the Bun version and LICENSE are in parity.'
 )

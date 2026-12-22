@@ -48,7 +48,7 @@ The `size-limit` block in `package.json` is the only copy of the budgets, one pe
 
 ## Plugin bundle
 
-The Claude Code plugin's `/roll` mod rolls with `plugins/randsum/hooks/roller.generated.js`, a bundle of `src/roll/index.ts`. After changing anything under `src/`, run `bun run plugin:roller` from the repo root and commit the result; `bun run check:plugin-roller` fails in CI otherwise.
+The Claude Code plugin's `/roll` mod rolls with `plugins/randsum/hooks/roller.generated.js`, a bundle of `src/roll/index.ts`. After changing anything under `src/`, run `bun run plugin:roller` from the repo root and commit the result; `bun run check:plugin-roller` fails in CI otherwise. A new bundle changes the plugin, so also bump `version` in `plugins/randsum/.claude-plugin/plugin.json`.
 
 ## Conformance vectors
 
@@ -57,7 +57,7 @@ The RDN conformance vectors live in `packages/notation-spec/vectors/` and run ag
 ## Commands
 
 ```bash
-bun run test        # bun:test, writes coverage/lcov.info
+bun run test        # bun:test
 bun run build       # bunup: ESM + DTS
 bun run typecheck   # tsc --noEmit
 bun run size        # size-limit

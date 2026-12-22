@@ -175,6 +175,11 @@
       ],
     },
   },
+  "trustedDependencies": [
+    "esbuild",
+    "lefthook",
+    "workerd",
+  ],
   "catalog": {
     "@types/bun": "1.4.5",
     "@types/react": "^19.3.3",

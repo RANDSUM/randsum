@@ -7,7 +7,7 @@ name: Notify red
 
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] reads event fields as data, runs no PR code
-    workflows: [CI, 'Deploy (Cloudflare)', Release]
+    workflows: [CI, 'Deploy (Cloudflare)', Release, 'Sync notation spec', 'Audit (weekly)']
     types: [completed]
     branches: [main]
 
