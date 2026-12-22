@@ -9,8 +9,8 @@
     "@types/bun": "catalog:",
     "bunup": "0.16.32",
     "jrvs-works-ci": "github:jrvs-works/ci#v1",
-    "knip": "6.55.0",
-    "lefthook": "2.3.2",
+    "knip": "6.56.0",
+    "lefthook": "2.3.3",
     "mitata": "catalog:",
     "size-limit": "14.3.0",
     "typescript": "catalog:"
@@ -27,7 +27,7 @@
     "wrangler": "4.173.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0"
   },
   "trustedDependencies": [

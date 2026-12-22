@@ -29,18 +29,18 @@ Modifiers are applied in priority order (lower number = earlier execution):
 
 | Priority | Modifier | Notation | Options key |
 |---|---|---|---|
-| 10 | Cap | C&#123;...&#125; | `cap` |
-| 30 | Replace | V&#123;...&#125; | `replace` |
-| 40 | Reroll | R&#123;...&#125; | `reroll` |
+| 10 | Cap | `C{...}` | `cap` |
+| 30 | Replace | `V{...}` | `replace` |
+| 40 | Reroll | `R{...}` | `reroll` |
 | 50 | Explode | `!` | `explode` |
 | 51 | Compound | `!!` | `compound` |
 | 52 | Penetrate | `!p` | `penetrate` |
 | 53 | Explode Sequence | `!s{...}`, `!i`, `!r` | `explodeSequence` |
 | 55 | Wild Die | `W` | `wildDie` |
 | 60 | Unique | `U` | `unique` |
-| 65 | Drop | `H`, `L`, D&#123;...&#125; | `drop` |
+| 65 | Drop | `H`, `L`, `D{...}` | `drop` |
 | 66 | Keep | `K`, `kl` | `keep` |
-| 80 | Count | #&#123;...&#125; | `count` |
+| 80 | Count | `#{...}` | `count` |
 | 85 | Pre-arithmetic multiply | `*N` | `multiply` |
 | 90 | Plus | `+N` | `plus` |
 | 91 | Minus | `-N` | `minus` |
@@ -862,7 +862,7 @@ The full calculation order is:
 6. Apply wild die behavior (compound on max, remove on 1)
 7. Apply unique (ensure no duplicates)
 8. Apply drop/keep (adjust pool size, after explosions)
-9. Apply count if applicable (#&#123;...&#125;, or sugar S&#123;...&#125;/F&#123;...&#125;)
+9. Apply count if applicable (`#{...}`, or sugar `S{...}`/`F{...}`)
 10. Sum remaining dice
 11. Apply pre-arithmetic multiply (`*`)
 12. Apply plus/minus (`+`/`-`)
