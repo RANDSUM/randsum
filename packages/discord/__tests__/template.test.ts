@@ -84,4 +84,24 @@ describe('templates/discord-bot', () => {
       expect(JSON.stringify(response)).not.toContain('Something went wrong')
     }
   })
+  test('/roll takes as many pools as a message holds, and refuses more', async () => {
+    const bot: { commands: unknown } = await import(join(work, 'src', 'bot.ts'))
+    if (!isCommandList(bot.commands)) throw new Error('no commands')
+    const commands = commandMap(bot.commands)
+    const reply = async (value: string): Promise<string> => {
+      const payload: unknown = {
+        type: InteractionType.ApplicationCommand,
+        data: { name: 'roll', options: [{ name: 'notation', type: 3, value }] },
+        user: { username: 'tester' }
+      }
+      return JSON.stringify(await dispatchInteraction(payload as APIInteraction, commands))
+    }
+    const full = await reply('4d6Lx7')
+    expect(full).not.toContain('At most')
+    // Every component has a numeric type, and so does the response around them
+    expect(full.match(/"type":\d/g)?.length ?? 0).toBeLessThanOrEqual(41)
+    expect(full.match(/"custom_id"/g)).toHaveLength(1)
+    expect(await reply('4d6Lx8')).toContain('At most 7 pools')
+    expect(await reply('101d6')).toContain('At most 100 dice')
+  })
 })

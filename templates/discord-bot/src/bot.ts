@@ -11,10 +11,18 @@ import {
 import type { Command } from '@randsum/discord'
 import * as daggerheart from '@randsum/games/daggerheart'
 import { roll } from '@randsum/roller'
+import { RollError } from '@randsum/roller/errors'
+import { cappedRandom, exceedsLimits } from '@randsum/roller/results'
 import { notation as toNotation } from '@randsum/roller/validate'
 
 /** The line at the bottom of every reply. */
 export const FOOTER = 'Dice by RANDSUM'
+
+// What fits in one Discord message: seven pools come to 37 of its 40
+// components. The draw cap stops exploding and rerolled
+// dice from running away.
+const LIMITS = { maxTotalDice: 100, maxPools: 7, maxSides: 10_000 } as const
+const MAX_DRAWS = 1000
 
 const rollCommand: Command = {
   data: new SlashCommandBuilder()
@@ -30,15 +38,19 @@ const rollCommand: Command = {
     const notation = options.getString('notation', true)
     const hidden = options.getBoolean('hidden') ?? false
     // Throws on bad notation; the kit turns that into an error only the user sees.
-    const result = roll(toNotation(notation))
+    const valid = toNotation(notation)
+    const problem = exceedsLimits(valid, LIMITS)
+    if (problem !== undefined) throw new RollError(problem)
+    const result = roll(valid, { randomFn: cappedRandom(MAX_DRAWS) })
     const rerollId = encodeReroll('roll', { notation, hidden })
-    return result.rolls.map(record =>
+    return result.rolls.map((record, index) =>
       rollContainer({
         accent: 0x5865f2,
         headline: `${record.notation}  = ${record.total}`,
         body: renderLanes(record) ?? renderTrace(record),
         footer: FOOTER,
-        rerollId
+        // One button rerolls the whole roll, and Discord refuses two with one id
+        rerollId: index === 0 ? rerollId : undefined
       })
     )
   }
