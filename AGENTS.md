@@ -85,7 +85,7 @@ Never run `npm publish` or `bun publish` yourself: npm would ship the literal `w
 roll(20) // Number: 1d20
 roll("4d6L") // Notation string
 roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } }) // Options object
-roll("1d20+5", "2d6") // Multiple arguments combined
+roll("1d6+3", "3d6") // Multiple arguments combined
 roll("d%") // Percentile: 1d100
 roll("4dF") // Fate Core: 4 Fate dice (-4 to +4)
 roll("dF.2") // Extended Fudge die (-2 to +2)

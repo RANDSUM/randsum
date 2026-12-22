@@ -79,6 +79,17 @@ body:has(.landing) .content-panel:has(.landing-title-slot) {
   gap: 0.75rem;
 }
 
+.hero-aside {
+  margin: 0;
+  font-size: var(--rs-text-sm);
+  color: var(--rs-gray-2);
+}
+
+.hero-aside a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
 .install-cmd {
   appearance: none;
   display: inline-flex;

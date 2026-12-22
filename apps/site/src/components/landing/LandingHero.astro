@@ -1,7 +1,7 @@
 ---
 // The top of randsum.dev: the promise on the left, the live roller on the right,
 // so the first thing a visitor can do is roll.
-import { APP_URL } from '../rollers/links'
+import { APP_URL, DISCORD_INSTALL_URL } from '../../utils/product'
 import { HeroRoller, LANDING_PRESETS } from '../rollers/HeroRoller'
 import ServerRoller from '../rollers/ServerRoller.astro'
 import PipMark from '../PipMark.astro'
@@ -28,6 +28,10 @@ import Button from '../ui/Button.astro'
         <Button href="/roller/getting-started/">Get started</Button>
         <Button href="/spec/" variant="secondary">Read the spec</Button>
       </div>
+      <p class="hero-aside">
+        Just want to roll? <a href={APP_URL}>Open the app</a> or{' '}
+        <a href={DISCORD_INSTALL_URL}>add the Discord bot</a>.
+      </p>
       <button
         class="install-cmd"
         data-cmd="bun add @randsum/roller"

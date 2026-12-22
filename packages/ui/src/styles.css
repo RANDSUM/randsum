@@ -517,8 +517,8 @@
 .rsui-lanes {
   display: grid;
   grid-template-columns:
-    minmax(1.25rem, max-content) repeat(var(--lanes), minmax(3rem, max-content))
-    minmax(3rem, 1fr);
+    max-content repeat(var(--lanes), minmax(3rem, max-content))
+    minmax(0, 1fr);
   align-items: stretch;
 }
 

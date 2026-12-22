@@ -79,6 +79,13 @@ Every page is built from tokens and shared components, and tools hold them there
   (Expressive Code with wrapping), `CodeFrame` (a named file with an action on
   its header bar) and `DiscordGlyph`.
   `ProductHero` and `ProductCarousel` render from `PRODUCTS` in `src/utils/product.ts`.
+- **Header**: `src/components/Header.astro` replaces Starlight's; its links are
+  `NAV_LINKS` in `src/utils/navigation.ts`. Pages with no docs sidebar get the menu
+  button on narrow screens.
+- **Browser check**: `bun run check:browser` opens the built `dist/`, `dist-app/` and
+  `dist-notation/` in Chrome at desktop and phone width, and CI runs it after the site's
+  checks. The unit tests' DOM neither runs a page's scripts nor lays it out, so cover a
+  script or layout fault there. Set `CHROMIUM_PATH` where Chrome is not installed.
 - Family order: tech first, then the apps, the plugin and the paperwork (Roller, Games, UI,
   API, App, Discord, Plugin, Spec). `PRODUCTS`, `PRODUCT_LABELS`, `PIPS`, the `--product-*`
   tokens in `theme.css` and the sidebar topics in `astro.config.mjs` all follow it.

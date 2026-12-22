@@ -75,7 +75,7 @@ roll("2d20L") // Roll with advantage (2d20, drop lowest)
 roll("2d20H") // Roll with disadvantage (2d20, drop highest)
 
 // Multiple arguments: combine rolls
-roll("1d20+5", "2d6+3") // Attack roll + damage roll
+roll("1d6+3", "3d6") // Weapon damage + sneak attack
 
 roll("4d6LR{<3}") // Roll 4d6, drop lowest, reroll below 3
 ```
