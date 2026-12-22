@@ -137,3 +137,11 @@ h6 {
 .main-pane > main > .content-panel:last-child > .sl-container > footer {
   margin-top: auto;
 }
+
+/* Callouts: a quiet panel with a coloured title, like the site's other panels,
+   in place of Starlight's tinted box with a stripe down its left edge */
+.starlight-aside {
+  border: var(--rs-border);
+  border-radius: var(--rs-radius-md);
+  background: transparent;
+}
