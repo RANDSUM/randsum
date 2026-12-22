@@ -11,7 +11,7 @@
         "@size-limit/preset-small-lib": "14.3.0",
         "@types/bun": "catalog:",
         "bunup": "0.16.32",
-        "jrvs-works-ci": "github:jrvs-works/ci#v1",
+        "jrvs-works-ci": "github:alxjrvs/ci#v1",
         "knip": "6.56.0",
         "lefthook": "2.3.3",
         "mitata": "catalog:",
@@ -1409,7 +1409,7 @@
 
     "jose": ["jose@6.2.14", "", {}, "sha512-3JasLuki1NRLQvY4wCoC37KZk4qxoBx2k2aFqLxT84IezqW0bkJKnNtxnZj/Fu1xsQivoc/lytxaRHJoGLjJ1A=="],
 
-    "jrvs-works-ci": ["jrvs-works-ci@github:jrvs-works/ci#da03adc", { "peerDependencies": { "@playwright/test": ">=1.52", "axe-core": ">=4.10" }, "optionalPeers": ["@playwright/test", "axe-core"], "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs", "shot": "bin/shot.mjs", "gallery": "bin/gallery.mjs" } }, "jrvs-works-ci-da03adc", "sha512-4Yh38exa0/2oYrbV2l2DvrRCChPomvTozCPUvLL1VQBGS58uk+n40DyKjvQno6HMltfnmc00cSaU50xJ76CPmA=="],
+    "jrvs-works-ci": ["jrvs-works-ci@github:alxjrvs/ci#4d02e5b", { "peerDependencies": { "@playwright/test": ">=1.52", "axe-core": ">=4.10" }, "optionalPeers": ["@playwright/test", "axe-core"], "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs", "shot": "bin/shot.mjs", "gallery": "bin/gallery.mjs" } }, "alxjrvs-ci-4d02e5b", "sha512-1ZQNbviUgK5ReYx57PrDO+1avo15oN0VJmFZVP6c4wA7RsudjmkXO77BpCk+VMN37eMCE6sjfOO6C83yOmn+mw=="],
 
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 

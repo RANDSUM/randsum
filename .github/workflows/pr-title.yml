@@ -1,5 +1,5 @@
 # The PR title is a conventional commit: on squash merge it becomes the commit
-# subject. The shared check from https://github.com/jrvs-works/ci, in a
+# subject. The shared check from https://github.com/alxjrvs/ci, in a
 # workflow of its own because CI does not run on `edited`.
 name: PR title
 
@@ -15,4 +15,4 @@ concurrency:
 
 jobs:
   pr-title:
-    uses: jrvs-works/ci/.github/workflows/pr-title.yml@v1
+    uses: alxjrvs/ci/.github/workflows/pr-title.yml@v1

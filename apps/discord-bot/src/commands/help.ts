@@ -10,7 +10,7 @@ import { commandRegistry } from './lib/registry.js'
 import { BRAND } from '../utils/palette.js'
 import type { Command } from '../types.js'
 
-/** Jrvs's tip jar; the words and address follow github.com/jrvs-works/donations. */
+/** Jrvs's tip jar; the words and address follow github.com/alxjrvs/donations. */
 export const TIP_JAR_LINE =
   "Free forever. If the bot's earned its keep, there's a [tip jar](https://ko-fi.com/C3Z82382ZC)."
 

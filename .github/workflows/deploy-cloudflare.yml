@@ -1,5 +1,5 @@
 # Deploy every Cloudflare surface once CI is green on main, through the shared
-# Deploy from jrvs-works/ci (one deploy path for every JRVS.works site).
+# Deploy from alxjrvs/ci (one deploy path for every JRVS.works site).
 #
 # The shared gate deploys only a green CI run from a push (or a manual CI run)
 # on main's head, from this repository, and never a fork's. It checks out the
@@ -49,7 +49,7 @@ jobs:
   # The site build also reads the repo-root llms.txt and plugins/ (the plugin
   # page embeds the skill's Markdown).
   site:
-    uses: jrvs-works/ci/.github/workflows/deploy.yml@v1
+    uses: alxjrvs/ci/.github/workflows/deploy.yml@v1
     permissions:
       contents: write
       actions: write
@@ -84,7 +84,7 @@ jobs:
   bot:
     needs: site
     if: ${{ !cancelled() }}
-    uses: jrvs-works/ci/.github/workflows/deploy.yml@v1
+    uses: alxjrvs/ci/.github/workflows/deploy.yml@v1
     permissions:
       contents: write
       actions: write
@@ -112,7 +112,7 @@ jobs:
   commands:
     needs: bot
     if: ${{ !cancelled() && needs.bot.result == 'success' }}
-    uses: jrvs-works/ci/.github/workflows/deploy.yml@v1
+    uses: alxjrvs/ci/.github/workflows/deploy.yml@v1
     permissions:
       contents: write
       actions: write
@@ -135,7 +135,7 @@ jobs:
   api:
     needs: commands
     if: ${{ !cancelled() }}
-    uses: jrvs-works/ci/.github/workflows/deploy.yml@v1
+    uses: alxjrvs/ci/.github/workflows/deploy.yml@v1
     permissions:
       contents: write
       actions: write
