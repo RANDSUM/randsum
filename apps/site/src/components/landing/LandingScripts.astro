@@ -14,7 +14,9 @@ document.querySelectorAll<HTMLButtonElement>('.install-cmd').forEach(btn => {
     const code = btn.querySelector('code')
     const icon = btn.querySelector<HTMLElement>('.install-copy-icon')
     if (!code || !icon) return
-    const copied = await navigator.clipboard.writeText(cmd).then(
+    // Async, so a page with no clipboard (plain http) rejects instead of throwing
+    const write = async (): Promise<void> => navigator.clipboard.writeText(cmd)
+    const copied = await write().then(
       () => true,
       () => false
     )
