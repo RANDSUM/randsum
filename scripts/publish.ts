@@ -18,7 +18,7 @@
  * Publishes workspace packages in dependency order, skips private ones.
  */
 
-import { join, resolve } from 'path'
+import { join, posix, resolve } from 'path'
 import { $ } from 'bun'
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -105,6 +105,73 @@ async function assertNoWorkspaceProtocol(tgzPath: string, name: string): Promise
       `${name} tarball still contains unresolved workspace: protocol — this would be ` +
         `uninstallable via npm (EUNSUPPORTEDPROTOCOL). Refusing to publish.\n` +
         offenders.map(o => `    ${o}`).join('\n')
+    )
+  }
+}
+
+/** Every relative file path inside a manifest's `exports` or `bin` value. */
+function targetsOf(value: unknown): readonly string[] {
+  if (typeof value === 'string') return [value.replace(/^\.\//, '')]
+  if (typeof value !== 'object' || value === null) return []
+  return Object.values(value).flatMap(targetsOf)
+}
+
+/** Relative imports in the packed `dist` whose file is not in the tarball: a lost shared chunk. */
+async function unresolvedImports(
+  tgzPath: string,
+  packed: ReadonlySet<string>
+): Promise<readonly string[]> {
+  const transpiler = new Bun.Transpiler({ loader: 'js' })
+  const scripts = [...packed].filter(file => file.startsWith('dist/') && file.endsWith('.js'))
+  const dir = mkdtempSync(join(tmpdir(), 'randsum-unpacked-'))
+  try {
+    await $`tar -xzf ${tgzPath} -C ${dir}`
+    const found = await Promise.all(
+      scripts.map(async file => {
+        const source = await Bun.file(join(dir, 'package', file)).text()
+        // scanImports does not parse a bin's `#!` line.
+        return transpiler
+          .scanImports(source.replace(/^#!.*/, ''))
+          .filter(({ path }) => path.startsWith('.'))
+          .map(({ path }) => posix.join(posix.dirname(file), path))
+          .filter(target => !packed.has(target))
+          .map(target => `${target} (imported by ${file})`)
+      })
+    )
+    return found.flat()
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/**
+ * Guard: assert a packed tarball holds every file its `exports` and `bin` name, and every
+ * file those import.
+ *
+ * A build that lost its output still packs, as a manifest, a README and a licence, and a
+ * published version can never be replaced. A `*` in a target must match at least one file.
+ */
+async function assertTargetsPacked(tgzPath: string, name: string): Promise<void> {
+  const manifest = JSON.parse(await $`tar -xzOf ${tgzPath} package/package.json`.text()) as Record<
+    string,
+    unknown
+  >
+  const files = (await $`tar -tzf ${tgzPath}`.text())
+    .split('\n')
+    .map(file => file.replace(/^package\//, ''))
+  const packed = new Set(files)
+  const missing = [...targetsOf(manifest['exports']), ...targetsOf(manifest['bin'])].filter(
+    target => {
+      if (!target.includes('*')) return !packed.has(target)
+      const [head = '', tail = ''] = target.split('*')
+      return !files.some(file => file.startsWith(head) && file.endsWith(tail))
+    }
+  )
+  const unresolved = await unresolvedImports(tgzPath, packed)
+  if (missing.length + unresolved.length > 0) {
+    throw new Error(
+      `${name} tarball lacks files it needs. Refusing to publish; rebuild first.\n` +
+        [...missing, ...unresolved].map(target => `    ${target}`).join('\n')
     )
   }
 }
@@ -208,6 +275,7 @@ for (const { name, version, dir } of packages) {
     // Refuse to publish a tarball that still carries an unresolved workspace: protocol —
     // it would be uninstallable via npm. See assertNoWorkspaceProtocol for the incident.
     await assertNoWorkspaceProtocol(tgzPath, name)
+    await assertTargetsPacked(tgzPath, name)
 
     const npmArgs = ['publish', tgzPath, '--access=public']
     // Provenance requires an OIDC-capable CI; skip it for local --otp publishes.

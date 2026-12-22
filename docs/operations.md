@@ -71,7 +71,7 @@ also writes the notation spec (`dist-notation/`) and the Roller app
   carried by the next one. To roll back on purpose, use the rollback commands
   below.
 - Workflow credentials (`CLOUDFLARE_API_TOKEN`, `DISCORD_TOKEN`,
-  `NOTATION_SPEC_PUSH_TOKEN`, `CODECOV_TOKEN`) live in the `randsum` 1Password
+  `NOTATION_SPEC_PUSH_TOKEN`) live in the `randsum` 1Password
   Environment. GitHub holds only the org secret `OP_SERVICE_ACCOUNT_TOKEN` (the
   `randsum-ci` service account, read-only on that Environment) and the org
   variable `OP_ENVIRONMENT_ID`; `.github/actions/op-env` loads the values into a

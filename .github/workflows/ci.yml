@@ -35,7 +35,7 @@ jobs:
       changesets: ${{ steps.filter.outputs.changesets }}
       # Dynamic matrix for the consolidated `package` job below: one include leg
       # per CHANGED package, carrying its per-package config (node version,
-      # coverage flag, size gate). Job-level `if` cannot see `matrix`, so
+      # size gate). Job-level `if` cannot see `matrix`, so
       # filtering the legs here is how unchanged packages skip.
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
@@ -149,11 +149,11 @@ jobs:
         # An empty include => the `package` job produces zero legs and is skipped.
         run: |
           all='[
-            {"pkg":"roller","coverage":"roller","size":true},
-            {"pkg":"games","coverage":"games","size":true},
+            {"pkg":"roller","size":true},
+            {"pkg":"games","size":true},
             {"pkg":"mcp"},
-            {"pkg":"ui","coverage":"ui","size":true},
-            {"pkg":"discord","coverage":"discord","size":true},
+            {"pkg":"ui","size":true},
+            {"pkg":"discord","size":true},
             {"pkg":"notation-spec"},
             {"pkg":"discord-bot"},
             {"pkg":"api"},
@@ -165,8 +165,8 @@ jobs:
           echo "matrix={\"include\":$include}" >> "$GITHUB_OUTPUT"
 
   # The per-package jobs (roller, games, mcp, ui, discord, notation-spec, discord-bot, api, site) were
-  # near-identical, differing only in filter name, node version, and coverage
-  # flags. They are folded into one matrix, populated dynamically by the
+  # near-identical, differing only in filter name, node version and
+  # size gate. They are folded into one matrix, populated dynamically by the
   # `changes` job so only changed packages get a leg. The `include` entries
   # carry the per-package differences.
   package:
@@ -203,8 +203,6 @@ jobs:
         if: matrix.pkg == 'games'
         run: bun run --filter '@randsum/games' gen:check
       - name: Check
-        # The coverage packages' `test` scripts write coverage/lcov.info, so the
-        # suite runs once here and the upload below reads its output.
         env:
           PKG: ${{ matrix.pkg }}
         run: bun run --filter "@randsum/$PKG" check
@@ -218,34 +216,6 @@ jobs:
         # `check` fails.
         if: matrix.pkg == 'notation-spec'
         run: bun run check:notation-mirror
-      # Credentials live in the randsum 1Password Environment.
-      - uses: ./.github/actions/op-env
-        if: ${{ !cancelled() && github.event.pull_request.head.repo.fork != true }}
-        with:
-          token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          environment: ${{ vars.OP_ENVIRONMENT_ID }}
-          keys: CODECOV_TOKEN
-          optional: 'true'
-      - name: Upload coverage to Codecov
-        if: matrix.coverage && hashFiles(format('packages/{0}/coverage/lcov.info', matrix.pkg)) != ''
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          files: ./packages/${{ matrix.pkg }}/coverage/lcov.info
-          flags: ${{ matrix.coverage }}
-          fail_ci_if_error: false
-          token: ${{ env.CODECOV_TOKEN }}
-      - name: Upload test results to Codecov
-        # Every package's `test` script also writes junit.xml (git-ignored), which
-        # feeds Codecov Test Analytics (flaky and slow tests). It runs even when
-        # Check failed, since failing runs are the ones worth recording.
-        if: ${{ !cancelled() && hashFiles(format('packages/{0}/junit.xml', matrix.pkg), format('apps/{0}/junit.xml', matrix.pkg)) != '' }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          report_type: test_results
-          files: ./packages/${{ matrix.pkg }}/junit.xml,./apps/${{ matrix.pkg }}/junit.xml
-          flags: ${{ matrix.pkg }}
-          fail_ci_if_error: false
-          token: ${{ env.CODECOV_TOKEN }}
       - name: Check bundle size
         if: matrix.size
         env:
@@ -370,6 +340,9 @@ jobs:
         # checks the exact files that would ship (roller's included, with its
         # pack-time sideEffects flip) instead of packing a second time.
         run: bun scripts/publish.ts --dry-run --pack-dir="$RUNNER_TEMP/tarballs"
+      - name: Install the packed packages in Node
+        # As a user would, with npm, then import and require() every entry.
+        run: bun scripts/check-packed-install.ts "$RUNNER_TEMP/tarballs"
       - name: Lint packaged tarballs (publint + attw)
         # Validate each tarball's manifest and type-resolution profile. Pinned via
         # bunx so no root deps are added. These are ESM-only packages, so attw runs
@@ -391,6 +364,26 @@ jobs:
             fi
             echo "::endgroup::"
           done
+
+  # Static analysis of the workflows: actionlint and zizmor (which reads
+  # .github/zizmor.yml), the shared JRVS.works check. `lefthook validate` checks
+  # lefthook.yml against its schema: an invalid key there is silently ignored,
+  # not rejected.
+  workflow-lint:
+    permissions:
+      contents: read
+    uses: jrvs-works/ci/.github/workflows/workflow-lint.yml@v1
+
+  lefthook:
+    name: lefthook validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jrvs-works/ci/setup-bun@v1
+      - run: bunx lefthook validate
 
   # The shared checks every JRVS.works repo runs (https://github.com/jrvs-works/ci).
   # Audit fails only on advisories this change adds (the whole tree, transitives
@@ -434,6 +427,8 @@ jobs:
       - doc-claims
       - skill
       - publish-dry-run
+      - workflow-lint
+      - lefthook
       - audit
       - review
     runs-on: ubuntu-latest

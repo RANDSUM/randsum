@@ -15,10 +15,6 @@ inputs:
   keys:
     description: Space-separated variable names to load
     required: true
-  optional:
-    description: "'true' skips a name the Environment lacks instead of failing"
-    required: false
-    default: 'false'
 runs:
   using: composite
   steps:
@@ -29,22 +25,16 @@ runs:
         OP_SERVICE_ACCOUNT_TOKEN: ${{ inputs.token }}
         OP_ENVIRONMENT_ID: ${{ inputs.environment }}
         KEYS: ${{ inputs.keys }}
-        OPTIONAL: ${{ inputs.optional }}
       run: |
         set -euo pipefail
-        if [ "$OPTIONAL" = true ] && { [ -z "$OP_SERVICE_ACCOUNT_TOKEN" ] || [ -z "$OP_ENVIRONMENT_ID" ]; }; then
-          echo "::notice::No 1Password token here (a fork or Dependabot run); $KEYS not loaded."
-          exit 0
-        fi
         : "${OP_SERVICE_ACCOUNT_TOKEN:?set the OP_SERVICE_ACCOUNT_TOKEN secret}"
         : "${OP_ENVIRONMENT_ID:?set the OP_ENVIRONMENT_ID variable}"
-        export KEYS OPTIONAL
+        export KEYS
         # --no-masking: op would otherwise rewrite the ::add-mask:: lines it prints.
         op run --no-masking --environment "$OP_ENVIRONMENT_ID" -- bash -c '
           set -euo pipefail
           for k in $KEYS; do
             v="${!k-}"
-            if [ -z "$v" ] && [ "$OPTIONAL" = true ]; then continue; fi
             if [ -z "$v" ]; then
               echo "::error title=1Password::$k is missing from the Environment"
               exit 1

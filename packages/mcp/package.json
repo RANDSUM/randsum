@@ -18,10 +18,8 @@
   "type": "module",
   "exports": {
     "./remote": {
-      "import": {
-        "types": "./dist/remote.d.ts",
-        "default": "./dist/remote.js"
-      }
+      "types": "./dist/remote.d.ts",
+      "default": "./dist/remote.js"
     },
     "./package.json": "./package.json"
   },
@@ -58,9 +56,9 @@
     "@randsum/ui": "workspace:~"
   },
   "scripts": {
-    "build": "bunup && chmod +x dist/index.js",
+    "build": "rm -rf dist && bunup && chmod +x dist/index.js",
     "dev": "bun run src/index.ts",
-    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml",
+    "test": "bun test --parallel --randomize",
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",
     "typecheck": "tsc --noEmit",
     "check": "bun run build && bun run typecheck && bun run test"

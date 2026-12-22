@@ -18,10 +18,8 @@
   "type": "module",
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -52,8 +50,8 @@
     "@randsum/ui": "workspace:~"
   },
   "scripts": {
-    "build": "bunup",
-    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml --coverage --coverage-reporter=lcov --coverage-dir=./coverage",
+    "build": "rm -rf dist && bunup",
+    "test": "bun test --parallel --randomize",
     "typecheck": "tsc --noEmit",
     "size": "size-limit",
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",

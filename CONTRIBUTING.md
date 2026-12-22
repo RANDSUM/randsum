@@ -37,7 +37,6 @@ See `packages/games/AGENTS.md` for detailed patterns and conventions.
 - Framework: `bun:test` (`import { describe, expect, test } from 'bun:test'`)
 - Tests go in `__tests__/` directories
 - Property-based tests use `fast-check` (suffix: `.property.test.ts`)
-- Coverage target: 80% project, 70% patch
 - Run all tests: `bun run test`
 - Run one package: `bun run --filter @randsum/roller test`
 

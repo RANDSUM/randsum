@@ -110,5 +110,3 @@ packages/games/.test-tmp/
 apps/site/dist-app
 apps/site/dist-notation
 
-# bun test JUnit reports (Codecov Test Analytics)
-junit.xml

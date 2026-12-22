@@ -13,358 +13,240 @@
   ],
   "exports": {
     "./check": {
-      "import": {
-        "types": "./dist/check.d.ts",
-        "default": "./dist/check.js"
-      }
+      "types": "./dist/check.d.ts",
+      "default": "./dist/check.js"
     },
     "./game-card": {
-      "import": {
-        "types": "./dist/game-card.d.ts",
-        "default": "./dist/game-card.js"
-      }
+      "types": "./dist/game-card.d.ts",
+      "default": "./dist/game-card.js"
     },
     "./game-roll": {
-      "import": {
-        "types": "./dist/game-roll.d.ts",
-        "default": "./dist/game-roll.js"
-      }
+      "types": "./dist/game-roll.d.ts",
+      "default": "./dist/game-roll.js"
     },
     "./key-pad": {
-      "import": {
-        "types": "./dist/key-pad.d.ts",
-        "default": "./dist/key-pad.js"
-      }
+      "types": "./dist/key-pad.d.ts",
+      "default": "./dist/key-pad.js"
     },
     "./keys": {
-      "import": {
-        "types": "./dist/keys.d.ts",
-        "default": "./dist/keys.js"
-      }
+      "types": "./dist/keys.d.ts",
+      "default": "./dist/keys.js"
     },
     "./lanes-text": {
-      "import": {
-        "types": "./dist/lanes-text.d.ts",
-        "default": "./dist/lanes-text.js"
-      }
+      "types": "./dist/lanes-text.d.ts",
+      "default": "./dist/lanes-text.js"
     },
     "./mcp-app": {
-      "import": {
-        "types": "./dist/mcp-app.d.ts",
-        "default": "./dist/mcp-app.js"
-      }
+      "types": "./dist/mcp-app.d.ts",
+      "default": "./dist/mcp-app.js"
     },
     "./mcp-app-page": {
-      "import": {
-        "types": "./dist/mcp-app-page.d.ts",
-        "default": "./dist/mcp-app-page.js"
-      }
+      "types": "./dist/mcp-app-page.d.ts",
+      "default": "./dist/mcp-app-page.js"
     },
     "./native/key-pad": {
-      "import": {
-        "types": "./dist/native/key-pad.d.ts",
-        "default": "./dist/native/key-pad.js"
-      }
+      "types": "./dist/native/key-pad.d.ts",
+      "default": "./dist/native/key-pad.js"
     },
     "./native/notation-field": {
-      "import": {
-        "types": "./dist/native/notation-field.d.ts",
-        "default": "./dist/native/notation-field.js"
-      }
+      "types": "./dist/native/notation-field.d.ts",
+      "default": "./dist/native/notation-field.js"
     },
     "./native/preset-list": {
-      "import": {
-        "types": "./dist/native/preset-list.d.ts",
-        "default": "./dist/native/preset-list.js"
-      }
+      "types": "./dist/native/preset-list.d.ts",
+      "default": "./dist/native/preset-list.js"
     },
     "./native/readout": {
-      "import": {
-        "types": "./dist/native/readout.d.ts",
-        "default": "./dist/native/readout.js"
-      }
+      "types": "./dist/native/readout.d.ts",
+      "default": "./dist/native/readout.js"
     },
     "./native/roll-button": {
-      "import": {
-        "types": "./dist/native/roll-button.d.ts",
-        "default": "./dist/native/roll-button.js"
-      }
+      "types": "./dist/native/roll-button.d.ts",
+      "default": "./dist/native/roll-button.js"
     },
     "./native/roll-steps": {
-      "import": {
-        "types": "./dist/native/roll-steps.d.ts",
-        "default": "./dist/native/roll-steps.js"
-      }
+      "types": "./dist/native/roll-steps.d.ts",
+      "default": "./dist/native/roll-steps.js"
     },
     "./native/roller": {
-      "import": {
-        "types": "./dist/native/roller.d.ts",
-        "default": "./dist/native/roller.js"
-      }
+      "types": "./dist/native/roller.d.ts",
+      "default": "./dist/native/roller.js"
     },
     "./native/status-line": {
-      "import": {
-        "types": "./dist/native/status-line.d.ts",
-        "default": "./dist/native/status-line.js"
-      }
+      "types": "./dist/native/status-line.d.ts",
+      "default": "./dist/native/status-line.js"
     },
     "./native/theme": {
-      "import": {
-        "types": "./dist/native/theme.d.ts",
-        "default": "./dist/native/theme.js"
-      }
+      "types": "./dist/native/theme.d.ts",
+      "default": "./dist/native/theme.js"
     },
     "./native/use-roller": {
-      "import": {
-        "types": "./dist/native/use-roller.d.ts",
-        "default": "./dist/native/use-roller.js"
-      }
+      "types": "./dist/native/use-roller.d.ts",
+      "default": "./dist/native/use-roller.js"
     },
     "./notation-field": {
-      "import": {
-        "types": "./dist/notation-field.d.ts",
-        "default": "./dist/notation-field.js"
-      }
+      "types": "./dist/notation-field.d.ts",
+      "default": "./dist/notation-field.js"
     },
     "./preset-list": {
-      "import": {
-        "types": "./dist/preset-list.d.ts",
-        "default": "./dist/preset-list.js"
-      }
+      "types": "./dist/preset-list.d.ts",
+      "default": "./dist/preset-list.js"
     },
     "./presets": {
-      "import": {
-        "types": "./dist/presets.d.ts",
-        "default": "./dist/presets.js"
-      }
+      "types": "./dist/presets.d.ts",
+      "default": "./dist/presets.js"
     },
     "./react/game-card": {
-      "import": {
-        "types": "./dist/react/game-card.d.ts",
-        "default": "./dist/react/game-card.js"
-      }
+      "types": "./dist/react/game-card.d.ts",
+      "default": "./dist/react/game-card.js"
     },
     "./react/key-pad": {
-      "import": {
-        "types": "./dist/react/key-pad.d.ts",
-        "default": "./dist/react/key-pad.js"
-      }
+      "types": "./dist/react/key-pad.d.ts",
+      "default": "./dist/react/key-pad.js"
     },
     "./react/notation-field": {
-      "import": {
-        "types": "./dist/react/notation-field.d.ts",
-        "default": "./dist/react/notation-field.js"
-      }
+      "types": "./dist/react/notation-field.d.ts",
+      "default": "./dist/react/notation-field.js"
     },
     "./react/preset-list": {
-      "import": {
-        "types": "./dist/react/preset-list.d.ts",
-        "default": "./dist/react/preset-list.js"
-      }
+      "types": "./dist/react/preset-list.d.ts",
+      "default": "./dist/react/preset-list.js"
     },
     "./react/readout": {
-      "import": {
-        "types": "./dist/react/readout.d.ts",
-        "default": "./dist/react/readout.js"
-      }
+      "types": "./dist/react/readout.d.ts",
+      "default": "./dist/react/readout.js"
     },
     "./react/roll-button": {
-      "import": {
-        "types": "./dist/react/roll-button.d.ts",
-        "default": "./dist/react/roll-button.js"
-      }
+      "types": "./dist/react/roll-button.d.ts",
+      "default": "./dist/react/roll-button.js"
     },
     "./react/roll-steps": {
-      "import": {
-        "types": "./dist/react/roll-steps.d.ts",
-        "default": "./dist/react/roll-steps.js"
-      }
+      "types": "./dist/react/roll-steps.d.ts",
+      "default": "./dist/react/roll-steps.js"
     },
     "./react/roller": {
-      "import": {
-        "types": "./dist/react/roller.d.ts",
-        "default": "./dist/react/roller.js"
-      }
+      "types": "./dist/react/roller.d.ts",
+      "default": "./dist/react/roller.js"
     },
     "./react/rolls-by": {
-      "import": {
-        "types": "./dist/react/rolls-by.d.ts",
-        "default": "./dist/react/rolls-by.js"
-      }
+      "types": "./dist/react/rolls-by.d.ts",
+      "default": "./dist/react/rolls-by.js"
     },
     "./react/scope": {
-      "import": {
-        "types": "./dist/react/scope.d.ts",
-        "default": "./dist/react/scope.js"
-      }
+      "types": "./dist/react/scope.d.ts",
+      "default": "./dist/react/scope.js"
     },
     "./react/status-line": {
-      "import": {
-        "types": "./dist/react/status-line.d.ts",
-        "default": "./dist/react/status-line.js"
-      }
+      "types": "./dist/react/status-line.d.ts",
+      "default": "./dist/react/status-line.js"
     },
     "./react/table-roller": {
-      "import": {
-        "types": "./dist/react/table-roller.d.ts",
-        "default": "./dist/react/table-roller.js"
-      }
+      "types": "./dist/react/table-roller.d.ts",
+      "default": "./dist/react/table-roller.js"
     },
     "./react/use-roller": {
-      "import": {
-        "types": "./dist/react/use-roller.d.ts",
-        "default": "./dist/react/use-roller.js"
-      }
+      "types": "./dist/react/use-roller.d.ts",
+      "default": "./dist/react/use-roller.js"
     },
     "./readout": {
-      "import": {
-        "types": "./dist/readout.d.ts",
-        "default": "./dist/readout.js"
-      }
+      "types": "./dist/readout.d.ts",
+      "default": "./dist/readout.js"
     },
     "./roll-button": {
-      "import": {
-        "types": "./dist/roll-button.d.ts",
-        "default": "./dist/roll-button.js"
-      }
+      "types": "./dist/roll-button.d.ts",
+      "default": "./dist/roll-button.js"
     },
     "./roll-steps": {
-      "import": {
-        "types": "./dist/roll-steps.d.ts",
-        "default": "./dist/roll-steps.js"
-      }
+      "types": "./dist/roll-steps.d.ts",
+      "default": "./dist/roll-steps.js"
     },
     "./roller": {
-      "import": {
-        "types": "./dist/roller.d.ts",
-        "default": "./dist/roller.js"
-      }
+      "types": "./dist/roller.d.ts",
+      "default": "./dist/roller.js"
     },
     "./roller-state": {
-      "import": {
-        "types": "./dist/roller-state.d.ts",
-        "default": "./dist/roller-state.js"
-      }
+      "types": "./dist/roller-state.d.ts",
+      "default": "./dist/roller-state.js"
     },
     "./rolls-by": {
-      "import": {
-        "types": "./dist/rolls-by.d.ts",
-        "default": "./dist/rolls-by.js"
-      }
+      "types": "./dist/rolls-by.d.ts",
+      "default": "./dist/rolls-by.js"
     },
     "./scope": {
-      "import": {
-        "types": "./dist/scope.d.ts",
-        "default": "./dist/scope.js"
-      }
+      "types": "./dist/scope.d.ts",
+      "default": "./dist/scope.js"
     },
     "./ssr": {
-      "import": {
-        "types": "./dist/ssr.d.ts",
-        "default": "./dist/ssr.js"
-      }
+      "types": "./dist/ssr.d.ts",
+      "default": "./dist/ssr.js"
     },
     "./status-line": {
-      "import": {
-        "types": "./dist/status-line.d.ts",
-        "default": "./dist/status-line.js"
-      }
+      "types": "./dist/status-line.d.ts",
+      "default": "./dist/status-line.js"
     },
     "./svelte": {
-      "import": {
-        "types": "./dist/svelte.d.ts",
-        "default": "./dist/svelte.js"
-      }
+      "types": "./dist/svelte.d.ts",
+      "default": "./dist/svelte.js"
     },
     "./table-roller": {
-      "import": {
-        "types": "./dist/table-roller.d.ts",
-        "default": "./dist/table-roller.js"
-      }
+      "types": "./dist/table-roller.d.ts",
+      "default": "./dist/table-roller.js"
     },
     "./timeline": {
-      "import": {
-        "types": "./dist/timeline.d.ts",
-        "default": "./dist/timeline.js"
-      }
+      "types": "./dist/timeline.d.ts",
+      "default": "./dist/timeline.js"
     },
     "./vue/game-card": {
-      "import": {
-        "types": "./dist/vue/game-card.d.ts",
-        "default": "./dist/vue/game-card.js"
-      }
+      "types": "./dist/vue/game-card.d.ts",
+      "default": "./dist/vue/game-card.js"
     },
     "./vue/key-pad": {
-      "import": {
-        "types": "./dist/vue/key-pad.d.ts",
-        "default": "./dist/vue/key-pad.js"
-      }
+      "types": "./dist/vue/key-pad.d.ts",
+      "default": "./dist/vue/key-pad.js"
     },
     "./vue/notation-field": {
-      "import": {
-        "types": "./dist/vue/notation-field.d.ts",
-        "default": "./dist/vue/notation-field.js"
-      }
+      "types": "./dist/vue/notation-field.d.ts",
+      "default": "./dist/vue/notation-field.js"
     },
     "./vue/preset-list": {
-      "import": {
-        "types": "./dist/vue/preset-list.d.ts",
-        "default": "./dist/vue/preset-list.js"
-      }
+      "types": "./dist/vue/preset-list.d.ts",
+      "default": "./dist/vue/preset-list.js"
     },
     "./vue/readout": {
-      "import": {
-        "types": "./dist/vue/readout.d.ts",
-        "default": "./dist/vue/readout.js"
-      }
+      "types": "./dist/vue/readout.d.ts",
+      "default": "./dist/vue/readout.js"
     },
     "./vue/roll-button": {
-      "import": {
-        "types": "./dist/vue/roll-button.d.ts",
-        "default": "./dist/vue/roll-button.js"
-      }
+      "types": "./dist/vue/roll-button.d.ts",
+      "default": "./dist/vue/roll-button.js"
     },
     "./vue/roll-steps": {
-      "import": {
-        "types": "./dist/vue/roll-steps.d.ts",
-        "default": "./dist/vue/roll-steps.js"
-      }
+      "types": "./dist/vue/roll-steps.d.ts",
+      "default": "./dist/vue/roll-steps.js"
     },
     "./vue/roller": {
-      "import": {
-        "types": "./dist/vue/roller.d.ts",
-        "default": "./dist/vue/roller.js"
-      }
+      "types": "./dist/vue/roller.d.ts",
+      "default": "./dist/vue/roller.js"
     },
     "./vue/rolls-by": {
-      "import": {
-        "types": "./dist/vue/rolls-by.d.ts",
-        "default": "./dist/vue/rolls-by.js"
-      }
+      "types": "./dist/vue/rolls-by.d.ts",
+      "default": "./dist/vue/rolls-by.js"
     },
     "./vue/scope": {
-      "import": {
-        "types": "./dist/vue/scope.d.ts",
-        "default": "./dist/vue/scope.js"
-      }
+      "types": "./dist/vue/scope.d.ts",
+      "default": "./dist/vue/scope.js"
     },
     "./vue/status-line": {
-      "import": {
-        "types": "./dist/vue/status-line.d.ts",
-        "default": "./dist/vue/status-line.js"
-      }
+      "types": "./dist/vue/status-line.d.ts",
+      "default": "./dist/vue/status-line.js"
     },
     "./vue/table-roller": {
-      "import": {
-        "types": "./dist/vue/table-roller.d.ts",
-        "default": "./dist/vue/table-roller.js"
-      }
+      "types": "./dist/vue/table-roller.d.ts",
+      "default": "./dist/vue/table-roller.js"
     },
     "./vue/use-roller": {
-      "import": {
-        "types": "./dist/vue/use-roller.d.ts",
-        "default": "./dist/vue/use-roller.js"
-      }
+      "types": "./dist/vue/use-roller.d.ts",
+      "default": "./dist/vue/use-roller.js"
     },
     "./package.json": "./package.json",
     "./astro/game-card": "./astro/GameCard.astro",
@@ -466,7 +348,7 @@
     "dev": "bunup --watch",
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",
     "build": "bun -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && bunup && bun scripts/tag-types.ts && bun scripts/mcp-app-html.ts",
-    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml --coverage --coverage-reporter=lcov --coverage-dir=./coverage",
+    "test": "bun test --parallel --randomize",
     "typecheck": "tsc --noEmit",
     "size": "size-limit",
     "check": "bun run build && bun run typecheck && bun run test"

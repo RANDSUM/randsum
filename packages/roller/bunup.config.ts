@@ -16,9 +16,11 @@ export default defineConfig({
   sourceBase: './src',
   format: ['esm'],
   dts: true,
-  exports: true,
+  // `exports: true` is off: package.json#exports is hand-maintained, as in games.
   minify: true,
   sourcemap: 'external',
   target: 'node',
-  clean: true
+  // The build script empties dist first: bunup's own clean does not wait for the
+  // delete to finish, so it can remove files it has just written.
+  clean: false
 })

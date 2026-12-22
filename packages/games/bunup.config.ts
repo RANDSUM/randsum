@@ -26,5 +26,7 @@ export default defineConfig({
   minify: true,
   sourcemap: 'external',
   target: 'browser',
-  clean: true
+  // The build script empties dist first: bunup's own clean does not wait for the
+  // delete to finish, so it can remove files it has just written.
+  clean: false
 })

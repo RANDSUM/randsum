@@ -28,9 +28,9 @@ npm install @randsum/roller
 bun add @randsum/roller
 ```
 
-ESM only — the package ships `dist/index.js` + `dist/index.d.ts` (no CommonJS
-build). CJS consumers must use a bundler (esbuild, rollup, webpack 5+) that
-translates ESM to CJS; direct `require()` is not supported.
+ESM only: the package ships `dist/index.js` and `dist/index.d.ts`, with no CommonJS
+build. `require()` works from Node 20.19, which can load ESM that way. On older
+Node, use `import()` or a bundler.
 
 ## Usage
 

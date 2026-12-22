@@ -30,6 +30,11 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0"
   },
+  "trustedDependencies": [
+    "esbuild",
+    "lefthook",
+    "workerd"
+  ],
   "scripts": {
     "prepare": "[ -z \"$CI\" ] && [ -d .git ] && (git config --unset-all --local core.hooksPath 2>/dev/null; lefthook install) || true",
     "check:workspace-scripts": "bun scripts/check-workspace-scripts.ts",
@@ -51,7 +56,7 @@
     "typecheck": "bun run --filter '@randsum/*' typecheck && bun run typecheck:scripts",
     "typecheck:scripts": "tsc --noEmit -p scripts",
     "size": "bun run --filter '*' size",
-    "check": "bun run check:workspace-scripts && bun run check:ci-aggregator && bun run check:changesets && bun run check:doc-claims && bun run check:plugin-roller && bun run check:plugin-scan && biome ci . && bun run typecheck:scripts && bun run --filter '@randsum/*' check",
+    "check": "bun run check:workspace-scripts && bun run check:ci-aggregator && bun run check:changesets && bun run check:doc-claims && bun run check:plugin-roller && bun run check:plugin-scan && biome ci . && bun run typecheck:scripts && bun run --filter '@randsum/*' check && bun run knip && bun run size && bun run check:plugin-version",
     "bench": "bun run packages/roller/__benchmarks__/roll.bench.ts",
     "profile": "bun --cpu-prof packages/roller/__benchmarks__/roll.bench.ts",
     "profile:md": "bun --cpu-prof-md packages/roller/__benchmarks__/roll.bench.ts",
