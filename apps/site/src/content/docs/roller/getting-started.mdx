@@ -90,8 +90,8 @@ Roll different dice types in a single call. The `total` sums across all groups:
 
 <CodeExample code={`import { roll } from '@randsum/roller'
 
-// Attack + damage in one call
-const result = roll('1d20+5', '2d6+3')
+// Weapon damage + sneak attack in one call
+const result = roll('1d6+3', '3d6')
 console.log(result.total)  // combined total
 console.log(result.rolls)  // two RollRecord entries`} />
 

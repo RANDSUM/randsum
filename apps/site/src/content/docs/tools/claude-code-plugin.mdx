@@ -5,10 +5,6 @@ description: Claude Code plugin with skills for dice rolling, coding with RANDSU
 
 import { Tabs, TabItem, Card, CardGrid } from '@astrojs/starlight/components'
 import CodeExample from '../../../components/live-repl/CodeExample.astro'
-import { compiledContent as skillContent } from '../../../../../../plugins/randsum/skills/dice-rolling/SKILL.md'
-import { compiledContent as notationContent } from '../../../../../../plugins/randsum/skills/dice-rolling/references/NOTATION.md'
-import { compiledContent as gameSystemsContent } from '../../../../../../plugins/randsum/skills/dice-rolling/references/GAME_SYSTEMS.md'
-import EmbeddedMarkdown from '../../../components/EmbeddedMarkdown.astro'
 
 RANDSUM provides a **Claude Code plugin** with skills that give AI agents specialized knowledge for tabletop RPG dice mechanics, and a `/roll` command for rolling your own dice. It is one of the ways to [give an AI agent RANDSUM](/tools/agents/). In claude.ai, Claude Desktop or mobile, add the [Claude connector](/tools/mcp/) instead, at `https://api.randsum.dev/mcp`.
 
@@ -175,20 +171,6 @@ console.log(result.total)  // Sum after dropping lowest
 console.log(result.values) // Kept die values, e.g. [6, 4, 3]`} />
 
 See the [Roller documentation](/roller/introduction/) for the full API.
-
-## Dice rolling skill definition
-
-The full skill file that agents receive:
-
-<EmbeddedMarkdown content={skillContent} linkBase="https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/dice-rolling/" />
-
-## Notation reference
-
-<EmbeddedMarkdown content={notationContent} linkBase="https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/dice-rolling/references/" />
-
-## Game systems reference
-
-<EmbeddedMarkdown content={gameSystemsContent} linkBase="https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/dice-rolling/references/" />
 
 ## Privacy
 

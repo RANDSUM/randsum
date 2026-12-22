@@ -5,11 +5,11 @@ description: What RANDSUM's site, app, API, Claude connector, Claude Code plugin
 ---
 
 RANDSUM is an open-source dice project. None of its services have accounts,
-sign-in, cookies, advertising or third-party analytics, and none of them store
-your rolls on a server. The site counts page views anonymously (below). This
-page says exactly what each one handles.
+sign-in, cookies or advertising, and none of them store your rolls on a server.
+The site, the notation spec and the app count visits with cookieless analytics
+([below](#analytics)). This page says exactly what each one handles.
 
-_Last updated: December 16, 2026._
+_Last updated: December 22, 2026._
 
 ## Who runs RANDSUM
 
@@ -24,19 +24,14 @@ site, the app, the API and the Discord bot.
 
 The documentation site and the notation spec are static pages. They set no
 cookies. Your browser's local storage keeps your light or dark theme choice on
-your own device.
-
-Each page you open adds one to a count of views for that page, so we can see
-what gets used. The count holds the page's address with any ID taken out, and
-nothing else: no cookie, no IP address and no browser details. It is kept in
-Cloudflare's Analytics Engine. Nothing is counted if your browser sends Global
-Privacy Control or Do Not Track.
+your own device. Visits are counted as described under [Analytics](#analytics).
 
 ### The Roller app (app.randsum.dev)
 
 The app rolls dice in your browser. Your roll history is saved in your
 browser's local storage and never leaves your device. Clear it in the app or
-by clearing the site's data.
+by clearing the site's data. Visits to the app are counted as described under
+[Analytics](#analytics); what you roll is not part of that.
 
 ### The API and the Claude connector (api.randsum.dev)
 
@@ -76,10 +71,31 @@ itself, so there is no database. The
 same Cloudflare request logs apply. Discord's own handling of your messages is
 covered by [Discord's privacy policy](https://discord.com/privacy).
 
+## Analytics
+
+We count visits to see what gets used and how fast pages load. There are two
+counts, both run by Cloudflare and neither with cookies.
+
+- **Cloudflare Web Analytics**, on randsum.dev, notation.randsum.dev and
+  app.randsum.dev. A small script from Cloudflare reports each page view: the
+  page's address, the page that linked to it, your country, your browser,
+  operating system and type of device, and how quickly the page loaded. We see
+  totals, not people. Cloudflare
+  [says](https://www.cloudflare.com/web-analytics/) it keeps nothing in your
+  browser for this and does not fingerprint visitors. Its script loads even if
+  your browser sends Global Privacy Control or Do Not Track. A content blocker
+  that blocks `static.cloudflareinsights.com` stops it, and the site works the
+  same without it.
+- **Our own page count**, on randsum.dev. Each page you open adds one to a count
+  for that page, kept in Cloudflare's Analytics Engine. It holds the page's
+  address with any ID taken out, and nothing else. Nothing is counted if your
+  browser sends Global Privacy Control or Do Not Track.
+
 ## Sharing
 
 RANDSUM does not sell, rent or share your data with anyone. The only third
-party involved is Cloudflare, as the host, under its own privacy policy.
+party involved is Cloudflare, as the host and the analytics provider, under its
+own privacy policy.
 Services that call RANDSUM (Claude, Discord, other MCP clients) have their own
 privacy policies for what they send.
 

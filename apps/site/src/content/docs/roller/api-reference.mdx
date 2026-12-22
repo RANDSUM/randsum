@@ -18,7 +18,7 @@ Roll dice. Accepts numbers, notation strings, options objects, or any combinatio
 roll(20)                    // number: 1d20
 roll('4d6L')                // notation string
 roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })
-roll('1d20+5', '2d6+3')    // multiple groups
+roll('1d6+3', '3d6')       // multiple groups
 roll('2d6', { randomFn: () => 0.5 })  // custom RNG
 roll('5d6W')                // D6 System wild die
 roll('g6')                  // geometric die

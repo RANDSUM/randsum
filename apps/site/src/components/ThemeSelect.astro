@@ -2,7 +2,7 @@
 ---
 
 <starlight-theme-select>
-  <button class="theme-toggle" aria-label="Toggle dark/light mode" type="button">
+  <button class="theme-toggle" role="switch" aria-label="Dark mode" type="button">
     <svg
       class="theme-icon theme-icon--sun"
       width="16"
@@ -43,14 +43,7 @@
   </button>
 </starlight-theme-select>
 
-{/* Inlined to avoid FOUC. Uses global scope from ThemeProvider.astro */}
-<script is:inline>
-StarlightThemeProvider.updatePickers()
-</script>
-
 <script>
-declare const StarlightThemeProvider: { updatePickers(theme?: string): void }
-
 type Theme = 'auto' | 'dark' | 'light'
 
 const storageKey = 'starlight-theme'
@@ -75,7 +68,6 @@ function getEffectiveTheme(theme: Theme): 'dark' | 'light' {
 }
 
 function onThemeChange(theme: Theme): void {
-  StarlightThemeProvider.updatePickers(theme)
   const effective = getEffectiveTheme(theme)
   document.documentElement.dataset['theme'] = effective
   storeTheme(theme)

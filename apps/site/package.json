@@ -39,6 +39,7 @@
     "deploy:app": "wrangler deploy -c wrangler.app.jsonc",
     "astro": "astro",
     "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml",
+    "check:browser": "bun scripts/check-browser.ts",
     "typecheck": "astro sync && tsc --noEmit --runExternalCode",
     "check": "bun run build && bun run typecheck && bun run test"
   },
@@ -49,6 +50,7 @@
     "@testing-library/react": "16.3.3",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "playwright-core": "1.66.0",
     "satteri": "0.11.7",
     "starlight-page-actions": "0.7.1",
     "starlight-sidebar-topics": "0.9.0",

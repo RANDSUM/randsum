@@ -28,7 +28,9 @@ const gameName = (id: string): string => gamePackages.find(pkg => pkg.id === id)
 </div>
 
 <style>
-/* Three across on the landing page; one per row in the narrower docs column */
+/* As many across as fit, stretched to fill the row; one per row in the narrower
+   docs column. Each cell draws its own dividers and the panel clips the outer
+   ones, so a short last row shows the page, never an empty block. */
 .built-with-frame {
   container-type: inline-size;
   margin-top: 1.5rem;
@@ -36,20 +38,20 @@ const gameName = (id: string): string => gamePackages.find(pkg => pkg.id === id)
 
 .built-with {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
   margin: 0;
   padding: 0;
   overflow: hidden;
   border: var(--rs-border);
   border-radius: var(--rs-radius-lg);
-  background: var(--rs-gray-5);
   list-style: none;
 }
 
 .built-with li {
   display: flex;
-  margin: 0;
+  margin: -1px 0 0 -1px;
+  border-block-start: var(--rs-border);
+  border-inline-start: var(--rs-border);
 }
 
 .tool {

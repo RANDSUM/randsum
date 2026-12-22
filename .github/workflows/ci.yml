@@ -205,6 +205,10 @@ jobs:
         env:
           PKG: ${{ matrix.pkg }}
         run: bun run --filter "@randsum/$PKG" check
+      - name: Open the built site in Chrome
+        # Check has just built it. The runner's own Chrome, so nothing downloads.
+        if: matrix.pkg == 'site'
+        run: bun run --filter '@randsum/site' check:browser
       - name: Check the notation-spec mirror
         # The mirror's own CI (bun install, bun run check) on the tree the sync
         # would push, so main never syncs a commit the mirror's required

@@ -1,11 +1,15 @@
 ---
 import Default from '@astrojs/starlight/components/Footer.astro'
 import FooterLinks from './FooterLinks.astro'
+import LandingFooter from './landing/LandingFooter.astro'
 
-// Splash pages (the landing page) render their own LandingFooter
+// Splash pages (the App page and the 404) take the landing page's full footer.
+// The landing page places its own, inside its layout.
 const isSplash = Astro.locals.starlightRoute.entry.data.template === 'splash'
+const isLanding = Astro.url.pathname === '/'
 ---
 
 <Default />
 
 {!isSplash && <FooterLinks />}
+{isSplash && !isLanding && <LandingFooter />}
