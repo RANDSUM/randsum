@@ -20,8 +20,11 @@ RANDSUM is one dice engine with several ways in. The npm packages hold the code,
   |     +-- /pbta              (Powered by the Apocalypse)
   |     +-- /root-rpg          (Root RPG)
   |     +-- /salvageunion      (Salvage Union)
+  |     +-- /tables            (rolls on tables you supply)
   |
   +-- @randsum/ui            (roller Web Components, one import each)
+  |
+  +-- @randsum/discord       (Discord bot kit)
   |
   +-- @randsum/mcp           (MCP server: roll, validate, roll_game)
 ```
@@ -45,6 +48,11 @@ Every package depends only on packages above it in the tree. Games never depend 
     The roller as Web Components: one element in three sizes, Max, Compact and Mini, plus every part it is built from, with React, Vue and Svelte bindings and React Native components. Each component is its own import, so a page ships only what it uses.
 
     [Learn more](/ui/introduction/)
+  </Card>
+  <Card title="@randsum/discord" icon="discord">
+    A kit for your own Discord dice bot on Cloudflare Workers: request verification, reroll buttons, the reply renderer, and slash commands made from any game's spec.
+
+    [Learn more](/tools/discord-kit/)
   </Card>
 </CardGrid>
 
@@ -93,6 +101,7 @@ Pick the one that matches your use case:
 | **Parse or validate notation strings** | `bun add @randsum/roller` | [Notation Getting Started](/notation/getting-started/) |
 | **Build a TTRPG app with game-specific mechanics** | `bun add @randsum/games` | [Games Getting Started](/games/getting-started/) |
 | **Put a dice roller in any web app** | `bun add @randsum/ui` | [UI Getting Started](/ui/getting-started/) |
+| **Build a Discord dice bot** | `bun add @randsum/discord` | [Discord bot kit](/tools/discord-kit/) |
 | **Roll from another language or a no-code tool** | nothing | [RANDSUM API](/api/introduction/) |
 | **Give an AI agent dice** | the plugin or connector | [Dice for AI Agents](/tools/agents/) |
 

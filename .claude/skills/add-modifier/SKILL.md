@@ -127,7 +127,7 @@ Minimum bar: notation → options, options → notation (round-trip), one behavi
 - Add conformance vectors in `packages/notation-spec/vectors/v0.9.0.json` and run `bun run --filter @randsum/notation-spec test`.
 - Update `plugins/randsum/skills/dice-rolling/references/NOTATION.md` and the quick reference in `plugins/randsum/skills/dice-rolling/SKILL.md`.
 - Run `bun run plugin:roller` so the plugin's `/roll` bundle picks up the modifier.
-- Add a changeset (`bun run changeset`) releasing `@randsum/roller`, `@randsum/games` and `@randsum/mcp`.
+- Write a changeset by hand (`.changeset/<short-name>.md`; Releases in the root `AGENTS.md` shows the format) releasing `@randsum/roller`, `@randsum/games` and `@randsum/mcp`.
 
 ## Verification (in order)
 

@@ -39,6 +39,9 @@
  *   size      no KB figure on a line about bundle size or size-limit; the limits
  *             live in each package.json and a copy only drifts
  *
+ *   packages  llms.txt, CHANGELOG.md and SECURITY.md name every published
+ *             package, and SECURITY.md supports its current major version
+ *
  * And across the tree, every AGENTS.md has a CLAUDE.md beside it that opens with
  * `@AGENTS.md`, and every CLAUDE.md is such a shim. AGENTS.md is what Codex,
  * Cursor and Copilot read; Claude Code reads a nested AGENTS.md only when no
@@ -79,6 +82,8 @@ interface Manifest {
   readonly name: string
   readonly scripts: Readonly<Record<string, string>>
   readonly exports: ReadonlySet<string>
+  /** Undefined for a private package: nobody installs it, so no doc has to list it. */
+  readonly published: string | undefined
 }
 
 const git = (...args: readonly string[]): string => {
@@ -119,7 +124,14 @@ const readManifest = (dir: string): Manifest | null => {
     typeof rawExports === 'object' && rawExports !== null
       ? new Set(Object.keys(rawExports))
       : new Set(['.'])
-  return { dir, name: typeof record['name'] === 'string' ? record['name'] : '', scripts, exports }
+  const version = record['version']
+  return {
+    dir,
+    name: typeof record['name'] === 'string' ? record['name'] : '',
+    scripts,
+    exports,
+    published: record['private'] !== true && typeof version === 'string' ? version : undefined
+  }
 }
 
 const rootManifest = readManifest('.')
@@ -161,6 +173,8 @@ const isScanned = (file: string): boolean => {
   }
   if (/(^|\/)llms\.txt$/.test(file)) return true
   if (/^\.claude\/agents\/[^/]+\.md$/.test(file)) return true
+  // The guides that packages/games/AGENTS.md sends contributors to.
+  if (/^packages\/games\/docs\/[^/]+\.md$/.test(file)) return true
   const skill = file.match(/^\.claude\/skills\/([^/]+)\//)?.[1]
   if (skill !== undefined) return !VENDORED.has(skill)
   return file.startsWith('plugins/') && file.endsWith('.md')
@@ -462,7 +476,45 @@ const allowlistProblems: readonly Problem[] = [...UNKNOWN_PACKAGE_ALLOWLIST.keys
     message: `UNKNOWN_PACKAGE_ALLOWLIST entry \`${name}\` is mentioned by no scanned doc; delete it`
   }))
 
-const allProblems: readonly Problem[] = [...shimProblems, ...problems, ...allowlistProblems]
+const published = workspaces.flatMap(({ name, published: version }) =>
+  version === undefined ? [] : [{ name, version }]
+)
+
+/** Where every published package has to be named, or its users never hear of it. */
+const PACKAGE_LISTS = ['llms.txt', 'CHANGELOG.md', 'SECURITY.md'] as const
+
+const missingPackages: readonly Problem[] = PACKAGE_LISTS.flatMap(file => {
+  const text = readFileSync(join(ROOT, file), 'utf8')
+  return published
+    .filter(({ name }) => !text.includes(name))
+    .map(({ name }) => ({ file, line: 1, message: `does not list the published ${name}` }))
+})
+
+/** SECURITY.md's `| \`@randsum/x\` | 6.x |` rows, held to each package's current major. */
+const securityVersions: readonly Problem[] = readFileSync(join(ROOT, 'SECURITY.md'), 'utf8')
+  .split('\n')
+  .flatMap((line, index) => {
+    const [, name, supported] = line.match(/^\|\s*`(@randsum\/[\w-]+)`\s*\|\s*([\w.]+)/) ?? []
+    const version = published.find(entry => entry.name === name)?.version
+    const expected = version === undefined ? undefined : `${version.split('.')[0]}.x`
+    return expected === undefined || expected === supported
+      ? []
+      : [
+          {
+            file: 'SECURITY.md',
+            line: index + 1,
+            message: `${name} is at ${version}, so its supported version is ${expected}, not ${supported}`
+          }
+        ]
+  })
+
+const allProblems: readonly Problem[] = [
+  ...shimProblems,
+  ...problems,
+  ...missingPackages,
+  ...securityVersions,
+  ...allowlistProblems
+]
 
 if (allProblems.length > 0) {
   console.error(

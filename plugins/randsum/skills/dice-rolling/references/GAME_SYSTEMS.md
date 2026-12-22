@@ -55,6 +55,8 @@ Two d12s, a Hope die and a Fear die. Their sum plus the modifier is the total; w
 | `rollingWith` | `"Advantage"` or `"Disadvantage"` | Adds or subtracts a d6 |
 | `amplifyHope` | boolean | Hope die becomes a d20 |
 | `amplifyFear` | boolean | Fear die becomes a d20 |
+| `difficulty` | integer, 1 to 100 | The Difficulty the total must meet; sets success and margin |
+| `reaction` | boolean | A reaction roll: it gains no Hope, clears no Stress and gives the GM no Fear |
 
 `result` is `hope`, `fear`, or `critical_hope` (the two dice tie, which is a critical success). `details` holds `hope.roll`, `fear.roll`, `modifier` and `extraDie` (the advantage or disadvantage d6).
 

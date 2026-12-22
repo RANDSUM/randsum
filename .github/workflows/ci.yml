@@ -88,6 +88,9 @@ jobs:
               # The roll card mcp inlines is built from ui.
               - 'packages/ui/**'
               - 'packages/mcp/**'
+              # Its tests hold the pages that list each game's inputs.
+              - 'apps/site/src/content/docs/**'
+              - 'plugins/randsum/skills/**'
               - '.github/workflows/ci.yml'
             notation-spec:
               # The spec, its vectors and runner, proved against roller through

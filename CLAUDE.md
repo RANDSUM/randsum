@@ -17,6 +17,10 @@ bun run skills:sync   # re-vendor at the pinned COMMIT; bump it to refresh
 
 Read the diff when you do: it is third-party prose that steers an agent.
 
+### Project threads on claude.ai
+
+A claude.ai project thread loads this file, the skills and the subagents, but ignores the repo's hooks, `.claude/settings.json` and `.mcp.json`. The cloud environment's setup script installs Bun, builds the packages and adds `gh` and `op`; Cloudflare work there goes through the Cloudflare connector. So a rule that must always hold belongs in Lefthook, Biome or CI, not in a Claude hook.
+
 ### MCP Servers
 
 `.mcp.json` declares one maintainer server, `cloudflare-observability` (Workers logs and analytics, OAuth). Run `/mcp` to authorize or check it.

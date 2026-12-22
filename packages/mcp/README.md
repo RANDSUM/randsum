@@ -63,15 +63,15 @@ Rolls for one game system and interprets the dice per that game. `game` is one
 of `blades`, `daggerheart`, `fate`, `fifth`, `pbta`, `root-rpg`,
 `salvageunion`. Only the `params` fields relevant to the chosen game are read:
 
-| Game           | Relevant `params`                                       |
-| -------------- | ------------------------------------------------------- |
-| `blades`       | `rating`                                                |
-| `daggerheart`  | `modifier`, `amplifyHope`, `amplifyFear`, `rollingWith` |
-| `fate`         | `modifier`                                              |
-| `fifth`        | `modifier`, `rollingWith`, `crit`                       |
-| `pbta`         | `stat` (required), `forward`, `ongoing`, `rollingWith`  |
-| `root-rpg`     | `bonus` (required), `rollingWith`                       |
-| `salvageunion` | `tableName` (required)                                  |
+| Game           | Relevant `params`                                                                 |
+| -------------- | --------------------------------------------------------------------------------- |
+| `blades`       | `rating`                                                                          |
+| `daggerheart`  | `modifier`, `amplifyHope`, `amplifyFear`, `rollingWith`, `difficulty`, `reaction` |
+| `fate`         | `modifier`                                                                        |
+| `fifth`        | `modifier`, `rollingWith`, `crit`                                                 |
+| `pbta`         | `stat` (required), `forward`, `ongoing`, `rollingWith`                            |
+| `root-rpg`     | `bonus` (required), `rollingWith`                                                 |
+| `salvageunion` | `tableName` (required)                                                            |
 
 `rollingWith` is `"Advantage"` or `"Disadvantage"`.
 Each game's ranges, enums and required fields come from its spec (the

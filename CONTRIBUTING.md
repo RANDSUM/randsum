@@ -68,7 +68,7 @@ Every commit also needs a review stamp: the Review check (shared from [jrvs-work
 
 **pre-commit** runs `bun install --frozen-lockfile` first (nothing else runs if it fails), then in parallel: Biome (`check --write` — lint + format, covering `.astro`), `typecheck`, and a codegen check (`gen:check`) when a `.randsum.json` spec changed. A failing step prints its own fix.
 
-**pre-push** is a heavier gauntlet — expect it to take a while. It runs `build` first (nothing else runs if it fails), then in parallel: codegen check (`gen:check`), the full test suite, and `knip`. A failing step prints its own fix. See `lefthook.yml` for the exact config. Do not `--no-verify` past a real failure.
+**pre-push** is a heavier gauntlet — expect it to take a while. It runs `build` first (nothing else runs if it fails), then in parallel: codegen check (`gen:check`), the full test suite, `knip` and the plugin version check. In a Claude Code session it first refuses a commit with no review stamp, which CI would fail anyway. A failing step prints its own fix. See `lefthook.yml` for the exact config. Do not `--no-verify` past a real failure.
 
 ## Releases
 
@@ -84,7 +84,7 @@ Releases are automated via [changesets](https://github.com/changesets/changesets
 
 **`workspace:~` warning:** never run a bare `npm publish` from a package directory. npm ships the literal `workspace:~` string, which consumers cannot resolve. Publishing always goes through `scripts/publish.ts`.
 
-**Local fallback (rare):** `bun scripts/publish.ts --otp=<CODE>` (the npm account has 2FA set to `auth-and-writes`), optionally with `--dry-run`. Local runs omit `--provenance`. Publish order is fixed in the script: `@randsum/roller` → `@randsum/games` → `@randsum/mcp` → `@randsum/ui` → `@randsum/notation-spec`.
+**Local fallback (rare):** `bun scripts/publish.ts --otp=<CODE>` (the npm account has 2FA set to `auth-and-writes`), optionally with `--dry-run`. Local runs omit `--provenance`. Publish order is fixed in the script: `@randsum/roller` → `@randsum/games` → `@randsum/mcp` → `@randsum/ui` → `@randsum/discord` → `@randsum/notation-spec`.
 
 ### Versioning
 

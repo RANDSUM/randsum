@@ -1,7 +1,8 @@
 // Run after `changeset version`: the Discord bot template pins the kit, games
 // and roller at the versions this release publishes, so a major bump never
 // leaves the template on the old major (templates/discord-bot is copied, not
-// a workspace package, so changesets does not see it).
+// a workspace package, so changesets does not see it). SECURITY.md's supported
+// versions follow too, which `bun run check:doc-claims` holds to each major.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -29,4 +30,17 @@ const changed = PINNED.flatMap(name => {
 if (changed.length > 0) {
   writeFileSync(TEMPLATE, `${JSON.stringify(template, null, 2)}\n`)
   console.log(`templates/discord-bot: ${changed.join(', ')}`)
+}
+
+const SECURITY = join(ROOT, 'SECURITY.md')
+const policy = readFileSync(SECURITY, 'utf8')
+const updated = policy.replace(
+  /^(\| `@randsum\/([\w-]+)`\s*\| )(\d+\.x)( *)/gm,
+  (_row, start: string, name: string, supported: string, padding: string) =>
+    start + `${versionOf(name).split('.')[0]}.x`.padEnd(supported.length + padding.length)
+)
+
+if (updated !== policy) {
+  writeFileSync(SECURITY, updated)
+  console.log('SECURITY.md: supported versions updated')
 }

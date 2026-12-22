@@ -12,43 +12,24 @@ like. If not, skim `packages/games/blades.randsum.json` first — it exercises
 ## 1. Pipeline overview
 
 ```
-  .randsum.json  ──►  Ajv validate (validator.ts)  ──►  resolveExternalRefs
-                                                        (externalRefResolver)
-                                 │                                │
-                                 ▼                                ▼
-                        ┌────────────────────────────────────────────┐
-                        │       normalizeSpec  (normalizer.ts)       │
-                        │  • resolvePoolRef  / resolveTableRef       │
-                        │  • resolveOutcomeRef                       │
-                        │  • tagged unions (NormalizedDetailsField)  │
-                        └────────────────┬───────────────────────────┘
-                                         │ NormalizedSpec
-                       ┌─────────────────┴─────────────────┐
-                       ▼                                   ▼
-          ┌────────────────────────┐        ┌──────────────────────────┐
-          │ Codegen (build time)   │        │ Runtime pipeline         │
-          │ src/lib/codegen.ts     │        │ src/lib/pipeline.ts      │
-          │   ├─ emitBody.ts       │        │ used by loadSpec /       │
-          │   ├─ emitModifiers.ts  │        │ loadSpecAsync            │
-          │   ├─ emitOutcome.ts    │        │ (no code emission —      │
-          │   ├─ emitDetails.ts    │        │  direct interpretation)  │
-          │   └─ emitHelpers.ts    │        │                          │
-          └─────────┬──────────────┘        └────────────┬─────────────┘
-                    ▼                                    ▼
-          src/<shortcode>.generated.ts            GameRollResult<...>
-          (checked in, biome-formatted)
+  .randsum.json
+       │  validateSpec            (validator.ts: Ajv against randsum.json)
+       ▼
+  resolveExternalRefs            (externalRefResolver.ts: HTTP $ref URLs)
+       ▼
+  normalizeSpec                  (normalizer.ts, refResolver.ts)
+       │  every $ref inlined, sugar collapsed, unions tagged with `kind`
+       ▼
+  NormalizedSpec                 (normalizedTypes.ts)
+       ▼
+  generateCode                   (codegen.ts, codegen/emit*.ts)
+       ▼
+  src/<shortcode>.generated.ts   (checked in, Biome-formatted)
 ```
 
-The **same IR** is consumed by two sinks:
-
-1.  **Codegen** (`codegen.ts`) turns it into a `.ts` file with a typed
-    `roll()` export. This is the production path that ships to consumers.
-2.  **Runtime** (`pipeline.ts`) interprets it directly, used by `loadSpec()`
-    for hot-loading specs at runtime and in tests.
-
-Both sinks must keep behaviour in sync. Whenever you extend the IR, touch
-both — codegen makes the feature real for published games, and pipeline
-keeps `loadSpec()` honest.
+Code generation is the only consumer of the IR. There is no runtime
+interpreter: a spec's semantics live in the code generator and nowhere else,
+and tests exercise a spec by compiling it (see §7).
 
 ## 2. Key files
 
@@ -58,35 +39,32 @@ All paths are relative to `packages/games/`.
 |------|------|
 | `randsum.json` | Ajv meta-schema. Declared `$id`: `https://randsum.dev/schemas/v1/randsum.json`. Single source of truth for spec shape. |
 | `src/lib/types.ts` | TypeScript mirror of the meta-schema (`RandSumSpec`, `RollDefinition`, `ResolveOperation`, …). |
-| `src/lib/validator.ts` | Ajv compile-time validator (~27 lines). Returns structured `SpecValidationIssue[]`. |
+| `src/lib/validator.ts` | Ajv compile-time validator. Returns structured `SpecValidationIssue[]`. |
 | `src/lib/externalRefResolver.ts` | Resolves HTTP `$ref` URLs *before* validation/normalization. |
-| `src/lib/normalizedTypes.ts` | IR types (`NormalizedSpec`, `NormalizedRollDefinition`, `NormalizedResolveOperation`, `NormalizedOutcome`, `NormalizedDetailsFieldDef`). ~130 lines — read this first. |
+| `src/lib/normalizedTypes.ts` | IR types (`NormalizedSpec`, `NormalizedRollDefinition`, `NormalizedResolveOperation`, `NormalizedOutcome`, `NormalizedDetailsFieldDef`). Read this first. |
 | `src/lib/normalizer.ts` | Pure function `normalizeSpec(spec: RandSumSpec): NormalizedSpec`. Resolves every `$ref`, collapses sugar, tags discriminated unions with `kind`. |
-| `src/lib/refResolver.ts` | Typed `$ref` resolvers. Three entry points: `resolvePoolRef`, `resolveTableRef`, `resolveOutcomeRef`. Each narrows to its target type or throws `SchemaError('REF_NOT_FOUND')`. ~83 lines. |
+| `src/lib/refResolver.ts` | Typed `$ref` resolvers. Three entry points: `resolvePoolRef`, `resolveTableRef`, `resolveOutcomeRef`. Each narrows to its target type or throws `SchemaError('REF_NOT_FOUND')`. |
 | `src/lib/typeGuards.ts` | `getRollDefinitions(spec)` (returns `{ roll: spec.roll }`), plus `isDetailsLeaf` / `isConditionalDetails` / `isInputRef` / `isConditionalRef`. |
 | `src/lib/codegen.ts` | `generateCode(spec)` — top-level codegen entry. Detects `remoteTableLookup` and emits `TABLES_URL` and `loadTables` (no data is fetched or embedded), assembles imports, delegates per-roll emission. |
 | `src/lib/codegen/emitBody.ts` | `generateRollParts(key, rollDef, …)`. Emits the function body, overloads, and result type. Delegates to `emitModifiers`, `emitOutcome`, `emitDetails`. |
 | `src/lib/codegen/emitModifiers.ts` | Translates `modify[]` entries to roller `RollOptions.modifiers` literals. |
 | `src/lib/codegen/emitOutcome.ts` | Emits outcome-classification logic (`ranges` / `degreeOfSuccess` / `tableLookup` / result-mapping leaves). |
 | `src/lib/codegen/emitDetails.ts` | Emits the `details` object interface + runtime construction. |
-| `src/lib/codegen/emitHelpers.ts` | Helpers shared across emitters: `integerOrInputCode`, `collectResults`, `buildInputType`, `getSingleInputOverload`, `needsValidationImports`, `generateValidationLines`. **~250 lines — most of the codegen's intelligence lives here.** |
-| `src/lib/pipeline.ts` | Runtime interpreter over `NormalizedSpec`. Mirrors every emitter's semantics. |
+| `src/lib/codegen/emitHelpers.ts` | Helpers shared across emitters: `integerOrInputCode`, `collectResults`, `buildInputType`, `getSingleInputOverload`, `needsValidationImports`, `generateValidationLines`. Most of the codegen's intelligence lives here. |
+| `src/lib/codegen/emitAnnounce.ts` | Emits the `announce` headline and effects a roll reports, and checks them against the spec. |
+| `src/lib/lookupByRange.ts`, `remoteTables.ts`, `rollOptions.ts` | Runtime helpers the generated code imports. |
 | `src/lib/errors.ts` | `SchemaError` + `SchemaErrorCode` union: `REF_NOT_FOUND`, `INPUT_NOT_FOUND`, `INVALID_INPUT_TYPE`, `NO_TABLE_MATCH`, `CONDITION_TYPE_MISMATCH`, `INVALID_SPEC`, `EXTERNAL_REF_FAILED`. |
 | `codegen.ts` (package root) | CLI driver. Reads `*.randsum.json`, runs validation → external refs → `generateCode` → biome → writes `src/<shortcode>.generated.ts`. Supports `--check` (CI freshness). |
 
 Anchor points you will almost certainly touch when extending the pipeline:
 
--   `randsum.json` → add meta-schema branch
--   `src/lib/types.ts` lines 100–118 (`ResolveOperation`, `OutcomeOperation`)
--   `src/lib/normalizedTypes.ts` lines 31–46 (normalized resolve / outcome)
--   `src/lib/normalizer.ts` `normalizeResolveOperation` (lines 71–83) and
-    `normalizeOutcome` (lines 85–102)
--   `src/lib/codegen/emitBody.ts` — `generateFunctionBody` (single-pool) at
-    lines 151–288 and `generateMultiPoolBody` (lines 28–149)
--   `src/lib/codegen/emitHelpers.ts` `collectResults` (lines 142–175) and
-    `getOutcomeRanges` (lines 99–104)
--   `src/lib/pipeline.ts` `resolveTotal` (lines 193–208), `applyOutcome`
-    (lines 258–278)
+-   `randsum.json`: add the meta-schema branch
+-   `src/lib/types.ts`: `ResolveOperation`, `OutcomeOperation`
+-   `src/lib/normalizedTypes.ts`: `NormalizedResolveOperation`, `NormalizedOutcome`
+-   `src/lib/normalizer.ts`: `normalizeResolveOperation` and `normalizeOutcome`
+-   `src/lib/codegen/emitBody.ts`: `generateFunctionBody` (single pool) and
+    `generateMultiPoolBody`
+-   `src/lib/codegen/emitHelpers.ts`: `collectResults` and `getOutcomeRanges`
 
 ## 3. The NormalizedRollDefinition IR
 
@@ -118,14 +96,11 @@ A **ref-free, normalized** view of one roll definition. After normalization:
     at call time, not spec-parse time).
 -   Tagged unions use a `kind` discriminant. See
     `NormalizedDetailsFieldDef` (`'leaf' | 'nested' | 'conditional'`).
--   `conditionalPools` is keyed by string names (the spec's array indices
-    were converted to name-keys during the March 2026 codegen refactor —
-    see MEMORY on `jarvis/schema` branch).
+-   `conditionalPools` is keyed by string names.
 
 ### Why it exists
 
-Before the IR, both codegen and runtime had to re-resolve `$ref`s and
-re-detect sugar. The normalizer is the **one** place that handles that,
+The normalizer is the **one** place that resolves `$ref`s and detects sugar,
 which means:
 
 1.  **Error locality.** `SchemaError('REF_NOT_FOUND')` is thrown once,
@@ -135,15 +110,6 @@ which means:
 3.  **Testability.** `__tests__/lib/normalizer.test.ts` and
     `normalizerUnit.test.ts` assert the IR independently of emitters. Add
     a normalizer test before touching emit code — it fails fast.
-
-### Dual-consumer contract
-
-Both `codegen.ts` (compile-time) and `pipeline.ts` (runtime) take a
-`NormalizedRollDefinition` and produce a result. They must agree on
-semantics. The snapshot tests in `__tests__/lib/codegen-snapshots.test.ts`
-guard codegen; the pipeline tests (`pipeline.test.ts`,
-`conditionalPool.test.ts`, `remoteTableLookup.test.ts`, …) guard runtime.
-Your extension needs entries in both.
 
 ## 4. Typed ref resolvers
 
@@ -277,6 +243,7 @@ export interface ConditionalTableLookupOperation {
 
 export type ResolveOperation =
   | 'sum'
+  | 'faces'
   | { readonly countMatching: CountMatchingOperation }
   | { readonly tableLookup: RefOrTableDefinition }
   | { readonly comparePoolHighest: ComparePoolOperation }
@@ -298,6 +265,7 @@ export interface NormalizedConditionalTableLookup {
 
 export type NormalizedResolveOperation =
   | 'sum'
+  | 'faces'
   | { readonly countMatching: CountMatchingOperation }
   | { readonly tableLookup: TableDefinition }
   | { readonly comparePoolHighest: ComparePoolOperation }
@@ -319,6 +287,7 @@ function normalizeResolveOperation(
   spec: RandSumSpec
 ): NormalizedResolveOperation {
   if (resolve === 'sum') return 'sum'
+  if (resolve === 'faces') return 'faces'
   if ('countMatching' in resolve) return { countMatching: resolve.countMatching }
   if ('tableLookup' in resolve) {
     return { tableLookup: normalizeTableDefinition(resolve.tableLookup, spec) }
@@ -341,7 +310,7 @@ via `resolveTableRef`. Reuse it.
 
 ### Step 5: Result-type collection
 
-`collectResults` in `src/lib/codegen/emitHelpers.ts` (lines 142–175) decides
+`collectResults` in `src/lib/codegen/emitHelpers.ts` decides
 the TS type of the generated function's `result` field. For
 `conditionalTableLookup`, the result is the union of both tables' `result`
 strings. Extend:
@@ -369,7 +338,7 @@ export function collectResults(rollDef: NormalizedRollDefinition): CollectedResu
 
 In `src/lib/codegen/emitBody.ts`, inside `generateFunctionBody` — after the
 `total` is computed and *before* the existing outcome-emission branch
-(around line 252 where the `remoteTableLookup` branch lives):
+(beside the `remoteTableLookup` branch):
 
 ```ts
 if (typeof rollDef.resolve === 'object' && 'conditionalTableLookup' in rollDef.resolve) {
@@ -406,34 +375,11 @@ Reusing `generateOutcomeLines` is deliberate — it keeps range-matching
 logic in one place and ensures `poolCondition` support carries over for
 free. Don't hand-roll range comparisons in your new emitter.
 
-### Step 7: Runtime pipeline
+### Step 7: Fail closed on what the schema allows by accident
 
-`src/lib/pipeline.ts` — extend `resolveTotal` to keep the current total as
-a sum (the dice still sum as normal), then extend `applyOutcome` to branch
-on the resolve kind when the outcome is implicit. Simplest approach:
-instead of piping through `applyOutcome`, add a dedicated function and
-route from the main pipeline:
-
-```ts
-function applyConditionalTableLookup(
-  total: number,
-  op: NormalizedConditionalTableLookup,
-  preModifyRolls: readonly number[],
-  workingRolls: readonly number[],
-  input: RollInput
-): string {
-  const threshold = bindInteger(op.threshold, input)
-  const ranges = total > threshold ? op.above.ranges : op.atOrBelow.ranges
-  return lookupRanges(total, ranges, preModifyRolls, workingRolls, input)
-}
-```
-
-Call it wherever the pipeline currently dispatches on `resolve`. The
-pattern: if `'conditionalTableLookup' in resolve`, total is still `sum`,
-but the outcome comes from this helper rather than `applyOutcome`. A roll
-def with `conditionalTableLookup` should have *no* top-level `outcome`
-(the meta-schema could enforce this with `allOf/if/then`, but a runtime
-`SchemaError('INVALID_SPEC')` in the normalizer is also acceptable).
+A roll with `conditionalTableLookup` owns its outcome, so it must not also
+declare a top-level `outcome`. Reject that in the normalizer; §6, gate 2, has
+the code.
 
 ### Step 8: Tests
 
@@ -448,9 +394,10 @@ def with `conditionalTableLookup` should have *no* top-level `outcome`
     expect(code).toContain("result: 'dramatic'")
     expect(code).toContain("result: 'mundane'")
     ```
--   `__tests__/lib/pipeline.test.ts` — feed the same spec through
-    `loadSpec` / `loadSpecAsync` and assert both branches fire under
-    seeded random.
+-   A feature test of its own, `conditionalTableLookup.test.ts` — compile the spec with
+    `compileSpec` (`__tests__/lib/helpers/compileSpec.ts`), which generates and
+    imports the real module, then roll it with a queued `randomFn` and assert
+    that both branches fire.
 -   If a shipped game will use this, add a `.randsum.json` spec +
     corresponding `<shortcode>.test.ts` and `.property.test.ts` pair. The
     property test is where regressions hide.
@@ -501,9 +448,8 @@ package root catches and prints them.
 
 Runtime conditions that depend on user input at `roll(...)` call time. The
 emitted code contains literal `throw new SchemaError(...)` expressions —
-see `generateValidationLines` in `emitHelpers.ts` (line 215) and the
-`No table entry matches total ${total}` template in `emitOutcome.ts`
-(line 113).
+see `generateValidationLines` in `emitHelpers.ts` and the
+`No table entry matches total ${total}` template in `emitOutcome.ts`.
 
 ### Error naming convention
 
@@ -523,16 +469,16 @@ __tests__/lib/
   codegenUnit.test.ts           # generateCode() output strings
   emitUnit.test.ts              # emitter helpers in isolation
   refResolver.test.ts           # resolver behaviour
-  pipeline.test.ts              # runtime over IR (end-to-end)
+  <feature>.test.ts             # compileSpec(), then roll the generated module
   validator.test.ts             # Ajv error messages
 ```
 
 The split matters: snapshot tests block stale generated files during CI
 (`gen:check`), while unit tests target specific emit branches. A feature
 touched in `emitBody.ts` should get an entry in both `codegenUnit.test.ts`
-(does the right string get emitted?) and `pipeline.test.ts` (does the
-generated code — or the runtime interpreter — actually produce the right
-`GameRollResult`?).
+(does the right string get emitted?) and in a feature test that compiles the
+spec (does the generated code produce the right `GameRollResult`?), as
+`conditionalPool.test.ts` and `postResolve.test.ts` do.
 
 ### Minimal spec skeleton used everywhere
 
@@ -569,12 +515,11 @@ fc.assert(
     const r = roll({ rating })
     expect(['critical', 'success', 'partial', 'failure']).toContain(r.result)
   }),
-  { numRuns: stressIterations }
+  { numRuns: STRESS_ITERATIONS }
 )
 ```
 
-`stressIterations` is exported from `__tests__/stressIterations.ts` (9999
-under CI, lower locally). When you add a new resolve strategy, add at
+`STRESS_ITERATIONS` is exported from `__tests__/stressIterations.ts`. When you add a new resolve strategy, add at
 least one property test asserting the result union is closed.
 
 ### Codegen snapshots
@@ -614,11 +559,9 @@ game that uses the feature.
 source. The first two lines of every generated file say so. CI's
 `gen:check` will revert you.
 
-**Don't call `roll()` from `@randsum/roller/roll` directly in the
-pipeline.** Runtime goes through `pipeline.ts`, which already imports
-`roll`. Generated code imports `roll as executeRoll` — the alias is
-deliberate so the public `roll` export in the generated module can shadow
-without collision.
+**Don't rename the `executeRoll` alias.** Generated code imports `roll as
+executeRoll` from the roller, so the module's own `roll` export can use the name
+without a collision.
 
 **Don't conflate "when" and new resolve strategies.** `when[]` handles
 input-dependent pipeline overrides (e.g. "if rating is 0, use 2d6 keep
@@ -631,14 +574,7 @@ feature that types check in `types.ts` but isn't in `randsum.json` is
 unreachable: `validateSpec` rejects it before `normalizeSpec` ever runs.
 Add the schema branch first.
 
-**Don't forget the runtime pipeline.** `pipeline.ts` is easy to overlook
-because codegen ships generated code. But `loadSpec()` / `loadSpecAsync()`
-interpret the IR directly (for runtime hot-loading). A feature
-that only works in `.generated.ts` and not in the interpreter will silently
-drop out of `loadSpec()` without a test failure — until someone tries it.
-Always dual-implement.
-
-**Don't use `any` or `as unknown as T`.** Both are ESLint-banned. Use the
+**Don't use `any` or `as unknown as T`.** Biome rejects both. Use the
 existing structural type guards (`isRef`, `isPoolDefinition`, etc.) or add
 a new one in the same style.
 
@@ -654,10 +590,9 @@ a new one in the same style.
         helpers; don't duplicate range-matching or input-binding logic.
 6.  [ ] Update `collectResults` in `emitHelpers.ts` if the feature changes
         the result type.
-7.  [ ] Mirror semantics in `src/lib/pipeline.ts`.
-8.  [ ] Unit-test the normalizer, emitters, and pipeline separately.
-9.  [ ] If shipping a game that uses the feature: add the spec, run
+7.  [ ] Unit-test the normalizer and the emitters, and roll a compiled spec.
+8.  [ ] If shipping a game that uses the feature: add the spec, run
         `bun run --filter @randsum/games gen`, commit the generated file,
         add `__tests__/<shortcode>.test.ts` and `.property.test.ts`.
-10. [ ] Run `bun run check` from the repo root. `gen:check` runs
+9.  [ ] Run `bun run check` from the repo root. `gen:check` runs
         inside it — stale generated files block the commit.

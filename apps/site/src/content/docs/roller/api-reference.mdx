@@ -153,11 +153,17 @@ Detailed record of a single roll group.
 
 | Type | Description |
 |---|---|
-| `RollArgument<T>` | `RollOptions<T> \| DiceNotation \| number` |
+| `RollArgument<T>` | `RollOptions<T>`, a `number`, or any of the notation types below |
 | `RollOptions<T>` | Options object with `sides`, `quantity`, `arithmetic`, `modifiers`, `key` and `label` |
 | `RollConfig` | `{ randomFn?: RandomFn }`, passed as the last argument to `roll()` |
 | `RandomFn` | `() => number`, returning a number in `[0, 1)` |
 | `DiceNotation` | Template literal type for notation strings (`` `${number}d${number}...` ``) |
+| `PercentileDie` | `d%`, with an optional quantity: `2d%` |
+| `FateDieNotation` | Fate dice: `dF`, `4dF`, and the extended `dF.2` |
+| `ZeroBiasNotation` | Dice that start at 0: `z6` rolls 0 to 5 |
+| `CustomFacesNotation` | Dice with the faces you list: `d{2,3,5,7}`, `3d{fire,ice}` |
+| `DrawDieNotation` | Draws without replacement: `3DD6` |
+| `GeometricDieNotation` | Dice that roll again on their highest face: `g6` |
 
 ## Modifier types
 

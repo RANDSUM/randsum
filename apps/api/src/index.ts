@@ -42,6 +42,7 @@ const CORS_HEADERS: Readonly<Record<string, string>> = {
 function withCors(response: Response): Response {
   const headers = new Headers(response.headers)
   for (const [name, value] of Object.entries(CORS_HEADERS)) headers.set(name, value)
+  headers.set('X-Content-Type-Options', 'nosniff')
   return new Response(response.body, { status: response.status, headers })
 }
 

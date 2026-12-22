@@ -1,0 +1,374 @@
+{
+  "tools": [
+    {
+      "name": "roll",
+      "title": "Roll dice",
+      "description": "Rolls dice written in RANDSUM notation (e.g. \"4d6L\", \"2d20+5\", \"1d100\") with a real random number generator. An optional integer seed makes the roll deterministic. Returns the total, the dice of each pool as first rolled and as kept after modifiers, and a description.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "notation": {
+            "type": "string",
+            "description": "RANDSUM dice notation, e.g. \"4d6L\", \"2d20+5\", \"1d20\""
+          },
+          "seed": {
+            "description": "Optional integer seed for a deterministic, reproducible roll",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["notation"]
+      },
+      "annotations": {
+        "title": "Roll dice",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "idempotentHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "notation": {
+            "type": "string",
+            "description": "The notation that was rolled"
+          },
+          "total": {
+            "type": "number",
+            "description": "Combined total across every pool"
+          },
+          "pools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "notation": {
+                  "type": "string"
+                },
+                "initialRolls": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "Every die as first rolled, before modifiers: dropped dice included"
+                },
+                "rolls": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "Die values after modifiers: the dice that count"
+                },
+                "total": {
+                  "type": "number"
+                },
+                "description": {
+                  "type": "string"
+                }
+              },
+              "required": ["notation", "initialRolls", "rolls", "total", "description"],
+              "additionalProperties": false
+            },
+            "description": "One entry per dice pool"
+          },
+          "description": {
+            "type": "string",
+            "description": "Human-readable description of the roll"
+          }
+        },
+        "required": ["notation", "total", "pools", "description"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "validate",
+      "title": "Validate dice notation",
+      "description": "Checks RANDSUM dice notation without rolling it. Returns whether it is valid, a plain-language description of what it rolls, and a suggested fix when it is invalid.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "notation": {
+            "type": "string",
+            "description": "RANDSUM dice notation to validate, e.g. \"4d6L\" or \"2d20+5\""
+          }
+        },
+        "required": ["notation"]
+      },
+      "annotations": {
+        "title": "Validate dice notation",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "idempotentHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "notation": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "description": {
+            "description": "Human-readable description when valid",
+            "type": "string"
+          },
+          "suggestion": {
+            "description": "Suggested fix when invalid",
+            "type": "string"
+          },
+          "error": {
+            "description": "Why the notation is invalid",
+            "type": "string"
+          }
+        },
+        "required": ["notation", "valid"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "roll_game",
+      "title": "Roll for a game system",
+      "description": "Rolls for one tabletop game system (blades, daggerheart, fate, fifth, pbta, root-rpg, salvageunion) and interprets the dice by that game's rules, returning the game's outcome as well as the total. Game-specific inputs go in `params`. Salvage Union rolls on a table by its name on salvageunion.io (`params.tableName`, e.g. \"Core Mechanic\").",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "game": {
+            "type": "string",
+            "enum": ["blades", "daggerheart", "fate", "fifth", "pbta", "root-rpg", "salvageunion"],
+            "description": "Which game system to roll for"
+          },
+          "params": {
+            "default": {},
+            "description": "Game-specific inputs; only the chosen game's fields are used",
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "description": "Dice pool size including action rating, assists, and push (0 = roll two, take the worst)"
+                  }
+                },
+                "additionalProperties": {},
+                "description": "params when game is \"blades\""
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "modifier": {
+                    "type": "integer",
+                    "minimum": -30,
+                    "maximum": 30
+                  },
+                  "amplifyHope": {
+                    "type": "boolean"
+                  },
+                  "amplifyFear": {
+                    "type": "boolean"
+                  },
+                  "rollingWith": {
+                    "type": "string",
+                    "enum": ["Advantage", "Disadvantage"]
+                  },
+                  "difficulty": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "description": "The Difficulty the total must meet; sets success and margin"
+                  },
+                  "reaction": {
+                    "type": "boolean",
+                    "description": "A reaction roll: it gains no Hope, clears no Stress and gives the GM no Fear"
+                  }
+                },
+                "additionalProperties": {},
+                "description": "params when game is \"daggerheart\""
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "modifier": {
+                    "type": "integer",
+                    "minimum": -2,
+                    "maximum": 5,
+                    "description": "Skill rating (Fate ladder rung, Terrible -2 to Superb +5) added to the 4dF total"
+                  }
+                },
+                "additionalProperties": {},
+                "description": "params when game is \"fate\""
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "modifier": {
+                    "type": "integer",
+                    "minimum": -30,
+                    "maximum": 30,
+                    "description": "5E modifier"
+                  },
+                  "rollingWith": {
+                    "type": "string",
+                    "enum": ["Advantage", "Disadvantage"]
+                  },
+                  "crit": {
+                    "type": "boolean",
+                    "description": "When true, check for natural 1 and natural 20"
+                  }
+                },
+                "additionalProperties": {},
+                "description": "params when game is \"fifth\""
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "stat": {
+                    "type": "integer",
+                    "minimum": -3,
+                    "maximum": 5
+                  },
+                  "forward": {
+                    "type": "integer",
+                    "minimum": -5,
+                    "maximum": 5
+                  },
+                  "ongoing": {
+                    "type": "integer",
+                    "minimum": -5,
+                    "maximum": 5
+                  },
+                  "rollingWith": {
+                    "type": "string",
+                    "enum": ["Advantage", "Disadvantage"]
+                  }
+                },
+                "required": ["stat"],
+                "additionalProperties": {},
+                "description": "params when game is \"pbta\""
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "bonus": {
+                    "type": "integer",
+                    "minimum": -3,
+                    "maximum": 5
+                  },
+                  "rollingWith": {
+                    "type": "string",
+                    "enum": ["Advantage", "Disadvantage"]
+                  }
+                },
+                "required": ["bonus"],
+                "additionalProperties": {},
+                "description": "params when game is \"root-rpg\""
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "tableName": {
+                    "type": "string"
+                  }
+                },
+                "required": ["tableName"],
+                "additionalProperties": {},
+                "description": "params when game is \"salvageunion\""
+              }
+            ]
+          }
+        },
+        "required": ["game"]
+      },
+      "annotations": {
+        "title": "Roll for a game system",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true,
+        "idempotentHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "game": {
+            "type": "string",
+            "enum": ["blades", "daggerheart", "fate", "fifth", "pbta", "root-rpg", "salvageunion"]
+          },
+          "total": {
+            "type": "number"
+          },
+          "result": {
+            "description": "The game's interpreted outcome"
+          },
+          "details": {
+            "description": "Game-specific extra detail, when the game provides it"
+          },
+          "announcement": {
+            "description": "What the game's rules make of the roll, for games that say (Daggerheart)",
+            "type": "object",
+            "properties": {
+              "headline": {
+                "type": "string",
+                "description": "What a player says: \"13 with Hope\", \"Critical Success!\""
+              },
+              "success": {
+                "description": "Whether the total met the difficulty, when given",
+                "type": "boolean"
+              },
+              "margin": {
+                "description": "The total less the difficulty, when given",
+                "type": "number"
+              },
+              "effects": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "description": "Resources the outcome changes, e.g. { hope: 1, stress: -1 }"
+              }
+            },
+            "required": ["headline", "effects"],
+            "additionalProperties": false
+          },
+          "initialRolls": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Every die as first rolled, before the game's modifiers: dropped dice included"
+          },
+          "rolls": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Die values after the game's modifiers: only the dice that count"
+          }
+        },
+        "required": ["game", "total", "result", "details", "initialRolls", "rolls"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

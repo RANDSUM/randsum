@@ -24,6 +24,10 @@ Claude Code plugins published by this repo. The root `.claude-plugin/marketplace
 
 Skills do not load just because you are working inside this repo. Load the working tree with `claude --plugin-dir plugins/randsum`.
 
+## Evals
+
+`bun run eval:plugin` checks that Claude uses the plugin as promised: it rolls a casual request with the tool, answers an odds question without rolling, and never makes up a number when the tool fails. The cases are in `evals/randsum-plugin/`, outside the plugin so that nobody installs them, and the dice tools are mocked. Run it by hand before you change a skill's wording. It spends your own Claude allowance, up to a fixed ceiling, so CI does not run it.
+
 ## Anthropic's directory
 
 The plugin and the hosted MCP server are submitted separately at claude.ai/directory/manage: the plugin as a **Plugin bundle** with plugin path `plugins/randsum`, the server as an **MCP connector**. After the first listing, merges to `main` reach the directory automatically through its tracked-branch scan. Every file in `randsum/` must stay under 256 KiB and be readable text or a PNG/JPEG/GIF/WebP image, or the version is held for a reviewer. CI keeps the directory's warnings out: `claude plugin validate --strict` on the plugin and marketplace, and `bun run check:plugin-scan` (also in `bun run check`), which fails on oversized or binary files, download-and-run shell or `node -e`, code that reads `crypto`, env vars or keychains, and getters, Proxies, `then` methods or `Object.defineProperty` in the mod's code. Roll with roller's default RNG, and keep skills to the MCP tools and the HTTP API.

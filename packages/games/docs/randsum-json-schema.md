@@ -194,7 +194,7 @@ operation is a single-key object:
 | ------------- | ------------------------------------------------------------------------------- |
 | `keepHighest` | Keep only the N highest dice (advantage).                                       |
 | `keepLowest`  | Keep only the N lowest dice (disadvantage, Blades desperate).                   |
-| `add`         | Add a flat value to each kept die. Use for per-die bonuses — not for pool totals. |
+| `add`         | Add a flat value to the roll total, once. Several `add` operations sum together. |
 | `cap`         | Clamp each die to `{ min, max }`.                                               |
 | `markDice`    | Attach a `flag` string to each die matching a comparison. Not yet supported by codegen: `generateCode` rejects it. |
 | `keepMarked`  | Keep only dice previously marked with a given flag. Not yet supported by codegen. |
@@ -205,11 +205,10 @@ to bind to a declared input, or a boolean dispatch
 `{ "$input": "flag", "ifTrue": N, "ifFalse": M }`. See
 `randsum.json:875-910`.
 
-**Important distinction.** The `add` modifier inside `modify` adds to _each
-die_. To add to the _resolved total_, use `postResolveModifiers` (see §3.5).
-Most games want the latter for stat/bonus addition — `pbta.randsum.json:16-20`
-is an exception that adds stat/forward/ongoing per-die, and the generated
-code (`packages/games/src/pbta.generated.ts`) shows the difference.
+`add` here and in `postResolveModifiers` (see §3.5) both change the total once,
+never each die. Use `add` for a bonus the roll itself carries, and
+`postResolveModifiers` when the bonus must land after a `resolve` that is not a
+plain sum.
 
 ### 3.3 Stage 3: resolve
 
@@ -274,7 +273,7 @@ default roll and the desperate override
 
 ### 3.5 `postResolveModifiers`
 
-Applied to the total, not to individual dice. The only supported operation
+Applied to the resolved total. The only supported operation
 is `add` (`randsum.json:391-402`). Daggerheart uses this to apply the
 proficiency modifier after Hope/Fear resolution
 (`daggerheart.randsum.json:43`):
@@ -284,8 +283,7 @@ proficiency modifier after Hope/Fear resolution
 ```
 
 Combine with a `degreeOfSuccess` or `ranges` outcome to express the typical
-`NdS + stat ≥ threshold` mechanic without polluting the per-die modifier
-chain.
+`NdS + stat ≥ threshold` mechanic.
 
 ### 3.6 `when`: conditional pipeline overrides
 
@@ -961,7 +959,7 @@ output verbatim. The error path is the fastest way to the broken field.
 Every successful codegen run produces a `src/<shortcode>.generated.ts`
 module with this consistent shape:
 
-1. A banner comment: `// Auto-generated from <name> spec. Run \`bun run codegen\` to regenerate.`
+1. A banner comment: `// Auto-generated from <name> spec. Run \`bun run gen\` to regenerate.`
 2. Imports from `@randsum/roller/roll` and `@randsum/roller/validate`.
 3. A string-literal union export for the result type (e.g.
    `export type BladesRollResult = 'critical' | 'failure' | 'partial' | 'success'`).

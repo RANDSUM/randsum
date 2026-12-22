@@ -149,7 +149,7 @@ An optional final argument to `roll()` that configures execution behavior.
 
 ### Custom RNG
 
-Override `Math.random` with your own random number generator. Must return a number in the range `[0, 1)`.
+The default generator is `Math.random`, which is fine for games but is not cryptographically secure. Override it with your own random number generator when that matters. Must return a number in the range `[0, 1)`.
 
 <CodeExample code={`import { roll } from '@randsum/roller'
 
