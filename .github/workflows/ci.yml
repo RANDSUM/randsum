@@ -183,7 +183,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jrvs-works/ci/setup-bun@v1
+      - uses: alxjrvs/ci/setup-bun@v1
         with:
           # site pins node 24 so CI builds it on a fixed runtime rather
           # than drifting with the runner default; other legs pass '',
@@ -270,7 +270,7 @@ jobs:
         with:
           persist-credentials: false
       - id: setup
-        uses: jrvs-works/ci/setup-bun@v1
+        uses: alxjrvs/ci/setup-bun@v1
       - name: workspace-scripts
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: bun run check:workspace-scripts
@@ -298,7 +298,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jrvs-works/ci/setup-bun@v1
+      - uses: alxjrvs/ci/setup-bun@v1
       - run: bun run check:doc-claims
 
   skill:
@@ -326,7 +326,7 @@ jobs:
         run: claude plugin test plugins/randsum
         env:
           CLAUDE_CODE_ENABLE_FUNCTION_HOOKS: '1'
-      - uses: jrvs-works/ci/setup-bun@v1
+      - uses: alxjrvs/ci/setup-bun@v1
       - name: Plugin roller bundle is fresh
         run: bun run check:plugin-roller
       - name: No plugin directory scan patterns
@@ -349,7 +349,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jrvs-works/ci/setup-bun@v1
+      - uses: alxjrvs/ci/setup-bun@v1
       - name: Require an @randsum/mcp bump alongside roller or games
         # mcp bundles roller and games (noExternal in its bunup config) but lists
         # them only as devDependencies, and changesets never bumps a dependent
@@ -385,7 +385,7 @@ jobs:
             echo "::endgroup::"
           done
 
-  # The shared checks every JRVS.works repo runs (https://github.com/jrvs-works/ci).
+  # The shared checks every JRVS.works repo runs (https://github.com/alxjrvs/ci).
   # Audit fails only on advisories this change adds (the whole tree, transitives
   # included); a weekly full report runs in audit-weekly.yml. Review fails any
   # commit without a passing Claude review stamp for its exact diff: run
@@ -393,19 +393,19 @@ jobs:
   # or token runs here. Both also gate `CI Success`, so Release waits on them
   # (a manual run too: there Audit reports in full and Review checks the head).
   # They follow the moving `v1` tag on purpose, as every JRVS.works repo does,
-  # so .github/zizmor.yml lets jrvs-works/* pin by tag.
+  # so .github/zizmor.yml lets alxjrvs/* pin by tag.
   audit:
     permissions:
       contents: read
       checks: read
-    uses: jrvs-works/ci/.github/workflows/audit.yml@v1
+    uses: alxjrvs/ci/.github/workflows/audit.yml@v1
 
   review:
     permissions:
       contents: read
       checks: read
       pull-requests: read
-    uses: jrvs-works/ci/.github/workflows/review.yml@v1
+    uses: alxjrvs/ci/.github/workflows/review.yml@v1
 
   ci-gate:
     name: CI Success

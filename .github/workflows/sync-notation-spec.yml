@@ -54,7 +54,7 @@ jobs:
           persist-credentials: false
           # The sync names the last roller commit in vendor/roller/.
           fetch-depth: 0
-      - uses: jrvs-works/ci/setup-bun@v1
+      - uses: alxjrvs/ci/setup-bun@v1
         if: env.HAS_TOKEN == 'true'
       # Credentials live in the randsum 1Password Environment.
       - uses: ./.github/actions/op-env

@@ -3,7 +3,7 @@ name: Workflow Lint
 # Static analysis of the GitHub Actions workflows themselves (audit CI-tooling).
 # Not a required check / not wired into the CI Success gate — it's an advisory
 # hardening pass. actionlint and zizmor (reading .github/zizmor.yml) are the
-# shared JRVS.works check from jrvs-works/ci. `lefthook validate` checks
+# shared JRVS.works check from alxjrvs/ci. `lefthook validate` checks
 # lefthook.yml against its schema: an invalid key there is silently ignored,
 # not rejected.
 on:
@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   lint:
-    uses: jrvs-works/ci/.github/workflows/workflow-lint.yml@v1
+    uses: alxjrvs/ci/.github/workflows/workflow-lint.yml@v1
 
   lefthook:
     name: lefthook validate
@@ -42,5 +42,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jrvs-works/ci/setup-bun@v1
+      - uses: alxjrvs/ci/setup-bun@v1
       - run: bunx lefthook validate

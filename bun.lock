@@ -11,7 +11,7 @@
         "@size-limit/preset-small-lib": "14.3.0",
         "@types/bun": "catalog:",
         "bunup": "0.16.32",
-        "jrvs-works-ci": "github:jrvs-works/ci#v1",
+        "jrvs-works-ci": "github:alxjrvs/ci#v1",
         "knip": "6.54.0",
         "lefthook": "2.3.2",
         "mitata": "catalog:",
@@ -1396,7 +1396,7 @@
 
     "jose": ["jose@6.2.14", "", {}, "sha512-3JasLuki1NRLQvY4wCoC37KZk4qxoBx2k2aFqLxT84IezqW0bkJKnNtxnZj/Fu1xsQivoc/lytxaRHJoGLjJ1A=="],
 
-    "jrvs-works-ci": ["jrvs-works-ci@github:jrvs-works/ci#ab81a87", { "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs" } }, "jrvs-works-ci-ab81a87", "sha512-q3B6AeTqN80Vvy5K0XIcPI4rjl7/GCq5DoGw0n+yHRDTpxlEUaqOg+7kTuMFTsa+2dHuF5/avXZaBhssrGkDQg=="],
+    "jrvs-works-ci": ["jrvs-works-ci@github:alxjrvs/ci#ab81a87", { "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs" } }, "jrvs-works-ci-ab81a87", "sha512-q3B6AeTqN80Vvy5K0XIcPI4rjl7/GCq5DoGw0n+yHRDTpxlEUaqOg+7kTuMFTsa+2dHuF5/avXZaBhssrGkDQg=="],
 
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 

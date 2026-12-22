@@ -57,7 +57,7 @@ also writes the notation spec (`dist-notation/`) and the Roller app
   (no script). Redirects live in `apps/site/public/_redirects`. Deploy
   `apps/site/wrangler.jsonc`.
 - The workflow calls the shared Deploy from
-  [jrvs-works/ci](https://github.com/jrvs-works/ci), the one deploy path every
+  [alxjrvs/ci](https://github.com/alxjrvs/ci), the one deploy path every
   JRVS.works site uses. The trigger is `workflow_run` on CI: nothing deploys
   unless CI concluded `success` for a push (or a manual CI run) on `main`'s head,
   and each job checks out the commit CI tested. A run whose commit is no longer

@@ -8,7 +8,7 @@
     "@size-limit/preset-small-lib": "14.3.0",
     "@types/bun": "catalog:",
     "bunup": "0.16.32",
-    "jrvs-works-ci": "github:jrvs-works/ci#v1",
+    "jrvs-works-ci": "github:alxjrvs/ci#v1",
     "knip": "6.54.0",
     "lefthook": "2.3.2",
     "mitata": "catalog:",

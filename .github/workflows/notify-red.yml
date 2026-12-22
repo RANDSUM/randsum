@@ -1,6 +1,6 @@
 # Posts one Slack message when a watched workflow goes red on main, and
 # nothing when it passes: the shared Notify red from
-# https://github.com/jrvs-works/ci. The webhook is SLACK_ALERTS_WEBHOOK_URL in
+# https://github.com/alxjrvs/ci. The webhook is SLACK_ALERTS_WEBHOOK_URL in
 # the 1Password Environment; without it the job warns and stays green. Like
 # every workflow_run trigger, it is read from the default branch.
 name: Notify red
@@ -17,7 +17,7 @@ jobs:
   notify:
     permissions:
       contents: read
-    uses: jrvs-works/ci/.github/workflows/notify-red.yml@v1
+    uses: alxjrvs/ci/.github/workflows/notify-red.yml@v1
     with:
       op-environment-id: ${{ vars.OP_ENVIRONMENT_ID }}
     secrets:
