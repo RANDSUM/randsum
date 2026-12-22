@@ -27,24 +27,36 @@ Validate user input, parse notation into structured options, and convert between
 
 Type guard that returns `true` if the string is valid dice notation. Use this for quick checks before passing input to `roll()`.
 
-<CodeExample code={`import { isDiceNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { isDiceNotation } from '@randsum/roller'
 
 isDiceNotation('4d6L')   // true: typed as DiceNotation
 isDiceNotation('2d6+3')  // true
 isDiceNotation('hello')  // false
-isDiceNotation('4dX')    // false: non-numeric sides`} />
+isDiceNotation('4dX')    // false: non-numeric sides
+```
+
+</CodeExample>
 
 ### `validateNotation(notation)`
 
 Returns a detailed result object with either the parsed structure or an error:
 
-<CodeExample code={`import { validateNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { validateNotation } from '@randsum/roller'
 
 const valid = validateNotation('4d6L')
 // { valid: true, notation: ['4d6L'], options: [{ quantity: 4, sides: 6, ... }], description: [...], error: null }
 
 const invalid = validateNotation('4dX')
-// { valid: false, argument: '4dX', error: { message: 'Invalid dice notation: "4dX"', argument: '4dX', position: 0 } }`} />
+// { valid: false, argument: '4dX', error: { message: 'Invalid dice notation: "4dX"', argument: '4dX', position: 0 } }
+```
+
+</CodeExample>
 
 Use this instead of `isDiceNotation()` when you need to show error messages to the user.
 
@@ -52,16 +64,25 @@ Use this instead of `isDiceNotation()` when you need to show error messages to t
 
 Suggests a corrected version of invalid notation. Returns `undefined` if no suggestion is available.
 
-<CodeExample code={`import { suggestNotationFix } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { suggestNotationFix } from '@randsum/roller'
 
 suggestNotationFix('4 d 6')   // '4d6': whitespace between tokens
 suggestNotationFix('46')      // '4d6': missing 'd' separator
 suggestNotationFix('d6')      // '1d6': adds the implied quantity
-suggestNotationFix('xyz')     // undefined: no suggestion`} />
+suggestNotationFix('xyz')     // undefined: no suggestion
+```
+
+</CodeExample>
 
 Combine with `validateNotation()` for a complete user-facing validation flow:
 
-<CodeExample code={`import { validateNotation, suggestNotationFix } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { validateNotation, suggestNotationFix } from '@randsum/roller'
 
 function validateUserInput(input: string) {
   const result = validateNotation(input)
@@ -73,16 +94,25 @@ function validateUserInput(input: string) {
     error: result.error,
     suggestion // may be undefined
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 ### `notation(value)`
 
 Assert that a string is valid notation or throw `NotationParseError`. Returns the input narrowed to the `DiceNotation` type. The thrown error includes a `suggestion` property when a fix can be inferred.
 
-<CodeExample code={`import { notation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { notation } from '@randsum/roller'
 
 const n = notation('4d6L')  // returns '4d6L' as DiceNotation
-notation('bad')             // throws NotationParseError`} />
+notation('bad')             // throws NotationParseError
+```
+
+</CodeExample>
 
 ## Parsing
 
@@ -90,7 +120,10 @@ notation('bad')             // throws NotationParseError`} />
 
 Parse a notation string into an array of `ParsedNotationOptions` objects, one per dice group in the expression:
 
-<CodeExample code={`import { isDiceNotation, notationToOptions } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { isDiceNotation, notationToOptions } from '@randsum/roller'
 
 if (isDiceNotation('4d6R{1}L+2')) {
   const options = notationToOptions('4d6R{1}L+2')
@@ -106,7 +139,10 @@ if (isDiceNotation('4d6R{1}L+2')) {
   //     }
   //   }
   // ]
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Transformation
 
@@ -114,31 +150,49 @@ if (isDiceNotation('4d6R{1}L+2')) {
 
 Convert a `RollOptions` object back into a notation string:
 
-<CodeExample code={`import { optionsToNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { optionsToNotation } from '@randsum/roller'
 
 optionsToNotation({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })
-// '4d6L'`} />
+// '4d6L'
+```
+
+</CodeExample>
 
 ### `optionsToDescription(options)`
 
 Generate a human-readable description of the roll. Returns an array of description strings:
 
-<CodeExample code={`import { optionsToDescription } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { optionsToDescription } from '@randsum/roller'
 
 optionsToDescription({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })
-// ['Roll 4 6-sided dice', 'Drop lowest']`} />
+// ['Roll 4 6-sided dice', 'Drop lowest']
+```
+
+</CodeExample>
 
 ### `modifiersToNotation(modifiers)` / `modifiersToDescription(modifiers)`
 
 Convert just the modifier portion. `modifiersToNotation` returns a single string; `modifiersToDescription` returns an array of description strings:
 
-<CodeExample code={`import { modifiersToNotation, modifiersToDescription } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { modifiersToNotation, modifiersToDescription } from '@randsum/roller'
 
 modifiersToNotation({ drop: { lowest: 1 }, plus: 3 })
 // 'L+3'
 
 modifiersToDescription({ drop: { lowest: 1 }, plus: 3 })
-// ['Drop lowest', 'Add 3']`} />
+// ['Drop lowest', 'Add 3']
+```
+
+</CodeExample>
 
 ## Tokenization
 
@@ -146,14 +200,20 @@ modifiersToDescription({ drop: { lowest: 1 }, plus: 3 })
 
 Parse a notation string into typed tokens for syntax highlighting or UI display. Each token includes its position, category and a human-readable description.
 
-<CodeExample code={`import { tokenize } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { tokenize } from '@randsum/roller'
 
 const tokens = tokenize('4d6L+2')
 // [
 //   { text: '4d6', key: 'xDN', category: 'Core',   start: 0, end: 3, description: 'Roll 4 6-sided dice' },
 //   { text: 'L',   key: 'L',   category: 'Filter', start: 3, end: 4, description: 'Drop lowest' },
 //   { text: '+2',  key: '+',   category: 'Scale',  start: 4, end: 6, description: 'Add 2' }
-// ]`} />
+// ]
+```
+
+</CodeExample>
 
 Each token conforms to the `Token` interface:
 

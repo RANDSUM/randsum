@@ -28,16 +28,25 @@ RANDSUM is a TypeScript-first dice engine for tabletop RPGs and game development
 
 ## Your first roll
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 const result = roll(20)
-console.log(result.total) // => a number between 1 and 20`} />
+console.log(result.total) // => a number between 1 and 20
+```
+
+</CodeExample>
 
 <NotationRoller defaultNotation="1d20" />
 
 `roll()` accepts numbers, [notation strings](/notation/randsum-dice-notation/), or options objects. Mix and match freely:
 
-<CodeExample code={`// Notation string: 4d6, drop the lowest
+<CodeExample>
+
+```ts
+// Notation string: 4d6, drop the lowest
 const abilityScore = roll('4d6L')
 
 // Options object: the same thing
@@ -48,7 +57,10 @@ const abilityScore2 = roll({
 })
 
 // Multiple arguments: combine rolls into one total
-const sneakAttack = roll('1d6+3', '3d6')`} />
+const sneakAttack = roll('1d6+3', '3d6')
+```
+
+</CodeExample>
 
 ## Install the one you need
 
@@ -57,13 +69,25 @@ const sneakAttack = roll('1d6+3', '3d6')`} />
     The core dice engine. Works everywhere.
     <Tabs>
       <TabItem label="bun">
-        <CodeExample lang="bash" code={`bun add @randsum/roller`} />
+
+```bash
+bun add @randsum/roller
+```
+
       </TabItem>
       <TabItem label="npm">
-        <CodeExample lang="bash" code={`npm install @randsum/roller`} />
+
+```bash
+npm install @randsum/roller
+```
+
       </TabItem>
       <TabItem label="yarn">
-        <CodeExample lang="bash" code={`yarn add @randsum/roller`} />
+
+```bash
+yarn add @randsum/roller
+```
+
       </TabItem>
     </Tabs>
   </TabItem>
@@ -71,20 +95,38 @@ const sneakAttack = roll('1d6+3', '3d6')`} />
     Game-specific mechanics. Installs `@randsum/roller` automatically.
     <Tabs>
       <TabItem label="bun">
-        <CodeExample lang="bash" code={`bun add @randsum/games`} />
+
+```bash
+bun add @randsum/games
+```
+
       </TabItem>
       <TabItem label="npm">
-        <CodeExample lang="bash" code={`npm install @randsum/games`} />
+
+```bash
+npm install @randsum/games
+```
+
       </TabItem>
       <TabItem label="yarn">
-        <CodeExample lang="bash" code={`yarn add @randsum/games`} />
+
+```bash
+yarn add @randsum/games
+```
+
       </TabItem>
     </Tabs>
     Then import from the subpath for your game:
-    <CodeExample code={`// Pick one:
+    <CodeExample>
+
+```ts
+// Pick one:
 import { roll } from '@randsum/games/salvageunion' // Salvage Union
 import { roll } from '@randsum/games/fifth'        // D&D 5e
-import { roll } from '@randsum/games/pbta'         // Powered by the Apocalypse`} />
+import { roll } from '@randsum/games/pbta'         // Powered by the Apocalypse
+```
+
+    </CodeExample>
   </TabItem>
 </Tabs>
 

@@ -3,7 +3,6 @@ title: Random Numbers as a service
 description: Random Numbers as a service. A free, keyless REST API at api.randsum.dev that rolls any dice notation, rolls for tabletop games, and draws random integers, as JSON from any language.
 ---
 
-import CodeExample from '../../../components/live-repl/CodeExample.astro'
 
 The **RANDSUM API** puts the dice engine on the web at
 **`https://api.randsum.dev/v1`**. It runs the same `@randsum/roller` and
@@ -16,7 +15,9 @@ another language's HTTP client, or an AI agent with a fetch tool.
 
 ## Quick start
 
-<CodeExample lang="bash" code={`curl "https://api.randsum.dev/v1/roll?notation=4d6L"`} />
+```bash
+curl "https://api.randsum.dev/v1/roll?notation=4d6L"
+```
 
 ```json
 {

@@ -32,21 +32,38 @@ The `@randsum/games/daggerheart` subpath provides mechanics for [Daggerheart](ht
 
 <Tabs>
   <TabItem label="bun">
-    <CodeExample lang="bash" code={`bun add @randsum/games`} />
+
+```bash
+bun add @randsum/games
+```
+
   </TabItem>
   <TabItem label="npm">
-    <CodeExample lang="bash" code={`npm install @randsum/games`} />
+
+```bash
+npm install @randsum/games
+```
+
   </TabItem>
 </Tabs>
 
 ## Usage
 
-<CodeExample code={`import { roll } from '@randsum/games/daggerheart'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/daggerheart'
 
 // Basic roll with modifier
-const result = roll({ modifier: 5 })`} />
+const result = roll({ modifier: 5 })
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/daggerheart'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/daggerheart'
 
 // Roll with advantage (adds a d6)
 roll({
@@ -58,9 +75,15 @@ roll({
 roll({
   modifier: -2,
   rollingWith: 'Disadvantage'
-})`} />
+})
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/daggerheart'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/daggerheart'
 
 // Amplify the Hope die (d12 becomes d20)
 roll({
@@ -79,21 +102,33 @@ roll({
   amplifyHope: true,
   amplifyFear: true,
   modifier: 4
-})`} />
+})
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/daggerheart'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/daggerheart'
 
 const { result, total, details } = roll({ modifier: 3 })
 // result: 'hope' | 'fear' | 'critical_hope'
 // details: { hope, fear, modifier, extraDie? }
 
-const { hope, fear, extraDie, modifier } = details`} />
+const { hope, fear, extraDie, modifier } = details
+```
+
+</CodeExample>
 
 ### Difficulty, headline and effects
 
 Give a `difficulty` and the roll says whether it succeeded, by how much, and what it changes, so your app does not have to rebuild the rules:
 
-<CodeExample code={`import { roll } from '@randsum/games/daggerheart'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/daggerheart'
 
 const r = roll({ modifier: 2, difficulty: 15 })
 r.headline // 'Success with Hope', 'Failure with Fear', 'Critical Success!'
@@ -105,16 +140,25 @@ r.effects  // { hope: 1 }, { fear: 1 } for the GM, or { hope: 1, stress: -1 } on
 roll({ modifier: 2 }).headline
 
 // A reaction roll gains no Hope and gives the GM no Fear
-roll({ reaction: true }).effects // {}`} />
+roll({ reaction: true }).effects // {}
+```
+
+</CodeExample>
 
 ### Seeded rolls
 
 Pass a `randomFn` as the second argument to choose where every die comes from, for replays or deterministic tests:
 
-<CodeExample code={`import { roll } from '@randsum/games/daggerheart'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/daggerheart'
 import { createSeededRandom } from '@randsum/roller/random'
 
-roll({ modifier: 1 }, { randomFn: createSeededRandom(42) })`} />
+roll({ modifier: 1 }, { randomFn: createSeededRandom(42) })
+```
+
+</CodeExample>
 
 ## API
 
@@ -174,7 +218,10 @@ Game `roll()` can throw two types of errors:
 - **`ValidationError`** (from `@randsum/roller`): numeric input out of range, not an integer, or not finite (e.g., `modifier: Infinity`)
 - **`SchemaError`** (from `@randsum/games/daggerheart`): game-specific issues like invalid `rollingWith` values
 
-<CodeExample code={`import { roll, SchemaError } from '@randsum/games/daggerheart'
+<CodeExample>
+
+```ts
+import { roll, SchemaError } from '@randsum/games/daggerheart'
 import { ValidationError } from '@randsum/roller'
 
 try {
@@ -187,12 +234,21 @@ try {
     // e.g., invalid rollingWith enum value
     console.log(error.code)    // 'INVALID_INPUT_TYPE'
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Types
 
-<CodeExample code={`import type { DaggerheartRollResult, DaggerheartRollDetails, GameRollResult, RollRecord } from '@randsum/games/daggerheart'
-import { SchemaError } from '@randsum/games/daggerheart'`} />
+<CodeExample>
+
+```ts
+import type { DaggerheartRollResult, DaggerheartRollDetails, GameRollResult, RollRecord } from '@randsum/games/daggerheart'
+import { SchemaError } from '@randsum/games/daggerheart'
+```
+
+</CodeExample>
 
 ## Schema
 

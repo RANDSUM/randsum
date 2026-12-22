@@ -31,31 +31,54 @@ The `@randsum/games/pbta` subpath provides generic [Powered by the Apocalypse](h
 
 <Tabs>
   <TabItem label="bun">
-    <CodeExample lang="bash" code={`bun add @randsum/games`} />
+
+```bash
+bun add @randsum/games
+```
+
   </TabItem>
   <TabItem label="npm">
-    <CodeExample lang="bash" code={`npm install @randsum/games`} />
+
+```bash
+npm install @randsum/games
+```
+
   </TabItem>
 </Tabs>
 
 ## Usage
 
-<CodeExample code={`import { roll } from '@randsum/games/pbta'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/pbta'
 
 // Roll 2d6 + stat modifier
 const result = roll({ stat: 2 })
-// result.result: 'strong_hit' | 'weak_hit' | 'miss'`} />
+// result.result: 'strong_hit' | 'weak_hit' | 'miss'
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/pbta'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/pbta'
 
 // With forward and ongoing bonuses
 const result = roll({
   stat: 1,
   forward: 1,  // One-time bonus
   ongoing: 0   // Persistent bonus
-})`} />
+})
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/pbta'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/pbta'
 
 // Roll with advantage (3d6, keep 2 highest)
 const result = roll({
@@ -67,9 +90,15 @@ const result = roll({
 const result2 = roll({
   stat: 2,
   rollingWith: 'Disadvantage'
-})`} />
+})
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/pbta'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/pbta'
 
 const { result, total } = roll({ stat: 2 })
 
@@ -83,7 +112,10 @@ switch (result) {
   case 'miss':
     // 6- total: failure
     break
-}`} />
+}
+```
+
+</CodeExample>
 
 ## API
 
@@ -134,7 +166,10 @@ Game `roll()` can throw two types of errors:
 - **`ValidationError`** (from `@randsum/roller`): numeric input out of range, not an integer, or not finite (e.g., `stat: 99` when the maximum is 5)
 - **`SchemaError`** (from `@randsum/games/pbta`): game-specific issues like invalid `rollingWith` values
 
-<CodeExample code={`import { roll, SchemaError } from '@randsum/games/pbta'
+<CodeExample>
+
+```ts
+import { roll, SchemaError } from '@randsum/games/pbta'
 import { ValidationError } from '@randsum/roller'
 
 try {
@@ -147,12 +182,21 @@ try {
     // e.g., invalid rollingWith enum value
     console.log(error.code)    // 'INVALID_INPUT_TYPE'
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Types
 
-<CodeExample code={`import type { PbtaRollResult, PbtaRollDetails, GameRollResult, RollRecord } from '@randsum/games/pbta'
-import { SchemaError } from '@randsum/games/pbta'`} />
+<CodeExample>
+
+```ts
+import type { PbtaRollResult, PbtaRollDetails, GameRollResult, RollRecord } from '@randsum/games/pbta'
+import { SchemaError } from '@randsum/games/pbta'
+```
+
+</CodeExample>
 
 ## Schema
 

@@ -12,7 +12,10 @@ Notation validation and parsing are built into `@randsum/roller`, so there is no
 
 Standard dice, special dice types, and modifiers all work with every notation function:
 
-<CodeExample code={`import { isDiceNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { isDiceNotation } from '@randsum/roller'
 
 isDiceNotation('4d6L')                  // true: standard notation
 isDiceNotation('z6')                    // true: zero-bias die (faces 0-5)
@@ -20,26 +23,38 @@ isDiceNotation('d{fire,ice,lightning}') // true: custom faces
 isDiceNotation('4d6KM')                 // true: keep the middle, dropping the highest and lowest
 isDiceNotation('4d20ro{<5}')            // true: reroll each die under 5 once
 isDiceNotation('1d20ms{15}')            // true: margin of success, the result minus 15
-isDiceNotation('6d6sd')                 // true: sort descending`} />
+isDiceNotation('6d6sd')                 // true: sort descending
+```
+
+</CodeExample>
 
 ## Check if a string is valid notation
 
 Use `isDiceNotation()` as a type guard to check user input before processing it:
 
-<CodeExample code={`import { isDiceNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { isDiceNotation } from '@randsum/roller'
 
 isDiceNotation('4d6L')       // true
 isDiceNotation('not-valid')  // false
 
 if (isDiceNotation(userInput)) {
   // userInput is now typed as DiceNotation
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Validate with detailed feedback
 
 `validateNotation()` returns a result object with either the parsed structure or error details:
 
-<CodeExample code={`import { validateNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { validateNotation } from '@randsum/roller'
 
 const result = validateNotation('4d6L')
 
@@ -48,13 +63,19 @@ if (result.valid) {
   console.log(result.options)   // [{ quantity: 4, arithmetic: 'add', sides: 6, modifiers: { drop: { lowest: 1 } } }]
 } else {
   console.log(result.error)     // { message, argument, position? }
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Parse notation into options
 
 Convert a notation string into structured `ParsedNotationOptions`. Returns an array (one entry per roll group):
 
-<CodeExample code={`import { isDiceNotation, notationToOptions } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { isDiceNotation, notationToOptions } from '@randsum/roller'
 
 const notation = '2d6+3'
 
@@ -63,18 +84,27 @@ if (isDiceNotation(notation)) {
   console.log(options.sides)       // 6
   console.log(options.quantity)    // 2
   console.log(options.modifiers)   // { plus: 3 }
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Convert options back to notation
 
-<CodeExample code={`import { optionsToNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { optionsToNotation } from '@randsum/roller'
 
 const notation = optionsToNotation({
   sides: 6,
   quantity: 4,
   modifiers: { drop: { lowest: 1 } }
 })
-console.log(notation) // '4d6L'`} />
+console.log(notation) // '4d6L'
+```
+
+</CodeExample>
 
 ## What's next
 

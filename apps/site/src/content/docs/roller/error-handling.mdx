@@ -34,7 +34,10 @@ Every error `@randsum/roller` throws extends `RandsumError`, which carries a `co
 | `RollError` | `RandsumError` | `ROLL_ERROR` | General roll execution failure |
 | `NotationParseError` | `RandsumError` | `INVALID_NOTATION` | `notation()` or `notationToOptions()` rejects a string, or a repeat breaks its limit. Has a `suggestion` when `notation()` can infer a fix. |
 
-<CodeExample code={`import { roll, RandsumError, ValidationError } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll, RandsumError, ValidationError } from '@randsum/roller'
 
 try {
   const result = roll(userInput)
@@ -45,7 +48,10 @@ try {
   } else if (e instanceof RandsumError) {
     console.error(e.code, e.message)
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Structured error context
 
@@ -62,7 +68,10 @@ interface ErrorContext {
 
 Reading the context:
 
-<CodeExample code={`import { roll, ValidationError, NotationParseError } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll, ValidationError, NotationParseError } from '@randsum/roller'
 
 try {
   roll({ sides: 6, quantity: -1 })
@@ -80,7 +89,10 @@ try {
     console.error(e.context?.notation) // '1d6x5000'
     console.error(e.context?.position) // index of the 'x' operator
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 Context is optional and may be `undefined`, so always use optional chaining (`e.context?.path`) when reading fields. Not every throw site has path/position information; only use context for display enhancements, not required parsing.
 
@@ -92,7 +104,10 @@ For user-facing inputs such as form fields, chat commands and API parameters, va
 
 Returns a structured result with either the validated notation or an error describing what failed.
 
-<CodeExample code={`import { validateNotation, roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { validateNotation, roll } from '@randsum/roller'
 
 function rollUserInput(input: string) {
   const validation = validateNotation(input)
@@ -105,7 +120,10 @@ function rollUserInput(input: string) {
   // Safe to roll: validation.argument is typed as DiceNotation
   const result = roll(validation.argument)
   return { total: result.total }
-}`} />
+}
+```
+
+</CodeExample>
 
 <NotationRoller defaultNotation="4d6L" />
 
@@ -113,7 +131,10 @@ function rollUserInput(input: string) {
 
 Type guard that narrows a string to `DiceNotation`. Simpler than `validateNotation` but gives no error details.
 
-<CodeExample code={`import { isDiceNotation, roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { isDiceNotation, roll } from '@randsum/roller'
 
 function rollUserInput(input: string) {
   if (!isDiceNotation(input)) {
@@ -126,7 +147,10 @@ function rollUserInput(input: string) {
 }
 
 console.log(rollUserInput('4d6L'))
-console.log(rollUserInput('not-dice'))`} />
+console.log(rollUserInput('not-dice'))
+```
+
+</CodeExample>
 
 `isDiceNotation` ignores leading and trailing whitespace but, as the [spec](https://notation.randsum.dev/) requires, rejects whitespace between tokens:
 
@@ -147,7 +171,10 @@ console.log(rollUserInput('not-dice'))`} />
 
 For cases where you need to catch errors from `roll()` directly:
 
-<CodeExample code={`import { roll, RandsumError, suggestNotationFix } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll, RandsumError, suggestNotationFix } from '@randsum/roller'
 
 try {
   const result = roll(userProvidedNotation)
@@ -161,7 +188,10 @@ try {
   } else {
     throw e // Re-throw unexpected errors
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Common TypeScript issues
 
@@ -169,7 +199,10 @@ try {
 
 RANDSUM's types are written for `exactOptionalPropertyTypes`. If your `tsconfig.json` enables it, setting an optional field of `ModifierOptions` to `undefined` fails to compile.
 
-<CodeExample code={`import type { ModifierOptions } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import type { ModifierOptions } from '@randsum/roller'
 
 // This fails under exactOptionalPropertyTypes:
 const mods: ModifierOptions = {
@@ -179,13 +212,19 @@ const mods: ModifierOptions = {
 // Correct: set a value, or omit the key entirely
 const mods: ModifierOptions = {
   drop: { lowest: 1 }
-}`} />
+}
+```
+
+</CodeExample>
 
 ### Import types directly
 
 Always import types from `@randsum/roller` rather than constructing them inline without annotations. This lets TypeScript catch shape mismatches at the point of definition.
 
-<CodeExample code={`import type { RollOptions, ModifierOptions } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import type { RollOptions, ModifierOptions } from '@randsum/roller'
 
 const options: RollOptions = {
   sides: 6,
@@ -193,18 +232,27 @@ const options: RollOptions = {
   modifiers: {
     drop: { lowest: 1 }
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Modifier execution order
 
 If notation parses but gives unexpected results, modifier execution order is usually the cause. Modifiers run in a fixed priority order, lowest number first. For example, `cap` (priority 10) runs before `drop` (priority 65).
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 // cap runs first, then drop
 const result = roll('4d6C{<2}L')
 console.log(result.rolls)  // Inspect per-group roll details
-console.log(result.total)`} />
+console.log(result.total)
+```
+
+</CodeExample>
 
 See the [Modifiers](/roller/modifiers/) reference for the complete execution order.
 

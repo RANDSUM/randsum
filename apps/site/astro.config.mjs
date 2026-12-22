@@ -113,6 +113,14 @@ export default defineConfig({
         baseUrl: 'https://github.com/RANDSUM/randsum/edit/main/apps/site/'
       },
       lastUpdated: true,
+      // Code wears the site's own panel, with no editor or terminal window drawn round it.
+      expressiveCode: {
+        defaultProps: { frame: 'none' },
+        styleOverrides: {
+          borderRadius: 'var(--rs-radius-md)',
+          borderColor: 'var(--rs-gray-5)'
+        }
+      },
       components: {
         Head: './src/components/Head.astro',
         Header: './src/components/Header.astro',
@@ -197,7 +205,7 @@ export default defineConfig({
           {
             label: 'UI',
             link: '/ui/introduction/',
-            icon: 'seti:react',
+            icon: 'seti:html',
             items: [
               { label: 'Introduction', slug: 'ui/introduction' },
               { label: 'Getting started', slug: 'ui/getting-started' },

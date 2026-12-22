@@ -25,7 +25,7 @@ describe.each(TABLES)('%s', file => {
   const lines = readFileSync(join(root, file), 'utf8').split('\n')
 
   test.each(games)('lists every $game input', ({ game, names }) => {
-    const row = lines.find(line => line.startsWith(`| \`${game}\``)) ?? ''
+    const row = lines.find(line => /^\| \[?`/.test(line) && line.split('`')[1] === game) ?? ''
     expect(missing(row, names)).toEqual([])
   })
 })

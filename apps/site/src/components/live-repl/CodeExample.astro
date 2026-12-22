@@ -1,15 +1,16 @@
 ---
-import { Code } from '@astrojs/starlight/components'
+/**
+ * A TypeScript sample with an Open in StackBlitz button. The sample is a fenced
+ * block between the tags, with a blank line on each side, never an attribute:
+ * MDX strips two spaces from every line of a multi-line attribute, which
+ * flattens the indentation. A sample in another language is a plain fence.
+ */
+import { sampleFrom } from './sampleFrom'
 import { OpenInStackBlitz } from './OpenInStackBlitz'
 
-interface Props {
-  code: string
-  lang?: string
-}
-
-const { code, lang = 'typescript' } = Astro.props
-const isTypeScript = lang === 'typescript'
+const html = await Astro.slots.render('default')
+const code = sampleFrom(html)
 ---
 
-<Code code={code} lang={lang} />
-{isTypeScript && <OpenInStackBlitz code={code} client:visible />}
+<Fragment set:html={html} />
+<OpenInStackBlitz code={code} client:visible />

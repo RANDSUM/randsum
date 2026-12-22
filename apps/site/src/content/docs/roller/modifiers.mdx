@@ -57,7 +57,10 @@ This means dice values are capped/constrained first, then values are replaced or
 
 ## ModifierOptions interface
 
-<CodeExample code={`interface ModifierOptions {
+<CodeExample>
+
+```ts
+interface ModifierOptions {
   cap?: ComparisonOptions
   replace?: ReplaceOptions | ReplaceOptions[]
   reroll?: RerollOptions
@@ -77,7 +80,10 @@ This means dice values are capped/constrained first, then values are replaced or
   modulo?: number
   sort?: 'asc' | 'desc'
   multiplyTotal?: number
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Cap
 
@@ -85,7 +91,10 @@ Limit roll values to a specific range. Values outside the range are clamped to t
 
 **Options key:** `cap`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('4d20C{>18}') // caps at 18
 roll('4d20C{<3}')      // Cap under 3 to 3
@@ -106,19 +115,28 @@ roll({
   modifiers: {
     cap: { greaterThan: 19, lessThan: 2 }
   }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="cap" defaultNotation="4d20C{>18}" />
 
 **ComparisonOptions:**
 
-<CodeExample code={`interface ComparisonOptions {
+<CodeExample>
+
+```ts
+interface ComparisonOptions {
   greaterThan?: number
   greaterThanOrEqual?: number
   lessThan?: number
   lessThanOrEqual?: number
   exact?: number[]
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Drop
 
@@ -126,7 +144,10 @@ Remove dice from the result pool.
 
 **Options key:** `drop`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('4d6L') // 3-18
 roll('4d6L2')   // Drop lowest 2
@@ -153,17 +174,26 @@ roll({
   modifiers: {
     drop: { greaterThan: 17 }
   }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="drop" defaultNotation="4d6L" />
 
 **DropOptions:**
 
-<CodeExample code={`interface DropOptions extends ComparisonOptions {
+<CodeExample>
+
+```ts
+interface DropOptions extends ComparisonOptions {
   highest?: number
   lowest?: number
   exact?: number[]
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Keep
 
@@ -171,7 +201,10 @@ Keep specific dice from the result (complement of drop).
 
 **Options key:** `keep`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('4d6K3') // 3-18
 roll('4d6K')   // Keep highest 1
@@ -187,16 +220,25 @@ roll({
   modifiers: {
     keep: { highest: 3 }
   }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="keep" defaultNotation="4d6K3" />
 
 **KeepOptions:**
 
-<CodeExample code={`interface KeepOptions {
+<CodeExample>
+
+```ts
+interface KeepOptions {
   highest?: number
   lowest?: number
-}`} />
+}
+```
+
+</CodeExample>
 
 :::note
 Keeping N highest is equivalent to dropping (quantity - N) lowest. For example, `4d6K3` is the same as `4d6L`.
@@ -208,7 +250,10 @@ Replace specific results with new values.
 
 **Options key:** `replace`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 // Replace exact values
 roll('4d20V{8=12}')    // Replace 8s with 12s
@@ -232,16 +277,25 @@ roll({
   modifiers: {
     replace: { from: { greaterThan: 17 }, to: 20 }
   }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="replace" defaultNotation="4d20V{8=12}" />
 
 **ReplaceOptions:**
 
-<CodeExample code={`interface ReplaceOptions {
+<CodeExample>
+
+```ts
+interface ReplaceOptions {
   from: number | ComparisonOptions
   to: number
-}`} />
+}
+```
+
+</CodeExample>
 
 You can pass an array of `ReplaceOptions` to perform multiple replacements.
 
@@ -251,7 +305,10 @@ Reroll dice matching certain conditions.
 
 **Options key:** `reroll`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('4d20R{<5}')     // Reroll results under 5
 roll('4d20R{>17}')    // Reroll results over 17
@@ -272,16 +329,25 @@ roll({
   modifiers: {
     reroll: { lessThan: 5, max: 3 }
   }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="reroll" defaultNotation="4d20R{<5}" />
 
 **RerollOptions:**
 
-<CodeExample code={`interface RerollOptions extends ComparisonOptions {
+<CodeExample>
+
+```ts
+interface RerollOptions extends ComparisonOptions {
   max?: number    // reroll at most this many dice
   once?: boolean  // reroll each matching die once (ro{..})
-}`} />
+}
+```
+
+</CodeExample>
 
 `R{..}` keeps rerolling a die while it still matches, up to 99 attempts per die. `ro{..}` rerolls each matching die once and keeps the new result.
 
@@ -291,7 +357,10 @@ Roll additional dice when a die shows its maximum value.
 
 **Options key:** `explode`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('4d20!') // Exploding d20s
 
@@ -306,7 +375,10 @@ roll({
   sides: 6,
   quantity: 3,
   modifiers: { explode: 5 }     // Max depth 5 (options only)
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="explode" defaultNotation="4d20!" />
 
@@ -318,7 +390,10 @@ Compounding exploding dice add to the triggering die instead of creating new dic
 
 **Options key:** `compound`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('3d6!!')    // Compound while the added roll is a max
 roll('3d6!!5')   // Max depth 5
@@ -329,7 +404,10 @@ roll({
   sides: 6,
   quantity: 3,
   modifiers: { compound: true }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="compound" defaultNotation="3d6!!" />
 
@@ -341,7 +419,10 @@ Penetrating exploding dice count each added roll as 1 less (Hackmaster-style).
 
 **Options key:** `penetrate`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('3d6!p')    // Penetrate while the added roll is a max
 roll('3d6!p5')   // Max depth 5
@@ -352,7 +433,10 @@ roll({
   sides: 6,
   quantity: 3,
   modifiers: { penetrate: true }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="penetrate" defaultNotation="3d6!p" />
 
@@ -372,7 +456,10 @@ Roll additional dice using a custom die-size sequence when the current die shows
 
 `!r` takes no condition block. `!` followed by `R{...}` or `ro{...}` is Explode then Reroll: `4d6!R{<3}` explodes sixes and rerolls anything under 3, and `1d20!RR{<3}` is Reduction followed by that reroll.
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('1d4!s{6,8,10}')   // On a 4, roll a d6, then a d8, then d10s
 roll('1d6!s{8,12}')     // Explode to d8, then d12
@@ -384,7 +471,10 @@ roll({
   sides: 4,
   quantity: 1,
   modifiers: { explodeSequence: [6, 8, 10] }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="explodeSequence" defaultNotation="1d4!s{6,8,10}" />
 
@@ -402,7 +492,10 @@ The D6 System wild die modifier (West End Games). The last die in the pool is de
 |---|---|
 | `W` | Last die is the "wild die" |
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('5d6W') // Last die is wild
 
@@ -411,7 +504,10 @@ roll({
   sides: 6,
   quantity: 5,
   modifiers: { wildDie: true }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="wildDie" defaultNotation="5d6W" />
 
@@ -431,7 +527,10 @@ Force all dice in a pool to show different values.
 
 **Options key:** `unique`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('4d20U') // 4-80
 roll('4d20U{5,10}')  // Unique except 5s and 10s
@@ -449,15 +548,24 @@ roll({
   modifiers: {
     unique: { notUnique: [5, 10] }
   }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="unique" defaultNotation="4d20U" />
 
 **UniqueOptions:**
 
-<CodeExample code={`interface UniqueOptions {
+<CodeExample>
+
+```ts
+interface UniqueOptions {
   notUnique: number[]
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Pre-arithmetic multiply
 
@@ -465,7 +573,10 @@ Multiply the dice sum before +/- arithmetic.
 
 **Options key:** `multiply`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('2d6*2+3')  // (dice sum * 2) + 3
 
@@ -474,7 +585,10 @@ roll({
   sides: 6,
   quantity: 2,
   modifiers: { multiply: 2, plus: 3 }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="multiply" defaultNotation="2d6*2+3" />
 
@@ -484,7 +598,10 @@ Add or subtract a fixed value from the total.
 
 **Options keys:** `plus`, `minus`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('4d6+5')  // Notation
 roll('2d8-2')  // Notation
@@ -500,7 +617,10 @@ roll({
   sides: 8,
   quantity: 2,
   modifiers: { minus: 2 }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="plus" defaultNotation="4d6+5" />
 
@@ -517,7 +637,10 @@ Sort dice results for display purposes without changing the total. All notation 
 | `sa` | Sort ascending |
 | `sd` | Sort descending |
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('4d6sa') // Sort results ascending
 roll('4d6sd') // Sort results descending
@@ -533,7 +656,10 @@ roll({
   sides: 6,
   quantity: 4,
   modifiers: { sort: 'desc' }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="sort" defaultNotation="4d6sa" />
 
@@ -549,7 +675,10 @@ Integer divide the total, truncating toward zero. All notation is **case-insensi
 |---|---|
 | `//N` | Integer divide total by N (truncates via `Math.trunc`) |
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('4d6//2') // Integer divide total by 2
 roll('10d10//3') // Integer divide total by 3
@@ -559,7 +688,10 @@ roll({
   sides: 6,
   quantity: 4,
   modifiers: { integerDivide: 2 }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="integerDivide" defaultNotation="4d6//2" />
 
@@ -577,7 +709,10 @@ Apply modulo to the total. All notation is **case-insensitive**.
 |---|---|
 | `%N` | Total modulo N |
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('4d6%3') // Total modulo 3
 roll('1d20%5') // Total modulo 5
@@ -587,7 +722,10 @@ roll({
   sides: 6,
   quantity: 4,
   modifiers: { modulo: 3 }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="modulo" defaultNotation="4d6%3" />
 
@@ -614,7 +752,10 @@ Count dice matching a condition instead of summing values. Used in dice pool sys
 `F` requires curly braces (`F{N}`) to avoid conflict with Fate dice notation (`dF`).
 :::
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 // Primary notation: #{condition}
 roll('5d10#{>=7}')      // Count dice >= 7
@@ -650,7 +791,10 @@ roll({
   modifiers: {
     count: { lessThanOrEqual: 3 }
   }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="count" defaultNotation="5d10#{>=7}" />
 
@@ -660,7 +804,10 @@ roll({
 
 **CountOptions:**
 
-<CodeExample code={`interface CountOptions extends ComparisonOptions {
+<CodeExample>
+
+```ts
+interface CountOptions extends ComparisonOptions {
   /** If true, below-threshold count subtracts from above-threshold count */
   deduct?: boolean
 }
@@ -672,7 +819,10 @@ interface ComparisonOptions {
   lessThan?: number
   lessThanOrEqual?: number
   exact?: number[]
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Total multiply
 
@@ -680,7 +830,10 @@ Multiply the entire final total after all other modifiers.
 
 **Options key:** `multiplyTotal`
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll('2d6+3**2')     // (dice + 3) * 2
 roll('4d6L+2**3')    // ((drop lowest) + 2) * 3
@@ -690,7 +843,10 @@ roll({
   sides: 6,
   quantity: 2,
   modifiers: { plus: 3, multiplyTotal: 2 }
-})`} />
+})
+```
+
+</CodeExample>
 
 <ModifierRoller modifier="multiplyTotal" defaultNotation="2d6+3**2" />
 

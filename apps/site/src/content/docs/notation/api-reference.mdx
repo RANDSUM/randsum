@@ -13,10 +13,16 @@ All functions on this page are exported from `@randsum/roller`. The `tokenize` f
 
 Type guard that returns `true` if the string is valid dice notation.
 
-<CodeExample code={`import { isDiceNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { isDiceNotation } from '@randsum/roller'
 
 isDiceNotation('4d6L')   // true: value is typed as DiceNotation
-isDiceNotation('hello')  // false`} />
+isDiceNotation('hello')  // false
+```
+
+</CodeExample>
 
 **Signature:**
 
@@ -36,12 +42,18 @@ function notation(value: string): DiceNotation
 
 Parse a notation string into structured options. Throws `NotationParseError` (with `context.position`) on invalid notation, so check with `isDiceNotation` first to branch instead. Returns an array (one entry per roll group).
 
-<CodeExample code={`import { notationToOptions, isDiceNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { notationToOptions, isDiceNotation } from '@randsum/roller'
 
 if (isDiceNotation('4d6L+2')) {
   const [options] = notationToOptions('4d6L+2')
   // { quantity: 4, arithmetic: 'add', sides: 6, modifiers: { drop: { lowest: 1 }, plus: 2 } }
-}`} />
+}
+```
+
+</CodeExample>
 
 **Signature:**
 
@@ -53,7 +65,10 @@ function notationToOptions(notation: string): ParsedNotationOptions[]
 
 Validate with a detailed result. Returns a `ValidationResult`.
 
-<CodeExample code={`import { validateNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { validateNotation } from '@randsum/roller'
 
 const result = validateNotation('4d6L')
 if (result.valid) {
@@ -61,7 +76,10 @@ if (result.valid) {
   result.options    // ParsedNotationOptions[]
 } else {
   result.error      // ValidationErrorInfo
-}`} />
+}
+```
+
+</CodeExample>
 
 **Signature:**
 
@@ -73,11 +91,17 @@ function validateNotation(notation: string): ValidationResult
 
 Suggest a corrected version of invalid notation. Returns `undefined` if no fix is available.
 
-<CodeExample code={`import { suggestNotationFix } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { suggestNotationFix } from '@randsum/roller'
 
 suggestNotationFix('4d6 L') // '4d6L'
 suggestNotationFix('46')    // '4d6'
-suggestNotationFix('xyz')   // undefined`} />
+suggestNotationFix('xyz')   // undefined
+```
+
+</CodeExample>
 
 **Signature:**
 
@@ -91,10 +115,16 @@ function suggestNotationFix(notation: string): string | undefined
 
 Convert a `RollOptions` object to a notation string.
 
-<CodeExample code={`import { optionsToNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { optionsToNotation } from '@randsum/roller'
 
 optionsToNotation({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })
-// '4d6L'`} />
+// '4d6L'
+```
+
+</CodeExample>
 
 ```typescript
 function optionsToNotation<T = string>(options: RollOptions<T>): DiceNotation
