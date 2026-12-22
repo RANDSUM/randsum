@@ -9,15 +9,17 @@
 # Each surface has its own GitHub environment, so `paths` diffs against that
 # surface's last successful deploy: a cancelled or failed deploy carries its
 # changes forward to the next one. A re-run of a Deploy run ignores `paths` and
-# deploys again, which is how drift gets repaired (docs/operations.md).
+# deploys again, which is how drift gets repaired. cf (api, bot) stops instead
+# when the drift is a dashboard edit (docs/operations.md).
 #
 # Every job FAILS RED when a credential is absent (the shared op-env step
 # refuses a missing key). There is no second host behind any surface: Discord
 # posts interactions to bot.randsum.dev with no second transport, so the
 # deployed Worker IS the bot.
 #
-# wrangler is pinned per app through the root `catalog`, so every deploy runs
-# the locked version through the app's own `deploy` script.
+# cf (api, bot) and wrangler (site) are pinned per app through the root
+# `catalog`, so every deploy runs the locked version through the app's own
+# `deploy` script.
 #
 # The jobs run one after another, never side by side: the shared Deploy cancels
 # its whole run when main moves on while a job waits its turn, and that must
@@ -79,7 +81,7 @@ jobs:
       url: https://randsum.dev
       health-url: https://randsum.dev/
 
-  # bot.randsum.dev. wrangler compiles the Worker; the workspace packages it
+  # bot.randsum.dev. `cf deploy` has Wrangler compile the Worker; the workspace packages it
   # imports resolve to dist, so they build first.
   bot:
     needs: site

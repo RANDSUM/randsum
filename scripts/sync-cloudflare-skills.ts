@@ -31,8 +31,8 @@ import { mkdir, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const REPO = 'cloudflare/skills'
-/** cloudflare/skills main on 2026-08-07, the tree vendored in #1225. */
-const COMMIT = 'f96bff754e428838818017f75817f0f9428acd48'
+/** cloudflare/skills main on 2026-12-22. */
+const COMMIT = '632f781b4a1f889050af7dbf70e83375135ba1ad'
 const TARBALL = `https://codeload.github.com/${REPO}/tar.gz/${COMMIT}`
 const ROOT = join(import.meta.dir, '..')
 const DEST = join(ROOT, '.claude', 'skills')
@@ -44,7 +44,7 @@ const DEST = join(ROOT, '.claude', 'skills')
 const WANTED: Readonly<Record<string, string>> = {
   'workers-best-practices': 'The site, the api and the bot run on Workers',
   wrangler:
-    'Deploys run `wrangler deploy`; five wrangler configs are checked in (api, bot, site, the notation.randsum.dev and app.randsum.dev static hosts)'
+    'The site deploys with `wrangler deploy` from three wrangler configs (randsum.dev, notation.randsum.dev, app.randsum.dev); cf bundles the api and the bot through Wrangler'
 }
 
 /**

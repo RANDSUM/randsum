@@ -25,14 +25,15 @@ apps/api/
     longform.ts  # roll() options object (dotted/bracketed query keys) -> notation for /v1
     oauth.ts   # No-op OAuth server (discovery, /register, /authorize, /token) for clients that insist on sign-in
   __tests__/   # v1 routes, random, and the Worker end to end (MCP included)
-  wrangler.jsonc
+  cloudflare.config.ts  # the Worker: name, domain, rate limit, observability (cf CLI)
+  wrangler.config.ts    # bundler options for the Wrangler build cf delegates to
 ```
 
 ## Commands
 
 ```bash
-bun run dev        # wrangler dev on localhost:8787 (build workspace deps first)
-bun run deploy     # wrangler deploy (CI does this: deploy-cloudflare.yml `api` job)
+bun run dev        # cf dev (build workspace deps first)
+bun run deploy     # cf deploy (CI does this: deploy-cloudflare.yml `api` job)
 bun run test       # bun test
 bun run typecheck  # tsc --noEmit
 bun run check      # typecheck + test
@@ -43,10 +44,10 @@ bun run check      # typecheck + test
 
 ## Notes
 
-- **No `build` script.** Wrangler compiles `src/index.ts` at deploy time; the app is in
+- **No `build` script.** `cf deploy` has Wrangler compile `src/index.ts` at deploy time; the app is in
   `BUILD_EXEMPT` in `scripts/check-workspace-scripts.ts`, like the bot.
-- **Custom domain** `api.randsum.dev` is declared in `wrangler.jsonc`, so the first deploy creates
-  its DNS record and certificate. `workers_dev` and preview URLs are off.
+- **Custom domain** `api.randsum.dev` is declared in `cloudflare.config.ts`, so the first deploy creates
+  its DNS record and certificate. workers.dev and preview URLs are off.
 - **Rate limit**: the `RATE_LIMITER` binding (120 requests / 60 s per `CF-Connecting-IP`).
   Cloudflare counts per location, so it is a brake, not a quota. `Env.RATE_LIMITER` is optional so
   tests run without it.
