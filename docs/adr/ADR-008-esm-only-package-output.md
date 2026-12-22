@@ -67,6 +67,16 @@ Inconsistent. If `@randsum/games` ships CJS and a consumer bundles roller via ga
 **Require `eslint-plugin-import` to ban `require()` calls:**
 An enforcement layer, not a decision. Compatible with this ADR but not a substitute for it. The build config (`bunup.config.ts`) is the authoritative source — lint rules reinforce it but do not replace it.
 
+## Amendment (2026-12-22): exports use `types` and `default`
+
+The output stays ESM only, but each subpath export is now `{ "types", "default" }`
+instead of `{ "import": { "types", "default" } }`. The `import` condition hid the
+packages from every `require()`: Node answered `ERR_PACKAGE_PATH_NOT_EXPORTED`, and
+so did the bundlers this ADR sends CommonJS projects to. With `default`, `require()`
+works in Node 20.19 and later, which load ESM that way, and in bundlers. There is
+still no `"require"` condition and no `.cjs` file. `scripts/check-packed-install.ts`
+installs the packed packages in CI and loads every entry both ways.
+
 ## References
 
 - ADR-007: Modifier Co-Location (depends on ESM-only for tree-shaking guarantee)

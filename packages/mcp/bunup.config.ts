@@ -11,7 +11,9 @@ export default defineConfig({
   minify: false,
   sourcemap: 'external',
   target: 'node',
-  clean: true,
+  // The build script empties dist first: bunup's own clean does not wait for the
+  // delete to finish, so it can remove files it has just written.
+  clean: false,
   // Bundle the workspace @randsum/* packages into dist (they are
   // devDependencies), but keep @modelcontextprotocol/sdk external — it is a real
   // runtime dependency resolved from node_modules by consumers.

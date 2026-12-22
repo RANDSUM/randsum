@@ -17,64 +17,44 @@
   "types": "./dist/index.d.ts",
   "exports": {
     "./fifth": {
-      "import": {
-        "types": "./dist/fifth.generated.d.ts",
-        "default": "./dist/fifth.generated.js"
-      }
+      "types": "./dist/fifth.generated.d.ts",
+      "default": "./dist/fifth.generated.js"
     },
     "./pbta": {
-      "import": {
-        "types": "./dist/pbta.generated.d.ts",
-        "default": "./dist/pbta.generated.js"
-      }
+      "types": "./dist/pbta.generated.d.ts",
+      "default": "./dist/pbta.generated.js"
     },
     "./blades": {
-      "import": {
-        "types": "./dist/blades.generated.d.ts",
-        "default": "./dist/blades.generated.js"
-      }
+      "types": "./dist/blades.generated.d.ts",
+      "default": "./dist/blades.generated.js"
     },
     "./daggerheart": {
-      "import": {
-        "types": "./dist/daggerheart.generated.d.ts",
-        "default": "./dist/daggerheart.generated.js"
-      }
+      "types": "./dist/daggerheart.generated.d.ts",
+      "default": "./dist/daggerheart.generated.js"
     },
     "./fate": {
-      "import": {
-        "types": "./dist/fate.generated.d.ts",
-        "default": "./dist/fate.generated.js"
-      }
+      "types": "./dist/fate.generated.d.ts",
+      "default": "./dist/fate.generated.js"
     },
     "./salvageunion": {
-      "import": {
-        "types": "./dist/salvageunion.generated.d.ts",
-        "default": "./dist/salvageunion.generated.js"
-      }
+      "types": "./dist/salvageunion.generated.d.ts",
+      "default": "./dist/salvageunion.generated.js"
     },
     "./root-rpg": {
-      "import": {
-        "types": "./dist/root-rpg.generated.d.ts",
-        "default": "./dist/root-rpg.generated.js"
-      }
+      "types": "./dist/root-rpg.generated.d.ts",
+      "default": "./dist/root-rpg.generated.js"
     },
     ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./schema": {
-      "import": {
-        "types": "./dist/schema.d.ts",
-        "default": "./dist/schema.js"
-      }
+      "types": "./dist/schema.d.ts",
+      "default": "./dist/schema.js"
     },
     "./tables": {
-      "import": {
-        "types": "./dist/tables.d.ts",
-        "default": "./dist/tables.js"
-      }
+      "types": "./dist/tables.d.ts",
+      "default": "./dist/tables.js"
     },
     "./package.json": "./package.json"
   },
@@ -121,10 +101,10 @@
   },
   "scripts": {
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",
-    "build": "bunup",
+    "build": "rm -rf dist && bunup",
     "gen": "bun run codegen.ts",
     "gen:check": "bun run codegen.ts --check",
-    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml --coverage --coverage-reporter=lcov --coverage-dir=./coverage",
+    "test": "bun test --parallel --randomize",
     "typecheck": "tsc --noEmit",
     "size": "size-limit",
     "check": "bun run build && bun run typecheck && bun run test"

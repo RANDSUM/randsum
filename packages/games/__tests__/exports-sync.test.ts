@@ -26,10 +26,8 @@ const packageJsonPath = join(packageDir, 'package.json')
 const distDir = join(packageDir, 'dist')
 
 interface ExportConditions {
-  readonly import?: {
-    readonly types?: string
-    readonly default?: string
-  }
+  readonly types?: string
+  readonly default?: string
 }
 
 type ExportEntry = string | ExportConditions
@@ -44,14 +42,8 @@ function isConditional(entry: ExportEntry): entry is ExportConditions {
 
 function collectTargets(entry: ExportEntry): readonly string[] {
   if (typeof entry === 'string') return [entry]
-  if (isConditional(entry) && entry.import) {
-    const imp = entry.import
-    const targets: string[] = []
-    if (imp.types) targets.push(imp.types)
-    if (imp.default) targets.push(imp.default)
-    return targets
-  }
-  return []
+  if (!isConditional(entry)) return []
+  return [entry.types, entry.default].filter(target => target !== undefined)
 }
 
 describe('package.json#exports contract', () => {

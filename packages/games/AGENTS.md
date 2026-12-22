@@ -75,7 +75,7 @@ To change the codegen pipeline itself (new resolve strategy, new pool shape, new
 bun run --filter @randsum/games gen          # Run codegen
 bun run --filter @randsum/games gen:check    # Check codegen freshness
 bun run --filter @randsum/games build        # Build all entries (bunup)
-bun run --filter @randsum/games test         # Test (needs a prior build); writes coverage/lcov.info
+bun run --filter @randsum/games test         # Test (needs a prior build)
 bun run --filter @randsum/games typecheck    # TypeScript check
 bun run --filter @randsum/games size         # Bundle size check
 bun run --filter @randsum/games check        # Full check (build + typecheck + test)

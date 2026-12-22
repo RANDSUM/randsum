@@ -14,58 +14,40 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./results": {
-      "import": {
-        "types": "./dist/results.d.ts",
-        "default": "./dist/results.js"
-      }
+      "types": "./dist/results.d.ts",
+      "default": "./dist/results.js"
     },
     "./roll": {
-      "import": {
-        "types": "./dist/roll/index.d.ts",
-        "default": "./dist/roll/index.js"
-      }
+      "types": "./dist/roll/index.d.ts",
+      "default": "./dist/roll/index.js"
     },
     "./errors": {
-      "import": {
-        "types": "./dist/errors.d.ts",
-        "default": "./dist/errors.js"
-      }
+      "types": "./dist/errors.d.ts",
+      "default": "./dist/errors.js"
     },
     "./validate": {
-      "import": {
-        "types": "./dist/validate.d.ts",
-        "default": "./dist/validate.js"
-      }
+      "types": "./dist/validate.d.ts",
+      "default": "./dist/validate.js"
     },
     "./tokenize": {
-      "import": {
-        "types": "./dist/tokenize.d.ts",
-        "default": "./dist/tokenize.js"
-      }
+      "types": "./dist/tokenize.d.ts",
+      "default": "./dist/tokenize.js"
     },
     "./docs": {
-      "import": {
-        "types": "./dist/docs/index.d.ts",
-        "default": "./dist/docs/index.js"
-      }
+      "types": "./dist/docs/index.d.ts",
+      "default": "./dist/docs/index.js"
     },
     "./trace": {
-      "import": {
-        "types": "./dist/trace/index.d.ts",
-        "default": "./dist/trace/index.js"
-      }
+      "types": "./dist/trace/index.d.ts",
+      "default": "./dist/trace/index.js"
     },
     "./random": {
-      "import": {
-        "types": "./dist/random.d.ts",
-        "default": "./dist/random.js"
-      }
+      "types": "./dist/random.d.ts",
+      "default": "./dist/random.js"
     },
     "./package.json": "./package.json"
   },
@@ -112,8 +94,8 @@
   "scripts": {
     "dev": "bunup --watch",
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",
-    "build": "bunup",
-    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml --coverage --coverage-reporter=lcov --coverage-dir=./coverage",
+    "build": "rm -rf dist && bunup",
+    "test": "bun test --parallel --randomize",
     "typecheck": "tsc --noEmit",
     "size": "size-limit",
     "check": "bun run build && bun run typecheck && bun run test"

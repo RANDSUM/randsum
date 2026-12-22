@@ -18,10 +18,8 @@
   "type": "module",
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./vectors/*.json": "./vectors/*.json",
     "./schema/*.json": "./schema/*.json",
@@ -55,9 +53,9 @@
     "@randsum/roller": "workspace:~"
   },
   "scripts": {
-    "build": "bunup && chmod +x dist/cli.js",
+    "build": "rm -rf dist && bunup && chmod +x dist/cli.js",
     "build:binaries": "bun scripts/build-binaries.ts",
-    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml",
+    "test": "bun test --parallel --randomize",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",
     "check": "bun run build && bun run typecheck && bun run test"
