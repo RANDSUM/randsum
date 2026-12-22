@@ -80,7 +80,7 @@
     },
     "packages/discord": {
       "name": "@randsum/discord",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@discordjs/builders": "1.15.0",
         "@randsum/roller": "workspace:~",
@@ -93,7 +93,7 @@
     },
     "packages/games": {
       "name": "@randsum/games",
-      "version": "6.0.0",
+      "version": "6.1.0",
       "dependencies": {
         "@randsum/roller": "workspace:~",
       },
@@ -104,7 +104,7 @@
     },
     "packages/mcp": {
       "name": "@randsum/mcp",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "bin": {
         "randsum-mcp": "dist/index.js",
       },
@@ -120,7 +120,7 @@
     },
     "packages/notation-spec": {
       "name": "@randsum/notation-spec",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "bin": {
         "rdn-conformance": "dist/cli.js",
       },
@@ -130,14 +130,14 @@
     },
     "packages/roller": {
       "name": "@randsum/roller",
-      "version": "5.1.0",
+      "version": "6.1.0",
       "devDependencies": {
         "fast-check": "catalog:",
       },
     },
     "packages/ui": {
       "name": "@randsum/ui",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "dependencies": {
         "@randsum/games": "workspace:~",
         "@randsum/roller": "workspace:~",
@@ -1409,7 +1409,7 @@
 
     "jose": ["jose@6.2.14", "", {}, "sha512-3JasLuki1NRLQvY4wCoC37KZk4qxoBx2k2aFqLxT84IezqW0bkJKnNtxnZj/Fu1xsQivoc/lytxaRHJoGLjJ1A=="],
 
-    "jrvs-works-ci": ["jrvs-works-ci@github:jrvs-works/ci#ab81a87", { "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs" } }, "jrvs-works-ci-ab81a87", "sha512-q3B6AeTqN80Vvy5K0XIcPI4rjl7/GCq5DoGw0n+yHRDTpxlEUaqOg+7kTuMFTsa+2dHuF5/avXZaBhssrGkDQg=="],
+    "jrvs-works-ci": ["jrvs-works-ci@github:jrvs-works/ci#da03adc", { "peerDependencies": { "@playwright/test": ">=1.52", "axe-core": ">=4.10" }, "optionalPeers": ["@playwright/test", "axe-core"], "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs", "shot": "bin/shot.mjs", "gallery": "bin/gallery.mjs" } }, "jrvs-works-ci-da03adc", "sha512-4Yh38exa0/2oYrbV2l2DvrRCChPomvTozCPUvLL1VQBGS58uk+n40DyKjvQno6HMltfnmc00cSaU50xJ76CPmA=="],
 
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 
