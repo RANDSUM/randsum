@@ -63,6 +63,9 @@ const BUILD_EXEMPT = new Set<string>([
 
 const WORKSPACE_DIRS = ['packages', 'apps'] as const
 
+// Workspaces deeper than packages/* and apps/* (the root `workspaces` list).
+const NESTED_WORKSPACES = ['apps/site/cloudflare'] as const
+
 const ROOT = join(import.meta.dir, '..')
 
 interface PackageManifest {
@@ -80,6 +83,7 @@ const findManifests = (): readonly { readonly dir: string; readonly manifest: Pa
     return readdirSync(base)
       .map(entry => join(base, entry))
       .filter(path => statSync(path).isDirectory())
+      .concat(workspaceDir === 'apps' ? NESTED_WORKSPACES.map(dir => join(ROOT, dir)) : [])
       .map(path => join(path, 'package.json'))
       .filter(manifestPath => {
         try {
@@ -111,7 +115,7 @@ for (const { dir, manifest } of manifests) {
 // (the api and the bot) and apps/site/cloudflare/cloudflare.config.ts (the
 // site's three Workers, which share one COMPATIBILITY_DATE). A targeted regex
 // rather than evaluating the TypeScript: only this one value matters here.
-const COMPAT_DATE = /^\s*(?:compatibilityDate\s*:|const COMPATIBILITY_DATE\s*=)\s*'([^']+)'/m
+const COMPAT_DATE = /^\s*(?:compatibilityDate\s*:|const COMPATIBILITY_DATE\s*=)\s*'([^']+)'/gm
 
 const appsDir = join(ROOT, 'apps')
 const WORKER_CONFIG = 'cloudflare.config.ts'
@@ -120,10 +124,15 @@ const compatDates = readdirSync(appsDir)
   .flatMap(entry => [join(appsDir, entry), join(appsDir, entry, 'cloudflare')])
   .map(dir => join(dir, WORKER_CONFIG))
   .filter(path => existsSync(path))
-  .map(path => ({
-    path: path.slice(ROOT.length + 1),
-    date: COMPAT_DATE.exec(readFileSync(path, 'utf8'))?.[1]
-  }))
+  .flatMap(path => {
+    // Every date in the file: the site's config names one per Worker it
+    // declares, or one shared constant.
+    const dates = [...readFileSync(path, 'utf8').matchAll(COMPAT_DATE)].map(match => match[1])
+    const where = path.slice(ROOT.length + 1)
+    return dates.length === 0
+      ? [{ path: where, date: undefined }]
+      : dates.map(date => ({ path: where, date }))
+  })
 
 const distinctDates = new Set(compatDates.map(({ date }) => date))
 const compatProblem =
