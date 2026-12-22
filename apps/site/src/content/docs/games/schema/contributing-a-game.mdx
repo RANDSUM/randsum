@@ -28,9 +28,15 @@ This guide walks through adding a new game system to `@randsum/games`. Every gam
 - [Bun](https://bun.sh) installed (v1.3.10+)
 - The RANDSUM repo cloned and dependencies installed:
 
-<CodeExample code={`git clone https://github.com/RANDSUM/randsum.git
+<CodeExample>
+
+```ts
+git clone https://github.com/RANDSUM/randsum.git
 cd randsum
-bun install`} />
+bun install
+```
+
+</CodeExample>
 
 ## The process
 
@@ -46,7 +52,10 @@ bun install`} />
 
     Here's a minimal skeleton to start from:
 
-    <CodeExample code={`{
+    <CodeExample>
+
+    ```ts
+    {
       "$schema": "https://randsum.dev/schemas/v1/randsum.json",
       "name": "My Game",
       "shortcode": "mygame",
@@ -81,7 +90,10 @@ bun install`} />
         "resolve": "sum",
         "outcome": { "$ref": "#/outcomes/mainOutcome" }
       }
-    }`} />
+    }
+    ```
+
+    </CodeExample>
 
     The `$schema` field enables validation in editors that support JSON Schema.
 
@@ -91,7 +103,13 @@ bun install`} />
 
     Run the validation check to ensure your spec conforms to the JSON Schema:
 
-    <CodeExample code={`bun run --filter @randsum/games gen:check`} />
+    <CodeExample>
+
+    ```ts
+    bun run --filter @randsum/games gen:check
+    ```
+
+    </CodeExample>
 
     This runs `codegen.ts --check`, which parses all `.randsum.json` files in the package root and reports validation errors without writing any files.
 
@@ -105,7 +123,13 @@ bun install`} />
 
     Generate the TypeScript module from your spec:
 
-    <CodeExample code={`bun run --filter @randsum/games gen`} />
+    <CodeExample>
+
+    ```ts
+    bun run --filter @randsum/games gen
+    ```
+
+    </CodeExample>
 
     This creates `packages/games/src/<shortcode>.generated.ts`. The generated file:
     - Imports `roll as executeRoll` from `@randsum/roller/roll`
@@ -121,12 +145,18 @@ bun install`} />
 
     Add an entry for your game in `packages/games/package.json` under the `exports` field. Follow the pattern of existing games:
 
-    <CodeExample code={`"./<shortcode>": {
+    <CodeExample>
+
+    ```ts
+    "./<shortcode>": {
       "import": {
         "types": "./dist/<shortcode>.generated.d.ts",
         "default": "./dist/<shortcode>.generated.js"
       }
-    }`} />
+    }
+    ```
+
+    </CodeExample>
 
     No size-limit entry is needed: `packages/games/.size-limit.ts` gives every generated game a budget.
 
@@ -134,7 +164,20 @@ bun install`} />
 
 6. **Build and test**
 
-    <CodeExample code={`# Build the games package (includes your new generated file)\nbun run --filter @randsum/games build\n\n# Run tests\nbun run --filter @randsum/games test\n\n# Run the full check suite\nbun run --filter @randsum/games check`} />
+    <CodeExample>
+
+    ```ts
+    # Build the games package (includes your new generated file)
+    bun run --filter @randsum/games build
+
+    # Run tests
+    bun run --filter @randsum/games test
+
+    # Run the full check suite
+    bun run --filter @randsum/games check
+    ```
+
+    </CodeExample>
 
 7. **Submit a PR**
 
@@ -153,11 +196,51 @@ bun install`} />
 
 **`<shortcode>.test.ts`**: behavioral tests:
 
-<CodeExample code={`import { describe, expect, test } from 'bun:test'\nimport { roll } from '@randsum/games/<shortcode>'\n\ndescribe('roll', () => {\n  test('returns a valid outcome', () => {\n    const { result } = roll()\n    expect(['success', 'partial', 'failure']).toContain(result)\n  })\n\n  test('total is within die bounds', () => {\n    const { rolls } = roll()\n    const total = rolls[0]?.total ?? 0\n    expect(total).toBeGreaterThanOrEqual(1)\n    expect(total).toBeLessThanOrEqual(6)\n  })\n})`} />
+<CodeExample>
+
+```ts
+import { describe, expect, test } from 'bun:test'
+import { roll } from '@randsum/games/<shortcode>'
+
+describe('roll', () => {
+  test('returns a valid outcome', () => {
+    const { result } = roll()
+    expect(['success', 'partial', 'failure']).toContain(result)
+  })
+
+  test('total is within die bounds', () => {
+    const { rolls } = roll()
+    const total = rolls[0]?.total ?? 0
+    expect(total).toBeGreaterThanOrEqual(1)
+    expect(total).toBeLessThanOrEqual(6)
+  })
+})
+```
+
+</CodeExample>
 
 **`<shortcode>.property.test.ts`**: property-based tests with `fast-check`:
 
-<CodeExample code={`import { describe, expect, test } from 'bun:test'\nimport fc from 'fast-check'\nimport { roll } from '@randsum/games/<shortcode>'\n\ndescribe('roll property-based tests', () => {\n  test('result is always a valid outcome', () => {\n    fc.assert(\n      fc.property(fc.constant(undefined), () => {\n        const { result } = roll()\n        return ['success', 'partial', 'failure'].includes(result)\n      })\n    )\n  })\n})`} />
+<CodeExample>
+
+```ts
+import { describe, expect, test } from 'bun:test'
+import fc from 'fast-check'
+import { roll } from '@randsum/games/<shortcode>'
+
+describe('roll property-based tests', () => {
+  test('result is always a valid outcome', () => {
+    fc.assert(
+      fc.property(fc.constant(undefined), () => {
+        const { result } = roll()
+        return ['success', 'partial', 'failure'].includes(result)
+      })
+    )
+  })
+})
+```
+
+</CodeExample>
 
 Adapt these templates to your game's inputs and outcomes. See existing test files (e.g., `salvageunion.test.ts`, `fifth.test.ts`) for patterns handling game-specific inputs like `tableName` or `modifier`.
 

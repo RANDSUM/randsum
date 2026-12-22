@@ -31,36 +31,62 @@ The `@randsum/games/fifth` subpath provides [Dungeons & Dragons 5th Edition](htt
 
 <Tabs>
   <TabItem label="bun">
-    <CodeExample lang="bash" code={`bun add @randsum/games`} />
+
+```bash
+bun add @randsum/games
+```
+
   </TabItem>
   <TabItem label="npm">
-    <CodeExample lang="bash" code={`npm install @randsum/games`} />
+
+```bash
+npm install @randsum/games
+```
+
   </TabItem>
 </Tabs>
 
 ## Usage
 
-<CodeExample code={`import { roll } from '@randsum/games/fifth'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/fifth'
 
 // Basic roll with modifier
 const result = roll({ modifier: 5 })
-// result.result: 6-25 (d20 + 5)`} />
+// result.result: 6-25 (d20 + 5)
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/fifth'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/fifth'
 
 // Roll with advantage (2d20, keep highest, + modifier)
 const result = roll({
   modifier: 5,
   rollingWith: 'Advantage'
-})`} />
+})
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/fifth'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/fifth'
 
 // Roll with disadvantage (2d20, keep lowest, + modifier)
 const result = roll({
   modifier: -2,
   rollingWith: 'Disadvantage'
-})`} />
+})
+```
+
+</CodeExample>
 
 ## API
 
@@ -99,7 +125,10 @@ The modifier must be an integer from -30 to +30.
 
 ## Common patterns
 
-<CodeExample code={`import { roll } from '@randsum/games/fifth'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/fifth'
 
 // Attack roll with +5 to hit
 roll({ modifier: 5 })
@@ -111,13 +140,19 @@ roll({ modifier: 5, rollingWith: 'Advantage' })
 roll({ modifier: -1, rollingWith: 'Disadvantage' })
 
 // Perception check with +3 Wisdom
-roll({ modifier: 3 })`} />
+roll({ modifier: 3 })
+```
+
+</CodeExample>
 
 ## Ability score generation
 
 The `@randsum/games/fifth` package handles d20 action rolls. For ability score generation (4d6, drop lowest), use the core roller directly:
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 // Generate one ability score: 4d6, drop lowest
 const score = roll('4d6L')
@@ -125,7 +160,10 @@ console.log(score.total) // 3-18
 
 // Generate all six scores
 const scores = Array.from({ length: 6 }, () => roll('4d6L').total)
-console.log(scores) // e.g. [14, 12, 15, 8, 10, 13]`} />
+console.log(scores) // e.g. [14, 12, 15, 8, 10, 13]
+```
+
+</CodeExample>
 
 ## Error handling
 
@@ -134,7 +172,10 @@ Game `roll()` can throw two types of errors:
 - **`ValidationError`** (from `@randsum/roller`): numeric input out of range, not an integer, or not finite (e.g., `modifier: Infinity`)
 - **`SchemaError`** (from `@randsum/games/fifth`): game-specific issues like invalid `rollingWith` values
 
-<CodeExample code={`import { roll, SchemaError } from '@randsum/games/fifth'
+<CodeExample>
+
+```ts
+import { roll, SchemaError } from '@randsum/games/fifth'
 import { ValidationError } from '@randsum/roller'
 
 try {
@@ -147,12 +188,21 @@ try {
     // e.g., invalid rollingWith enum value
     console.log(error.code)    // 'INVALID_INPUT_TYPE'
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Types
 
-<CodeExample code={`import type { FifthRollResult, FifthRollDetails, GameRollResult, RollRecord } from '@randsum/games/fifth'
-import { SchemaError } from '@randsum/games/fifth'`} />
+<CodeExample>
+
+```ts
+import type { FifthRollResult, FifthRollDetails, GameRollResult, RollRecord } from '@randsum/games/fifth'
+import { SchemaError } from '@randsum/games/fifth'
+```
+
+</CodeExample>
 
 ## Schema
 

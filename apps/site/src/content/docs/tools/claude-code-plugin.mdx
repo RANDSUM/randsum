@@ -61,8 +61,10 @@ All skill files live in the [`plugins/randsum/skills/`](https://github.com/RANDS
 
 Add the RANDSUM marketplace and install the plugin from inside Claude Code:
 
-<CodeExample lang="bash" code={`/plugin marketplace add RANDSUM/randsum
-/plugin install randsum@randsum`} />
+```bash
+/plugin marketplace add RANDSUM/randsum
+/plugin install randsum@randsum
+```
 
 On Claude Code 2.1.275 or later, one command does both: `/plugin install randsum --marketplace RANDSUM/randsum`.
 
@@ -72,15 +74,20 @@ The plugin also connects the hosted [`@randsum/mcp`](/tools/mcp/) server at `htt
 
 **For a whole team.** Run these once in your project's shell and commit the `.claude/settings.json` they write. Everyone who trusts the folder is then offered the marketplace and the plugin:
 
-<CodeExample lang="bash" code={`claude plugin marketplace add RANDSUM/randsum --scope project
-claude plugin install randsum@randsum --scope project`} />
+```bash
+claude plugin marketplace add RANDSUM/randsum --scope project
+claude plugin install randsum@randsum --scope project
+```
 
 </TabItem>
 <TabItem label="Custom Agent">
 
 Load skill content as part of your agent's system prompt:
 
-<CodeExample code={`import { readFileSync } from 'fs'
+<CodeExample>
+
+```ts
+import { readFileSync } from 'fs'
 
 // Load whichever skills your agent needs
 const diceSkill = readFileSync('plugins/randsum/skills/dice-rolling/SKILL.md', 'utf-8')
@@ -89,7 +96,10 @@ const probSkill = readFileSync('plugins/randsum/skills/dice-probability/SKILL.md
 const specSkill = readFileSync('plugins/randsum/skills/game-spec-creator/SKILL.md', 'utf-8')
 
 // Include in your agent's system prompt
-const systemPrompt = \`You are a TTRPG assistant.\\n\\n\${diceSkill}\``} />
+const systemPrompt = `You are a TTRPG assistant.\n\n${diceSkill}`
+```
+
+</CodeExample>
 
 </TabItem>
 <TabItem label="Direct Prompt">
@@ -162,13 +172,21 @@ Teaches an agent the `.randsum.json` spec format: a declarative JSON Schema for 
 
 If you're building a custom agent, you can also use `@randsum/roller` directly:
 
-<CodeExample lang="bash" code={`bun add @randsum/roller`} />
+```bash
+bun add @randsum/roller
+```
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 const result = roll('4d6L')
 console.log(result.total)  // Sum after dropping lowest
-console.log(result.values) // Kept die values, e.g. [6, 4, 3]`} />
+console.log(result.values) // Kept die values, e.g. [6, 4, 3]
+```
+
+</CodeExample>
 
 See the [Roller documentation](/roller/introduction/) for the full API.
 

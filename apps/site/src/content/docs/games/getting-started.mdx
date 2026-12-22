@@ -12,10 +12,18 @@ Install `@randsum/games` and make your first game-specific roll in under a minut
 
 <Tabs>
   <TabItem label="bun">
-    <CodeExample lang="bash" code={`bun add @randsum/games`} />
+
+```bash
+bun add @randsum/games
+```
+
   </TabItem>
   <TabItem label="npm">
-    <CodeExample lang="bash" code={`npm install @randsum/games`} />
+
+```bash
+npm install @randsum/games
+```
+
   </TabItem>
 </Tabs>
 
@@ -25,30 +33,45 @@ This installs `@randsum/roller` automatically as a dependency.
 
 Import from the game's subpath and call `roll()`. That's it.
 
-<CodeExample code={`import { loadTables, roll } from '@randsum/games/salvageunion'
+<CodeExample>
+
+```ts
+import { loadTables, roll } from '@randsum/games/salvageunion'
 
 // Salvage Union's tables come from salvageunion.io: fetch them once, reuse them.
 const tables = await loadTables()
 const { result, total } = roll({ tableName: 'Core Mechanic', tables })
 console.log(result.label)       // 'Nailed it' | 'Success' | 'Tough Choice' | ...
 console.log(result.description) // Full outcome text
-console.log(total)              // d20 roll`} />
+console.log(total)              // d20 roll
+```
+
+</CodeExample>
 
 Pass a table name to roll against any of Salvage Union's tables: combat, salvage, critical injuries and more.
 
-<CodeExample code={`import { loadTables, roll, tableNames } from '@randsum/games/salvageunion'
+<CodeExample>
+
+```ts
+import { loadTables, roll, tableNames } from '@randsum/games/salvageunion'
 
 const tables = await loadTables()
 roll({ tableName: 'Group Initiative', tables }) // Who acts first in combat
 roll({ tableName: 'Critical Injury', tables })  // What happens at 0 HP
 
-console.log(tableNames(tables)) // Every table salvageunion.io publishes`} />
+console.log(tableNames(tables)) // Every table salvageunion.io publishes
+```
+
+</CodeExample>
 
 ## Moderately complex: D&D 5e
 
 The D&D 5e game takes an options object with a modifier, advantage or disadvantage, and critical hit tracking.
 
-<CodeExample code={`import { roll } from '@randsum/games/fifth'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/fifth'
 
 // Simple d20 roll
 const { result, total } = roll()
@@ -67,7 +90,10 @@ const crit = roll({
   crit: true
 })
 console.log(crit.details.criticals)
-// e.g. { isNatural1: false, isNatural20: true }`} />
+// e.g. { isNatural1: false, isNatural20: true }
+```
+
+</CodeExample>
 
 ## Every game follows the same pattern
 
@@ -91,7 +117,10 @@ Game `roll()` functions can throw two types of errors:
 - **`ValidationError`** (from `@randsum/roller`): numeric validation, like out-of-range values
 - **`SchemaError`** (from `@randsum/games`): game-specific issues, like an invalid table name or enum value
 
-<CodeExample code={`import { roll, SchemaError } from '@randsum/games/salvageunion'
+<CodeExample>
+
+```ts
+import { roll, SchemaError } from '@randsum/games/salvageunion'
 import { ValidationError } from '@randsum/roller'
 
 try {
@@ -104,7 +133,10 @@ try {
     // Game-specific error (e.g., invalid table name)
     console.error(e.code, e.message)
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 | Error | Code | When |
 |---|---|---|

@@ -460,13 +460,19 @@ Modifiers can be chained together. Whatever order you write them in, they run in
 
 Roll different dice types in a single expression:
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 // Weapon damage + sneak attack
 roll('1d6+3', '3d6')
 
 // Subtract a die group
-roll('2d12-1d6') // Roll 2d12, subtract 1d6`} />
+roll('2d12-1d6') // Roll 2d12, subtract 1d6
+```
+
+</CodeExample>
 
 ## Common use cases
 

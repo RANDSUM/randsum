@@ -31,22 +31,39 @@ The `@randsum/games/root-rpg` subpath provides mechanics for [Root RPG](https://
 
 <Tabs>
   <TabItem label="bun">
-    <CodeExample lang="bash" code={`bun add @randsum/games`} />
+
+```bash
+bun add @randsum/games
+```
+
   </TabItem>
   <TabItem label="npm">
-    <CodeExample lang="bash" code={`npm install @randsum/games`} />
+
+```bash
+npm install @randsum/games
+```
+
   </TabItem>
 </Tabs>
 
 ## Usage
 
-<CodeExample code={`import { roll } from '@randsum/games/root-rpg'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/root-rpg'
 
 // Roll with a stat bonus
 const { result, total } = roll({ bonus: 2 })
-// result: 'strong_hit' | 'weak_hit' | 'miss'`} />
+// result: 'strong_hit' | 'weak_hit' | 'miss'
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/root-rpg'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/root-rpg'
 
 const { result } = roll({ bonus: 0 })
 
@@ -60,9 +77,15 @@ switch (result) {
   case 'miss':
     // 6- total: failure
     break
-}`} />
+}
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/root-rpg'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/root-rpg'
 
 roll({ bonus: 2 })   // Strong stat
 roll({ bonus: 0 })   // No bonus
@@ -70,7 +93,10 @@ roll({ bonus: -1 })  // Penalty
 
 // Advantage and disadvantage roll 3d6 and keep the best or worst two
 roll({ bonus: 1, rollingWith: 'Advantage' })
-roll({ bonus: 1, rollingWith: 'Disadvantage' })`} />
+roll({ bonus: 1, rollingWith: 'Disadvantage' })
+```
+
+</CodeExample>
 
 ## API
 
@@ -106,7 +132,10 @@ Game `roll()` can throw two types of errors:
 - **`ValidationError`** (from `@randsum/roller`): numeric input out of range, not an integer, or not finite (e.g., `bonus: 9` when the maximum is 5)
 - **`SchemaError`** (from `@randsum/games/root-rpg`): game-specific issues like an invalid `rollingWith` value
 
-<CodeExample code={`import { roll, SchemaError } from '@randsum/games/root-rpg'
+<CodeExample>
+
+```ts
+import { roll, SchemaError } from '@randsum/games/root-rpg'
 import { ValidationError } from '@randsum/roller'
 
 try {
@@ -119,12 +148,21 @@ try {
     // e.g., invalid rollingWith enum value
     console.log(error.code)    // 'INVALID_INPUT_TYPE'
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Types
 
-<CodeExample code={`import type { RootRpgRollResult, GameRollResult, RollRecord } from '@randsum/games/root-rpg'
-import { SchemaError } from '@randsum/games/root-rpg'`} />
+<CodeExample>
+
+```ts
+import type { RootRpgRollResult, GameRollResult, RollRecord } from '@randsum/games/root-rpg'
+import { SchemaError } from '@randsum/games/root-rpg'
+```
+
+</CodeExample>
 
 ## Schema
 

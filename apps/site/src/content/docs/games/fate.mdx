@@ -31,29 +31,52 @@ The `@randsum/games/fate` subpath provides mechanics for [Fate Core](https://www
 
 <Tabs>
   <TabItem label="bun">
-    <CodeExample lang="bash" code={`bun add @randsum/games`} />
+
+```bash
+bun add @randsum/games
+```
+
   </TabItem>
   <TabItem label="npm">
-    <CodeExample lang="bash" code={`npm install @randsum/games`} />
+
+```bash
+npm install @randsum/games
+```
+
   </TabItem>
 </Tabs>
 
 ## Usage
 
-<CodeExample code={`import { roll } from '@randsum/games/fate'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/fate'
 
 // Roll 4dF with no skill modifier
 const { result, total } = roll()
 console.log(total)  // -4 to +4
-console.log(result) // e.g. 'mediocre'`} />
+console.log(result) // e.g. 'mediocre'
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/fate'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/fate'
 
 // Add a skill rating (a rung on the Fate ladder, -2 to +5)
 roll(3)             // scalar overload: skill of +3
-roll({ modifier: 3 }) // object overload: the same roll`} />
+roll({ modifier: 3 }) // object overload: the same roll
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/fate'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/fate'
 
 const { result } = roll({ modifier: 4 })
 
@@ -71,7 +94,10 @@ switch (result) {
   default:
     // Fair and below
     break
-}`} />
+}
+```
+
+</CodeExample>
 
 ## API
 
@@ -118,7 +144,10 @@ Game `roll()` can throw two types of errors:
 - **`ValidationError`** (from `@randsum/roller`): the skill modifier is out of range (`-2` to `+5`), not an integer, or not finite
 - **`SchemaError`** (from `@randsum/games/fate`): game-specific issues like an unmatched ladder rung
 
-<CodeExample code={`import { roll, SchemaError } from '@randsum/games/fate'
+<CodeExample>
+
+```ts
+import { roll, SchemaError } from '@randsum/games/fate'
 import { ValidationError } from '@randsum/roller'
 
 try {
@@ -131,12 +160,21 @@ try {
     // Game-specific error
     console.log(error.code)    // 'NO_TABLE_MATCH'
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Types
 
-<CodeExample code={`import type { FateRollResult, GameRollResult, RollRecord } from '@randsum/games/fate'
-import { SchemaError } from '@randsum/games/fate'`} />
+<CodeExample>
+
+```ts
+import type { FateRollResult, GameRollResult, RollRecord } from '@randsum/games/fate'
+import { SchemaError } from '@randsum/games/fate'
+```
+
+</CodeExample>
 
 ## Schema
 

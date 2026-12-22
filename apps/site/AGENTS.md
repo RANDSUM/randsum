@@ -176,7 +176,10 @@ Starlight component overrides live in `src/components/` and are wired in `astro.
 
 Interactive / shared components:
 
-- `live-repl/` — live code examples (used via `<CodeExample>` in MDX)
+- `live-repl/` — `<CodeExample>` wraps a fenced `ts` block in MDX and adds Open in
+  StackBlitz. Never pass a multi-line sample as an attribute: MDX flattens its
+  indentation (`__tests__/code-samples.test.ts`). Other languages are plain fences.
+- `games/GameCells.astro` — the panel of games on the home page and the games docs
 - `rollers/` — the site's wrappers around `@randsum/ui`: `ServerRoller` (a
   `<randsum-roller>` server-rendered with `@randsum/ui/ssr`, alone or as a React
   island's fallback), `HeroRoller` (the landing hero's compact `Roller`, with

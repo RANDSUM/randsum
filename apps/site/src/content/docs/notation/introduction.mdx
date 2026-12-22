@@ -46,7 +46,10 @@ Parse, validate and transform dice notation strings with `@randsum/roller`. Nota
 
 **Validation**: check if a string is valid dice notation, with type narrowing or structured error details.
 
-<CodeExample code={`import { isDiceNotation, validateNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { isDiceNotation, validateNotation } from '@randsum/roller'
 
 // Type guard: narrows to DiceNotation
 if (isDiceNotation(userInput)) {
@@ -57,18 +60,30 @@ if (isDiceNotation(userInput)) {
 const result = validateNotation(userInput)
 if (!result.valid) {
   console.error(result.error.message)
-}`} />
+}
+```
+
+</CodeExample>
 
 **Parsing**: convert notation strings into structured `ParsedNotationOptions` arrays.
 
-<CodeExample code={`import { notationToOptions } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { notationToOptions } from '@randsum/roller'
 
 const options = notationToOptions('4d6L')
-// [{ quantity: 4, arithmetic: 'add', sides: 6, modifiers: { drop: { lowest: 1 } } }]`} />
+// [{ quantity: 4, arithmetic: 'add', sides: 6, modifiers: { drop: { lowest: 1 } } }]
+```
+
+</CodeExample>
 
 **Transformation**: convert structured options back to notation strings or human-readable descriptions.
 
-<CodeExample code={`import { optionsToNotation, optionsToDescription } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { optionsToNotation, optionsToDescription } from '@randsum/roller'
 
 const options = {
   sides: 6,
@@ -77,20 +92,35 @@ const options = {
 }
 
 optionsToNotation(options)     // '4d6L'
-optionsToDescription(options)  // ['Roll 4 6-sided dice', 'Drop lowest']`} />
+optionsToDescription(options)  // ['Roll 4 6-sided dice', 'Drop lowest']
+```
+
+</CodeExample>
 
 **Suggestion**: offer corrected notation for invalid input.
 
-<CodeExample code={`import { suggestNotationFix } from '@randsum/roller'
+<CodeExample>
 
-suggestNotationFix('4d6 L')  // '4d6L': removes the space`} />
+```ts
+import { suggestNotationFix } from '@randsum/roller'
+
+suggestNotationFix('4d6 L')  // '4d6L': removes the space
+```
+
+</CodeExample>
 
 **Tokenization**: break notation into typed tokens for syntax highlighting or UI display.
 
-<CodeExample code={`import { tokenize } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { tokenize } from '@randsum/roller'
 
 const tokens = tokenize('4d6L+5')
-// Each token has: text, key, category, start, end, description`} />
+// Each token has: text, key, category, start, end, description
+```
+
+</CodeExample>
 
 ## Learn more
 

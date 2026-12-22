@@ -3,7 +3,6 @@ title: Claude connector and MCP server
 description: Add RANDSUM to Claude as a connector, or to any MCP client by URL. The hosted server at api.randsum.dev/mcp gives agents roll, validate and roll_game tools.
 ---
 
-import CodeExample from '../../../components/live-repl/CodeExample.astro'
 
 The **RANDSUM connector** gives Claude real dice in any chat: `roll`,
 `validate` and `roll_game` as tools, backed by `@randsum/roller` and
@@ -30,7 +29,9 @@ Point any client that takes a server URL at `https://api.randsum.dev/mcp`.
 
 **Claude Code** (without the plugin):
 
-<CodeExample lang="bash" code={`claude mcp add --transport http randsum https://api.randsum.dev/mcp`} />
+```bash
+claude mcp add --transport http randsum https://api.randsum.dev/mcp
+```
 
 **Cursor, VS Code, ChatGPT, Codex and others:** add a remote (HTTP) MCP server
 with that URL in the client's MCP settings. No key or header is needed.
@@ -48,7 +49,9 @@ which is the source of truth for install and config.
 
 #### Claude Code
 
-<CodeExample lang="bash" code={`claude mcp add randsum -- bunx -y @randsum/mcp`} />
+```bash
+claude mcp add randsum -- bunx -y @randsum/mcp
+```
 
 #### Claude Desktop
 

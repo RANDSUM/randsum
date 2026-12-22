@@ -17,7 +17,8 @@ head:
       }
 ---
 
-import { Card, CardGrid, Aside } from '@astrojs/starlight/components'
+import { Aside } from '@astrojs/starlight/components'
+import GameCells from '../../../components/games/GameCells.astro'
 import CodeExample from '../../../components/live-repl/CodeExample.astro'
 
 Roll dice for D&D 5e, Blades in the Dark, Daggerheart, Fate Core, PbtA, Root RPG and Salvage Union with typed, game-specific functions. Each game validates input, rolls using the core engine, and interprets the result according to that system's rules.
@@ -26,49 +27,16 @@ Every game runs on `@randsum/roller`, which implements the full [RANDSUM Dice No
 
 ## Available games
 
-<CardGrid>
-  <Card title="Salvage Union" icon="seti:favicon">
-    `@randsum/games/salvageunion`: d20 table rolls for mech combat and salvage operations.
-
-    [View documentation](/games/salvageunion/)
-  </Card>
-  <Card title="D&D 5th Edition" icon="seti:favicon">
-    `@randsum/games/fifth`: ability checks, saving throws and attack rolls with advantage and disadvantage.
-
-    [View documentation](/games/fifth/)
-  </Card>
-  <Card title="Blades in the Dark" icon="seti:favicon">
-    `@randsum/games/blades`: dice pool action rolls with critical, success, partial and failure outcomes.
-
-    [View documentation](/games/blades/)
-  </Card>
-  <Card title="Powered by the Apocalypse" icon="seti:favicon">
-    `@randsum/games/pbta`: 2d6+stat rolls for Dungeon World, Monster of the Week, Apocalypse World and more.
-
-    [View documentation](/games/pbta/)
-  </Card>
-  <Card title="Daggerheart" icon="seti:favicon">
-    `@randsum/games/daggerheart`: Hope and Fear dice with amplification, advantage and disadvantage.
-
-    [View documentation](/games/daggerheart/)
-  </Card>
-  <Card title="Fate Core" icon="seti:favicon">
-    `@randsum/games/fate`: 4dF plus a skill rating, read off the Fate ladder from Terrible to Legendary.
-
-    [View documentation](/games/fate/)
-  </Card>
-  <Card title="Root RPG" icon="seti:favicon">
-    `@randsum/games/root-rpg`: 2d6+bonus with Strong Hit, Weak Hit and Miss outcomes.
-
-    [View documentation](/games/root-rpg/)
-  </Card>
-</CardGrid>
+<GameCells />
 
 ## How they work
 
 Every game follows a three-step pipeline: validate input, roll dice, interpret the result.
 
-<CodeExample code={`import { loadTables, roll } from '@randsum/games/salvageunion'
+<CodeExample>
+
+```ts
+import { loadTables, roll } from '@randsum/games/salvageunion'
 
 // Salvage Union's tables come from salvageunion.io
 const tables = await loadTables()
@@ -80,7 +48,10 @@ const result = roll({ tableName: 'Core Mechanic', tables })
 console.log(result.result.label)       // 'Nailed it' | 'Success' | 'Tough Choice' | ...
 console.log(result.result.description) // full outcome text
 console.log(result.total)              // d20 roll
-console.log(result.rolls)              // raw RollRecord[] from the roller`} />
+console.log(result.rolls)              // raw RollRecord[] from the roller
+```
+
+</CodeExample>
 
 ## Common patterns
 
@@ -97,27 +68,35 @@ Every game shares these characteristics:
 
 | Game | Dice | Input | Outcomes |
 |---|---|---|---|
-| `salvageunion` | 1d20 | `tableName` (string) | Table result with label + description |
-| `fifth` | 1d20 or 2d20 | `modifier`, `rollingWith`, `crit` | Numeric total |
-| `fate` | 4dF | `modifier` (skill rating, -2 to 5) | A Fate ladder rung, `terrible` to `legendary` |
-| `blades` | Nd6 pool | `rating` (number, 0-10) | `critical`, `success`, `partial`, `failure` |
-| `pbta` | 2d6 | `stat`, `forward`, `ongoing`, `rollingWith` | `strong_hit`, `weak_hit`, `miss` |
-| `daggerheart` | Hope/Fear dice | `modifier`, `amplifyHope`, `amplifyFear`, `rollingWith`, `difficulty`, `reaction` | `critical_hope`, `hope`, `fear` |
-| `root-rpg` | 2d6 | `bonus`, `rollingWith` | `strong_hit`, `weak_hit`, `miss` |
+| [`salvageunion`](/games/salvageunion/) | 1d20 | `tableName` (string) | Table result with label + description |
+| [`fifth`](/games/fifth/) | 1d20 or 2d20 | `modifier`, `rollingWith`, `crit` | Numeric total |
+| [`fate`](/games/fate/) | 4dF | `modifier` (skill rating, -2 to 5) | A Fate ladder rung, `terrible` to `legendary` |
+| [`blades`](/games/blades/) | Nd6 pool | `rating` (number, 0-10) | `critical`, `success`, `partial`, `failure` |
+| [`pbta`](/games/pbta/) | 2d6 | `stat`, `forward`, `ongoing`, `rollingWith` | `strong_hit`, `weak_hit`, `miss` |
+| [`daggerheart`](/games/daggerheart/) | Hope/Fear dice | `modifier`, `amplifyHope`, `amplifyFear`, `rollingWith`, `difficulty`, `reaction` | `critical_hope`, `hope`, `fear` |
+| [`root-rpg`](/games/root-rpg/) | 2d6 | `bonus`, `rollingWith` | `strong_hit`, `weak_hit`, `miss` |
 
 ## Installation
 
 Install `@randsum/games` once, then import the game you need via subpath exports. This also installs `@randsum/roller` as a dependency.
 
-<CodeExample lang="bash" code={`bun add @randsum/games`} />
+```bash
+bun add @randsum/games
+```
 
-<CodeExample code={`import { roll } from '@randsum/games/salvageunion'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/games/salvageunion'
 import { roll } from '@randsum/games/fifth'
 import { roll } from '@randsum/games/blades'
 import { roll } from '@randsum/games/pbta'
 import { roll } from '@randsum/games/daggerheart'
 import { roll } from '@randsum/games/fate'
-import { roll } from '@randsum/games/root-rpg'`} />
+import { roll } from '@randsum/games/root-rpg'
+```
+
+</CodeExample>
 
 <Aside type="note" title="Games are data, not code">
 Every game is code-generated from a `.randsum.json` spec, a declarative description of the game's dice mechanics, input validation, and outcome interpretation. The TypeScript you import is produced by a build-time codegen pipeline, not hand-written. See the [Schema Overview](/games/schema/overview/) for how this works.

@@ -31,7 +31,10 @@ Specs are compiled, not interpreted. The old `loadSpec()` and `loadSpecAsync()` 
 
 `validateSpec` checks any value against the `.randsum.json` JSON Schema and returns a structured result instead of throwing:
 
-<CodeExample code={`import { validateSpec } from '@randsum/games/schema'
+<CodeExample>
+
+```ts
+import { validateSpec } from '@randsum/games/schema'
 
 const result = validateSpec(unknownData)
 
@@ -41,7 +44,10 @@ if (!result.valid) {
   }
 } else {
   console.log('Spec is valid')
-}`} />
+}
+```
+
+</CodeExample>
 
 The result is `{ valid: true }` or `{ valid: false, errors }`, where each error has a JSON `path` and a `message`.
 
@@ -49,7 +55,10 @@ The result is `{ valid: true }` or `{ valid: false, errors }`, where each error 
 
 `generateCode` turns a spec into the source of a game module: its input types, `roll()` function, result type and error handling. It returns a `Promise<string>`.
 
-<CodeExample code={`import { generateCode, validateSpec } from '@randsum/games/schema'
+<CodeExample>
+
+```ts
+import { generateCode, validateSpec } from '@randsum/games/schema'
 
 const spec = {
   $schema: 'https://randsum.dev/schemas/v1/randsum.json',
@@ -76,7 +85,10 @@ if (validateSpec(spec).valid) {
   const source = await generateCode(spec)
   // export type SimpleRollResult = 'failure' | 'partial' | 'success'
   // export function roll(input?: Record<string, never>): GameRollResult<...>
-}`} />
+}
+```
+
+</CodeExample>
 
 The generated module imports `roll` from `@randsum/roller/roll` and its shared types and errors from the games package's own `./types` and `./lib/` files, so it is written to sit beside them in `packages/games/src/`. That is how every built-in game is made: `bun run --filter @randsum/games gen` writes each `<game>.generated.ts`.
 
@@ -84,11 +96,17 @@ The generated module imports `roll` from `@randsum/roller/roll` and its shared t
 
 A spec can point at data hosted elsewhere, as Salvage Union's tables do. `resolveExternalRefs` fetches every external `$ref` URL and inlines the data, returning the resolved spec:
 
-<CodeExample code={`import { resolveExternalRefs, validateSpec } from '@randsum/games/schema'
+<CodeExample>
+
+```ts
+import { resolveExternalRefs, validateSpec } from '@randsum/games/schema'
 
 const spec = JSON.parse(rawJson)
 const resolved = await resolveExternalRefs(spec)
-const result = validateSpec(resolved)`} />
+const result = validateSpec(resolved)
+```
+
+</CodeExample>
 
 It throws a `SchemaError` with code `'EXTERNAL_REF_FAILED'` when a reference cannot be fetched.
 
@@ -96,7 +114,10 @@ It throws a `SchemaError` with code `'EXTERNAL_REF_FAILED'` when a reference can
 
 Looks a value up in a range-keyed table, the shape Salvage Union's tables use:
 
-<CodeExample code={`import { lookupByRange } from '@randsum/games/schema'
+<CodeExample>
+
+```ts
+import { lookupByRange } from '@randsum/games/schema'
 
 const table = {
   '15-20': { label: 'Success', value: 'success' },
@@ -106,7 +127,10 @@ const table = {
 
 const match = lookupByRange(table, 18)
 console.log(match.key)            // '15-20'
-console.log(match.result.label)   // 'Success'`} />
+console.log(match.result.label)   // 'Success'
+```
+
+</CodeExample>
 
 ## Other exports
 

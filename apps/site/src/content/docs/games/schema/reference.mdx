@@ -3,21 +3,22 @@ title: Schema reference
 description: Field-by-field documentation for .randsum.json game specs. Covers metadata, pools, tables, outcomes, inputs, dice, modifiers, resolve, conditionals, and details.
 ---
 
-import CodeExample from '../../../../components/live-repl/CodeExample.astro'
 import { Aside } from '@astrojs/starlight/components'
 
 Every `.randsum.json` spec conforms to the JSON Schema at `https://randsum.dev/schemas/v1/randsum.json` (referenced via `$schema`). This page documents every field.
 
 ## Top-level fields
 
-<CodeExample lang="json" code={`{
+```json
+{
   "$schema": "https://randsum.dev/schemas/v1/randsum.json",
   "name": "Blades in the Dark",
   "shortcode": "blades",
   "version": "1.0.0",
   "game_url": "https://bladesinthedark.com",
   "srd_url": "https://bladesinthedark.com/basics"
-}`} />
+}
+```
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -33,11 +34,13 @@ Every `.randsum.json` spec conforms to the JSON Schema at `https://randsum.dev/s
 
 Named dice pool definitions. Each pool describes a type of die used by the game.
 
-<CodeExample lang="json" code={`"pools": {
+```json
+"pools": {
   "actionDice": { "sides": 6 },
   "hope": { "sides": 12 },
   "fear": { "sides": 12 }
-}`} />
+}
+```
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -49,7 +52,8 @@ Pools are referenced elsewhere in the spec via `{ "$ref": "#/pools/{poolName}" }
 
 Lookup tables that map numeric results to string outcomes. Each table has an array of `ranges`.
 
-<CodeExample lang="json" code={`"tables": {
+```json
+"tables": {
   "coreMechanic": {
     "ranges": [
       {
@@ -61,7 +65,8 @@ Lookup tables that map numeric results to string outcomes. Each table has an arr
       { "min": 1, "max": 3, "result": "failure" }
     ]
   }
-}`} />
+}
+```
 
 ### Range entries
 
@@ -79,10 +84,12 @@ Each entry in the `ranges` array matches a roll total (or pool condition) to a r
 
 Inspects the raw die values before modifiers, not the total. Used for mechanics like Blades criticals (two or more 6s).
 
-<CodeExample lang="json" code={`"poolCondition": {
+```json
+"poolCondition": {
   "countWhere": { "operator": "=", "value": 6 },
   "atLeast": 2
-}`} />
+}
+```
 
 | Field | Type | Description |
 |---|---|---|
@@ -97,7 +104,8 @@ Inspects the raw die values before modifiers, not the total. Used for mechanics 
 
 Named outcome definitions that can be referenced by `$ref`. An outcome either delegates to a table or defines its own inline ranges.
 
-<CodeExample lang="json" code={`"outcomes": {
+```json
+"outcomes": {
   "coreMechanicOutcome": { "tableLookup": { "$ref": "#/tables/coreMechanic" } },
   "desperateActionOutcome": {
     "ranges": [
@@ -106,7 +114,8 @@ Named outcome definitions that can be referenced by `$ref`. An outcome either de
       { "min": 1, "max": 3, "result": "failure" }
     ]
   }
-}`} />
+}
+```
 
 | Field | Type | Description |
 |---|---|---|
@@ -121,7 +130,8 @@ The core of the spec. Defines inputs, dice configuration, modifiers, resolution,
 
 Defines what the caller passes to the game's `roll()` function. Each key becomes a property on the input object (or a positional argument for single-input games).
 
-<CodeExample lang="json" code={`"inputs": {
+```json
+"inputs": {
   "rating": {
     "type": "integer",
     "minimum": 0,
@@ -139,7 +149,8 @@ Defines what the caller passes to the game's `roll()` function. Each key becomes
     "optional": true,
     "description": "When true, check for natural 1 and natural 20"
   }
-}`} />
+}
+```
 
 | Field | Type | Description |
 |---|---|---|
@@ -157,10 +168,12 @@ Codegen produces `validateFinite()`, `validateInteger()` and `validateRange()` c
 
 Configures the dice to roll. For single-pool games.
 
-<CodeExample lang="json" code={`"dice": {
+```json
+"dice": {
   "pool": { "$ref": "#/pools/actionDice" },
   "quantity": { "$input": "rating" }
-}`} />
+}
+```
 
 | Field | Type | Description |
 |---|---|---|
@@ -171,10 +184,12 @@ Configures the dice to roll. For single-pool games.
 
 For multi-pool games (e.g., Daggerheart's hope/fear dice). Each key names a pool that can be referenced in `resolve` and `details`.
 
-<CodeExample lang="json" code={`"dicePools": {
+```json
+"dicePools": {
   "hope": { "pool": { "sides": { "$input": "amplifyHope", "ifTrue": 20, "ifFalse": 12 } } },
   "fear": { "pool": { "sides": { "$input": "amplifyFear", "ifTrue": 20, "ifFalse": 12 } } }
-}`} />
+}
+```
 
 Dynamic sides use `{ "$input": string, "ifTrue": number, "ifFalse": number }` for boolean-conditional values.
 
@@ -182,13 +197,15 @@ Dynamic sides use `{ "$input": string, "ifTrue": number, "ifFalse": number }` fo
 
 Pools that are only rolled when a condition is met. Used for Daggerheart's advantage/disadvantage extra die.
 
-<CodeExample lang="json" code={`"conditionalPools": {
+```json
+"conditionalPools": {
   "advantage": {
     "condition": { "input": "rollingWith", "operator": "=", "value": "Advantage" },
     "pool": { "sides": 6 },
     "arithmetic": "add"
   }
-}`} />
+}
+```
 
 | Field | Type | Description |
 |---|---|---|
@@ -200,10 +217,12 @@ Pools that are only rolled when a condition is met. Used for Daggerheart's advan
 
 Array of modifier operations applied to the dice. Modifiers run in the order specified.
 
-<CodeExample lang="json" code={`"modify": [
+```json
+"modify": [
   { "keepHighest": 1 },
   { "add": { "$input": "modifier" } }
-]`} />
+]
+```
 
 Available modifiers:
 
@@ -232,13 +251,15 @@ How the roll total is determined.
 
 #### `comparePoolHighest`
 
-<CodeExample lang="json" code={`"resolve": {
+```json
+"resolve": {
   "comparePoolHighest": {
     "pools": ["hope", "fear"],
     "ties": "critical_hope",
     "outcomes": { "hope": "hope", "fear": "fear" }
   }
-}`} />
+}
+```
 
 | Field | Type | Description |
 |---|---|---|
@@ -250,13 +271,14 @@ How the roll total is determined.
 
 The tables stay with their owner. The generated module ships no copy: `roll()` takes the list as `tables`, and `loadTables()` fetches it from `url`.
 
-<CodeExample lang="json" code={`"resolve": {
+```json
+"resolve": {
   "remoteTableLookup": {
     "url": "https://salvageunion.io/schema/roll-tables.json",
     "find": {
       "field": "name",
       "input": "tableName",
-      "errorMessage": "Invalid table name: \\"\${value}\\""
+      "errorMessage": "Invalid table name: \"${value}\""
     },
     "tableField": "table",
     "resultMapping": {
@@ -268,19 +290,23 @@ The tables stay with their owner. The generated module ships no copy: `roll()` t
       "roll": { "expr": "total" }
     }
   }
-}`} />
+}
+```
 
 ### `roll.postResolveModifiers`
 
 Modifiers applied after resolution. Used when the resolve step produces a non-sum result (e.g., Daggerheart applies the stat modifier after comparing hope/fear pools).
 
-<CodeExample lang="json" code={`"postResolveModifiers": [{ "add": { "$input": "modifier" } }]`} />
+```json
+"postResolveModifiers": [{ "add": { "$input": "modifier" } }]
+```
 
 ### `roll.outcome`
 
 Determines the string outcome from the numeric total. Either a `$ref` to a named outcome or inline ranges.
 
-<CodeExample lang="json" code={`// Reference a named outcome
+```json
+// Reference a named outcome
 "outcome": { "$ref": "#/outcomes/coreMechanicOutcome" }
 
 // Inline ranges
@@ -290,7 +316,8 @@ Determines the string outcome from the numeric total. Either a `$ref` to a named
     { "min": 7, "max": 9, "result": "weak_hit" },
     { "min": -11, "max": 6, "result": "miss" }
   ]
-}`} />
+}
+```
 
 Games without an `outcome` field return a numeric `result` (like D&D 5e).
 
@@ -298,7 +325,8 @@ Games without an `outcome` field return a numeric `result` (like D&D 5e).
 
 Additional structured data attached to the `GameRollResult.details` field. Each key becomes a property on the details object.
 
-<CodeExample lang="json" code={`"details": {
+```json
+"details": {
   "criticals": {
     "when": { "input": "crit" },
     "value": {
@@ -310,7 +338,8 @@ Additional structured data attached to the `GameRollResult.details` field. Each 
       }
     }
   }
-}`} />
+}
+```
 
 Detail values can be:
 
@@ -340,7 +369,8 @@ Inspects a specific die in the roll results.
 
 Conditional overrides that change the roll behavior based on input values. Each entry has a `condition` and an `override` that replaces specific fields.
 
-<CodeExample lang="json" code={`"when": [
+```json
+"when": [
   {
     "condition": { "input": "rating", "operator": "=", "value": 0 },
     "override": {
@@ -349,7 +379,8 @@ Conditional overrides that change the roll behavior based on input values. Each 
       "outcome": { "$ref": "#/outcomes/desperateActionOutcome" }
     }
   }
-]`} />
+]
+```
 
 #### Condition
 
@@ -369,9 +400,11 @@ When multiple `when` entries match, they are evaluated in order and the first ma
 
 Specs use JSON Pointer-style references (`$ref`) to avoid duplication. References always point within the same spec file using the `#/` prefix.
 
-<CodeExample lang="json" code={`{ "$ref": "#/pools/actionDice" }     // resolves to pools.actionDice
+```json
+{ "$ref": "#/pools/actionDice" }     // resolves to pools.actionDice
 { "$ref": "#/tables/coreMechanic" }   // resolves to tables.coreMechanic
-{ "$ref": "#/outcomes/coreMechanicOutcome" } // resolves to outcomes.coreMechanicOutcome`} />
+{ "$ref": "#/outcomes/coreMechanicOutcome" } // resolves to outcomes.coreMechanicOutcome
+```
 
 ## Complete example
 

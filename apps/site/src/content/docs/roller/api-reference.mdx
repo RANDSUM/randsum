@@ -13,7 +13,10 @@ Everything exported from `@randsum/roller`. Notation parsing is built in, so the
 
 Roll dice. Accepts numbers, notation strings, options objects, or any combination. An optional `RollConfig` object can be passed as the last argument to customize the random function.
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 roll(20)                    // number: 1d20
 roll('4d6L')                // notation string
@@ -24,7 +27,10 @@ roll('5d6W')                // D6 System wild die
 roll('g6')                  // geometric die
 roll('3DD6')                // draw die
 roll('4d6Lx6')              // repeat operator
-roll('2d6+3[fire]')         // annotation`} />
+roll('2d6+3[fire]')         // annotation
+```
+
+</CodeExample>
 
 **Signature:**
 
@@ -39,7 +45,10 @@ function roll<T = string>(
 
 Validate a dice notation string and return a detailed result with parsed structure or error.
 
-<CodeExample code={`import { validateNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { validateNotation } from '@randsum/roller'
 
 const result = validateNotation('4d6L')
 if (result.valid) {
@@ -48,7 +57,10 @@ if (result.valid) {
   console.log(result.description)  // [['Roll 4 6-sided dice', 'Drop lowest']]
 } else {
   console.log(result.error)        // { message, argument, position? }
-}`} />
+}
+```
+
+</CodeExample>
 
 **Signature:**
 
@@ -60,12 +72,18 @@ function validateNotation(notation: string): ValidationResult
 
 Type guard that checks whether a string is valid dice notation.
 
-<CodeExample code={`import { isDiceNotation } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { isDiceNotation } from '@randsum/roller'
 
 if (isDiceNotation(userInput)) {
   // userInput is now typed as DiceNotation
   const result = roll(userInput)
-}`} />
+}
+```
+
+</CodeExample>
 
 **Signature:**
 

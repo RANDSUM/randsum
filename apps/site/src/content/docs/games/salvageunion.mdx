@@ -32,10 +32,18 @@ The `@randsum/games/salvageunion` subpath provides mechanics for [Salvage Union]
 
 <Tabs>
   <TabItem label="bun">
-    <CodeExample lang="bash" code={`bun add @randsum/games`} />
+
+```bash
+bun add @randsum/games
+```
+
   </TabItem>
   <TabItem label="npm">
-    <CodeExample lang="bash" code={`npm install @randsum/games`} />
+
+```bash
+npm install @randsum/games
+```
+
   </TabItem>
 </Tabs>
 
@@ -43,22 +51,34 @@ The `@randsum/games/salvageunion` subpath provides mechanics for [Salvage Union]
 
 Salvage Union's tables belong to [salvageunion.io](https://salvageunion.io), which publishes them at `TABLES_URL`. RANDSUM ships no copy: fetch the list once with `loadTables()`, keep it, and pass it to every roll.
 
-<CodeExample code={`import { loadTables, roll } from '@randsum/games/salvageunion'
+<CodeExample>
+
+```ts
+import { loadTables, roll } from '@randsum/games/salvageunion'
 
 const tables = await loadTables()
 
 // Roll on the Core Mechanic table
-const result = roll({ tableName: 'Core Mechanic', tables })`} />
+const result = roll({ tableName: 'Core Mechanic', tables })
+```
 
-<CodeExample code={`import { loadTables, roll } from '@randsum/games/salvageunion'
+</CodeExample>
+
+<CodeExample>
+
+```ts
+import { loadTables, roll } from '@randsum/games/salvageunion'
 
 const tables = await loadTables()
 const { result } = roll({ tableName: 'Core Mechanic', tables })
 const { label, description, roll: rollValue } = result
 
-console.log(\`\${rollValue} - \${label}\`)
+console.log(`${rollValue} - ${label}`)
 // e.g., "16 - Success"
-console.log(description)`} />
+console.log(description)
+```
+
+</CodeExample>
 
 If your app already has the tables (salvageunion.io's own apps do), pass those instead: any list of `{ name, table }` entries works.
 
@@ -106,7 +126,10 @@ The `SalvageunionRollResult` interface includes:
 
 A name the list does not have throws a `SchemaError`:
 
-<CodeExample code={`import { loadTables, roll, SchemaError } from '@randsum/games/salvageunion'
+<CodeExample>
+
+```ts
+import { loadTables, roll, SchemaError } from '@randsum/games/salvageunion'
 
 const tables = await loadTables()
 try {
@@ -116,12 +139,21 @@ try {
     console.log(error.code)    // 'NO_TABLE_MATCH'
     console.log(error.message) // 'Invalid Salvage Union table name: "Not A Real Table"'
   }
-}`} />
+}
+```
+
+</CodeExample>
 
 ## Types
 
-<CodeExample code={`import type { RemoteTable, SalvageunionRollResult, GameRollResult, RollRecord } from '@randsum/games/salvageunion'
-import { loadTables, roll, SchemaError, TABLES_URL, tableNames } from '@randsum/games/salvageunion'`} />
+<CodeExample>
+
+```ts
+import type { RemoteTable, SalvageunionRollResult, GameRollResult, RollRecord } from '@randsum/games/salvageunion'
+import { loadTables, roll, SchemaError, TABLES_URL, tableNames } from '@randsum/games/salvageunion'
+```
+
+</CodeExample>
 
 ## Schema
 

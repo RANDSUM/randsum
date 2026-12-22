@@ -58,16 +58,25 @@ Roll dice with a single function call: numbers, notation strings, or options obj
 
 Pass a number to roll one die with that many sides.
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 const result = roll(20)
-console.log(result.total) // 1-20`} />
+console.log(result.total) // 1-20
+```
+
+</CodeExample>
 
 ### Notation string
 
 Pass a [RANDSUM Dice Notation](/notation/randsum-dice-notation/) string for complex rolls.
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 // 4d6, drop the lowest
 const abilityScore = roll('4d6L')
@@ -76,7 +85,10 @@ const abilityScore = roll('4d6L')
 const attack = roll('2d20K+5')
 
 // Exploding d6s with rerolls below 3
-const wild = roll('4d6R{<3}!')`} />
+const wild = roll('4d6R{<3}!')
+```
+
+</CodeExample>
 
 <NotationRoller defaultNotation="4d6L" />
 
@@ -84,7 +96,10 @@ const wild = roll('4d6R{<3}!')`} />
 
 Pass a typed object for full control over the roll without notation parsing.
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 const result = roll({
   sides: 6,
@@ -95,15 +110,24 @@ const result = roll({
   }
 })
 
-console.log(result.total)  // Sum of best 3d6 + 2`} />
+console.log(result.total)  // Sum of best 3d6 + 2
+```
+
+</CodeExample>
 
 All three input types produce the same `RollerRollResult`, so you can mix them in a single call:
 
-<CodeExample code={`import { roll } from '@randsum/roller'
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
 
 // Combine multiple arguments into one total
 const result = roll('1d6+3', '3d6')
-console.log(result.total) // 1d6 + 3 + 3d6`} />
+console.log(result.total) // 1d6 + 3 + 3d6
+```
+
+</CodeExample>
 
 ## Notation quick reference
 
