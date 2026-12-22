@@ -3,6 +3,7 @@ import type { GameShortcode } from '@randsum/games'
 import type { InputDeclaration } from '@randsum/games/schema'
 import {
   errorCode,
+  faultRecord,
   GAME_INPUTS,
   isCallerError,
   isRequiredInput,
@@ -241,7 +242,7 @@ function attempt(produce: () => unknown): V1Result {
 function failed(error: unknown): V1Result {
   const code = errorCode(error)
   if (error instanceof Error && isCallerError(error)) return fail(400, error.message, { code })
-  console.error(error)
+  console.error(faultRecord(error))
   // The game's owner could not be reached or answered nonsense (salvageunion.io).
   if (error instanceof Error && code === 'EXTERNAL_REF_FAILED') {
     return fail(502, error.message, { code })

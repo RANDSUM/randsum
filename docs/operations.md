@@ -263,8 +263,10 @@ bun run --cwd apps/discord-bot wrangler tail --name randsum-discord-bot   # live
 ```
 
 Observability is enabled in `wrangler.jsonc`, so Workers Logs in the dashboard
-is the durable view. A command that fails unexpectedly logs one JSON line there
-naming the command and the error, and the API and MCP server do the same.
+is the durable view. A fault there is logged at error level with its name,
+message and stack, and the API and MCP server do the same; a user's own mistake
+is not logged. A Cloudflare alert, "RANDSUM API and bot errors", emails when these
+rise well above normal.
 `.github/workflows/smoke-live.yml` probes the endpoint after each deploy and every
 three hours.
 

@@ -465,6 +465,10 @@ describe('error logging', () => {
       expect(logged).not.toHaveBeenCalled()
       DISPATCH_OPTIONS.onError?.(new TypeError('undefined is not a function'), undefined)
       expect(logged).toHaveBeenCalledTimes(1)
+      expect(logged.mock.calls[0]?.[0]).toMatchObject({
+        name: 'TypeError',
+        message: 'undefined is not a function'
+      })
     } finally {
       logged.mockRestore()
     }

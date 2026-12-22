@@ -13,7 +13,7 @@
  * and token requests for clients that insist on signing in, but `/mcp` never
  * reads the token.
  */
-import { handleMcpRequest } from '@randsum/mcp/remote'
+import { faultRecord, handleMcpRequest } from '@randsum/mcp/remote'
 import { handleOAuth, OAUTH_PATHS } from './oauth'
 import { handleV1 } from './v1'
 
@@ -134,7 +134,7 @@ export default {
     try {
       return withCors(await route(request))
     } catch (error) {
-      console.error(error)
+      console.error(faultRecord(error))
       return withCors(json({ error: 'Internal error.' }, 500))
     }
   }
