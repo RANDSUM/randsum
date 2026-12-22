@@ -172,6 +172,11 @@ Wrangler stays installed in every app (cf bundles through it), and these
 commands name the Worker with `--name`, so they need no config file and work
 for the cf-deployed api and bot too.
 
+Keep rollouts at 100%. `cf deploy` refuses a non-interactive deploy while a
+Worker has an active traffic split (a gradual `wrangler versions deploy`), so a
+split on the api or the bot turns their next CI deploy red until someone deploys
+by hand. A rollback is a 100% deploy of an older version, so it does not do this.
+
 > **`wrangler rollback` restores code, not configuration.** Custom domains,
 > routes and vars live on the Worker rather than in the version, so a rollback
 > will not undo a bad `routes` change. Fix that by deploying a corrected config.

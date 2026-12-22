@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from 'cf/config'
+import { bindings, type CloudflareConfig, defineConfig } from 'cf/config'
 
 // Cloudflare Worker for the Discord bot — HTTP interactions.
 //
@@ -10,7 +10,8 @@ import { bindings, defineConfig } from 'cf/config'
 // `cf deploy` hands the build to Wrangler, which bundles the TypeScript entry
 // directly, which is why this app has no `build` script — there is no artifact
 // to produce ahead of the deploy. Bundler options live in wrangler.config.ts.
-export default defineConfig({
+// Annotated because the repo builds with isolatedDeclarations.
+const config: CloudflareConfig = defineConfig({
   worker: {
     name: 'randsum-discord-bot',
     entrypoint: './src/worker/index.ts',
@@ -57,3 +58,5 @@ export default defineConfig({
     }
   }
 })
+
+export default config

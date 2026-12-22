@@ -1,11 +1,12 @@
-import { bindings, defineConfig } from 'cf/config'
+import { bindings, type CloudflareConfig, defineConfig } from 'cf/config'
 
 // Cloudflare Worker for api.randsum.dev: the /v1 REST API and the /mcp remote
 // MCP server (the Claude connector's URL). `cf deploy` hands the build to
 // Wrangler, which bundles the TypeScript entry itself, so like the bot this app
 // has no `build` script; its workspace dependencies must be built first, because
 // their exports point at dist. Bundler options live in wrangler.config.ts.
-export default defineConfig({
+// Annotated because the repo builds with isolatedDeclarations.
+const config: CloudflareConfig = defineConfig({
   worker: {
     name: 'randsum-api',
     entrypoint: './src/index.ts',
@@ -38,3 +39,5 @@ export default defineConfig({
     }
   }
 })
+
+export default config
