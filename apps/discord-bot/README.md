@@ -88,11 +88,11 @@ registration. Unset, it registers globally, as the deploy job does.
 ### Run the Bot
 
 ```bash
-# Local Worker, via wrangler
+# Local Worker, via cf dev
 bun run dev
 ```
 
-There is no `build` or `start` — wrangler compiles `src/worker/index.ts` directly, and there is
+There is no `build` or `start` — `cf` has Wrangler compile `src/worker/index.ts` directly, and there is
 no long-lived process to start.
 
 ### Available Commands
@@ -161,7 +161,7 @@ bun run typecheck
 
 ## Deployment
 
-The bot deploys to **Cloudflare Workers** from [`wrangler.jsonc`](./wrangler.jsonc), via
+The bot deploys to **Cloudflare Workers** from [`cloudflare.config.ts`](./cloudflare.config.ts) with `cf deploy`, via
 `.github/workflows/deploy-cloudflare.yml` once CI is green on `main`. Discord POSTs interactions to
 `https://bot.randsum.dev/`.
 

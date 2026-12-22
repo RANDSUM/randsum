@@ -18,8 +18,8 @@
  * CI job feeding the CI Success gate, so a newly-added package that forgets a
  * standard script fails the build instead of quietly opting out.
  *
- * It also asserts that every apps/<app>/wrangler*.jsonc declares the same
- * `compatibility_date`, so every Worker shares one runtime baseline and no
+ * It also asserts that every Worker config (apps/<app>/wrangler*.jsonc and
+ * apps/<app>/cloudflare.config.ts) declares the same compatibility date, so every Worker shares one runtime baseline and no
  * config comment can claim a match that is not there.
  *
  * Config parity it also holds:
@@ -47,11 +47,11 @@ const REQUIRED_SCRIPTS = ['test', 'typecheck', 'check'] as const
 // reviewable opt-out — a package cannot silently drop `build` without appearing
 // in this list.
 //
-// `@randsum/discord-bot` is exempt because wrangler compiles `src/worker/index.ts`
-// itself at deploy time. It had a `build` only while it also shipped a Node
+// `@randsum/discord-bot` is exempt because `cf deploy` has Wrangler compile
+// `src/worker/index.ts` at deploy time. It had a `build` only while it also shipped a Node
 // gateway process that bunup had to bundle for a host to run; with that gone
-// there is no artifact left to produce. `@randsum/api` is the same case: wrangler
-// compiles `src/index.ts` at deploy time.
+// there is no artifact left to produce. `@randsum/api` is the same case: its
+// `src/index.ts` is compiled at deploy time.
 const BUILD_EXEMPT = new Set<string>(['@randsum/api', '@randsum/discord-bot'])
 
 const WORKSPACE_DIRS = ['packages', 'apps'] as const
@@ -100,19 +100,20 @@ for (const { dir, manifest } of manifests) {
   }
 }
 
-// One compatibility_date across every apps/<app>/wrangler*.jsonc (the site also
-// ships wrangler.notation.jsonc, the notation.randsum.dev redirect). A targeted
-// regex rather than a JSONC parse: the files carry comments, and only this one
-// key matters here.
-const COMPAT_DATE = /^\s*"compatibility_date"\s*:\s*"([^"]+)"/m
+// One compatibility date across every Worker config: the Wrangler files the
+// site still deploys with (wrangler.jsonc, wrangler.notation.jsonc,
+// wrangler.app.jsonc) and the cf configs (cloudflare.config.ts) of the api and
+// the bot. A targeted regex rather than a parse: the files carry comments, the
+// cf config is TypeScript, and only this one key matters here.
+const COMPAT_DATE = /^\s*(?:"compatibility_date"\s*:\s*"|compatibilityDate\s*:\s*')([^"']+)["']/m
 
 const appsDir = join(ROOT, 'apps')
-const WRANGLER_CONFIG = /^wrangler(\.[a-z-]+)?\.jsonc$/
+const WORKER_CONFIG = /^(wrangler(\.[a-z-]+)?\.jsonc|cloudflare\.config\.ts)$/
 const compatDates = readdirSync(appsDir)
   .filter(entry => statSync(join(appsDir, entry)).isDirectory())
   .flatMap(entry =>
     readdirSync(join(appsDir, entry))
-      .filter(file => WRANGLER_CONFIG.test(file))
+      .filter(file => WORKER_CONFIG.test(file))
       .map(file => join(appsDir, entry, file))
   )
   .map(path => ({
@@ -123,7 +124,7 @@ const compatDates = readdirSync(appsDir)
 const distinctDates = new Set(compatDates.map(({ date }) => date))
 const compatProblem =
   distinctDates.size > 1 || distinctDates.has(undefined)
-    ? 'Every apps/<app>/wrangler*.jsonc must declare the same compatibility_date:\n\n' +
+    ? 'Every Worker config under apps/ must declare the same compatibility date:\n\n' +
       compatDates.map(({ path, date }) => `  ${path}: ${date ?? 'missing'}`).join('\n') +
       "\n\nSet them to one date, no newer than the pinned wrangler's workerd supports."
     : undefined
