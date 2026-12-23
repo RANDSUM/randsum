@@ -14,12 +14,42 @@ describe('modifier interactions', () => {
   })
 
   describe('notation with one modifier split by another', () => {
-    test('4d6!L! explodes the dice and drops the lowest', () => {
-      const result = roll('4d6!L!', { randomFn: () => 0.99 })
-      const record = result.rolls[0]
-      expect(record?.notation).toBe('4d6!L')
-      expect(record?.initialRolls).toHaveLength(4)
-      expect(record?.rolls.length).toBeGreaterThan(4)
+    test('a negative plus and a minus with a total modifier between them throw', () => {
+      expect(() =>
+        roll({ sides: 6, quantity: 4, modifiers: { plus: -3, multiply: 2, minus: 1 } })
+      ).toThrow(/next to each other/)
+      expect(
+        roll({ sides: 6, quantity: 4, modifiers: { plus: -3, minus: 1, multiply: 2 } }).rolls[0]
+          ?.notation
+      ).toBe('4d6-3-1*2')
+      // Sort only orders the dice, so it does not come between them
+      expect(() =>
+        roll({
+          sides: 6,
+          quantity: 4,
+          modifiers: { plus: -2, sort: 'asc', minus: 1 }
+        })
+      ).not.toThrow()
+    })
+
+    test('4d6!L! is rejected: read left to right it explodes twice', () => {
+      expect(() => roll('4d6!L!')).toThrow(/not valid dice notation/)
+    })
+
+    test('a Keep then a Drop that leaves no dice throws', () => {
+      expect(() => roll('2d20K1H')).toThrow(/Cannot drop 1 of the 1 dice kept/)
+      expect(() => roll('4d6K2L2')).toThrow(/Cannot drop 2 of the 2 dice kept/)
+      expect(roll('4d6K2L').rolls[0]?.rolls).toHaveLength(1)
+      expect(roll('2d20HK1').rolls[0]?.rolls).toHaveLength(1)
+    })
+
+    test('a wild die after a drop or keep throws: it could be the die removed', () => {
+      expect(() => roll('5d6LW')).toThrow(/not valid dice notation/)
+      expect(() => roll('5d6K3W')).toThrow(/not valid dice notation/)
+      expect(() =>
+        roll({ sides: 6, quantity: 5, modifiers: { drop: { lowest: 1 }, wildDie: true } })
+      ).toThrow(/could remove it/)
+      expect(roll('5d6WL').rolls[0]?.rolls.length).toBeGreaterThanOrEqual(2)
     })
 
     test('5d6KmL drops the lowest two and the highest one', () => {
@@ -76,7 +106,8 @@ describe('modifier interactions', () => {
       const result = roll({
         sides: 6,
         quantity: 3,
-        modifiers: { unique: true, reroll: { exact: [1] } }
+        // Reroll first: a Unique written before it could see its reroll repeat a die
+        modifiers: { reroll: { exact: [1] }, unique: true }
       })
       const rolls = result.rolls[0]?.rolls ?? []
       const uniqueSet = new Set(rolls)

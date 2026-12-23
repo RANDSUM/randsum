@@ -32,6 +32,7 @@ const SPELLINGS: readonly (readonly [string, string])[] = [
   ['4d10max8', '4d10C{>8}'],
   ['4d10min3max8', '4d10C{<3,>8}'],
   ['4d10max8min3', '4d10C{<3,>8}'],
+  ['4d10dl1min3+2max8', '4d10LC{<3,>8}+2'],
   ['10d20cs>10', '10d20#{>10}'],
   ['10d6cs', '10d6#{=6}'],
   ['10d6cs5', '10d6#{5}'],
@@ -129,7 +130,11 @@ describe('Foundry forms RDN lacks are rejected where they stand', () => {
     ['4d10cs>=8df1df2', 9, 'appears twice'],
     ['4dFcs>0df', 3, 'only as'],
     ['1d4294967296even', 12, 'at most 100 sides'],
-    ['1d50000000even', 10, 'at most 100 sides']
+    ['1d50000000even', 10, 'at most 100 sides'],
+    ['4d6max3!min2', 7, 'cannot come between them'],
+    ['1d6x10+1', 3, 'cannot roll'],
+    ['4d6x7L', 3, 'cannot roll'],
+    ['4d6min2R{1}max5', 7, 'cannot come between them']
   ])('%s', (notation, position, message) => {
     const parsed = parseNotation(notation)
     expect(parsed.valid).toBe(false)

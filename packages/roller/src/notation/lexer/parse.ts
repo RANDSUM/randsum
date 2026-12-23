@@ -1,8 +1,9 @@
 import type { Lexeme } from './scan'
 import type { PoolKind } from './specs'
-import type { FoundryPool } from './foundry'
+import type { FoundryForm, FoundryPool } from './foundry'
 import { rewriteFoundry } from './foundry'
 import { lexModifier, scan } from './scan'
+import { MODIFIER_SPECS } from './specs'
 
 /** Maximum notation length accepted by every public surface (RDN safety limit). */
 const MAX_NOTATION_LENGTH = 1000
@@ -42,10 +43,55 @@ export interface ParseResult {
 
 const COUNT_FAMILY_KEYS = new Set(['#{..}', 'S{..}', 'F{..}'])
 
+// The options key each lexeme fills. Keep Middle (`Km`) writes a Drop; other
+// Keeps fill their own `keep`.
+const OPTION_KEY_BY_LEXEME_KEY = new Map(MODIFIER_SPECS.map(spec => [spec.key, spec.schema.name]))
+const KEEP_MIDDLE = /^k(?:h)?m/i
+const CONDITIONAL_DROP = /^d\{/i
+// Adding and subtracting commute, so one may sit between the other's repeats.
+const COMMUTES: Readonly<Record<string, string>> = { minus: 'plus' }
+// Total modifiers (and Sort) run once the pool is final, so only a modifier of the
+// same side can come between two repeats and change what they do.
+const AFTER_POOL = new Set(['Scale', 'Reinterpret', 'Order'])
+
+/**
+ * A repeat of a merging modifier (`+1`, `L`) that a different modifier on its own
+ * side was written between, as in `2d6+1*2+3` or `4d6L!L`. Repeats merge and run
+ * once, at the first, so read left to right that notation would not roll as written.
+ */
+function splitRepeat(bound: readonly Lexeme[]): Lexeme | undefined {
+  // A lexeme belongs to its schema, whose lexemes are parsed together, and to the
+  // options key it fills; `Km` is a Keep that fills `drop`. Both must stay together.
+  const groupsOf = (t: Lexeme): readonly string[] => {
+    const schema = OPTION_KEY_BY_LEXEME_KEY.get(t.key) ?? t.key
+    const optionKey = t.key === 'K' && KEEP_MIDDLE.test(t.text) ? 'drop' : schema
+    return schema === optionKey ? [schema] : [schema, optionKey]
+  }
+  const family = (group: string): string => COMMUTES[group] ?? group
+  // Per group seen so far: its side, and whether another modifier of that side
+  // has come since. One pass, and at most a few entries per modifier kind.
+  const seen = new Map<string, { afterPool: boolean; split: boolean }>()
+  for (const t of bound) {
+    // Sort only orders the dice for display, so it splits nothing.
+    if (t.role !== 'modifier' || t.category === 'Order') continue
+    const afterPool = AFTER_POOL.has(t.category)
+    const groups = groupsOf(t)
+    if (groups.some(group => seen.get(group)?.split)) return t
+    const families = new Set(groups.map(family))
+    for (const [group, entry] of seen) {
+      if (entry.afterPool === afterPool && !families.has(family(group))) entry.split = true
+    }
+    for (const group of groups) {
+      if (!seen.has(group)) seen.set(group, { afterPool, split: false })
+    }
+  }
+  return undefined
+}
+
 /** Modifier lexemes whose repeats sum (`+2+3`, `LL`), so a pool may hold several. */
 const SUMMING = /^(?:[+-]\d+|ms\{\d+\}|[LH]\d*)$/i
 
-/** Flags that say the same thing twice (`4d6!L!`), so a repeat loses nothing. */
+/** Flags that say the same thing twice (`4d6UU`), so a repeat loses nothing. */
 const FLAG = /^(?:!|!!|!p|!i|!r|W|U|sa|sd)$/i
 
 /**
@@ -127,18 +173,39 @@ function resolveFoundry(
   const out: Lexeme[] = []
   for (const group of groups) {
     const pool = foundryPool(group[0]?.role === 'pool' ? group[0] : undefined)
-    const forms = group.flatMap(t => (t.foundry ? [t.foundry] : []))
-    for (const lexeme of group) {
+    const byCode = new Map<string, FoundryForm[]>()
+    for (const t of group) {
+      if (t.foundry === undefined) continue
+      const same = byCode.get(t.foundry.code)
+      if (same === undefined) byCode.set(t.foundry.code, [t.foundry])
+      else same.push(t.foundry)
+    }
+    // `min` and `max` make one Cap, which runs where the first is written, so no
+    // other dice modifier may come between them (`4d6max3!min2`).
+    const bounds = group.flatMap((t, i) =>
+      t.foundry?.code === 'min' || t.foundry?.code === 'max' ? [i] : []
+    )
+    const [firstBound, secondBound] = bounds
+    if (firstBound !== undefined && secondBound !== undefined) {
+      const between = group
+        .slice(firstBound + 1, secondBound)
+        .find(t => t.role === 'modifier' && !AFTER_POOL.has(t.category))
+      if (between) {
+        return {
+          message: `Foundry's min and max make one cap, so "${between.text}" cannot come between them`,
+          position: between.start
+        }
+      }
+    }
+    for (const [index, lexeme] of group.entries()) {
       const form = lexeme.foundry
       if (form === undefined) {
         out.push(lexeme)
         continue
       }
-      const rewrite = rewriteFoundry(
-        form,
-        pool,
-        forms.filter(f => f !== form)
-      )
+      // The Cap is written once; a third bound is rejected by rewriteFoundry.
+      if (index === secondBound && bounds.length === 2) continue
+      const rewrite = rewriteFoundry(form, pool, code => byCode.get(code)?.find(f => f !== form))
       if (!rewrite.ok) return { message: rewrite.message, position: lexeme.start }
       if (rewrite.text === '') continue
       const rdn = lexModifier(rewrite.text)
@@ -304,6 +371,49 @@ export function parseNotation(input: string): ParseResult {
       return invalid(
         'Only one Count-family modifier (#{}, S{}, F{}) is permitted',
         (countFamily[1]?.start ?? 0) + trimOffset
+      )
+    }
+    // A count replaces the total with a number of dice, so a Scale modifier written
+    // before it would be lost (RDN 6.3): `4d6+2#{>3}` is an error, `4d6#{>3}+2` adds.
+    const countAt = bound.findIndex(t => COUNT_FAMILY_KEYS.has(t.key))
+    const lostScale = bound.slice(0, Math.max(countAt, 0)).find(t => t.category === 'Scale')
+    if (lostScale) {
+      return invalid(
+        `"${lostScale.text}" comes before a count, which would replace it; write it after`,
+        lostScale.start + trimOffset
+      )
+    }
+    // Drop applies its conditions before its positions (RDN 6.5.4), so a drop by
+    // condition written after a drop by position would not run as written.
+    const byPosition = bound.findIndex(
+      t =>
+        (t.key === 'drop' && !CONDITIONAL_DROP.test(t.text)) ||
+        (t.key === 'K' && KEEP_MIDDLE.test(t.text))
+    )
+    const lateCondition = bound.find(
+      (t, i) =>
+        byPosition >= 0 && i > byPosition && t.key === 'drop' && CONDITIONAL_DROP.test(t.text)
+    )
+    if (lateCondition) {
+      return invalid(
+        `"${lateCondition.text}" drops by condition after a drop by position; write it first`,
+        lateCondition.start + trimOffset
+      )
+    }
+    // The wild die is the pool's last die; a Drop or Keep before it could remove it.
+    const firstFilter = bound.findIndex(t => t.role === 'modifier' && t.category === 'Filter')
+    const lateWild = bound.find((t, i) => firstFilter >= 0 && i > firstFilter && t.key === 'W')
+    if (lateWild) {
+      return invalid(
+        `"${lateWild.text}" comes after a drop or keep, which could remove the wild die; write it first`,
+        lateWild.start + trimOffset
+      )
+    }
+    const split = splitRepeat(bound)
+    if (split) {
+      return invalid(
+        `"${split.text}" repeats a modifier with another one between them; write its repeats together`,
+        split.start + trimOffset
       )
     }
     // Keep highest and Keep lowest name two different pools to keep.

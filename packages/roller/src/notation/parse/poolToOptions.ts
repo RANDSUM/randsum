@@ -75,13 +75,22 @@ function modifiersFromLexemes(lexemes: readonly Lexeme[], sides: number): Modifi
     const text = lexeme.key === 'ms{..}' ? `-${lexeme.text.slice(3, -1)}` : lexeme.text
     textsBySchema.set(spec.schema, [...(textsBySchema.get(spec.schema) ?? []), text])
   }
+  // Keys go in as each schema first appears, so the object lists the modifiers
+  // in the order they were written, which is the order they run (RDN 6.3).
   const modifiers: ModifierOptions = {}
   for (const [schema, texts] of textsBySchema) {
     const { drop, ...rest } = schema.parse(texts.join(' '))
-    Object.assign(modifiers, rest)
+    // `!i` and `!r` resolve below, against the die; hold their place in the order.
+    if (schema.name === 'explodeSequence' && rest.explodeSequence === undefined) {
+      modifiers.explodeSequence = []
+    }
+    // A Keep group that opens with Keep Middle (`KmK`) drops before it keeps.
+    const dropFirst = /^k(?:h)?m/i.test(texts[0] ?? '')
+    if (!dropFirst) Object.assign(modifiers, rest)
     if (drop !== undefined) {
       modifiers.drop = modifiers.drop === undefined ? drop : mergeDrop(modifiers.drop, drop)
     }
+    if (dropFirst) Object.assign(modifiers, rest)
   }
 
   if (lexemes.some(t => /^!i$/i.test(t.text))) {

@@ -452,7 +452,7 @@ Labels are enclosed in square brackets and attached to the preceding dice term. 
 
 ## Combining modifiers
 
-Modifiers can be chained together. Whatever order you write them in, they run in one fixed order: values are capped, replaced and rerolled first, then dice explode, then the pool is trimmed (unique, drop, keep), then dice are counted, and arithmetic comes last. The [application order table](/roller/modifiers/#application-order) gives each modifier's exact priority.
+Modifiers can be chained together, and they run in the order you write them: `4d6L!` drops the lowest and then explodes, `4d6!L` explodes and then drops. Every modifier on the dice runs before any modifier on the total, so `4d6+2L` is the same as `4d6L+2`. The [application order](/roller/modifiers/#application-order) section lists which is which.
 
 <NotationRoller defaultNotation="4d6R{<3}L" />
 <NotationRoller defaultNotation="4d6L+2" />
@@ -480,7 +480,7 @@ Rolls copied from [Foundry Virtual Tabletop](https://foundryvtt.com/article/dice
 <NotationRoller defaultNotation="2d20kh1" />
 <NotationRoller defaultNotation="5d10r<8x>=10cs>=8" />
 
-With no target, a Foundry modifier takes the die's own: `r` rerolls 1s, `x` and `cs` use the highest face. Modifiers run in RANDSUM's fixed order, which matches Foundry for rolls written in Foundry's recommended order. A plain `x10` at the end of a roll is still the repeat operator: write `x=10` to explode on 10.
+With no target, a Foundry modifier takes the die's own: `r` rerolls 1s, `x` and `cs` use the highest face. Modifiers run in the order written, as Foundry applies them. A plain `x10` at the end of a roll is still the repeat operator: write `x=10` to explode on 10.
 
 Foundry modifiers RANDSUM has no equivalent for, explode once (`xo`), a limited explosion (`x5=10`) and subtracting failures (`sf`), are an error rather than a different roll.
 

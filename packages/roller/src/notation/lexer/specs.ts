@@ -36,7 +36,7 @@ export type PoolKind =
   'standard' | 'percentile' | 'fate' | 'custom' | 'draw' | 'geometric' | 'zeroBias'
 
 /** The schema fields the lexer and the options builder read. */
-type ModifierSchema = Pick<NotationSchema, 'pattern' | 'parse' | 'priority'>
+type ModifierSchema = Pick<NotationSchema, 'name' | 'pattern' | 'parse' | 'priority'>
 
 interface ModifierSpec {
   readonly key: string

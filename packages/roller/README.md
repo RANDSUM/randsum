@@ -10,7 +10,7 @@
 [![bundle size](https://img.shields.io/bundlephobia/minzip/@randsum/roller)](https://bundlephobia.com/package/@randsum/roller)
 [![CI](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml/badge.svg)](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/npm/l/@randsum/roller)](https://github.com/RANDSUM/randsum/blob/main/LICENSE)
-[![RDN Level 4](https://notation.randsum.dev/badges/v0.9.0/level-4.svg)](https://notation.randsum.dev/conformance/)
+[![RDN Level 4](https://notation.randsum.dev/badges/v0.10.0/level-4.svg)](https://notation.randsum.dev/conformance/)
 
 [Docs](https://randsum.dev/roller/introduction/) · [Notation spec](https://notation.randsum.dev/) · [Releases](https://github.com/RANDSUM/randsum/releases)
 
@@ -131,8 +131,10 @@ import {
 | `4dF`         | Four Fate dice (-4 to +4)                          |
 | `2d6+3[fire]` | Annotated roll                                     |
 
-Modifiers run in a fixed priority order regardless of their position in the
-source string: `4d6R{<3}!` and `4d6!R{<3}` are the same roll. See the
+Modifiers run in the order they are written, except that every modifier on the
+dice runs before any modifier on the total: `4d6L!` drops and then explodes,
+`4d6!L` explodes and then drops, and `4d6+2L` is `4d6L+2`. An options object's
+modifiers run in its key order, with the same rule. See the
 [RANDSUM Dice Notation Specification](https://notation.randsum.dev/) for the
 complete reference, taxonomy, conformance levels, and modifier pipeline.
 

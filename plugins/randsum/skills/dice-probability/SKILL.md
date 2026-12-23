@@ -114,7 +114,7 @@ See [references/PROBABILITY_TABLES.md](references/PROBABILITY_TABLES.md) for ful
 | Cap (`C{>N}`) | Decreases (truncates top) | Decreases |
 | Cap (`C{<N}`) | Increases (truncates bottom) | Decreases |
 
-**Modifier execution order matters.** Cap applies before drop/keep (priority 10 vs 65/66), so `4d6C{>4}L` caps first, then drops, so the dropped die is from the capped pool.
+**Modifier execution order matters.** Modifiers run in the order written, dice modifiers before total ones: `4d6C{>4}L` caps first, then drops, so the dropped die is from the capped pool; `4d6L!` drops before it explodes.
 
 ## Comparison Framework
 

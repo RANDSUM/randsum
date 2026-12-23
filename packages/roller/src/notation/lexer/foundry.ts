@@ -161,14 +161,15 @@ function failureThreshold(form: FoundryForm, sides: number | undefined): number 
 }
 
 /**
- * The RDN text for one Foundry modifier on a pool. `siblings` holds the pool's
- * other Foundry forms, which `cs` and `df` need: together they are one RDN
- * Count Successes with failures deducted (`S{N,B}`).
+ * The RDN text for one Foundry modifier on a pool. `sibling(code)` gives another
+ * Foundry form of that code on the pool, which `cs` and `df` need (together they
+ * are one RDN Count Successes with failures deducted, `S{N,B}`), and `min` with
+ * `max`. A lookup, not a list, so a long run of forms stays linear.
  */
 export function rewriteFoundry(
   form: FoundryForm,
   pool: FoundryPool,
-  siblings: readonly FoundryForm[]
+  sibling: (code: string) => FoundryForm | undefined
 ): FoundryRewrite {
   const fail = (message: string): FoundryRewrite => ({ ok: false, message })
   const ok = (text: string): FoundryRewrite => ({ ok: true, text })
@@ -178,10 +179,10 @@ export function rewriteFoundry(
   }
   // The forms folded into another (`min` with `max`, `df` into `cs`) would hide
   // a second copy from the once-per-pool rule, so it is checked here.
-  if (['min', 'max', 'df'].includes(form.code) && siblings.some(s => s.code === form.code)) {
+  if (['min', 'max', 'df'].includes(form.code) && sibling(form.code) !== undefined) {
     return fail(`Foundry's "${form.code}" appears twice in this die expression`)
   }
-  const deduct = siblings.find(s => s.code === 'df')
+  const deduct = form.code === 'cs' ? sibling('df') : undefined
 
   switch (form.code) {
     case 'd':
@@ -198,15 +199,22 @@ export function rewriteFoundry(
       const target = form.value === undefined ? '1' : condition(form)
       return ok(form.code === 'r' ? `ro{${target}}` : `R{${target}}`)
     }
-    case 'x':
-      // `x10` explodes on a 10: a bare number is an exact face.
+    case 'x': {
+      // `x10` explodes on a 10: a bare number is an exact face, which the die must
+      // have, or a misplaced repeat (`1d6x10+1`) would roll as a dead explosion.
+      const exact = form.value !== undefined && (form.op === undefined || form.op === '=')
+      if (exact && pool.sides !== undefined && (form.value ?? 0) > pool.sides) {
+        return fail(
+          `Foundry's "x${form.value}" explodes on a ${form.value}, which this die cannot roll`
+        )
+      }
       return ok(form.value === undefined ? '!' : `!{${form.op ?? '='}${form.value}}`)
+    }
     case 'min':
     case 'max': {
-      // A pool with both is one Cap, written on `min`.
-      const low = form.code === 'min' ? form : siblings.find(s => s.code === 'min')
-      const high = form.code === 'max' ? form : siblings.find(s => s.code === 'max')
-      if (form.code === 'max' && low !== undefined) return ok('')
+      // A pool with both is one Cap; the parser writes it where the first of them is.
+      const low = form.code === 'min' ? form : sibling('min')
+      const high = form.code === 'max' ? form : sibling('max')
       const bounds = [
         ...(low ? [`<${low.value ?? 0}`] : []),
         ...(high ? [`>${high.value ?? 0}`] : [])
@@ -241,7 +249,7 @@ export function rewriteFoundry(
       return ok(`#{${form.value === undefined ? '=1' : condition(form)}}`)
     case 'df':
       // Folded into its `cs` above; alone it has no successes to deduct from.
-      return siblings.some(s => s.code === 'cs')
+      return sibling('cs') !== undefined
         ? ok('')
         : fail('Foundry\'s "df" deducts failures from "cs", which it needs beside it')
     case 'even':

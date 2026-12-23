@@ -75,7 +75,7 @@ function initialRollsFor<T>(params: RollParams<T>, rng: RandomFn): number[] {
 }
 
 /**
- * Apply all modifiers to the rolls in priority order.
+ * Apply all modifiers to the rolls in the order they were written.
  */
 function modify<T>(
   params: RollParams<T>,

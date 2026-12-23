@@ -10,7 +10,7 @@
 [![npm](https://img.shields.io/npm/v/@randsum/roller)](https://www.npmjs.com/package/@randsum/roller)
 [![CI](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml/badge.svg)](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/npm/l/@randsum/roller)](https://github.com/RANDSUM/randsum/blob/main/LICENSE)
-[![RDN Level 4](https://notation.randsum.dev/badges/v0.9.0/level-4.svg)](https://notation.randsum.dev/conformance/)
+[![RDN Level 4](https://notation.randsum.dev/badges/v0.10.0/level-4.svg)](https://notation.randsum.dev/conformance/)
 
 [Docs](https://randsum.dev) · [Notation spec](https://notation.randsum.dev/) · [Roller app](https://app.randsum.dev/) · [Releases](https://github.com/RANDSUM/randsum/releases)
 

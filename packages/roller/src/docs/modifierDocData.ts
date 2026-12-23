@@ -196,7 +196,7 @@ export const explodeDocs: readonly NotationDoc[] = [
         notation: '3d6!',
         options: { sides: 6, quantity: 3, modifiers: { explode: true } }
       },
-      { description: 'Roll 4d6, explode, then drop lowest', notation: '4d6L!' },
+      { description: 'Roll 4d6, drop lowest, then explode', notation: '4d6L!' },
       {
         description: 'Roll 3d10; explode on 8 or higher',
         notation: '3d10!{>=8}',
@@ -646,9 +646,9 @@ export const multiplyDocs: readonly NotationDoc[] = [
     color: '#8bd28d',
     colorLight: '#267d30',
     title: 'Multiply Dice',
-    description: 'Multiply the dice sum before applying +/− arithmetic modifiers.',
+    description: 'Multiply the total where it is written: before a later +, after an earlier one.',
     displayBase: '*',
-    forms: [{ notation: '*n', note: 'Multiply dice sum by n (pre-arithmetic)' }],
+    forms: [{ notation: '*n', note: 'Multiply the total so far by n' }],
     examples: [
       { description: '(roll × 2) + 3', notation: '2d6*2+3' },
       {
@@ -796,7 +796,8 @@ export const multiplyTotalDocs: readonly NotationDoc[] = [
     color: '#8bd28d',
     colorLight: '#267d30',
     title: 'Multiply Total',
-    description: 'Multiply the entire final total after all other modifiers have been applied.',
+    description:
+      'Multiply the total where it is written, like *. Write it last to multiply the final total.',
     displayBase: '**',
     forms: [{ notation: '**n', note: 'Multiply final total by n' }],
     examples: [

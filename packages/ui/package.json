@@ -356,7 +356,7 @@
   "size-limit": [
     {
       "path": "dist/check.js",
-      "limit": "13.55 KB"
+      "limit": "14.5 KB"
     },
     {
       "path": "dist/game-roll.js",
@@ -368,15 +368,15 @@
     },
     {
       "path": "dist/keys.js",
-      "limit": "1.5 KB"
+      "limit": "2.55 KB"
     },
     {
       "path": "dist/lanes-text.js",
-      "limit": "10.6 KB"
+      "limit": "11.25 KB"
     },
     {
       "path": "dist/mcp-app.js",
-      "limit": "24.85 KB"
+      "limit": "25.6 KB"
     },
     {
       "path": "dist/native/key-pad.js",
@@ -392,7 +392,7 @@
     },
     {
       "path": "dist/native/readout.js",
-      "limit": "14.6 KB"
+      "limit": "15.2 KB"
     },
     {
       "path": "dist/native/roll-button.js",
@@ -400,11 +400,11 @@
     },
     {
       "path": "dist/native/roll-steps.js",
-      "limit": "13.85 KB"
+      "limit": "14.5 KB"
     },
     {
       "path": "dist/native/roller.js",
-      "limit": "27.5 KB"
+      "limit": "29.35 KB"
     },
     {
       "path": "dist/native/status-line.js",
@@ -416,7 +416,7 @@
     },
     {
       "path": "dist/native/use-roller.js",
-      "limit": "14.9 KB"
+      "limit": "17 KB"
     },
     {
       "path": "dist/notation-field.js",
@@ -444,7 +444,7 @@
     },
     {
       "path": "dist/react/readout.js",
-      "limit": "23.1 KB"
+      "limit": "23.6 KB"
     },
     {
       "path": "dist/react/roll-button.js",
@@ -452,11 +452,11 @@
     },
     {
       "path": "dist/react/roll-steps.js",
-      "limit": "22.25 KB"
+      "limit": "23.05 KB"
     },
     {
       "path": "dist/react/roller.js",
-      "limit": "37.7 KB"
+      "limit": "39.8 KB"
     },
     {
       "path": "dist/react/rolls-by.js",
@@ -468,15 +468,15 @@
     },
     {
       "path": "dist/react/table-roller.js",
-      "limit": "24.7 KB"
+      "limit": "25.65 KB"
     },
     {
       "path": "dist/react/use-roller.js",
-      "limit": "14.9 KB"
+      "limit": "17 KB"
     },
     {
       "path": "dist/readout.js",
-      "limit": "22.85 KB"
+      "limit": "23.35 KB"
     },
     {
       "path": "dist/roll-button.js",
@@ -484,15 +484,15 @@
     },
     {
       "path": "dist/roll-steps.js",
-      "limit": "22 KB"
+      "limit": "22.7 KB"
     },
     {
       "path": "dist/roller-state.js",
-      "limit": "14.7 KB"
+      "limit": "16.8 KB"
     },
     {
       "path": "dist/roller.js",
-      "limit": "37.3 KB"
+      "limit": "39.4 KB"
     },
     {
       "path": "dist/rolls-by.js",
@@ -500,7 +500,7 @@
     },
     {
       "path": "dist/scope.js",
-      "limit": "25.05 KB"
+      "limit": "27.15 KB"
     },
     {
       "path": "dist/status-line.js",
@@ -512,11 +512,11 @@
     },
     {
       "path": "dist/table-roller.js",
-      "limit": "24.4 KB"
+      "limit": "25.35 KB"
     },
     {
       "path": "dist/timeline.js",
-      "limit": "10.2 KB"
+      "limit": "10.9 KB"
     },
     {
       "path": "dist/vue/key-pad.js",
@@ -532,7 +532,7 @@
     },
     {
       "path": "dist/vue/readout.js",
-      "limit": "22.8 KB"
+      "limit": "23.6 KB"
     },
     {
       "path": "dist/vue/roll-button.js",
@@ -540,11 +540,11 @@
     },
     {
       "path": "dist/vue/roll-steps.js",
-      "limit": "22.1 KB"
+      "limit": "22.75 KB"
     },
     {
       "path": "dist/vue/roller.js",
-      "limit": "37.55 KB"
+      "limit": "39.6 KB"
     },
     {
       "path": "dist/vue/rolls-by.js",
@@ -556,31 +556,31 @@
     },
     {
       "path": "dist/vue/table-roller.js",
-      "limit": "24.5 KB"
+      "limit": "25.45 KB"
     },
     {
       "path": "dist/vue/use-roller.js",
-      "limit": "14.8 KB"
+      "limit": "16.9 KB"
     },
     {
       "path": "dist/game-card.js",
-      "limit": "22.9 KB"
+      "limit": "23.55 KB"
     },
     {
       "path": "dist/react/game-card.js",
-      "limit": "23.3 KB"
+      "limit": "23.95 KB"
     },
     {
       "path": "dist/vue/game-card.js",
-      "limit": "23.15 KB"
+      "limit": "23.75 KB"
     },
     {
       "path": "dist/react/scope.js",
-      "limit": "25.35 KB"
+      "limit": "27.45 KB"
     },
     {
       "path": "dist/vue/scope.js",
-      "limit": "25.3 KB"
+      "limit": "27.35 KB"
     }
   ]
 }

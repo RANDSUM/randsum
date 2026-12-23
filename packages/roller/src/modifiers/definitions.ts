@@ -45,8 +45,9 @@ export const MODIFIERS_BY_NAME: Readonly<Record<keyof ModifierOptions, ModifierD
 }
 
 /**
- * Every modifier definition in execution order: MODIFIER_SCHEMAS (sorted by
- * priority) mapped to the behavior registered under each schema's name.
+ * Every modifier definition, in MODIFIER_SCHEMAS (priority) order, mapped to the
+ * behavior registered under each schema's name. Execution follows the options'
+ * key order instead (`modifiersInOrder`, RDN 6.3).
  */
 export const RANDSUM_MODIFIERS: readonly ModifierDefinition[] = Object.freeze(
   MODIFIER_SCHEMAS.map(schema => MODIFIERS_BY_NAME[schema.name])

@@ -3,6 +3,7 @@
 // Vue wrappers hand one to the parts so they can share it.
 import type { Token } from '@randsum/roller/tokenize'
 import { tokenize } from '@randsum/roller/tokenize'
+import { validateNotation } from '@randsum/roller/validate'
 import { checkNotation, rollNotation } from './check'
 import type { NotationCheck, RollResult } from './check'
 import { tightenSigns } from './internal/edits'
@@ -84,8 +85,16 @@ export class RollerState {
     this.#rollThis(this.#notation)
   }
 
+  /**
+   * Applies a key. A key never turns notation that rolls into notation that
+   * does not (Clear aside): modifiers run as written, so where one cannot go
+   * nothing changes.
+   */
   press(key: Key): void {
-    this.edit(applyKey(this.#notation, key))
+    const next = applyKey(this.#notation, key)
+    const rolls = (notation: string): boolean => validateNotation(notation).valid
+    if (next !== '' && rolls(this.#notation) && !rolls(next)) return
+    this.edit(next)
   }
 
   /** Sets a preset's notation and rolls it. */

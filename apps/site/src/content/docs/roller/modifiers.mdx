@@ -21,39 +21,47 @@ import CodeExample from '../../../components/live-repl/CodeExample.astro'
 import ModifierRoller from '../../../components/rollers/ModifierRoller.astro'
 import NotationRoller from '../../../components/rollers/NotationRoller.astro'
 
-Modifiers transform dice results after rolling. They can drop dice, reroll values, cap ranges, make dice explode, and more. Modifiers are applied in a fixed priority order to ensure consistent, predictable results.
+Modifiers transform dice results after rolling. They can drop dice, reroll values, cap ranges, make dice explode, and more. Modifiers run in the order you write them, so `4d6L!` drops the lowest die and then explodes, while `4d6!L` explodes and then drops.
 
 ## Application order
 
-Modifiers are applied in priority order (lower number = earlier execution):
+Modifiers run left to right, with one rule on top: every modifier that changes the dice (the pool) runs before any modifier that changes the total. So `4d6+2L` and `4d6L+2` are the same roll, and `2d6+3*2` adds 3 and then doubles.
 
-| Priority | Modifier | Notation | Options key |
+In an options object, the modifiers run in the order of the object's keys, with the same rule. `{ drop: { lowest: 1 }, explode: true }` drops and then explodes.
+
+These kinds of notation are rejected because they would not roll as written:
+
+- A total modifier before a count, as in `5d10+2S{7}`: the count replaces the total, so the `+2` would be lost. Write it after: `5d10S{7}+2`.
+- A modifier written twice with another modifier between them, as in `4d6!L!` or `2d6+1*2+3`. Repeats merge and run once, at the first, so write them together.
+- A drop by condition after a drop by position, as in `4d6HD{>5}`. Drop applies its conditions first, so write `4d6D{>5}H`.
+- A wild die after a drop or keep, as in `5d6LW`: the drop could remove the wild die. Write `5d6WL`.
+- A drop after a keep that leaves no dice, as in `2d20K1H`.
+
+| Modifier | Notation | Runs with | Options key |
 |---|---|---|---|
-| 10 | Cap | `C{...}` | `cap` |
-| 30 | Replace | `V{...}` | `replace` |
-| 40 | Reroll | `R{...}` | `reroll` |
-| 50 | Explode | `!` | `explode` |
-| 51 | Compound | `!!` | `compound` |
-| 52 | Penetrate | `!p` | `penetrate` |
-| 53 | Explode Sequence | `!s{...}`, `!i`, `!r` | `explodeSequence` |
-| 55 | Wild Die | `W` | `wildDie` |
-| 60 | Unique | `U` | `unique` |
-| 65 | Drop | `H`, `L`, `D{...}` | `drop` |
-| 66 | Keep | `K`, `kl` | `keep` |
-| 80 | Count | `#{...}` | `count` |
-| 85 | Pre-arithmetic multiply | `*N` | `multiply` |
-| 90 | Plus | `+N` | `plus` |
-| 91 | Minus | `-N` | `minus` |
-| 93 | Integer divide | `//N` | `integerDivide` |
-| 94 | Modulo | `%N` | `modulo` |
-| 95 | Sort | `sa`/`sd` | `sort` |
-| 100 | Total multiply | `**N` | `multiplyTotal` |
+| Cap | `C{...}` | pool | `cap` |
+| Replace | `V{...}` | pool | `replace` |
+| Reroll | `R{...}` | pool | `reroll` |
+| Explode | `!` | pool | `explode` |
+| Compound | `!!` | pool | `compound` |
+| Penetrate | `!p` | pool | `penetrate` |
+| Explode Sequence | `!s{...}`, `!i`, `!r` | pool | `explodeSequence` |
+| Wild Die | `W` | pool | `wildDie` |
+| Unique | `U` | pool | `unique` |
+| Drop | `H`, `L`, `D{...}` | pool | `drop` |
+| Keep | `K`, `kl` | pool | `keep` |
+| Count | `#{...}` | total | `count` |
+| Multiply | `*N` | total | `multiply` |
+| Plus | `+N` | total | `plus` |
+| Minus | `-N` | total | `minus` |
+| Integer divide | `//N` | total | `integerDivide` |
+| Modulo | `%N` | total | `modulo` |
+| Sort | `sa`/`sd` | total | `sort` |
+| Multiply total | `**N` | total | `multiplyTotal` |
 
 :::note
-`S{...}` (count successes) and `F{...}` (count failures) are sugar parsed onto the `count` modifier. They are not separate `ModifierOptions` keys.
+`S{...}` (count successes) and `F{...}` (count failures) are sugar parsed onto the `count` modifier. They are not separate `ModifierOptions` keys. `**N` now runs where it is written, like `*N`.
 :::
-
-This means dice values are capped/constrained first, then values are replaced or rerolled, then explosive mechanics fire, pool size is adjusted (drop/keep), and finally arithmetic is applied.
 
 ## ModifierOptions interface
 

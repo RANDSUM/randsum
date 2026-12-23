@@ -51,3 +51,30 @@ export const MODIFIER_SCHEMAS: readonly NotationSchema[] = Object.values({
   unique: uniqueSchema,
   wildDie: wildDieSchema
 } satisfies Record<keyof ModifierOptions, NotationSchema>).sort((a, b) => a.priority - b.priority)
+
+const SCHEMAS_BY_NAME: ReadonlyMap<string, NotationSchema> = new Map(
+  MODIFIER_SCHEMAS.map(schema => [schema.name, schema])
+)
+
+/** Total-channel modifiers, and Sort (presentation): they run once the pool is final. */
+const AFTER_POOL: ReadonlySet<string> = new Set(['Scale', 'Reinterpret', 'Order'])
+
+/**
+ * The modifiers an options object sets, in the order they run (RDN 6.3): the
+ * object's own key order, which a parsed notation fills left to right. Pool
+ * modifiers run first, in that order, then the total modifiers and Sort, in that
+ * order, so moving a total modifier past a pool modifier never changes a roll.
+ * `priority` orders the lexer's matchers, never execution.
+ */
+export function modifiersInOrder(modifiers: ModifierOptions): readonly NotationSchema[] {
+  const set = Object.keys(modifiers).flatMap(name => {
+    const schema = SCHEMAS_BY_NAME.get(name)
+    return schema !== undefined && modifiers[name as keyof ModifierOptions] !== undefined
+      ? [schema]
+      : []
+  })
+  return [
+    ...set.filter(schema => !AFTER_POOL.has(schema.category)),
+    ...set.filter(schema => AFTER_POOL.has(schema.category))
+  ]
+}
