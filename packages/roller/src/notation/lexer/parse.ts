@@ -1,6 +1,8 @@
 import type { Lexeme } from './scan'
 import type { PoolKind } from './specs'
-import { scan } from './scan'
+import type { FoundryPool } from './foundry'
+import { rewriteFoundry } from './foundry'
+import { lexModifier, scan } from './scan'
 
 /** Maximum notation length accepted by every public surface (RDN safety limit). */
 const MAX_NOTATION_LENGTH = 1000
@@ -52,7 +54,7 @@ const FLAG = /^(?:!|!!|!p|!i|!r|W|U|sa|sd)$/i
  * explode sequence; `L`, `H` and `D{..}` share `drop`.
  */
 function modifierKind(lexeme: Lexeme): string {
-  if (lexeme.key === 'K') return lexeme.text.replace(/\d+$/, '').toLowerCase()
+  if (lexeme.key === 'K') return lexeme.text.replace(/\d+$/, '').toLowerCase().replace(/^kh$/, 'k')
   if (lexeme.key === 'drop') return lexeme.text.slice(0, 1).toUpperCase()
   return lexeme.key
 }
@@ -74,6 +76,77 @@ function poolMagnitudeValid(kind: PoolKind, body: string): boolean {
   if (kind === 'standard') return STANDARD_BODY.test(body)
   if (kind === 'geometric' || kind === 'draw' || kind === 'zeroBias') return SPECIAL_BODY.test(body)
   return true
+}
+
+/** The die a Foundry default reads: a numbered die's sides, else none. */
+function foundryPool(head: Lexeme | undefined): FoundryPool {
+  const kind = head?.poolKind ?? 'standard'
+  const body = head?.text.replace(/^[+-]/, '') ?? ''
+  const sides =
+    kind === 'percentile'
+      ? 100
+      : kind === 'standard' || kind === 'draw'
+        ? Number(/(\d+)$/.exec(body)?.[1] ?? Number.NaN)
+        : Number.NaN
+  return { kind, sides: Number.isNaN(sides) ? undefined : sides }
+}
+
+/**
+ * Rewrite each Foundry lexeme into the RDN modifier it means on its pool. The
+ * lexeme keeps its place, so an error later on still points at what was typed.
+ * A `df` folds into its pool's `cs` and leaves no lexeme of its own.
+ */
+function resolveFoundry(
+  lexemes: readonly Lexeme[]
+): { readonly lexemes: readonly Lexeme[] } | ParseError {
+  // A repeat has to end the notation, so `xN` with a pool or modifier after it
+  // can only be Foundry's explode on N (`5d10x10cs>=8`). One followed by a label
+  // alone stays a misplaced repeat (`4d6Lx6[stats]`), rejected below.
+  const lastNonRepeat = lexemes.findLastIndex(t => t.role === 'pool' || t.role === 'modifier')
+  const marked = lexemes.map(
+    (t, i): Lexeme =>
+      t.role === 'repeat' && i < lastNonRepeat
+        ? {
+            ...t,
+            role: 'modifier',
+            key: '!',
+            category: 'Generate',
+            foundry: { code: 'x', value: Number(t.text.slice(1)) }
+          }
+        : t
+  )
+  if (!marked.some(t => t.foundry !== undefined)) return { lexemes }
+
+  // One pass: split into pools, so each Foundry form sees its own pool's die and
+  // the other Foundry forms beside it.
+  const groups = marked.reduce<Lexeme[][]>((acc, t) => {
+    if (t.role === 'pool' || acc.length === 0) acc.push([t])
+    else acc[acc.length - 1]?.push(t)
+    return acc
+  }, [])
+  const out: Lexeme[] = []
+  for (const group of groups) {
+    const pool = foundryPool(group[0]?.role === 'pool' ? group[0] : undefined)
+    const forms = group.flatMap(t => (t.foundry ? [t.foundry] : []))
+    for (const lexeme of group) {
+      const form = lexeme.foundry
+      if (form === undefined) {
+        out.push(lexeme)
+        continue
+      }
+      const rewrite = rewriteFoundry(
+        form,
+        pool,
+        forms.filter(f => f !== form)
+      )
+      if (!rewrite.ok) return { message: rewrite.message, position: lexeme.start }
+      if (rewrite.text === '') continue
+      const rdn = lexModifier(rewrite.text)
+      if (rdn === null) return { message: `Unexpected "${lexeme.text}"`, position: lexeme.start }
+      out.push({ ...lexeme, text: rewrite.text, key: rdn.key, category: rdn.category })
+    }
+  }
+  return { lexemes: out }
 }
 
 function invalid(message: string, position: number): ParseResult {
@@ -112,11 +185,17 @@ export function parseNotation(input: string): ParseResult {
     )
   }
 
-  const lexemes = scan(trimmed)
+  const scanned = scan(trimmed)
 
   // Every lexeme must be known.
-  const unknown = lexemes.find(t => t.role === 'unknown')
+  const unknown = scanned.find(t => t.role === 'unknown')
   if (unknown) return invalid(`Unexpected "${unknown.text}"`, unknown.start + trimOffset)
+
+  // Foundry VTT spellings become the RDN modifiers they mean (Section 8.9), so
+  // every rule below sees RDN alone.
+  const resolved = resolveFoundry(scanned)
+  if ('message' in resolved) return invalid(resolved.message, resolved.position + trimOffset)
+  const lexemes = resolved.lexemes
 
   // A die expression must begin with a pool.
   const head = lexemes[0]
@@ -126,13 +205,11 @@ export function parseNotation(input: string): ParseResult {
   }
 
   // A repeat operator (xN) repeats everything to its left, so it may only appear
-  // in a trailing run: any repeat followed by a further pool / modifier /
-  // annotation has no well-defined scope. RDN §6.8.3 leaves multi-pool scope
-  // unspecified; rather than silently drop a mid-stream `xN` (as `4d6x2+2d8`
-  // previously did), reject it with a positioned error. Whole-string-trailing
-  // `xN` is accepted and repeats the entire expression.
+  // in a trailing run. resolveFoundry has read any `xN` with a pool or modifier
+  // after it as Foundry's explode on N; one with only a label after it is here.
   const strayRepeat = lexemes.find(
-    (t, i) => t.role === 'repeat' && lexemes.slice(i + 1).some(u => u.role !== 'repeat')
+    (t, i) =>
+      t.role === 'repeat' && lexemes[i + 1] !== undefined && lexemes[i + 1]?.role !== 'repeat'
   )
   if (strayRepeat) {
     return invalid(
@@ -230,7 +307,7 @@ export function parseNotation(input: string): ParseResult {
       )
     }
     // Keep highest and Keep lowest name two different pools to keep.
-    const keeps = bound.filter(t => t.key === 'K' && /^k(?:l|\d|$)/i.test(t.text))
+    const keeps = bound.filter(t => t.key === 'K' && /^k(?:l|h|\d|$)/i.test(t.text))
     const second = keeps.find(t => modifierKind(t) !== modifierKind(keeps[0] ?? t))
     if (second) {
       return invalid(

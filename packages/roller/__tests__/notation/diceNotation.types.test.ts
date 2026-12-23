@@ -27,6 +27,14 @@ const _dropH3: DiceNotation = '5d6H3'
 const _dropCond: DiceNotation = '4d6D{>5}'
 const _dropLower: DiceNotation = '4d6l'
 
+// Foundry VTT spellings (RDN Section 8.9)
+const _foundryKh: DiceNotation = '2d20kh1'
+const _foundryDl: DiceNotation = '4d6dl1'
+const _foundryReroll: DiceNotation = '1d20r<3'
+const _foundryExplode: DiceNotation = '5d10x>=9'
+const _foundryMin: DiceNotation = '4d10min2'
+const _foundryCount: DiceNotation = '10d6cs>=5'
+
 // Keep
 const _keepK: DiceNotation = '4d6K'
 const _keepK3: DiceNotation = '4d6K3'
@@ -150,6 +158,12 @@ void [
   _dropH3,
   _dropCond,
   _dropLower,
+  _foundryKh,
+  _foundryDl,
+  _foundryReroll,
+  _foundryExplode,
+  _foundryMin,
+  _foundryCount,
   _keepK,
   _keepK3,
   _keepKL,

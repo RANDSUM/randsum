@@ -12,11 +12,12 @@ type DropMod =
   | `${'H' | 'h'}${number}`
   | `${'D' | 'd'}{${string}}`
 
-/** Keep modifiers: K, K2, KL, KL2, KM, KM2 */
+/** Keep modifiers: K, K2, KH, KH2, KL, KL2, KM, KM2 */
 type KeepMod =
   | 'K'
   | 'k'
   | `${'K' | 'k'}${number}`
+  | `${'K' | 'k'}${'H' | 'h'}${number | ''}`
   | `${'K' | 'k'}${'L' | 'l'}${number | ''}`
   | `${'K' | 'k'}${'M' | 'm'}${number | ''}`
 
@@ -74,6 +75,19 @@ type WildMod = 'W' | 'w'
 /** Repeat: xN (end-of-notation only) */
 type RepeatMod = `${'x' | 'X'}${number}`
 
+/**
+ * Foundry VTT spellings (RDN Section 8.9), lowercase as Foundry writes them.
+ * Conditions are left open (`r<3`, `cs>=8df1`): a precise union is too large.
+ */
+type FoundryMod =
+  | `${'d' | 'dl' | 'dh'}${number | ''}`
+  | `${'r' | 'rr' | 'cs' | 'cf'}${string}`
+  | 'x'
+  | `x${'>' | '>=' | '<' | '<=' | '='}${number}`
+  | `${'min' | 'max' | 'ms'}${number}`
+  | 'even'
+  | 'odd'
+
 /** Label/annotation: [text] */
 type LabelMod = `[${string}]`
 
@@ -91,6 +105,7 @@ export type AnyMod =
   | SortMod
   | WildMod
   | RepeatMod
+  | FoundryMod
   | LabelMod
 
 /**

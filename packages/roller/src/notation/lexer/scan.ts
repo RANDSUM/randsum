@@ -1,3 +1,5 @@
+import type { FoundryForm } from './foundry'
+import { scanFoundryAt } from './foundry'
 import type { PoolKind, TokenCategory } from './specs'
 import { MODIFIER_SPECS, POOL_SPECS } from './specs'
 
@@ -13,6 +15,8 @@ export interface Lexeme {
   readonly poolKind?: PoolKind
   /** Leading arithmetic sign for a pool ('' for the first / unsigned pool). */
   readonly sign?: '+' | '-' | ''
+  /** Present on a Foundry VTT spelling (`kh` aside): the form parseNotation rewrites to RDN. */
+  readonly foundry?: FoundryForm
 }
 
 interface PoolMatch {
@@ -162,6 +166,20 @@ function scanStep(
     return mod.end
   }
 
+  const foundry = scanFoundryAt(input, cursor)
+  if (foundry) {
+    lexemes.push({
+      text: foundry.text,
+      key: foundry.docKey,
+      category: foundry.category,
+      start: cursor,
+      end: foundry.end,
+      role: 'modifier',
+      foundry: foundry.form
+    })
+    return foundry.end
+  }
+
   const repeat = matchAt(REPEAT_MATCHER, input, cursor)
   if (repeat) {
     lexemes.push({
@@ -214,4 +232,10 @@ export function scan(input: string): readonly Lexeme[] {
     cursor.pos = scanStep(input, cursor.pos, lexemes, annotationState)
   }
   return lexemes
+}
+
+/** The RDN modifier lexeme that `text` is in full, or null (used to key a Foundry rewrite). */
+export function lexModifier(text: string): { key: string; category: TokenCategory } | null {
+  const mod = scanModifierAt(text, 0)
+  return mod && mod.end === text.length ? { key: mod.key, category: mod.category } : null
 }

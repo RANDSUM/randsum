@@ -173,7 +173,7 @@ describe('isDiceNotation', () => {
     })
 
     test('returns false for malformed dice notation', () => {
-      expect(isDiceNotation('2d6d')).toBe(false)
+      expect(isDiceNotation('2d6dz')).toBe(false)
       expect(isDiceNotation('1d}')).toBe(false)
     })
 

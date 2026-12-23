@@ -8,8 +8,8 @@ import { roll } from '../../src/roll'
 /**
  * The repeat operator (`xN`) repeats everything to its left, so the parser (the
  * single acceptance authority) accepts it ONLY in a trailing run. A mid-stream
- * `xN` — e.g. `4d6x2+2d8` — previously lexed but was silently dropped: the `x2`
- * had no effect. That silent semantic hole is now a positioned rejection.
+ * `xN` — e.g. `4d6x2+2d8` — cannot be a repeat, so it reads as Foundry VTT's
+ * explode on N.
  *
  * Whole-string-trailing `xN` is accepted and repeats the ENTIRE expression. This
  * is a deliberate scope change from the pre-lexer engine, which scoped a trailing
@@ -42,25 +42,26 @@ describe('repeat operator (xN) scope', () => {
     })
   })
 
-  describe('rejected: non-trailing repeat', () => {
+  test('a repeat with only a label after it is rejected, not read as an explosion', () => {
+    const result = parseNotation('4d6Lx6[stats]')
+    expect(result.valid).toBe(false)
+    expect(result.error?.position).toBe(4)
+    expect(result.error?.message).toContain('Repeat')
+  })
+
+  describe('non-trailing xN is Foundry explode on N (Section 8.9)', () => {
     test.each([['4d6x2+2d8'], ['4d6x2L'], ['1d6x2+1d6x2']])(
-      'isDiceNotation("%s") is false',
+      'isDiceNotation("%s") is true',
       notation => {
-        expect(isDiceNotation(notation)).toBe(false)
-        expect(parseNotation(notation).valid).toBe(false)
+        expect(isDiceNotation(notation)).toBe(true)
       }
     )
 
-    test('parse reports the stray repeat at its position', () => {
-      const result = parseNotation('4d6x2+2d8')
-      expect(result.valid).toBe(false)
-      // `x2` starts at index 3 in `4d6x2+2d8`.
-      expect(result.error?.position).toBe(3)
-      expect(result.error?.message).toContain('Repeat')
-    })
-
-    test('roll() throws rather than silently dropping a mid-stream xN', () => {
-      expect(() => roll('4d6x2+2d8')).toThrow()
+    test('a repeat with more after it explodes on that face', () => {
+      expect(notationToOptions('4d6x2L')[0]?.modifiers?.explode).toEqual({ exact: [2] })
+      expect(notationToOptions('4d6x2+2d8')).toHaveLength(2)
+      // The first x2 explodes the d6s; the trailing x2 repeats the whole roll.
+      expect(notationToOptions('1d6x2+1d6x2')).toHaveLength(4)
     })
   })
 })

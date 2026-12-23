@@ -215,6 +215,7 @@ describe('vector category coverage', () => {
       'multiple_pools',
       'pool_order',
       'repeat',
+      'foundry',
       'whitespace',
       'dice_expressions',
       'error_cases',

@@ -2,7 +2,7 @@ import type { DropOptions } from '../types'
 import { hasConditions, parseComparisonNotation } from '../comparison'
 import { formatHumanList } from '../formatHumanList'
 import { type NotationSchema, defineNotationSchema } from '../schema'
-const dropHighestPattern = /[Hh](\d+)?/g
+const dropHighestPattern = /(?<![Kk])[Hh](\d+)?/g
 const dropLowestPattern = /(?<![Kk])[Ll](\d+)?/g
 const dropConstraintsPattern = /[Dd]\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\}/
 
@@ -13,7 +13,7 @@ export const dropSchema: NotationSchema<DropOptions> = defineNotationSchema<Drop
   category: 'Filter',
 
   pattern:
-    /([Hh](\d+)?|(?<![Kk])[Ll](\d+)?|[Dd]\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\})/,
+    /((?<![Kk])[Hh](\d+)?|(?<![Kk])[Ll](\d+)?|[Dd]\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\})/,
 
   parse: notation => {
     const drop: DropOptions = {}

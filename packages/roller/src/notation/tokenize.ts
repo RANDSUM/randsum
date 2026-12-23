@@ -47,6 +47,11 @@ function describeModifierToken(tokenText: string): string {
   return modifierDescriptions.join(', ') || tokenText
 }
 
+function describeOnPool(pool: string, tokenText: string): string {
+  const lines = describeParsed(`${pool}${tokenText}`)
+  return lines?.slice(1).join(', ') || tokenText
+}
+
 function describeSpecialPool(kind: PoolKind, text: string): string {
   const body = text.replace(/^[+-]/, '')
   switch (kind) {
@@ -102,12 +107,24 @@ function docKey(key: string, text: string): string {
  * descriptions. There is no separate pattern table here anymore.
  */
 export function tokenize(notation: string): readonly Token[] {
-  return scan(notation).map(t => ({
-    text: t.text,
-    key: docKey(t.key, t.text),
-    category: t.category,
-    start: t.start,
-    end: t.end,
-    description: describeToken(t.role, t.poolKind, t.text)
-  }))
+  const lexemes = scan(notation)
+  // As in parseNotation: an `xN` with a pool or modifier after it is Foundry's explode on N.
+  const lastNonRepeat = lexemes.findLastIndex(t => t.role === 'pool' || t.role === 'modifier')
+  const pools: string[] = []
+  return lexemes.map((t, i) => {
+    if (t.role === 'pool') pools.push(t.text.replace(/^[+-]/, ''))
+    const explode = t.role === 'repeat' && i < lastNonRepeat
+    const foundry = explode || t.foundry !== undefined
+    return {
+      text: t.text,
+      key: explode ? '!' : docKey(t.key, t.text),
+      category: explode ? 'Generate' : t.category,
+      start: t.start,
+      end: t.end,
+      // A Foundry form takes its target from the die, so describe it on its own pool.
+      description: foundry
+        ? describeOnPool(pools.at(-1) ?? '1d6', explode ? `!{=${t.text.slice(1)}}` : t.text)
+        : describeToken(t.role, t.poolKind, t.text)
+    }
+  })
 }
