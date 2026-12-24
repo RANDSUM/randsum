@@ -1,5 +1,12 @@
 # @randsum/discord
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [[`b380779`](https://github.com/RANDSUM/randsum/commit/b38077956bd60dd434f99617f4f1332d53639f40)]:
+  - @randsum/roller@7.0.0
+
 ## 0.4.0
 
 ### Minor Changes
