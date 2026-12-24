@@ -61,12 +61,13 @@ const AFTER_POOL = new Set(['Scale', 'Reinterpret', 'Order'])
  */
 function afterArithmetic(lexemes: readonly Lexeme[]): Lexeme | undefined {
   // Margin of Success is a Scale modifier, but Foundry reads it as one of the
-  // term's modifiers (`4d6ms10kh3`), so it may come anywhere among them.
+  // term's modifiers (`4d6ms10kh3`), so it may come anywhere among them, and
+  // like them not after arithmetic.
   const arithmetic = (t: Lexeme): boolean =>
     t.role === 'modifier' && t.category === 'Scale' && !/^ms/i.test(t.text)
   const arithmeticAt = lexemes.findIndex(arithmetic)
   if (arithmeticAt < 0) return undefined
-  return lexemes.slice(arithmeticAt + 1).find(t => t.role === 'modifier' && t.category !== 'Scale')
+  return lexemes.slice(arithmeticAt + 1).find(t => t.role === 'modifier' && !arithmetic(t))
 }
 
 /**

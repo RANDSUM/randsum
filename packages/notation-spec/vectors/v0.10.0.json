@@ -25,7 +25,7 @@
     ],
     "errorCases": [
       28, 29, 30, 46, 47, 48, 52, 53, 54, 60, 61, 98, 99, 100, 101, 102, 103, 104, 105, 115, 116,
-      117, 118, 121, 122, 123, 124
+      117, 118, 121, 122, 123, 124, 125, 126
     ]
   },
   "vectors": [
@@ -1313,7 +1313,7 @@
       "section": "6.9",
       "conformanceLevel": 3,
       "expectedError": true,
-      "errorDescription": "A Scale modifier written before a Count would be replaced by the count"
+      "errorDescription": "Arithmetic written before a Count: arithmetic comes last"
     },
     {
       "id": 122,
@@ -1341,6 +1341,24 @@
       "conformanceLevel": 2,
       "expectedError": true,
       "errorDescription": "A conditional Drop written after a positional Drop would not run as written"
+    },
+    {
+      "id": 125,
+      "notation": "4d6+2L",
+      "category": "error_cases",
+      "section": "6.9",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "A modifier written after arithmetic: arithmetic comes last"
+    },
+    {
+      "id": 126,
+      "notation": "4d6+2ms{3}",
+      "category": "error_cases",
+      "section": "6.9",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "Margin of Success written after arithmetic: arithmetic comes last"
     }
   ]
 }

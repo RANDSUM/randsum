@@ -1425,7 +1425,7 @@ function afterArithmetic(lexemes) {
   const arithmeticAt = lexemes.findIndex(arithmetic);
   if (arithmeticAt < 0)
     return;
-  return lexemes.slice(arithmeticAt + 1).find((t) => t.role === "modifier" && t.category !== "Scale");
+  return lexemes.slice(arithmeticAt + 1).find((t) => t.role === "modifier" && !arithmetic(t));
 }
 function splitRepeat(bound) {
   const groupsOf = (t) => {

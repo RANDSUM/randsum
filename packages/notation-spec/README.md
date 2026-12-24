@@ -28,12 +28,12 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 3. The runner prints each level's result, the failing vectors and why, and the badge for the highest level reached:
 
    ```
-   RDN 0.10.0 conformance: 124/124 vectors pass
+   RDN 0.10.0 conformance: 126/126 vectors pass
 
-     Level 1 (Core)           pass   49 vectors
-     Level 2 (VTT Baseline)   pass   70 vectors
-     Level 3 (Extended)       pass  102 vectors
-     Level 4 (Full)           pass  124 vectors
+     Level 1 (Core)           pass   51 vectors
+     Level 2 (VTT Baseline)   pass   72 vectors
+     Level 3 (Extended)       pass  104 vectors
+     Level 4 (Full)           pass  126 vectors
 
    RDN 0.10.0 Level 4 (Full) conformant.
 
