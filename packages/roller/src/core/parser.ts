@@ -80,6 +80,7 @@ class Parser {
   private at = 0
   /** The last die expression read, which a number's annotation names (Section 6.8.2). */
   private lastDice: { node: DiceNode; annotated: boolean } | undefined
+  private readonly faces = { listed: 0 }
   /** Annotations written after a number, by the die expression they name. */
   readonly lateAnnotations: Map<DiceNode, string> = new Map()
 
@@ -252,7 +253,7 @@ class Parser {
   }
 
   private dice(token: Token): DiceNode {
-    const core = dieCore(this.notation, token)
+    const core = dieCore(this.notation, token, this.faces)
     const suffixes = this.suffixes()
     const annotations = suffixes.filter(t => t.kind === 'annotation')
     if (annotations.length > 1) {
@@ -334,7 +335,12 @@ export function integer(notation: string, text: string, span: Span): number {
 const FATE: readonly number[] = [-1, 0, 1]
 const FUDGE_2: readonly number[] = [-2, -1, 0, 1, 2]
 
-function dieCore(notation: string, token: Token): DieCore {
+/** Faces listed so far, so that a short notation cannot list millions (Section 13.1). */
+interface FaceBudget {
+  listed: number
+}
+
+function dieCore(notation: string, token: Token, faces: FaceBudget): DieCore {
   const quantity = token.quantity ?? 1
   const operand = token.operand
   switch (token.rule) {
@@ -351,6 +357,14 @@ function dieCore(notation: string, token: Token): DieCore {
     case 'zero-bias-die': {
       const sides = integer(notation, operand, token)
       if (sides > MAX_SIDES) reject(notation, `A die has at most ${MAX_SIDES} sides`, token)
+      faces.listed += sides
+      if (faces.listed > MAX_SIDES) {
+        reject(
+          notation,
+          `The notation's dice list more than ${MAX_SIDES} faces in all (Section 9.4)`,
+          token
+        )
+      }
       return {
         type: 'faces',
         quantity,

@@ -289,6 +289,12 @@ export function checkGroupNode(notation: string, node: GroupNode): void {
   })
   checkRepeats(notation, node.modifiers)
   checkOrder(notation, node.modifiers)
+  // Members are a group's dice: Drop and Keep may not remove them all (Section 6.5.4).
+  checkQuantities(
+    notation,
+    { type: 'numbered', quantity: members, sides: 0, draw: false },
+    node.modifiers
+  )
 }
 
 function* walk(expression: Expression): Generator<Expression> {
