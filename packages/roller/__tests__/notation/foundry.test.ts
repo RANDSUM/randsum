@@ -32,7 +32,7 @@ const SPELLINGS: readonly (readonly [string, string])[] = [
   ['4d10max8', '4d10C{>8}'],
   ['4d10min3max8', '4d10C{<3,>8}'],
   ['4d10max8min3', '4d10C{<3,>8}'],
-  ['4d10dl1min3+2max8', '4d10LC{<3,>8}+2'],
+  ['4d10dl1min3max8+2', '4d10LC{<3,>8}+2'],
   ['10d20cs>10', '10d20#{>10}'],
   ['10d6cs', '10d6#{=6}'],
   ['10d6cs5', '10d6#{5}'],

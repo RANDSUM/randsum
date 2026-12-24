@@ -452,7 +452,7 @@ Labels are enclosed in square brackets and attached to the preceding dice term. 
 
 ## Combining modifiers
 
-Modifiers can be chained together, and they run in the order you write them: `4d6L!` drops the lowest and then explodes, `4d6!L` explodes and then drops. Every modifier on the dice runs before any modifier on the total, so `4d6+2L` is the same as `4d6L+2`. The [application order](/roller/modifiers/#application-order) section lists which is which.
+Modifiers can be chained together, and they run in the order you write them: `4d6L!` drops the lowest and then explodes, `4d6!L` explodes and then drops. Every modifier on the dice runs before any modifier on the total, and arithmetic is written last: `4d6L+2` is valid, `4d6+2L` is an error. The [application order](/roller/modifiers/#application-order) section lists which is which.
 
 <NotationRoller defaultNotation="4d6R{<3}L" />
 <NotationRoller defaultNotation="4d6L+2" />

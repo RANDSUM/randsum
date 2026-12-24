@@ -8,7 +8,13 @@ import { modifiersInOrder } from '../definitions'
 export function modifiersToNotation(modifiers: ModifierOptions | undefined): string {
   if (!modifiers) return ''
 
-  const parts = modifiersInOrder(modifiers)
+  // Arithmetic is written last (RDN 6.9); only Sort can sit after it in the run
+  // order, and Sort changes no total, so moving it ahead changes nothing.
+  const ordered = modifiersInOrder(modifiers)
+  const parts = [
+    ...ordered.filter(schema => schema.category !== 'Scale'),
+    ...ordered.filter(schema => schema.category === 'Scale')
+  ]
     .map(schema => schema.toNotation(modifiers[schema.name]))
     .filter((notation): notation is string => typeof notation === 'string')
 

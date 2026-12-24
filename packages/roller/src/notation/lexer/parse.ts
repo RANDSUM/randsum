@@ -55,6 +55,21 @@ const COMMUTES: Readonly<Record<string, string>> = { minus: 'plus' }
 const AFTER_POOL = new Set(['Scale', 'Reinterpret', 'Order'])
 
 /**
+ * The first modifier written after arithmetic in one pool's lexemes, which RDN 6.9
+ * forbids, as Foundry VTT does: its modifiers end at the first operator. `4d6L+2`
+ * is valid, `4d6+2L` and `5d10+2S{7}` are not.
+ */
+function afterArithmetic(lexemes: readonly Lexeme[]): Lexeme | undefined {
+  // Margin of Success is a Scale modifier, but Foundry reads it as one of the
+  // term's modifiers (`4d6ms10kh3`), so it may come anywhere among them.
+  const arithmetic = (t: Lexeme): boolean =>
+    t.role === 'modifier' && t.category === 'Scale' && !/^ms/i.test(t.text)
+  const arithmeticAt = lexemes.findIndex(arithmetic)
+  if (arithmeticAt < 0) return undefined
+  return lexemes.slice(arithmeticAt + 1).find(t => t.role === 'modifier' && t.category !== 'Scale')
+}
+
+/**
  * A repeat of a merging modifier (`+1`, `L`) that a different modifier on its own
  * side was written between, as in `2d6+1*2+3` or `4d6L!L`. Repeats merge and run
  * once, at the first, so read left to right that notation would not roll as written.
@@ -258,6 +273,19 @@ export function parseNotation(input: string): ParseResult {
   const unknown = scanned.find(t => t.role === 'unknown')
   if (unknown) return invalid(`Unexpected "${unknown.text}"`, unknown.start + trimOffset)
 
+  // Arithmetic comes last in each pool. Checked before the Foundry rewrite too,
+  // which folds a `df` into its pool's count and leaves no lexeme where it was.
+  const poolStarts = scanned.flatMap((t, i) => (t.role === 'pool' ? [i] : []))
+  const late = poolStarts
+    .map((at, n) => afterArithmetic(scanned.slice(at, poolStarts[n + 1])))
+    .find(t => t !== undefined)
+  if (late) {
+    return invalid(
+      `"${late.text}" comes after arithmetic, which must come last; write it before`,
+      late.start + trimOffset
+    )
+  }
+
   // Foundry VTT spellings become the RDN modifiers they mean (Section 8.9), so
   // every rule below sees RDN alone.
   const resolved = resolveFoundry(scanned)
@@ -373,14 +401,21 @@ export function parseNotation(input: string): ParseResult {
         (countFamily[1]?.start ?? 0) + trimOffset
       )
     }
-    // A count replaces the total with a number of dice, so a Scale modifier written
-    // before it would be lost (RDN 6.3): `4d6+2#{>3}` is an error, `4d6#{>3}+2` adds.
+    // A count replaces the total, so a Margin of Success written before it, the one
+    // Scale modifier that may come early, would be lost: `4d6ms{5}#{>3}` is an error.
     const countAt = bound.findIndex(t => COUNT_FAMILY_KEYS.has(t.key))
-    const lostScale = bound.slice(0, Math.max(countAt, 0)).find(t => t.category === 'Scale')
-    if (lostScale) {
+    const lostMargin = bound.slice(0, Math.max(countAt, 0)).find(t => t.category === 'Scale')
+    if (lostMargin) {
       return invalid(
-        `"${lostScale.text}" comes before a count, which would replace it; write it after`,
-        lostScale.start + trimOffset
+        `"${lostMargin.text}" comes before a count, which would replace it; write it after`,
+        lostMargin.start + trimOffset
+      )
+    }
+    const lateModifier = afterArithmetic(bound)
+    if (lateModifier) {
+      return invalid(
+        `"${lateModifier.text}" comes after arithmetic, which must come last; write it before`,
+        lateModifier.start + trimOffset
       )
     }
     // Drop applies its conditions before its positions (RDN 6.5.4), so a drop by
