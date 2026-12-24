@@ -15,12 +15,12 @@ import {
   runConformance
 } from '@randsum/notation-spec'
 import schema from '@randsum/notation-spec/schema/conformance.schema.json'
-import file from '@randsum/notation-spec/vectors/v0.11.0.json'
+import file from '@randsum/notation-spec/vectors/v0.12.0.json'
 import { evaluate } from '../adapter/evaluate'
 import { specText } from '../claims/registry'
 
 const FILE = file as ConformanceFile
-const SPEC = specText('v0.11.0')
+const SPEC = specText('v0.12.0')
 const vector = (id: number): ConformanceVector => {
   const found = FILE.vectors.find(v => v.id === id)
   if (found === undefined) throw new Error(`no vector ${id}`)
@@ -145,24 +145,29 @@ describe('10.6 Claiming conformance', () => {
   })
 
   test('[10.6#2] [10.6#7] a claim names the version and the level', () => {
-    expect(SPEC).toContain('RDN 0.11.0 Level 2 (VTT Baseline) conformant')
-    expect(badgeMarkdown(FILE.specVersion, 2)).toContain('0.11.0')
+    expect(SPEC).toContain('RDN 0.12.0 Level 2 (VTT Baseline) conformant')
+    expect(badgeMarkdown(FILE.specVersion, 2)).toContain('0.12.0')
   })
 
   test('[10.6#4] [10.6#5] [10.6#6] features beyond a level do not lift the claim, and must behave', async () => {
-    // Fail one Level 3 vector: the roller then claims Level 2 though it supports Level 3 features.
+    // Reject one Level 3 vector: the roller then claims Level 2 though it supports Level 3 features.
     const level3 = FILE.conformanceLevels.level3_extended.find(
       id => !FILE.conformanceLevels.level2_vtt.includes(id)
     )
-    const report = await runConformance(FILE, request =>
+    const rejected = await runConformance(FILE, request =>
+      request.id === level3 ? { error: 'not supported' } : evaluate(request)
+    )
+    expect(rejected.highestLevel).toBe(3 - 1)
+    // A wrong result above the level fails the claim at every level (Section 10.6)
+    const wrong = await runConformance(FILE, request =>
       request.id === level3 ? { pool: [0], total: 0 } : evaluate(request)
     )
-    expect(report.highestLevel).toBe(2)
+    expect(wrong.highestLevel).toBe(0)
   })
 
-  test('[11.4#1] [1.4#9] the vectors file, the spec and the badges name one version', () => {
-    expect(FILE.specVersion).toBe('0.11.0')
-    expect(SPEC).toMatch(/^---\n[\s\S]*?version: 0\.11\.0\n/)
+  test('[11.4#2] [1.4#9] the vectors file, the spec and the badges name one version', () => {
+    expect(FILE.specVersion).toBe('0.12.0')
+    expect(SPEC).toMatch(/^---\n[\s\S]*?version: 0\.12\.0\n/)
     expect(SPEC).toContain('### 10.7 Conformance Badges')
     expect(SPEC).toContain('### G.15')
   })
@@ -170,7 +175,7 @@ describe('10.6 Claiming conformance', () => {
 
 describe('11.3 Conformance vectors', () => {
   test('[11.3#1] [11.3#32] [15.1#11] the vectors are a JSON file whose $id is the served address', () => {
-    expect(FILE.$id).toBe('https://notation.randsum.dev/conformance/v0.11.0.json')
+    expect(FILE.$id).toBe('https://notation.randsum.dev/conformance/v0.12.0.json')
   })
 
   test('[11.3#3] Appendix G lists every vector', () => {
@@ -240,7 +245,7 @@ describe('11.3 Conformance vectors', () => {
     expect(vector(31).expectedTotal).toBeNull()
   })
 
-  test('[11.3#16] [11.3#17] [11.3#30] a repeated notation answers one pool and total per evaluation', () => {
+  test('[11.3#35] [11.3#17] [11.3#30] a repeated notation answers one pool and total per evaluation', () => {
     const v = vector(106)
     expect(v.expectedResults).toHaveLength(2)
     expect(judge(v, { pool: [6, 3, 2, 4, 4, 5], total: 24 }).passed).toBe(false)

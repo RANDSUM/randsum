@@ -6,7 +6,7 @@ import { describe, expect, test } from 'bun:test'
 import { specText } from '../claims/registry'
 import { expectAccepted, expectRejected, expectSameRoll, rolled } from '../support'
 
-const SPEC = specText('v0.11.0')
+const SPEC = specText('v0.12.0')
 const ABNF = SPEC.slice(SPEC.indexOf('```abnf'), SPEC.indexOf('```', SPEC.indexOf('```abnf') + 3))
 
 /** [claims, notations the rule derives, notations it does not]. */
@@ -358,7 +358,7 @@ describe('Appendix F: ABNF rules', () => {
     const positions = headings.map(h => ABNF.indexOf(h))
     positions.forEach(p => expect(p).toBeGreaterThan(-1))
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
-    expect(ABNF).toContain('RANDSUM Dice Notation (RDN) 0.11.0')
+    expect(ABNF).toContain('RANDSUM Dice Notation (RDN) 0.12.0')
     expect(ABNF.search(/mod-cap\s+=/)).toBeGreaterThan(ABNF.indexOf(';; Stage 1'))
     expect(ABNF.search(/mod-count\s+=/)).toBeGreaterThan(ABNF.indexOf(';; Stage 3'))
   })

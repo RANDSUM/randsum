@@ -7,8 +7,8 @@ import {
   runClaims,
   runConformance
 } from '@randsum/notation-spec'
-import claimsFile from '@randsum/notation-spec/claims/v0.11.0.json'
-import vectorsFile from '@randsum/notation-spec/vectors/v0.11.0.json'
+import claimsFile from '@randsum/notation-spec/claims/v0.12.0.json'
+import vectorsFile from '@randsum/notation-spec/vectors/v0.12.0.json'
 import { respond } from '../../conformance/respond'
 
 describe('the core against the RDN conformance suite', () => {
@@ -23,8 +23,10 @@ describe('the core against the RDN conformance suite', () => {
 
   test('passes every claim test', async () => {
     const report = await runClaims(claimsFile as ClaimsFile, respond)
+    // The core gives no roll records: roll() records them, and the spec tests check
+    // the Records profile through the adapter in __tests__/spec/adapter.
     const failing = report.tests
-      .filter(t => t.status !== 'pass')
+      .filter(t => t.status !== 'pass' && t.unchecked !== true)
       .map(t => `#${t.id} ${t.notation}: ${t.reason}`)
     expect(failing).toEqual([])
   })

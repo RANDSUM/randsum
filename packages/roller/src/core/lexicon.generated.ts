@@ -2,7 +2,7 @@
 import type { Lexicon } from './lexiconTypes'
 
 export const LEXICON: Lexicon = {
-  "specVersion": "0.11.0",
+  "specVersion": "0.12.0",
   "whitespace": [
     " ",
     "\t",
