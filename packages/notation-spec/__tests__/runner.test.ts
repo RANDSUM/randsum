@@ -3,7 +3,7 @@ import { evaluate } from '../examples/randsum-roller/evaluate'
 import { LEVELS } from '../src/levels'
 import { badgeMarkdown, formatReport, judge, requestFor, runConformance } from '../src/runner'
 import type { ConformanceFile, ConformanceVector } from '../src/types'
-import file from '../vectors/v0.9.0.json'
+import file from '../vectors/v0.10.0.json'
 
 const CONFORMANCE_FILE = file as ConformanceFile
 const vector = (id: number): ConformanceVector => {

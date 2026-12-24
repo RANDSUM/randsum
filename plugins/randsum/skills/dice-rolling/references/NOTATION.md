@@ -464,9 +464,7 @@ roll({
 })
 ```
 
-**How it works:** The multiplier is applied to the sum of all dice after other modifiers (drop, keep, explode, etc.) but **before** `plus`/`minus` arithmetic modifiers are applied.
-
-**Order of operations:** `(dice sum × multiply) ± plus/minus`
+**How it works:** The multiplier is applied to the total after every dice modifier (drop, keep, explode, etc.), in the order written among the total modifiers: `2d6*2+3` doubles then adds, `2d6+3*2` adds then doubles.
 
 **Example:** `2d6*2+3` rolls [4, 5] = 9. Multiplied by 2 = 18. Plus 3 = 21.
 
@@ -499,9 +497,7 @@ roll({
 })
 ```
 
-**How it works:** The total multiplier is applied **last**, after all other modifiers including `plus`/`minus`. It multiplies the complete final result.
-
-**Order of operations:** `((dice sum × multiply) ± plus/minus) × multiplyTotal`
+**How it works:** `**` is `*` under another name: it multiplies the total where it is written. Write it last to multiply the complete final result.
 
 **Example:** `2d6+3**2` rolls [4, 5] = 9. Plus 3 = 12. Multiplied by 2 = 24.
 
@@ -625,31 +621,17 @@ roll("2d6+3x4") // Roll 2d6+3 four times
 
 ### Combining Modifiers
 
-Modifiers can be chained together. They are applied in a specific order to ensure consistent results:
+Modifiers can be chained together, and they run in the order you write them, with one rule on top: every modifier on the dice (cap, replace, reroll, explode, wild die, unique, drop, keep) runs before any modifier on the total (count, multiply, plus, minus, divide, modulo, sort). In an options object, the key order is the order.
 
-**Modifier Application Order** (the engine's priority, lowest first; the order you write them in does not matter):
-
-1. Cap (10)
-2. Replace (30)
-3. Reroll (40)
-4. Explode / Compound / Penetrate / Explode sequence (50–53)
-5. Wild Die (55)
-6. Unique (60)
-7. Drop / Keep (65 / 66)
-8. Count Successes / Count Failures (80)
-9. Pre-Arithmetic Multiply (`*`) (85)
-10. Plus / Minus (90 / 91)
-11. Integer Divide (93) / Modulo (94)
-12. Sort (95)
-13. Total Multiply (`**`) (100)
+Three kinds of notation are rejected because they would not roll as written: a total modifier written before a count (`5d10+2S{7}`; write `5d10S{7}+2`), a modifier written twice with another between (`4d6!L!`, `2d6+1*2+3`), and a drop by condition after a drop by position (`4d6HD{>5}`; write `4d6D{>5}H`).
 
 ```typescript
 roll("4d6L+2") // Drop lowest, add 2
-roll("2d20H!+1") // Explode, then drop highest, add 1
+roll("2d20!H+1") // Explode, then drop highest, add 1
 roll("4d6R{<3}L") // Reroll under 3, then drop lowest
 roll("3d6!!*2+3") // Compound explode, multiply by 2, add 3
 roll("2d6*2+3**2") // Multiply dice by 2, add 3, multiply total by 2
-roll("4d6K3!+2") // Explode, then keep highest 3, add 2
+roll("4d6!K3+2") // Explode, then keep highest 3, add 2
 roll("3d6!pL+1") // Penetrate explode, drop lowest, add 1
 roll("5d6W+2") // Wild die with modifier
 roll("4d6Lx6") // Six ability score rolls
@@ -657,11 +639,10 @@ roll("4d6Lx6") // Six ability score rolls
 
 **Important Notes:**
 
-- Pre-arithmetic multiply (`*`) applies before `plus`/`minus`: `2d6*2+3` = (sum × 2) + 3
-- Total multiply (`**`) applies after everything: `2d6+3**2` = (sum + 3) × 2
+- Total modifiers run as written: `2d6*2+3` = (sum × 2) + 3, and `2d6+3*2` = (sum + 3) × 2
 - You can use both multipliers together: `2d6*2+3**2` = ((sum × 2) + 3) × 2
-- Reroll and explode run before drop/keep, so an exploded die can itself be dropped: `4d6!L` explodes first, then drops the lowest of everything rolled
-- Cap runs first of all, so `4d6C{>4}L` caps every die before the lowest is dropped
+- Write explode before drop to let an exploded die be dropped: `4d6!L` explodes first, then drops the lowest of everything rolled; `4d6L!` drops first, then explodes
+- `4d6C{>4}L` caps every die before the lowest is dropped
 
 ## Multiple Dice Groups in a Single Roll
 

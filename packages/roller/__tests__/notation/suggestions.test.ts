@@ -17,16 +17,12 @@ const FIXED: readonly (readonly [string, string])[] = [
   ['2620', '26d20'],
   ['46+3', '4d6+3'],
   // Spellings from other dice tools
-  ['4d6dl1', '4d6L'],
-  ['4d6dl2', '4d6L2'],
-  ['4d6dh1', '4d6H'],
-  ['4d6r1', '4d6R{1}'],
-  ['4d6r<2', '4d6R{<2}'],
   ['4d6ro<=2', '4d6ro{<=2}'],
   ['4d6!>5', '4d6!{>5}'],
   ['5d10>=7', '5d10S{7}'],
-  ['5d10cs>=7', '5d10S{7}'],
-  ['2d20 kh1', '2d20K1'],
+  // Foundry spellings are valid notation, so only their spaces need fixing
+  ['2d20 kh1', '2d20kh1'],
+  ['4d6 dl1', '4d6dl1'],
   // Labels and faces keep the caller's own text
   ['2d6 [big dl]', '2d6[big dl]'],
   ['3d{a b, c d} L', '3d{a b, c d}L']
@@ -36,6 +32,10 @@ const NO_FIX = [
   // Already valid: the spelling is not the problem
   'd6',
   '2d6+3',
+  // Foundry VTT spellings read as they do in Foundry (Section 8.9)
+  '4d6dl1',
+  '4d6r1',
+  '5d10cs>=7',
   // Too many dice: spelled right, and no respelling helps
   '99999d6',
   '99999 d 6',

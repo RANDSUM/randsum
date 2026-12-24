@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import CONFORMANCE_FILE from '@randsum/notation-spec/vectors/v0.9.0.json'
+import CONFORMANCE_FILE from '@randsum/notation-spec/vectors/v0.10.0.json'
 import { LEVELS, badgeSvg, themeColour } from '../src/spec/badges'
 import { sectionGroups, splitSectionNumber, withAppendixH } from '../src/spec/sections'
 import { specHtml } from '../src/spec/specHtml'
@@ -10,7 +10,7 @@ import { specHtml } from '../src/spec/specHtml'
 const siteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const theme = fs.readFileSync(path.join(siteDir, 'src/styles/theme.css'), 'utf-8')
 const spec = fs.readFileSync(
-  path.join(siteDir, '../../packages/notation-spec/spec/v0.9.0.md'),
+  path.join(siteDir, '../../packages/notation-spec/spec/v0.10.0.md'),
   'utf-8'
 )
 
@@ -110,11 +110,16 @@ describe('Appendix G.15 matches the vectors', () => {
     }
   })
 
-  test('the document names one revision throughout', () => {
+  test('the document names one version and revision throughout', () => {
+    const version = /^version: (\S+)$/m.exec(spec)?.[1] ?? ''
     const revision = /^revision: (\d+)$/m.exec(spec)?.[1]
-    const history = [...spec.matchAll(/^\| 0\.9\.0 rev\. (\d+) \| (\d{4}-\d{2}-\d{2}) /gm)].at(-1)
-    expect(history?.[1]).toBe(revision)
-    expect(spec).toContain(`date: '${history?.[2]}'`)
+    // The last history row is this version, with its revision once it has one
+    const history = [
+      ...spec.matchAll(/^\| (\d+\.\d+\.\d+)(?: rev\. (\d+))? +\| (\d{4}-\d{2}-\d{2}) /gm)
+    ].at(-1)
+    expect(history?.[1]).toBe(version)
+    expect(history?.[2]).toBe(revision)
+    expect(spec).toContain(`date: '${history?.[3]}'`)
     // Only the front matter and the history carry the number, so nothing else can go stale
     expect(spec).not.toMatch(/revision \d/)
   })

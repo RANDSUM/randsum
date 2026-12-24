@@ -59,11 +59,11 @@ describe(parseArguments, () => {
         expect(params).toMatchObject({
           argument,
           ...argument,
-          notation: '4d6V{>5=1}R{2,1,4}3U',
+          notation: '4d6R{2,1,4}3V{>5=1}U',
           description: [
             'Roll 4 6-sided dice',
-            'Replace greater than 5 with 1',
             'Reroll 2 1 and 4 (up to 3 dice)',
+            'Replace greater than 5 with 1',
             'No Duplicate Rolls'
           ]
         })
@@ -97,17 +97,18 @@ describe(parseArguments, () => {
         expect(params).toMatchObject({
           argument,
           ...argument,
-          notation: '4d6C{>5}V{6=1}!U{1,2}D{>2,<6,2,3}L+2-1',
+          // Pool modifiers in key order, then the total modifiers
+          notation: '4d6D{>2,<6,2,3}LC{>5}V{6=1}U{1,2}!+2-1',
           description: [
             'Roll 4 6-sided dice',
-            'No Rolls greater than 5',
-            'Replace 6 with 1',
-            'Exploding Dice',
-            'No Duplicates (except 1 and 2)',
             'Drop 2 and 3',
             'Drop greater than 2',
             'Drop less than 6',
             'Drop lowest',
+            'No Rolls greater than 5',
+            'Replace 6 with 1',
+            'No Duplicates (except 1 and 2)',
+            'Exploding Dice',
             'Add 2',
             'Subtract 1'
           ]
@@ -460,14 +461,14 @@ describe(parseArguments, () => {
             argument: dropFirstString,
             ...coreDicePools,
             modifiers: { drop: { highest: 1 }, explode: true },
-            notation: '4d6!H',
-            description: ['Roll 4 6-sided dice', 'Exploding Dice', 'Drop highest']
+            notation: '4d6H!',
+            description: ['Roll 4 6-sided dice', 'Drop highest', 'Exploding Dice']
           })
         })
       })
 
       describe('like a complicated dice notation', () => {
-        const argument = `10d20H2LV{1=2,>2=6}D{<2,>5,2,4}C{<2,>18}R{5,2,<6}3U{5}!+2-5+3`
+        const argument = `10d20D{<2,>5,2,4}H2LV{1=2,>2=6}C{<2,>18}R{5,2,<6}3U{5}!+2-5+3`
 
         test('returns a RollParameter matching the notation', () => {
           const [params] = parseArguments(argument, 1)
@@ -496,21 +497,22 @@ describe(parseArguments, () => {
               plus: 5,
               minus: 5
             },
-            notation: '10d20C{>18,<2}V{1=2,>2=6}R{5,2,<6}3!U{5}D{>5,<2,2,4}LH2+5-5',
+            // As written; Drop's parts render conditions, lowest, highest
+            notation: '10d20D{>5,<2,2,4}LH2V{1=2,>2=6}C{>18,<2}R{5,2,<6}3U{5}!+5-5',
             description: [
               'Roll 10 20-sided dice',
-              'No Rolls greater than 18',
-              'No Rolls less than 2',
-              'Replace 1 with 2',
-              'Replace greater than 2 with 6',
-              'Reroll 5 and 2, less than 6 (up to 3 dice)',
-              'Exploding Dice',
-              'No Duplicates (except 5)',
               'Drop 2 and 4',
               'Drop greater than 5',
               'Drop less than 2',
               'Drop lowest',
               'Drop highest 2',
+              'Replace 1 with 2',
+              'Replace greater than 2 with 6',
+              'No Rolls greater than 18',
+              'No Rolls less than 2',
+              'Reroll 5 and 2, less than 6 (up to 3 dice)',
+              'No Duplicates (except 5)',
+              'Exploding Dice',
               'Add 5',
               'Subtract 5'
             ]

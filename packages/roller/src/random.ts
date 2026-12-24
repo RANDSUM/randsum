@@ -62,7 +62,8 @@ export interface QueueRandomOptions {
  * `Math.floor(rng() * sides) + 1`, so to produce die value `v` on a die with
  * `sides` sides, `rng()` must return `(v - 1) / sides`.
  *
- * Roll arrays are consumed in modifier priority order:
+ * Roll arrays form one queue, consumed in this order (a modifier written earlier
+ * draws earlier, so list values in the order they are drawn):
  *   rolls → rerollRolls → explodeRolls → compoundRolls → penetrateRolls → sequenceRolls
  *
  * @throws Error if the queue is exhausted before all calls are satisfied

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { levelsOf } from '../src/levels'
 import type { ConformanceFile } from '../src/types'
-import file from '../vectors/v0.9.0.json'
+import file from '../vectors/v0.10.0.json'
 import schema from '../schema/conformance.schema.json'
 
 const CONFORMANCE_FILE = file as ConformanceFile
@@ -215,6 +215,7 @@ describe('vector category coverage', () => {
       'multiple_pools',
       'pool_order',
       'repeat',
+      'foundry',
       'whitespace',
       'dice_expressions',
       'error_cases',

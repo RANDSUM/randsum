@@ -475,16 +475,55 @@ describe('notationToOptions', () => {
   })
 
   describe('repeated and overlapping tokens', () => {
-    test('4d6!L! keeps the explode when its tokens are split by another modifier', () => {
-      const [result] = notationToOptions('4d6!L!')
-
-      expect(result?.modifiers).toEqual({ explode: true, drop: { lowest: 1 } })
+    test.each([
+      '4d6!L!',
+      '4d6!V{1=2}!',
+      '4d6L!L',
+      '2d6+1*2+3',
+      '2d6-1*2-3',
+      '6d6K4!Km',
+      '6d6Km!K4'
+    ])('%s is rejected: a repeat split by another modifier would not run as written', notation => {
+      expect(() => notationToOptions(notation)).toThrow(/write its repeats together/)
     })
 
-    test('4d6!V{1=2}! keeps the explode around a replace', () => {
-      const [result] = notationToOptions('4d6!V{1=2}!')
+    test('4d6+2L+2 merges the plus: Drop runs before any total modifier anyway', () => {
+      const [result] = notationToOptions('4d6+2L+2')
 
-      expect(result?.modifiers).toEqual({ explode: true, replace: [{ from: 1, to: 2 }] })
+      expect(result?.modifiers).toEqual({ plus: 4, drop: { lowest: 1 } })
+    })
+
+    test.each(['4d6HD{>5}', '4d6LD{1}', '5d6KmD{1}'])(
+      '%s is rejected: Drop applies conditions first, so a condition goes first',
+      notation => {
+        expect(() => notationToOptions(notation)).toThrow(
+          /drops by condition after a drop by position/
+        )
+      }
+    )
+
+    test('4d6KmK drops the middle first, as written, then keeps', () => {
+      const [result] = notationToOptions('4d6KmK')
+
+      expect(Object.keys(result?.modifiers ?? {})).toEqual(['drop', 'keep'])
+    })
+
+    test('4d6L!K2 keeps Drop and Keep apart: each fills its own key and runs in place', () => {
+      const [result] = notationToOptions('4d6L!K2')
+
+      expect(Object.keys(result?.modifiers ?? {})).toEqual(['drop', 'explode', 'keep'])
+    })
+
+    test('2d6+1-2+3 merges the plus: adding and subtracting commute', () => {
+      const [result] = notationToOptions('2d6+1-2+3')
+
+      expect(result?.modifiers).toEqual({ plus: 4, minus: 2 })
+    })
+
+    test('4d6+1sa+2 merges the plus: a sort splits nothing', () => {
+      const [result] = notationToOptions('4d6+1sa+2')
+
+      expect(result?.modifiers?.plus).toBe(3)
     })
 
     test('keep-middle and drop-lowest combine in either order', () => {

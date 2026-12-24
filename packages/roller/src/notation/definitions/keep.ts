@@ -1,7 +1,7 @@
 import type { KeepOptions, ModifierOptions } from '../types'
 import { type NotationSchema, defineNotationSchema } from '../schema'
 const keepMiddlePattern = /[Kk][Mm](\d+)?/
-const keepHighestPattern = /[Kk](?![LlMm])(\d+)?/
+const keepHighestPattern = /[Kk][Hh]?(?![LlMm])(\d+)?/
 const keepLowestPattern = /[Kk][Ll](\d+)?/i
 
 export const keepSchema: NotationSchema<KeepOptions> = defineNotationSchema<KeepOptions>({
@@ -10,7 +10,8 @@ export const keepSchema: NotationSchema<KeepOptions> = defineNotationSchema<Keep
   lexemeKey: 'K',
   category: 'Filter',
 
-  pattern: /[Kk]([LlMm])?([1-9]\d*)?/,
+  // `KH` is Keep highest spelled out, as Foundry VTT writes it (`2d20kh1`).
+  pattern: /[Kk]([LlMmHh])?([1-9]\d*)?/,
 
   parse: notation => {
     // Each form reads its first match, and the forms combine: `KKm` keeps the

@@ -21,7 +21,7 @@ Game-specific interpretation (outcome tables, pool conditions, critical threshol
 
 ## Modifier system
 
-`MODIFIER_SCHEMAS` in `src/notation/definitions/index.ts` is the single source of truth for which modifiers exist and their execution order: a record keyed by option name (so a missing modifier is a type error), sorted by each schema's `priority`. The lexer specs, `modifiersToNotation` / `modifiersToDescription` and `RANDSUM_MODIFIERS` in `src/modifiers/definitions.ts` all derive from it.
+`MODIFIER_SCHEMAS` in `src/notation/definitions/index.ts` is the single source of truth for which modifiers exist: a record keyed by option name (so a missing modifier is a type error), sorted by each schema's `priority`, which orders the lexer's matchers. Execution follows the options object's key order, which parsing fills left to right, pool modifiers before total ones (`modifiersInOrder`, RDN 6.3). The lexer specs, `modifiersToNotation` / `modifiersToDescription` and `RANDSUM_MODIFIERS` in `src/modifiers/definitions.ts` all derive from it.
 
 Each modifier is single-sourced across two files, which keeps the tokenize path free of roll-engine code:
 

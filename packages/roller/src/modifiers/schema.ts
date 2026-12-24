@@ -37,7 +37,7 @@ export interface ModifierApplyResult {
   rolls: number[]
   /**
    * Optional function to transform the running total.
-   * Called in priority order during total calculation.
+   * Called in the order the modifiers run (RDN 6.3) during total calculation.
    * Use this for modifiers that affect how the total is computed
    * (e.g., multiply, count, plus/minus).
    */

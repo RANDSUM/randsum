@@ -5,22 +5,15 @@ const PROTECTED = /(\{[^{}]*\}|\[[^[\]]*\])/
 
 /** Spellings from other dice tools, and what RANDSUM writes for them. */
 const TRANSLATIONS: readonly (readonly [RegExp, string])[] = [
-  // Drop: dl1, dh2. The count is implied for one die.
-  [/dl1(?!\d)|dl(?!\d)/gi, 'L'],
-  [/dh1(?!\d)|dh(?!\d)/gi, 'H'],
-  [/dl(?=\d)/gi, 'L'],
-  [/dh(?=\d)/gi, 'H'],
-  // Keep highest: kh3
-  [/kh/gi, 'K'],
-  // Reroll and explode conditions without their braces: r1, r<2, ro<=2, !>5
-  [/r(<=|>=|<|>|=)?(\d+)/gi, 'R{$1$2}'],
+  // Foundry's spellings (dl1, kh3, r<2, cs>=7) are valid notation as they are.
+  // Reroll Once and explode conditions without their braces: ro<=2, !>5
   [/ro(<=|>=|<|>|=)?(\d+)/gi, 'ro{$1$2}'],
   [/!(<=|>=|<|>|=)(\d+)/g, '!{$1$2}'],
   // A sign with nothing after it: 1d20+
   [/[+-]$/, ''],
-  // Count successes: 5d10>=7, 5d10cs>=7. Only right after the dice: 1d20+5>=15
+  // Count successes: 5d10>=7. Only right after the dice: 1d20+5>=15
   // checks the total, which a count of dice does not.
-  [/^(\d*d\d+)(?:cs)?>=(\d+)$/i, '$1S{$2}']
+  [/^(\d*d\d+)>=(\d+)$/i, '$1S{$2}']
 ]
 
 /**

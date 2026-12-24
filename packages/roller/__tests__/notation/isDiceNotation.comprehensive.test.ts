@@ -379,7 +379,7 @@ describe('isDiceNotation — comprehensive', () => {
   })
 
   describe('invalid — bad modifiers and characters', () => {
-    test.each([['4d6X'], ['4d6X0'], ['1d6@'], ['1d6#'], ['1d6$'], ['1d6%'], ['2d6d'], ['1d}']])(
+    test.each([['4d6Q'], ['4d6X0'], ['1d6@'], ['1d6#'], ['1d6$'], ['1d6%'], ['2d6dz'], ['1d}']])(
       'isDiceNotation("%s") returns false',
       notation => {
         expect(isDiceNotation(notation)).toBe(false)

@@ -38,7 +38,7 @@ describe('notation the parser would otherwise drop part of', () => {
     ['2d6+3+2', { plus: 5 }],
     ['1d20ms{5}ms{2}', { minus: 7 }],
     ['4d6LL', { drop: { lowest: 2 } }],
-    ['4d6!L!', { explode: true, drop: { lowest: 1 } }],
+    ['4d6UUL', { unique: true, drop: { lowest: 1 } }],
     ['4d6KKm', { keep: { highest: 1 }, drop: { lowest: 1, highest: 1 } }],
     ['4d6!!{>4}', { compound: { greaterThan: 4 } }],
     ['4d6!!3', { compound: 3 }]

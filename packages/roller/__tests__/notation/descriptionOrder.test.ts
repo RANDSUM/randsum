@@ -42,9 +42,14 @@ describe('description order', () => {
     ])
   })
 
-  test('modifiers follow execution order, not written order', () => {
-    const [record] = roll('4d6L!+2').rolls
-    expect(record?.description).toEqual([
+  test('modifiers run, and read, in the order written', () => {
+    expect(roll('4d6L!+2').rolls[0]?.description).toEqual([
+      'Roll 4 6-sided dice',
+      'Drop lowest',
+      'Exploding Dice',
+      'Add 2'
+    ])
+    expect(roll('4d6!L+2').rolls[0]?.description).toEqual([
       'Roll 4 6-sided dice',
       'Exploding Dice',
       'Drop lowest',

@@ -239,7 +239,7 @@ const options: RollOptions = {
 
 ## Modifier execution order
 
-If notation parses but gives unexpected results, modifier execution order is usually the cause. Modifiers run in a fixed priority order, lowest number first. For example, `cap` (priority 10) runs before `drop` (priority 65).
+If notation parses but gives unexpected results, modifier execution order is usually the cause. Modifiers run in the order written, every dice modifier before any total modifier. For example, `4d6C{<2}L` caps before it drops, and `4d6L!` drops before it explodes.
 
 <CodeExample>
 
@@ -254,7 +254,7 @@ console.log(result.total)
 
 </CodeExample>
 
-See the [Modifiers](/roller/modifiers/) reference for the complete execution order.
+See the [Modifiers](/roller/modifiers/) reference for which modifiers run with the dice and which with the total.
 
 ## Production checklist
 

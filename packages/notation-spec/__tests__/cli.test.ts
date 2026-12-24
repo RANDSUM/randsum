@@ -17,14 +17,14 @@ describe('rdn-conformance', () => {
 
   test('proves Level 4 for the reference adapter', () => {
     const { code, out } = run('--level', '4', '--', 'bun', 'examples/randsum-roller/adapter.ts')
-    expect(out).toContain('RDN 0.9.0 Level 4 (Full) conformant.')
-    expect(out).toContain('https://notation.randsum.dev/badges/v0.9.0/level-4.svg')
+    expect(out).toContain('RDN 0.10.0 Level 4 (Full) conformant.')
+    expect(out).toContain('https://notation.randsum.dev/badges/v0.10.0/level-4.svg')
     expect(code).toBe(0)
   })
 
   test('--json prints the report', () => {
     const { code, out } = run('--json', '--', 'bun', 'examples/randsum-roller/adapter.ts')
-    expect(JSON.parse(out)).toMatchObject({ specVersion: '0.9.0', highestLevel: 4 })
+    expect(JSON.parse(out)).toMatchObject({ specVersion: '0.10.0', highestLevel: 4 })
     expect(code).toBe(0)
   })
 
@@ -65,7 +65,7 @@ describe('rdn-conformance (compiled binary)', () => {
       [binary, '--level', '4', '--', 'bun', 'examples/randsum-roller/adapter.ts'],
       { cwd: root }
     )
-    expect(new TextDecoder().decode(proc.stdout)).toContain('RDN 0.9.0 Level 4 (Full) conformant.')
+    expect(new TextDecoder().decode(proc.stdout)).toContain('RDN 0.10.0 Level 4 (Full) conformant.')
     expect(proc.exitCode).toBe(0)
   })
 })

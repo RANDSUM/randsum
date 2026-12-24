@@ -10,12 +10,7 @@ function buildModifiersCode(
 ): string | null {
   const mods: string[] = []
   for (const op of modify) {
-    if (op.keepHighest !== undefined) {
-      mods.push(`keep: { highest: ${integerOrInputCode(op.keepHighest, inputs, optional)} }`)
-    }
-    if (op.keepLowest !== undefined) {
-      mods.push(`keep: { lowest: ${integerOrInputCode(op.keepLowest, inputs, optional)} }`)
-    }
+    // Modifiers run in key order (RDN 6.3): cap the dice before keeping any.
     if (op.cap !== undefined) {
       const capParts: string[] = []
       if (op.cap.min !== undefined)
@@ -23,6 +18,12 @@ function buildModifiersCode(
       if (op.cap.max !== undefined)
         capParts.push(`greaterThan: ${integerOrInputCode(op.cap.max, inputs, optional)}`)
       mods.push(`cap: { ${capParts.join(', ')} }`)
+    }
+    if (op.keepHighest !== undefined) {
+      mods.push(`keep: { highest: ${integerOrInputCode(op.keepHighest, inputs, optional)} }`)
+    }
+    if (op.keepLowest !== undefined) {
+      mods.push(`keep: { lowest: ${integerOrInputCode(op.keepLowest, inputs, optional)} }`)
     }
   }
   // Accumulate all add ops into a single plus to avoid duplicate keys

@@ -3,6 +3,8 @@ import { roll } from '@randsum/roller'
 import type { DiceNotation, RollRecord } from '@randsum/roller'
 import { describeGameRoll, effectText, outcomeText } from '../src/game-roll'
 import { lanesText } from '../src/lanes-text'
+import { CLEAR_KEY } from '../src/keys'
+import { RollerState } from '../src/roller-state'
 
 function faces(sides: number, values: readonly number[]): () => number {
   const queue = [...values]
@@ -69,5 +71,19 @@ describe('game roll', () => {
     expect(view.title).toBe('homebrew')
     expect(view.said).toBe('Weak hit')
     expect(view.effects).toEqual([])
+  })
+})
+
+describe('RollerState.press', () => {
+  test('a key never breaks notation that rolls', () => {
+    const state = new RollerState('4d6KmK')
+    state.press({ label: 'L', action: { kind: 'modifier', text: 'L' } })
+    expect(state.notation).toBe('4d6LKmK')
+    // Nor one that parses but cannot roll: drop the one die kept
+    const advantage = new RollerState('2d20K')
+    advantage.press({ label: 'H', action: { kind: 'modifier', text: 'H' } })
+    expect(advantage.notation).toBe('2d20K')
+    state.press(CLEAR_KEY)
+    expect(state.notation).toBe('')
   })
 })

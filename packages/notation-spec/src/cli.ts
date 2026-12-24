@@ -15,7 +15,7 @@ import { createInterface } from 'node:readline'
 import { LEVELS } from './levels'
 import { type AdapterResponse, type Evaluate, formatReport, runConformance } from './runner'
 import type { ConformanceFile } from './types'
-import bundled from '../vectors/v0.9.0.json' with { type: 'json' }
+import bundled from '../vectors/v0.10.0.json' with { type: 'json' }
 
 interface Options {
   readonly vectors?: string
