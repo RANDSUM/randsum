@@ -1,5 +1,13 @@
 # @randsum/notation-spec
 
+## 0.3.2
+
+### Patch Changes
+
+- [#1539](https://github.com/RANDSUM/randsum/pull/1539) [`f0c4dfd`](https://github.com/RANDSUM/randsum/commit/f0c4dfd3355bb7fa430ff4deef71602ebafe246b) Thanks [@alxjrvs](https://github.com/alxjrvs)! - The MIT licence names its copyright holder as "Alex Jarvis and the RANDSUM contributors", as the notation specification does. The licence terms are unchanged.
+
+- [#1538](https://github.com/RANDSUM/randsum/pull/1538) [`b8f8d0c`](https://github.com/RANDSUM/randsum/commit/b8f8d0c872d9057f6ad13314b48c38a43b850597) Thanks [@alxjrvs](https://github.com/alxjrvs)! - RDN 0.10.0 revision 3 corrects one sentence of Section 6.9: it said Margin of Success may come between the repeats of Plus or Minus, which the rule that arithmetic comes last already rules out. It now says only Plus and Minus commute. No vector or roll changes.
+
 ## 0.3.1
 
 ### Patch Changes

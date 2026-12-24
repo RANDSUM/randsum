@@ -1,5 +1,13 @@
 # @randsum/games
 
+## 7.1.1
+
+### Patch Changes
+
+- [#1539](https://github.com/RANDSUM/randsum/pull/1539) [`f0c4dfd`](https://github.com/RANDSUM/randsum/commit/f0c4dfd3355bb7fa430ff4deef71602ebafe246b) Thanks [@alxjrvs](https://github.com/alxjrvs)! - The MIT licence names its copyright holder as "Alex Jarvis and the RANDSUM contributors", as the notation specification does. The licence terms are unchanged.
+
+- [#1541](https://github.com/RANDSUM/randsum/pull/1541) [`0b172af`](https://github.com/RANDSUM/randsum/commit/0b172afbbb1b4a765d7de0cd2193aa3aded3feff) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Notation that ends in a very long run of whitespace no longer overflows the call stack in Node. Trimming now scans in a loop instead of recursing.
+
 ## 7.1.0
 
 ### Minor Changes
