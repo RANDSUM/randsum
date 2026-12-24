@@ -60,7 +60,7 @@
     "dev": "bun run src/index.ts",
     "test": "bun test --parallel --randomize",
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "check": "bun run build && bun run typecheck && bun run test"
   },
   "engines": {

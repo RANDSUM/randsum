@@ -105,7 +105,7 @@
     "gen": "bun run codegen.ts",
     "gen:check": "bun run codegen.ts --check",
     "test": "bun test --parallel --randomize",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "size": "size-limit",
     "check": "bun run build && bun run typecheck && bun run test"
   }

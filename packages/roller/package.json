@@ -96,7 +96,7 @@
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",
     "build": "rm -rf dist && bunup",
     "test": "bun test --parallel --randomize",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "size": "size-limit",
     "check": "bun run build && bun run typecheck && bun run test"
   },

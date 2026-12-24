@@ -61,7 +61,7 @@ The RDN conformance vectors live in `packages/notation-spec/vectors/` and run ag
 ```bash
 bun run test        # bun:test
 bun run build       # bunup: ESM + DTS
-bun run typecheck   # tsc --noEmit
+bun run typecheck   # bun check
 bun run size        # size-limit
 bun run check       # build + typecheck + test
 ```

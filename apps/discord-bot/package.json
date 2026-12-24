@@ -38,7 +38,7 @@
     "deploy": "cf deploy",
     "deploy-commands": "bun run src/deploy-commands.ts",
     "test": "bun test --parallel --randomize",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "check": "bun run typecheck && bun run test"
   },
   "devDependencies": {

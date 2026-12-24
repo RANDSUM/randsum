@@ -30,6 +30,6 @@ The mirror's `check` job is required there and must never go red. `bun run check
 bun run build       # bunup → dist/index.js + dist/cli.js (ESM), then chmod +x
 bun run build:binaries   # bun build --compile → dist-bin/rdn-conformance-<os>-<arch> for every platform (`-- --host` for just this one)
 bun run test        # bun test --parallel --randomize
-bun run typecheck   # tsc --noEmit
+bun run typecheck   # bun check
 node dist/cli.js -- bun examples/randsum-roller/adapter.ts   # the runner against roller
 ```

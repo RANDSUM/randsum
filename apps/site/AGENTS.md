@@ -54,10 +54,12 @@ Private app, deploys to Cloudflare Workers once CI is green on `main` via
   product's pages at its card. `SpecLayout`, outside Starlight, sets its own.
 
 > **`typescript` comes from the root `catalog:`, which must stay at 7.1 or later.** `astro check`
-> refuses TypeScript 7, so `typecheck` runs `tsc --noEmit --runExternalCode` with
+> refuses TypeScript 7, so `typecheck` runs `bun check --no-script --runExternalCode` with
 > `@astrojs/ts-content-mapper` registered under `contentMappers` in `tsconfig.json`; that
 > mapper needs TypeScript 7.1+. `src/virtual-modules.d.ts` declares the `virtual:` modules that
 > Starlight's and Expressive Code's shipped `.astro` files import. Astro 7.4 needs Node >= 22.23.4.
+> knip reads `bun check` in an Astro workspace as `astro check`, so `knip.json` lists
+> `@astrojs/check` under the site's `ignoreDependencies`.
 
 ## Theme
 
@@ -219,6 +221,6 @@ Interactive / shared components:
 bun run dev        # Dev server (localhost:4321)
 bun run build      # Production build
 bun run preview    # Preview production build
-bun run typecheck  # astro sync, then tsc with the .astro content mapper
+bun run typecheck  # astro sync, then bun check with the .astro content mapper
 bun run check      # build + typecheck + test
 ```

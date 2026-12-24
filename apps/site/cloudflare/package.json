@@ -11,7 +11,7 @@
     "deploy:notation": "cf deploy --mode notation",
     "deploy:app": "cf deploy --mode app",
     "test": "bun test",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "check": "bun run typecheck && bun run test"
   },
   "devDependencies": {
