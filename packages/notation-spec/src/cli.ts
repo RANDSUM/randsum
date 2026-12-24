@@ -13,7 +13,13 @@ import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { LEVELS } from './levels'
-import { type AdapterResponse, type Evaluate, formatReport, runConformance } from './runner'
+import {
+  type AdapterResponse,
+  type Evaluate,
+  formatReport,
+  jsonLine,
+  runConformance
+} from './runner'
 import type { ConformanceFile } from './types'
 import bundled from '../vectors/v0.10.0.json' with { type: 'json' }
 
@@ -119,7 +125,7 @@ function adapterProcess(
 
   const evaluate: Evaluate = async request => {
     if (exited.error !== undefined) throw exited.error
-    child.stdin.write(`${JSON.stringify(request)}\n`)
+    child.stdin.write(jsonLine(request))
     const line = await nextLine()
     const parsed: unknown = JSON.parse(line)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {

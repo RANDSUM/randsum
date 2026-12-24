@@ -1,5 +1,6 @@
-import type { RollArgument, RollConfig, RollerRollResult } from '../types'
-import { ValidationError } from '../errors'
+import type { RandomFn, RollArgument, RollConfig, RollerRollResult } from '../types'
+import { RollError, ValidationError } from '../errors'
+import { MAX_TOTAL_ROLLS, validateTotalRolls } from '../lib/utils/validation'
 import { parseArguments } from './parseArguments'
 import { assertExact, executeRollPipeline } from './pipeline'
 
@@ -15,6 +16,24 @@ function isRollConfig(arg: unknown): arg is RollConfig {
     !('sides' in arg) &&
     !('quantity' in arg)
   )
+}
+
+/**
+ * The roll's random source, counted: past MAX_TOTAL_ROLLS draws in one call to
+ * `roll()` it throws, so explosions and rerolls cannot run past the bound of
+ * RDN 9.4 either.
+ */
+function boundedRandom(randomFn: RandomFn): RandomFn {
+  const drawn = { count: 0 }
+  return () => {
+    drawn.count += 1
+    if (drawn.count > MAX_TOTAL_ROLLS) {
+      throw new RollError(
+        `This roll needs more than ${MAX_TOTAL_ROLLS} die rolls, counting explosions and rerolls`
+      )
+    }
+    return randomFn()
+  }
 }
 
 /**
@@ -114,7 +133,10 @@ export function roll<T = string>(
   const rollArgs = (hasConfig ? args.slice(0, -1) : args) as RollArgument<T>[]
 
   const parameters = rollArgs.flatMap((arg, index) => parseArguments(arg, index + 1))
-  const rolls = parameters.map(parameter => executeRollPipeline(parameter, config?.randomFn))
+  // The dice of every argument, pool and repeat count towards one bound (RDN 9.4).
+  validateTotalRolls(parameters.map(parameter => parameter.quantity))
+  const randomFn = boundedRandom(config?.randomFn ?? Math.random)
+  const rolls = parameters.map(parameter => executeRollPipeline(parameter, randomFn))
 
   // A custom-faced pool (string faces, e.g. d{H,T}) has no numeric contribution.
   // Summing it alongside numeric pools would silently produce a total that is

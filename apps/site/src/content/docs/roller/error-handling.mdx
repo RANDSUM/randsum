@@ -14,7 +14,8 @@ import NotationRoller from '../../../components/rollers/NotationRoller.astro'
 `roll()` throws when given invalid input:
 
 - **Invalid notation**: `ValidationError` for a string that is not notation (`'4dX'`, `'not dice'`)
-- **Notation over a limit**: `NotationParseError` for notation that parses but breaks a limit, such as a repeat count over 1000 (`'1d6x5000'`)
+- **Notation over a limit**: `NotationParseError` for notation that parses but breaks a limit, such as a repeat count over 1000 (`'1d6x5000'`). A roll may make at most 1,000,000 die rolls, counting every die expression and repeat: past that, `roll()` throws a `ValidationError` before rolling (`'10000d6x101'`), or a `RollError` if explosions and rerolls take it over while rolling
+- **Text the notation can't hold**: `ValidationError` for a label or face with a control character or line break (`'4d6[a\nb]'`), and for whitespace other than space, tab, CR and LF (`'4d6L\u00A0'`)
 - **Invalid options**: `ValidationError` for bad option values (`sides: 0`, `quantity: -1`)
 - **Modifier errors**: `ModifierError` for out-of-range modifier arguments
 
@@ -152,12 +153,13 @@ console.log(rollUserInput('not-dice'))
 
 </CodeExample>
 
-`isDiceNotation` ignores leading and trailing whitespace but, as the [spec](https://notation.randsum.dev/) requires, rejects whitespace between tokens:
+`isDiceNotation` ignores leading and trailing whitespace (space, tab, carriage return and line feed, nothing else) but, as the [spec](https://notation.randsum.dev/) requires, rejects whitespace between tokens:
 
 | Input | Valid? | Reason |
 |---|---|---|
 | `'4d6L'` | Yes | Standard drop-lowest |
 | `' 4d6'` | Yes | Leading and trailing whitespace is ignored |
+| `'\u00A04d6'` | No | A no-break space or byte order mark (`\uFEFF`) is not whitespace |
 | `'d6'` | Yes | The quantity defaults to 1 |
 | `'4d6 L'` | No | Whitespace between tokens |
 | `'1d20 + 5'` | No | Whitespace between tokens |

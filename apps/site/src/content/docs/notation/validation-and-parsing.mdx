@@ -242,7 +242,9 @@ Tokens that do not match any known pattern have `category: 'unknown'`.
 | `'roll(4d6)'` | No | Unsupported wrapper syntax |
 | `'4d6 L'` | No | Whitespace between tokens; `suggestNotationFix` returns `'4d6L'` |
 | `'d6'` | Yes | The quantity defaults to 1 |
-| `' 4d6'` | Yes | Leading and trailing whitespace is ignored |
+| `' 4d6'` | Yes | Leading and trailing whitespace (space, tab, CR, LF) is ignored |
+| `'\u00A04d6'` | No | A no-break space or byte order mark (`\uFEFF`) is not whitespace and is not trimmed |
+| `'2d6[fire\nice]'` | No | A label holds no line break or other control character |
 | `'4d6l'` | Yes | Lowercase modifiers are accepted |
 | `'4d6L'` | Yes | Standard drop-lowest |
 

@@ -259,7 +259,7 @@ export const PRODUCTS: readonly ProductInfo[] = [
     id: 'spec',
     tagline: 'An open standard for dice notation',
     summary:
-      'RANDSUM Dice Notation: one grammar, a fixed modifier order, and conformance levels any roller can implement.',
+      'RANDSUM Dice Notation: one grammar, modifiers that run in the order written, and conformance levels any roller can implement.',
     href: 'https://notation.randsum.dev/',
     snippet: {
       lang: 'text',

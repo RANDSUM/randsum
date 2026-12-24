@@ -4,6 +4,7 @@ import type { PoolKind } from '../lexer/specs'
 import { MODIFIER_SPECS } from '../lexer/specs'
 import { TTRPG_STANDARD_DIE_SET } from '../constants'
 import type { DropOptions, ModifierOptions, ParsedNotationOptions } from '../types'
+import { trimWhitespace } from '../text'
 
 const SPECS_BY_KEY = new Map(MODIFIER_SPECS.map(spec => [spec.key, spec]))
 
@@ -25,10 +26,7 @@ function readHead(kind: PoolKind, marker: string): PoolHead {
     case 'fate':
       return marker.endsWith('2') ? { sides: 5, fateVariant: 2 } : { sides: 3, fateVariant: 1 }
     case 'custom': {
-      const customFaces = marker
-        .slice(2, -1)
-        .split(',')
-        .map(face => face.trim())
+      const customFaces = marker.slice(2, -1).split(',').map(trimWhitespace)
       return { sides: customFaces.length, customFaces }
     }
     case 'draw':

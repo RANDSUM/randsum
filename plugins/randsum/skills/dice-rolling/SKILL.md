@@ -96,8 +96,8 @@ Case-insensitive. `NdS` rolls N dice with S sides; `d20` means `1d20`.
 | `5d10S{7,1}` | Successes at 7+, minus botches at 1 |
 | `5d10F{3}` | Count dice at 3 or under as failures |
 | `5d6W` | D6 System wild die |
-| `2d6*2` | Multiply the dice sum, before `+`/`-` |
-| `2d6+3**2` | Multiply the final total |
+| `2d6*2+3` | Multiply the total where written: double, then add 3 |
+| `2d6+3**2` | Multiply the total so far: add 3, then double |
 | `4d6//2` | Integer-divide the total |
 | `4d6%3` | Total modulo 3 |
 | `4dF` | Fate dice |

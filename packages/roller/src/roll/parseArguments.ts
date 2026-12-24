@@ -13,16 +13,17 @@ import {
 import type { ModifierOptions, ParsedNotationOptions } from '../notation/types'
 import { validateRollOptions } from '../lib/optionsValidation'
 import { validateModifiers } from '../modifiers/registry'
-import { validateMaxQuantity, validateMaxSides } from '../lib/utils/validation'
+import { validateMaxQuantity, validateMaxSides, validateTotalRolls } from '../lib/utils/validation'
 import { ModifierError, ValidationError } from '../errors'
 import type { DiceNotation } from '../types'
 import type { RollArgument, RollOptions, RollParams } from '../types'
+import { trimWhitespace } from '../notation/text'
 
 const FATE_STANDARD_FACES = [-1, 0, 1]
 const FATE_EXTENDED_FACES = [-2, -1, 0, 1, 2]
 
 function isAllNumeric(values: readonly string[]): boolean {
-  return values.every(v => /^-?\d+$/.test(v.trim()))
+  return values.every(v => /^-?\d+$/.test(trimWhitespace(v)))
 }
 
 /**
@@ -283,6 +284,7 @@ export function notationOptionsToParams<T>(
     validateMaxQuantity(options.quantity)
     validateMaxSides(options.sides)
   }
+  validateTotalRolls(allOptions.map(options => options.quantity))
   return allOptions.map((options, index) =>
     optionsToParams<T>(options, argument as RollArgument<T>, position, index)
   )

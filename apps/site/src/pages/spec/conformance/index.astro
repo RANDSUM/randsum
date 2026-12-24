@@ -20,10 +20,10 @@ const required = [
 ]
 const errorCount = CONFORMANCE_FILE.conformanceLevels.errorCases.length
 const SUMMARY: Record<number, string> = {
-  1: 'Standard dice, additional pools, arithmetic, and drop and keep by position.',
+  1: 'Standard dice, additional die expressions, arithmetic, and drop and keep by position.',
   2: 'Adds condition expressions: reroll, explode, count successes and failures, conditional drop.',
-  3: 'Adds cap, replace, compound, penetrate, unique, keep middle, sort, annotations, and percentile, Fate and custom-faces dice.',
-  4: 'Every feature: zero-bias, geometric and draw dice, explode sequences, wild die, margin of success, repeat.'
+  3: 'Adds cap, replace, compound, penetrate, unique, keep middle, multiply total, integer divide, modulo, sort, annotations, and percentile, Fate and custom-faces dice.',
+  4: 'Every feature: zero-bias, geometric and draw dice, explode sequences, inflation and reduction, wild die, margin of success, repeat, and the Foundry VTT spellings.'
 }
 const badges = LEVELS.map(level => {
   const path = specPath(`/badges/v${version}/level-${level.level}.svg`)

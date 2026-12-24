@@ -23,7 +23,7 @@ export const uniqueSchema: NotationSchema<boolean | UniqueOptions> = defineNotat
 
     const exceptions = match[1]
       .split(',')
-      .map(s => Number(s.trim()))
+      .map(Number)
       .filter(n => !isNaN(n))
 
     return { unique: { notUnique: exceptions } }

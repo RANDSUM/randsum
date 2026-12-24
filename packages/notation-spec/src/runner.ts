@@ -180,7 +180,7 @@ export function judge(vector: ConformanceVector, response: AdapterResponse): Vec
   }
 }
 
-/** Score vector outcomes against the file's levels (Section 11.4). */
+/** Score vector outcomes against the file's levels (Section 10.6, Appendix G.15). */
 export function score(
   file: ConformanceFile,
   outcomes: readonly VectorOutcome[]
@@ -230,6 +230,18 @@ export function badgeMarkdown(specVersion: string, level: number): string {
   const src = `https://notation.randsum.dev/badges/v${specVersion}/level-${level}.svg`
   const alt = `RDN ${specVersion} Level ${level}: ${name}`
   return `[![${alt}](${src})](https://notation.randsum.dev/#10-conformance-levels)`
+}
+
+/**
+ * One line of the adapter protocol: `value` as JSON, then a line feed. JSON
+ * leaves U+2028 and U+2029 unescaped, and Node's readline ends a line at them,
+ * so they are written as `\u2028` and `\u2029`: a notation holding one (vector
+ * 133) then arrives whole.
+ */
+export function jsonLine(value: unknown): string {
+  return `${JSON.stringify(value)
+    .replaceAll('\u2028', '\\u2028')
+    .replaceAll('\u2029', '\\u2029')}\n`
 }
 
 /** A plain-text summary of a report. */

@@ -36,6 +36,9 @@ These kinds of notation are rejected because they would not roll as written:
 - A drop by condition after a drop by position, as in `4d6HD{>5}`. Drop applies its conditions first, so write `4d6D{>5}H`.
 - A wild die after a drop or keep, as in `5d6LW`: the drop could remove the wild die. Write `5d6WL`.
 - A drop after a keep that leaves no dice, as in `2d20K1H`.
+- A drop by condition, a keep or a keep middle written twice, as in `4d6D{1}D{2}` or `4d6K3K2`: write `4d6D{1,2}`. Drop by position may repeat (`4d6LL` is `4d6L2`), and a keep adds to it.
+- Keep highest and keep lowest together, as in `4d6K2kl`.
+- A modifier that sets one value written twice, as in `2d6*2*3`.
 
 | Modifier | Notation | Runs with | Options key |
 |---|---|---|---|
@@ -249,7 +252,7 @@ interface KeepOptions {
 </CodeExample>
 
 :::note
-Keeping N highest is equivalent to dropping (quantity - N) lowest. For example, `4d6K3` is the same as `4d6L`.
+Keeping N highest is dropping the rest from the bottom: `4d6K3` is the same as `4d6L`. The count is of the dice in the pool when the keep runs, so `4d6!K3` keeps 3 of the 4 or more dice the explosion left.
 :::
 
 ## Replace
@@ -575,9 +578,9 @@ interface UniqueOptions {
 
 </CodeExample>
 
-## Pre-arithmetic multiply
+## Multiply
 
-Multiply the dice sum before +/- arithmetic.
+Multiply the total where it is written: `2d6*2+3` doubles and then adds 3, `2d6+3*2` adds 3 and then doubles.
 
 **Options key:** `multiply`
 
@@ -834,7 +837,7 @@ interface ComparisonOptions {
 
 ## Total multiply
 
-Multiply the entire final total after all other modifiers.
+Multiply the total where it is written, like `*`. Written last, it multiplies the final total. A roll may hold one `*` and one `**`: `2d6*2+3**2` is ((sum × 2) + 3) × 2.
 
 **Options key:** `multiplyTotal`
 
@@ -860,24 +863,14 @@ roll({
 
 ## Order of operations
 
-The full calculation order is:
+A roll runs in two passes over the modifiers, each in the order they are written:
 
 1. Roll all dice
-2. Apply cap (clamp values)
-3. Apply replace (swap values)
-4. Apply reroll (re-roll matching dice)
-5. Apply explode/compound/penetrate/explodeSequence (add dice or modify values)
-6. Apply wild die behavior (compound on max, remove on 1)
-7. Apply unique (ensure no duplicates)
-8. Apply drop/keep (adjust pool size, after explosions)
-9. Apply count if applicable (`#{...}`, or sugar `S{...}`/`F{...}`)
-10. Sum remaining dice
-11. Apply pre-arithmetic multiply (`*`)
-12. Apply plus/minus (`+`/`-`)
-13. Apply integer divide (`//N`)
-14. Apply modulo (`%N`)
-15. Sort results if applicable (`sa`/`sd`)
-16. Apply total multiply (`**`)
+2. Run the modifiers that change the dice (cap, replace, reroll, explode, compound, penetrate, explode sequence, wild die, unique, drop, keep), left to right
+3. Sum the remaining dice, or count them (`#{...}`, `S{...}`, `F{...}`)
+4. Run the modifiers that change the total (`*`, `+`, `-`, `//`, `%`, `**`) and sort, left to right
+
+`4d6K3!*2+3**2` keeps the highest 3, explodes, then doubles the sum, adds 3 and doubles again.
 
 <NotationRoller defaultNotation="4d6K3!*2+3**2" />
 

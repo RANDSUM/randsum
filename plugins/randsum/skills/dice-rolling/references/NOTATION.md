@@ -18,7 +18,7 @@
   - [Exploding Dice](#exploding-dice)
   - [Compounding Exploding](#compounding-exploding-)
   - [Penetrating Exploding](#penetrating-exploding-p)
-  - [Pre-Arithmetic Multiplier](#pre-arithmetic-multiplier-)
+  - [Multiplier](#multiplier-)
   - [Count Successes](#count-successes-s)
   - [Integer Division](#integer-division-n)
   - [Modulo](#modulo-n)
@@ -343,7 +343,9 @@ roll({
 })
 ```
 
-**Note:** Keeping N highest is equivalent to dropping (quantity - N) lowest. For example, `4d6K3` is the same as `4d6L1`.
+**Note:** Keeping N highest is dropping the rest from the bottom: `4d6K3` is the same as `4d6L1`. The count is of the dice in the pool when the keep runs, so `4d6!K3` keeps 3 of the 4 or more dice the explosion left.
+
+A roll group takes one keep and one drop by value (`D{...}`): `4d6K3K2` and `4d6D{1}D{2}` are errors, so write `4d6D{1,2}`. Keep highest and keep lowest can't be combined (`4d6K2kl`). Drops by position add up (`4d6LL` is `4d6L2`), and a keep adds to them.
 
 ### Exploding Dice
 
@@ -441,9 +443,9 @@ roll({
 - **Compound (`!!`)**: `[6]` → `[16]` = 16 (die value modified)
 - **Penetrate (`!p`)**: `[6]` → `[12]` = 12 (6 + (6-1) + (3-1) if it keeps penetrating, die value modified with -1 on each subsequent roll)
 
-### Pre-Arithmetic Multiplier (\*)
+### Multiplier (\*)
 
-Multiply the dice sum before adding/subtracting arithmetic modifiers:
+Multiply the total where it is written:
 
 ```typescript
 roll("2d6*2+3") // (dice sum * 2) + 3
@@ -472,7 +474,7 @@ roll({
 
 ### Total Multiplier (\*\*)
 
-Multiply the entire final total after all other modifiers:
+Multiply the total where it is written, like `*`; written last, it multiplies the final total:
 
 ```typescript
 roll("2d6+3**2") // (dice + 3) * 2
@@ -503,10 +505,11 @@ roll({
 
 **Use cases:** Final multipliers like area effect multipliers, critical hit total multipliers, or system-wide bonuses that apply to the entire result.
 
-**Difference from Pre-Arithmetic Multiplier:**
+**Difference from `*`:** none in when it runs; both run where written. A roll may hold one of each:
 
-- **Pre-Arithmetic (`*`)**: `2d6*2+3` = (9 × 2) + 3 = 21
-- **Total (`**`)**: `2d6+3\*\*2` = (9 + 3) × 2 = 24
+- `2d6*2+3` = (9 × 2) + 3 = 21
+- `2d6+3**2` = (9 + 3) × 2 = 24
+- `2d6*2+3**2` = ((9 × 2) + 3) × 2 = 42
 
 ### Count Successes (S{...})
 
@@ -603,7 +606,7 @@ roll({
 
 ### Annotations/Labels ([text])
 
-Attach metadata labels to dice terms — flavor text with no mechanical effect:
+Attach metadata labels to dice terms — flavor text with no mechanical effect. A dice term takes at most one label, after its dice or any of its modifiers (`2d6[fire]+3` is `2d6+3[fire]`; `2d6[a][b]` is an error). A label can't contain a line break or other control character:
 
 ```typescript
 roll("2d6+3[fire]+1d4[cold]") // Labels on roll groups
@@ -617,13 +620,16 @@ Repeat a roll expression N times (notation sugar):
 ```typescript
 roll("4d6Lx6")  // Equivalent to six separate 4d6L rolls
 roll("2d6+3x4") // Roll 2d6+3 four times
+roll("4d6x2x3") // Repeats in a row multiply: six rolls of 4d6
 ```
+
+A repeat comes last, after any label (`4d6L[str]x6`). An `xN` with a modifier or another die after it is Foundry's explode on N, not a repeat: `2d6x2+3` explodes on 2, then adds 3.
 
 ### Combining Modifiers
 
 Modifiers can be chained together, and they run in the order you write them, with one rule on top: every modifier on the dice (cap, replace, reroll, explode, wild die, unique, drop, keep) runs before any modifier on the total (count, multiply, plus, minus, divide, modulo, sort). In an options object, the key order is the order.
 
-Three kinds of notation are rejected because they would not roll as written: a total modifier written before a count (`5d10+2S{7}`; write `5d10S{7}+2`), a modifier written twice with another between (`4d6!L!`, `2d6+1*2+3`), and a drop by condition after a drop by position (`4d6HD{>5}`; write `4d6D{>5}H`).
+These kinds of notation are rejected because they would not roll as written: any modifier after arithmetic (`4d6+2L`, `5d10+2S{7}`; write `4d6L+2`, `5d10S{7}+2`), a modifier written twice with another between (`4d6!L!`, `2d6+1*2+3`), a drop by condition after a drop by position (`4d6HD{>5}`; write `4d6D{>5}H`), a wild die after a drop or keep (`5d6LW`; write `5d6WL`), a keep or a drop by value written twice (`4d6K3K2`, `4d6D{1}D{2}`), and keep highest with keep lowest (`4d6K2kl`).
 
 ```typescript
 roll("4d6L+2") // Drop lowest, add 2
@@ -665,7 +671,7 @@ roll("2d12-1d6") // Roll 2d12, add them, then subtract 1d6
 
 ### D&D 5e Critical Hits
 
-- **Double base damage**: `2d6+3*2` → (9 × 2) + 3 = 21
+- **Double base damage**: `2d6*2+3` → (9 × 2) + 3 = 21
 - **Double total damage**: `2d6+3**2` → (9 + 3) × 2 = 24
 
 ### D&D 5e Ability Score Generation
