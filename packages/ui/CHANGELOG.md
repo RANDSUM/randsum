@@ -1,5 +1,13 @@
 # @randsum/ui
 
+## 0.9.1
+
+### Patch Changes
+
+- Updated dependencies [[`442a002`](https://github.com/RANDSUM/randsum/commit/442a002ed2cf82b8853fef7bb895788bcfe7b189), [`310d54e`](https://github.com/RANDSUM/randsum/commit/310d54ed475c66b0396952b9f4302fbcacb3bc65)]:
+  - @randsum/games@7.1.0
+  - @randsum/roller@7.1.0
+
 ## 0.9.0
 
 ### Minor Changes
