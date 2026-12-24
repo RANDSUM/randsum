@@ -20,10 +20,11 @@ function isWhitespace(code: number): boolean {
 /** `text` without the RDN whitespace (Section 8.2) at either end. */
 export function trimWhitespace(text: string): string {
   const start = leadingWhitespace(text)
-  // Scan back by code unit: no copy of the input, however long it is.
-  const scan = (end: number): number =>
-    end > start && isWhitespace(text.charCodeAt(end - 1)) ? scan(end - 1) : end
-  return text.slice(start, scan(text.length))
+  // Scan back by code unit in a loop: no copy of the input and no recursion,
+  // which overflows the stack in engines without tail calls (Node, V8).
+  const cursor = { end: text.length }
+  while (cursor.end > start && isWhitespace(text.charCodeAt(cursor.end - 1))) cursor.end -= 1
+  return text.slice(start, cursor.end)
 }
 
 /**

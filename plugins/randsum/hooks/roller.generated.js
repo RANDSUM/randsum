@@ -1464,8 +1464,10 @@ function isWhitespace(code) {
 }
 function trimWhitespace(text) {
   const start = leadingWhitespace(text);
-  const scan = (end) => end > start && isWhitespace(text.charCodeAt(end - 1)) ? scan(end - 1) : end;
-  return text.slice(start, scan(text.length));
+  const cursor = { end: text.length };
+  while (cursor.end > start && isWhitespace(text.charCodeAt(cursor.end - 1)))
+    cursor.end -= 1;
+  return text.slice(start, cursor.end);
 }
 function loneSurrogateAt(text) {
   return text.search(/\p{Cs}/u);
