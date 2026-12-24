@@ -268,6 +268,23 @@ describe('a record from an older roller', () => {
     )
     expect(timeline(older).lanes.map(l => l.final)).toEqual([3, undefined, 4, 2])
   })
+
+  test('without pools and origins, a reroll still changes its die in place', () => {
+    const current = record('4d6R{<3}' as DiceNotation, 6, [2, 5, 2, 6, 6, 6])
+    const older: RollRecord = JSON.parse(
+      JSON.stringify({
+        ...current,
+        steps: current.steps.map(step => {
+          if (step.kind !== 'rolls') return step
+          const { pool: _pool, origins: _origins, ...rest } = step
+          return rest
+        })
+      })
+    )
+    const t = timeline(older)
+    expect(t.lanes.map(l => l.final)).toEqual([6, 5, 6, 6])
+    expect(t.lanes[0]?.nodes.at(-1)).toMatchObject({ kind: 'changed', was: 2 })
+  })
 })
 
 describe('workings', () => {

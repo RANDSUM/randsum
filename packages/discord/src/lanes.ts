@@ -68,5 +68,6 @@ export function renderWorkings(result: {
   readonly expressions?: readonly RollExpression[]
 }): readonly string[] {
   const lines = workingsText(result.rolls, result.expressions ?? [])
-  return lines === undefined ? [] : ['```', ...lines, '```']
+  // An annotation is typed text: a backtick in it must not close the block
+  return lines === undefined ? [] : ['```', ...lines.map(l => l.replaceAll('`', 'ˋ')), '```']
 }

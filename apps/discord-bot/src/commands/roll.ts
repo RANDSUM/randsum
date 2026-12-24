@@ -164,7 +164,7 @@ function buildRollView(context: CommandContext): RollView {
       rollContainer({
         accent: BRAND,
         headline: `= ${result.total}`,
-        ...(workings.length > 0 ? { body: workings } : {}),
+        ...(shown && workings.length > 0 ? { body: workings } : {}),
         ...(omitted > 0
           ? { consequence: `${omitted} further pool${omitted === 1 ? '' : 's'} not shown.` }
           : {}),
@@ -176,8 +176,10 @@ function buildRollView(context: CommandContext): RollView {
   // Widest view first: keep every pool that fits, drop trailing pools until one
   // does. Dropping from the end rather than skipping a single fat pool keeps
   // "Pool 3 of 6" honest — a reader never sees a gap in the numbering.
-  const fitted = Array.from({ length: capped.length }, (_, index) => capped.length - index)
-    .map(count => render(count))
+  // The workings go first when nothing fits with them: the dice come before them
+  const counts = Array.from({ length: capped.length }, (_, index) => capped.length - index)
+  const fitted = [true, false]
+    .flatMap(shown => counts.map(count => render(count, undefined, shown)))
     .find(view => measureView(view) <= MAX_CHARACTERS)
 
   if (fitted !== undefined) return fitted

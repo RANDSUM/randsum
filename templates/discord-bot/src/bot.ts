@@ -46,20 +46,29 @@ const rollCommand: Command = {
     const rerollId = encodeReroll('roll', { notation, hidden })
     // How the pools reach the total, where they cannot show it themselves
     const workings = renderWorkings(result)
-    const last = result.rolls.length - 1
-    return result.rolls.map((record, index) =>
+    const pools = result.rolls.map((record, index) =>
       rollContainer({
         accent: 0x5865f2,
         headline: `${record.notation}  = ${record.total}`,
-        body: [
-          ...(renderLanes(record) ?? renderTrace(record)),
-          ...(index === last ? workings : [])
-        ],
+        body: renderLanes(record) ?? renderTrace(record),
         footer: FOOTER,
         // One button rerolls the whole roll, and Discord refuses two with one id
         rerollId: index === 0 ? rerollId : undefined
       })
     )
+    // The workings get a container of their own, so a long pool's body is
+    // never cut off with them
+    return workings.length === 0
+      ? pools
+      : [
+          ...pools,
+          rollContainer({
+            accent: 0x5865f2,
+            headline: `= ${result.total}`,
+            body: workings,
+            footer: FOOTER
+          })
+        ]
   }
 }
 

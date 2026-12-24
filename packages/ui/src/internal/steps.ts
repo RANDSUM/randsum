@@ -108,16 +108,39 @@ function placed(
   if (before.length === 0) {
     return { pool: step.unchanged, origins: step.unchanged.map(() => null) }
   }
+  // Dice changed in place (rerolls, replacements, compounding chains) keep their position
+  const changes = [
+    ...(step.replacements ?? []),
+    ...(step.explosions ?? []).flatMap(c =>
+      c.to === undefined ? [] : [{ from: c.from, to: c.to }]
+    )
+  ]
+  const values = [...before]
+  const touched = new Set<number>()
   const gone = [...step.removed]
-  const kept = before.flatMap((value, i) => {
+  const fresh = [...step.added]
+  const take = (list: number[], value: number): void => {
+    const at = list.indexOf(value)
+    if (at !== -1) list.splice(at, 1)
+  }
+  for (const change of changes) {
+    const at = values.findIndex((v, i) => v === change.from && !touched.has(i))
+    if (at === -1) continue
+    touched.add(at)
+    values[at] = change.to
+    take(gone, change.from)
+    take(fresh, change.to)
+  }
+  const kept = values.flatMap((value, i) => {
+    if (touched.has(i)) return [i]
     const at = gone.indexOf(value)
     if (at === -1) return [i]
     gone.splice(at, 1)
     return []
   })
   return {
-    pool: [...kept.map(i => before[i] ?? 0), ...step.added],
-    origins: [...kept, ...step.added.map(() => null)]
+    pool: [...kept.map(i => values[i] ?? 0), ...fresh],
+    origins: [...kept, ...fresh.map(() => null)]
   }
 }
 
