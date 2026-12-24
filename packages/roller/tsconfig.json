@@ -1,4 +1,11 @@
 {
   "extends": "../../tsconfig.json",
-  "include": ["src/**/*", "__tests__/**/*", "test-utils/src/**/*", "__benchmarks__/**/*"]
+  "include": [
+    "src/**/*",
+    "__tests__/**/*",
+    "test-utils/src/**/*",
+    "__benchmarks__/**/*",
+    "conformance/**/*",
+    "scripts/**/*"
+  ]
 }

@@ -1,0 +1,785 @@
+// The RDN parser: tokens to one expression tree (Appendix F, Section 8.7), with
+// every alternative spelling rewritten to its RDN modifier (Section 8.9) and every
+// rule the spec sets on notation checked once, in check.ts.
+import type {
+  Comparator,
+  Condition,
+  DiceNode,
+  DieCore,
+  Expression,
+  GroupNode,
+  Modifier,
+  ModifierKind,
+  Notation,
+  Span
+} from './ast'
+import { checkDiceNode, checkGroupNode, checkNotation, isTotalPhase, mergeFlags } from './check'
+import { lex, type Token } from './lexer'
+import { MAX_SIDES, reject } from './reject'
+
+const OPERATORS = new Set(['add-op', 'mul-op', 'mod-multiply-total'])
+
+export function parse(notation: string): Notation {
+  const tokens = lex(notation)
+  checkWhitespace(notation, tokens)
+  const parser = new Parser(notation, tokens)
+  const expression = annotate(parser.expression(), parser.lateAnnotations)
+  const repeat = parser.repeats()
+  parser.end()
+  const parsed: Notation = { source: notation, expression, repeat }
+  checkNotation(parsed)
+  return parsed
+}
+
+/** Attaches each annotation written after a number to the die expression it names (Section 6.8.2). */
+function annotate(e: Expression, late: ReadonlyMap<DiceNode, string>): Expression {
+  if (late.size === 0) return e
+  switch (e.type) {
+    case 'dice': {
+      const annotation = late.get(e)
+      return annotation === undefined ? e : { ...e, annotation }
+    }
+    case 'unary':
+    case 'multiplyTotal':
+      return { ...e, operand: annotate(e.operand, late) }
+    case 'binary':
+      return { ...e, left: annotate(e.left, late), right: annotate(e.right, late) }
+    case 'paren':
+      return { ...e, inner: annotate(e.inner, late) }
+    case 'group':
+      return { ...e, members: e.members.map(m => annotate(m, late)) }
+    default:
+      return e
+  }
+}
+
+/**
+ * Whitespace may fall around an operator, after `(` or `{`, before `)` or `}`,
+ * and around a pool group's comma, and nowhere else between tokens (Section 8.2).
+ */
+function checkWhitespace(notation: string, tokens: readonly Token[]): void {
+  tokens.forEach((token, i) => {
+    if (!token.spaced) return
+    const previous = tokens[i - 1]
+    const ok =
+      OPERATORS.has(token.rule) ||
+      [')', '}', ','].includes(token.literal) ||
+      (previous !== undefined &&
+        (OPERATORS.has(previous.rule) || ['(', '{', ','].includes(previous.literal)))
+    if (!ok) {
+      reject(
+        notation,
+        `Whitespace may not come before "${token.text}": only around operators, inside parentheses and braces, and around a pool group's commas (Section 8.2)`,
+        token
+      )
+    }
+  })
+}
+
+class Parser {
+  private at = 0
+  /** The last die expression read, which a number's annotation names (Section 6.8.2). */
+  private lastDice: { node: DiceNode; annotated: boolean } | undefined
+  private readonly faces = { listed: 0 }
+  /** Annotations written after a number, by the die expression they name. */
+  readonly lateAnnotations: Map<DiceNode, string> = new Map()
+
+  constructor(
+    private readonly notation: string,
+    private readonly tokens: readonly Token[]
+  ) {}
+
+  private peek(): Token | undefined {
+    return this.tokens[this.at]
+  }
+
+  private next(): Token {
+    const token = this.tokens[this.at]
+    if (token === undefined) {
+      return reject(this.notation, 'The notation ends where more is expected (Section 9.5)', {
+        start: this.notation.length,
+        end: this.notation.length
+      })
+    }
+    this.at += 1
+    return token
+  }
+
+  private fail(token: Token | undefined, reason: string): never {
+    return reject(
+      this.notation,
+      reason,
+      token ?? { start: this.notation.length, end: this.notation.length }
+    )
+  }
+
+  /** `expression = sum *( "**"N *( add-op term / mul-op factor ) )` (Appendix F, P11). */
+  expression(): Expression {
+    const sum = { node: this.sum() }
+    while (this.peek()?.rule === 'mod-multiply-total') {
+      const token = this.next()
+      sum.node = {
+        type: 'multiplyTotal',
+        operand: sum.node,
+        factor: integer(this.notation, token.operand, token),
+        span: { start: sum.node.span.start, end: token.end }
+      }
+      for (;;) {
+        const op = this.peek()
+        if (op?.rule === 'add-op') sum.node = this.binary(sum.node, this.next(), this.term())
+        else if (op?.rule === 'mul-op') sum.node = this.binary(sum.node, this.next(), this.factor())
+        else break
+      }
+    }
+    return sum.node
+  }
+
+  /** `sum = [sign] term *( add-op term )`: a sign only opens an expression (Section 8.7). */
+  private sum(): Expression {
+    const sign = this.peek()?.rule === 'add-op' ? this.next() : undefined
+    const node = { value: this.term(sign) }
+    while (this.peek()?.rule === 'add-op') {
+      node.value = this.binary(node.value, this.next(), this.term())
+    }
+    return node.value
+  }
+
+  private term(sign?: Token): Expression {
+    const first = this.factor()
+    const node = {
+      value:
+        sign === undefined
+          ? first
+          : ({
+              type: 'unary',
+              op: sign.literal === '-' ? '-' : '+',
+              operand: first,
+              span: { start: sign.start, end: first.span.end }
+            } satisfies Expression)
+    }
+    while (this.peek()?.rule === 'mul-op') {
+      node.value = this.binary(node.value, this.next(), this.factor())
+    }
+    return node.value
+  }
+
+  private binary(left: Expression, op: Token, right: Expression): Expression {
+    const symbol = op.literal as '+' | '-' | '*' | '//' | '%'
+    if ((symbol === '//' || symbol === '%') && right.type === 'number' && right.value === 0) {
+      this.fail(op, `A divisor of ${symbol} written as 0 is an error (Sections 6.6.5, 6.6.6)`)
+    }
+    return {
+      type: 'binary',
+      op: symbol,
+      left,
+      right,
+      span: { start: left.span.start, end: right.span.end }
+    }
+  }
+
+  private factor(): Expression {
+    const token = this.next()
+    if (token.kind === 'die') return this.dice(token)
+    if (token.kind === 'number') return this.number(token)
+    if (token.literal === '(') {
+      const inner = this.expression()
+      const close = this.next()
+      if (close.literal !== ')') this.fail(close, 'An unclosed parenthesis (Section 8.7)')
+      return { type: 'paren', inner, span: { start: token.start, end: close.end } }
+    }
+    if (token.literal === '{') return this.group(token)
+    return this.fail(
+      token,
+      token.kind === 'operator'
+        ? `Two operators may not be adjacent: "${token.text}" (Section 8.7)`
+        : `Expected a die, a number, "(" or "{" where "${token.text}" is (Section 8.7)`
+    )
+  }
+
+  private number(token: Token): Expression {
+    const value = integer(this.notation, token.operand, token)
+    const annotation = this.peek()?.kind === 'annotation' ? this.next() : undefined
+    if (annotation !== undefined) {
+      // An annotation after a number names the die expression before it (Section 6.8.2).
+      const last = this.lastDice
+      if (last === undefined) {
+        this.fail(
+          annotation,
+          'An annotation names a die expression, and none comes before it (Section 6.8.2)'
+        )
+      }
+      if (last.annotated)
+        this.fail(annotation, 'A die expression takes at most one annotation (Section 6.8.2)')
+      last.annotated = true
+      this.lateAnnotations.set(last.node, annotation.operand.slice(0, -1))
+    }
+    return { type: 'number', value, span: { start: token.start, end: (annotation ?? token).end } }
+  }
+
+  private group(open: Token): GroupNode {
+    const members: Expression[] = [this.expression()]
+    for (;;) {
+      const token = this.next()
+      if (token.literal === ',') members.push(this.expression())
+      else if (token.literal === '}') {
+        const modifiers = this.suffixes().map(t => groupModifier(this.notation, t))
+        const end = modifiers.at(-1)?.span.end ?? token.end
+        const node: GroupNode = {
+          type: 'group',
+          members,
+          modifiers,
+          span: { start: open.start, end }
+        }
+        checkGroupNode(this.notation, node)
+        return node
+      } else this.fail(token, 'A pool group is closed by "}" (Section 8.10)')
+    }
+  }
+
+  /** The modifier and annotation tokens after a die core or a pool group. */
+  private suffixes(): Token[] {
+    const out: Token[] = []
+    for (;;) {
+      const token = this.peek()
+      if (
+        token === undefined ||
+        !['modifier', 'alternative', 'directive', 'annotation'].includes(token.kind) ||
+        token.rule === 'repeat'
+      ) {
+        return out
+      }
+      out.push(this.next())
+    }
+  }
+
+  private dice(token: Token): DiceNode {
+    const core = dieCore(this.notation, token, this.faces)
+    const suffixes = this.suffixes()
+    const annotations = suffixes.filter(t => t.kind === 'annotation')
+    if (annotations.length > 1) {
+      this.fail(annotations[1], 'A die expression takes at most one annotation (Section 6.8.2)')
+    }
+    const modifierTokens = suffixes.filter(t => t.kind !== 'annotation')
+    // An `x` and digits followed only by an annotation (and repeats) is a misplaced
+    // repeat (Sections 6.8.3, 8.8).
+    const lastModifier = modifierTokens.at(-1)
+    const annotation = annotations[0]
+    if (
+      lastModifier?.rule === 'alt-x' &&
+      /^[0-9]+$/.test(lastModifier.operand) &&
+      annotation !== undefined &&
+      annotation.start > lastModifier.start &&
+      this.tokens.slice(this.at).every(t => t.rule === 'repeat')
+    ) {
+      this.fail(lastModifier, 'A repeat must come last, after the annotation (Section 8.8)')
+    }
+    // An `x` and digits alone at the end is a repeat, whose N is a positive
+    // integer: `4d6x02` is no explosion on 2 (Sections 6.8.3, 8.8, P9).
+    if (
+      lastModifier?.rule === 'alt-x' &&
+      /^[0-9]+$/.test(lastModifier.operand) &&
+      annotation === undefined &&
+      this.tokens.slice(this.at).every(t => t.rule === 'repeat')
+    ) {
+      this.fail(
+        lastModifier,
+        `"${lastModifier.text}" is a repeat, and its count is a positive integer (Section 6.8.3)`
+      )
+    }
+    const written = diceModifiers(this.notation, core, modifierTokens)
+    checkDiceNode(this.notation, core, written)
+    const modifiers = mergeFlags(written)
+    const end = suffixes.at(-1)?.end ?? token.end
+    const node: DiceNode = {
+      type: 'dice',
+      core,
+      modifiers,
+      ...(annotation === undefined ? {} : { annotation: annotation.operand.slice(0, -1) }),
+      span: { start: token.start, end }
+    }
+    this.lastDice = { node, annotated: annotation !== undefined }
+    return node
+  }
+
+  repeats(): number {
+    const state = { count: 1 }
+    while (this.peek()?.rule === 'repeat') {
+      const token = this.next()
+      state.count *= integer(this.notation, token.operand, token)
+    }
+    return state.count
+  }
+
+  end(): void {
+    const token = this.peek()
+    if (token !== undefined) {
+      this.fail(
+        token,
+        token.literal === ')'
+          ? 'An unbalanced ")" (Section 8.7)'
+          : `Unexpected "${token.text}" (Section 8.3)`
+      )
+    }
+  }
+}
+
+/** A non-negative integer operand, which must be exact (Section 9.4). */
+export function integer(notation: string, text: string, span: Span): number {
+  const value = Number(text)
+  if (!Number.isSafeInteger(value)) {
+    reject(notation, `${text} is larger than an exact integer can hold (Section 9.4)`, span)
+  }
+  return value
+}
+
+const FATE: readonly number[] = [-1, 0, 1]
+const FUDGE_2: readonly number[] = [-2, -1, 0, 1, 2]
+
+/** Faces listed so far, so that a short notation cannot list millions (Section 13.1). */
+interface FaceBudget {
+  listed: number
+}
+
+function dieCore(notation: string, token: Token, faces: FaceBudget): DieCore {
+  const quantity = token.quantity ?? 1
+  const operand = token.operand
+  switch (token.rule) {
+    case 'standard-die':
+      return { type: 'numbered', quantity, sides: integer(notation, operand, token), draw: false }
+    case 'percentile-die':
+      return { type: 'numbered', quantity, sides: 100, draw: false }
+    case 'draw-die':
+      return { type: 'numbered', quantity, sides: integer(notation, operand, token), draw: true }
+    case 'geometric-die':
+      return { type: 'geometric', quantity, sides: integer(notation, operand, token) }
+    case 'fate-die':
+      return { type: 'faces', quantity, faces: operand === '.2' ? FUDGE_2 : FATE, alias: 'fate' }
+    case 'zero-bias-die': {
+      const sides = integer(notation, operand, token)
+      if (sides > MAX_SIDES) reject(notation, `A die has at most ${MAX_SIDES} sides`, token)
+      faces.listed += sides
+      if (faces.listed > MAX_SIDES) {
+        reject(
+          notation,
+          `The notation's dice list more than ${MAX_SIDES} faces in all (Section 9.4)`,
+          token
+        )
+      }
+      return {
+        type: 'faces',
+        quantity,
+        faces: Array.from({ length: sides }, (_, i) => i),
+        alias: 'zero-bias'
+      }
+    }
+    case 'coin-die':
+      return { type: 'faces', quantity, faces: [0, 1], alias: 'coin' }
+    default: {
+      // Custom Faces: `{a, b}`, each face trimmed of U+0020 only (Sections 4.2, 8.2).
+      const labels = operand
+        .slice(1, -1)
+        .split(',')
+        .map(face => face.replace(/^ +| +$/g, ''))
+      const numeric = labels.every(face => /^-?[0-9]+$/.test(face))
+      return {
+        type: 'faces',
+        quantity,
+        faces: numeric ? labels.map(face => integer(notation, face, token)) : labels
+      }
+    }
+  }
+}
+
+const CONDITION = /^(>=|<=|>|<|=)?([0-9]+)$/
+
+/** A condition list: `{>=7,<3}` or a bare `>=7`. A bare number takes `bare`. */
+function conditions(notation: string, text: string, span: Span, bare: Comparator): Condition[] {
+  const inner = text.startsWith('{') ? text.slice(1, -1) : text
+  return inner.split(',').map(part => {
+    const match = CONDITION.exec(part)
+    if (match === null) return reject(notation, `"${part}" is not a condition (Section 5.1)`, span)
+    const op = (match[1] ?? bare) as Comparator
+    return { op, value: integer(notation, match[2] ?? '', span) }
+  })
+}
+
+/** The modifier a pool group token is, of those a group takes (Section 8.10). */
+function groupModifier(notation: string, token: Token): Modifier {
+  const base = { span: { start: token.start, end: token.end }, text: token.text }
+  const count = /^[0-9]+$/.test(token.operand) ? integer(notation, token.operand, token) : 1
+  switch (token.rule) {
+    case 'mod-keep':
+      return { type: 'keep', end: 'highest', count, ...base }
+    case 'mod-keep-lowest':
+      return { type: 'keep', end: 'lowest', count, ...base }
+    case 'mod-drop-lowest':
+      return { type: 'drop', end: 'lowest', count, ...base }
+    case 'mod-drop-highest':
+      return { type: 'drop', end: 'highest', count, ...base }
+    case 'alt-drop':
+      return { type: 'drop', end: token.literal === 'dh' ? 'highest' : 'lowest', count, ...base }
+    case 'mod-count':
+      return { type: 'count', conditions: conditions(notation, token.operand, token, '='), ...base }
+    case 'alt-count':
+      if ((token.literal === 'cs' || token.literal === 'cf') && token.operand !== '') {
+        return {
+          type: 'count',
+          conditions: conditions(notation, token.operand, token, '='),
+          ...base
+        }
+      }
+      return reject(
+        notation,
+        "A pool group's count needs a target, such as cs>=10 (Section 8.10)",
+        token
+      )
+    default:
+      return reject(
+        notation,
+        `A pool group takes only Keep, Drop and Count, not "${token.text}" (Section 8.10)`,
+        token
+      )
+  }
+}
+
+/** Whether a die's faces run 1 to S, so a target can be taken from it (Section 8.9). */
+function numbered(core: DieCore): core is Extract<DieCore, { type: 'numbered' }> {
+  return core.type === 'numbered'
+}
+
+/**
+ * The die expression's modifiers in RDN form, in written order. Alternative
+ * spellings are rewritten (Section 8.9): `min` with `max` is one Cap and `cs` with
+ * `df` one Count.
+ */
+function diceModifiers(notation: string, core: DieCore, tokens: readonly Token[]): Modifier[] {
+  const hasCs = tokens.some(t => t.rule === 'alt-count' && t.literal === 'cs')
+  const out: Modifier[] = []
+  for (const token of tokens) {
+    const modifier = diceModifier(notation, core, token, hasCs)
+    const merged = mergeSpelling(out, modifier, token)
+    if (!merged) out.push(modifier)
+  }
+  return out.map(m =>
+    m.type === 'count' && /^(cs|df)/i.test(m.text) && /df|cs/i.test(m.text.slice(2))
+      ? botch(notation, core, m)
+      : m
+  )
+}
+
+/**
+ * `cs` with `df` is Count Successes with a botch threshold, `S{N,B}`: `cs` must
+ * name an at-or-above threshold and `df` an at-or-below one (Section 8.9).
+ */
+function botch(notation: string, core: DieCore, m: Modifier): Modifier {
+  if (m.type !== 'count') return m
+  const highest = numbered(core) ? core.sides : undefined
+  const csFirst = /^cs/i.test(m.text)
+  const [first, second] = m.conditions
+  const success = csFirst ? first : second
+  const failure = csFirst ? second : first
+  const upper =
+    success !== undefined &&
+    (success.op === '>=' || success.op === '>' || (success.op === '=' && success.value === highest))
+  const lower =
+    failure !== undefined &&
+    (failure.op === '<=' || failure.op === '<' || (failure.op === '=' && failure.value === 1))
+  if (!upper || !lower || m.conditions.length !== 2) {
+    reject(
+      notation,
+      `"${m.text}": a df beside a cs must name an at-or-below threshold, and the cs an at-or-above one (Section 8.9)`,
+      m.span
+    )
+  }
+  return {
+    ...m,
+    conditions: [
+      success.op === '=' ? { op: '>=', value: success.value } : success,
+      failure.op === '=' ? { op: '<=', value: failure.value } : failure
+    ]
+  }
+}
+
+/** Folds `min` into `max` (one Cap) and `df` into `cs` (one Count). */
+function mergeSpelling(out: Modifier[], modifier: Modifier, token: Token): boolean {
+  const pairs: Readonly<Record<string, string>> = { min: 'max', max: 'min', cs: 'df', df: 'cs' }
+  const partner = pairs[token.literal.toLowerCase()]
+  if (partner === undefined || token.kind !== 'alternative') return false
+  const index = out.findIndex(
+    m => m.text.toLowerCase().startsWith(partner) && m.type === modifier.type
+  )
+  const found = out[index]
+  if (found === undefined || !('conditions' in found) || !('conditions' in modifier)) return false
+  // Only a pair with nothing of its own phase between is one modifier; otherwise
+  // the repeat rules see two (Section 6.9).
+  const phase = isTotalPhase(modifier)
+  if (out.slice(index + 1).some(m => m.type !== 'sort' && isTotalPhase(m) === phase)) return false
+  const conditionsOf = (m: Modifier): readonly Condition[] =>
+    'conditions' in m && m.conditions !== undefined ? m.conditions : []
+  out[index] = {
+    ...found,
+    conditions: [...conditionsOf(found), ...conditionsOf(modifier)],
+    text: `${found.text}${modifier.text}`,
+    span: { start: found.span.start, end: modifier.span.end }
+  } as Modifier
+  return true
+}
+
+function diceModifier(notation: string, core: DieCore, token: Token, hasCs: boolean): Modifier {
+  const base = { span: { start: token.start, end: token.end }, text: token.text }
+  const flagged = (kind: ModifierKind, flag: string): Modifier =>
+    token.operand === '' ? { ...kind, ...base, flag } : { ...kind, ...base }
+  const make = (kind: ModifierKind): Modifier => ({ ...kind, ...base })
+  const list = (bare: Comparator): Condition[] => conditions(notation, token.operand, token, bare)
+  const maybeList = (bare: Comparator): { conditions?: Condition[] } =>
+    token.operand === '' ? {} : { conditions: list(bare) }
+  const count = (fallback: number): number =>
+    token.operand === '' ? fallback : integer(notation, token.operand, token)
+  // A spelling with no condition takes its target from the die (Section 8.9).
+  const target = (end: 'lowest' | 'highest'): Condition[] => {
+    if (token.operand !== '') return list('=')
+    if (!numbered(core)) {
+      reject(
+        notation,
+        `"${token.text}" with no condition needs a die whose faces run 1 to S (Section 8.9)`,
+        token
+      )
+    }
+    return [{ op: '=', value: end === 'lowest' ? 1 : core.sides }]
+  }
+
+  switch (token.rule) {
+    case 'mod-cap':
+      return make({ type: 'cap', conditions: list('>') })
+    case 'mod-replace':
+      return make({ type: 'replace', rules: replaceRules(notation, token) })
+    case 'mod-reroll': {
+      const close = token.operand.indexOf('}')
+      const limit = token.operand.slice(close + 1)
+      return make({
+        type: 'reroll',
+        conditions: conditions(notation, token.operand.slice(0, close + 1), token, '='),
+        once: false,
+        ...(limit === '' ? {} : { limit: integer(notation, limit, token) })
+      })
+    }
+    case 'mod-reroll-once':
+      return make({ type: 'reroll', conditions: list('='), once: true })
+    case 'mod-explode':
+      return flagged({ type: 'explode', ...maybeList('=') }, '!')
+    case 'mod-explode-once':
+      return make({ type: 'explodeOnce', ...maybeList('=') })
+    case 'mod-explode-limit': {
+      const brace = token.operand.indexOf('{')
+      const digits = brace === -1 ? token.operand : token.operand.slice(0, brace)
+      return make({
+        type: 'explodeLimit',
+        limit: integer(notation, digits, token),
+        ...(brace === -1
+          ? {}
+          : { conditions: conditions(notation, token.operand.slice(brace), token, '=') })
+      })
+    }
+    case 'mod-compound':
+    case 'mod-penetrate': {
+      const type = token.rule === 'mod-compound' ? 'compound' : 'penetrate'
+      const flag = type === 'compound' ? '!!' : '!p'
+      if (token.operand.startsWith('{')) {
+        return make({ type, depth: 0, conditions: list('=') })
+      }
+      return flagged({ type, depth: count(0) }, flag)
+    }
+    case 'mod-explode-seq':
+      return make({
+        type: 'explodeSequence',
+        sizes: token.operand
+          .slice(1, -1)
+          .split(',')
+          .map(size => integer(notation, size, token))
+      })
+    case 'mod-inflation':
+      return flagged({ type: 'explodeSequence', sizes: 'inflation' }, '!i')
+    case 'mod-reduction':
+      return flagged({ type: 'explodeSequence', sizes: 'reduction' }, '!r')
+    case 'mod-wild-die':
+      return flagged({ type: 'wild' }, 'W')
+    case 'mod-unique':
+      return flagged(
+        {
+          type: 'unique',
+          except:
+            token.operand === ''
+              ? []
+              : token.operand
+                  .slice(1, -1)
+                  .split(',')
+                  .map(v => integer(notation, v, token))
+        },
+        'U'
+      )
+    case 'mod-drop-lowest':
+      return make({ type: 'drop', end: 'lowest', count: count(1) })
+    case 'mod-drop-highest':
+      return make({ type: 'drop', end: 'highest', count: count(1) })
+    case 'mod-drop-conditional':
+      return make({ type: 'dropWhere', conditions: list('=') })
+    case 'mod-keep':
+      return make({ type: 'keep', end: 'highest', count: count(1) })
+    case 'mod-keep-lowest':
+      return make({ type: 'keep', end: 'lowest', count: count(1) })
+    case 'mod-keep-middle':
+      return make({ type: 'keepMiddle', count: count(1) })
+    case 'mod-count':
+      return make({ type: 'count', conditions: list('=') })
+    case 'mod-count-successes': {
+      const [n, b] = token.operand
+        .slice(1, -1)
+        .split(',')
+        .map(v => integer(notation, v, token))
+      return make({
+        type: 'count',
+        conditions: [
+          { op: '>=', value: n ?? 0 },
+          ...(b === undefined ? [] : [{ op: '<=' as const, value: b }])
+        ]
+      })
+    }
+    case 'mod-count-failures':
+      return make({
+        type: 'count',
+        conditions: [{ op: '<=', value: integer(notation, token.operand.slice(1, -1), token) }]
+      })
+    case 'mod-subtract-failures':
+      return make({ type: 'subtractFailures', conditions: list('=') })
+    case 'mod-deduct-failures':
+      return make({ type: 'deductFailures', conditions: list('=') })
+    case 'mod-coin-call':
+      return make({ type: 'count', conditions: [{ op: '=', value: count(1) }] })
+    case 'mod-margin-of-success':
+      return make({
+        type: 'margin',
+        target: integer(notation, token.operand.slice(1, -1), token)
+      })
+    case 'mod-margin-below':
+      return make({
+        type: 'marginBelow',
+        target: integer(notation, token.operand.replace(/[{}<=]/g, ''), token)
+      })
+    case 'mod-sort':
+      return flagged(
+        { type: 'sort', order: token.literal.toLowerCase() === 'sd' ? 'descending' : 'ascending' },
+        token.literal.toLowerCase()
+      )
+    case 'alt-drop':
+      return make({
+        type: 'drop',
+        end: token.literal.toLowerCase() === 'dh' ? 'highest' : 'lowest',
+        count: count(1)
+      })
+    case 'alt-reroll':
+      return make({
+        type: 'reroll',
+        conditions: target('lowest'),
+        once: token.literal.toLowerCase() === 'r'
+      })
+    case 'alt-x': {
+      if (token.operand === '') {
+        if (!numbered(core)) target('highest')
+        return { type: 'explode', ...base, flag: '!' }
+      }
+      const parsed = list('=')
+      exactFace(notation, core, parsed, token)
+      return make({ type: 'explode', conditions: parsed })
+    }
+    case 'alt-x-once': {
+      if (token.operand === '') {
+        if (!numbered(core)) target('highest')
+        return make({ type: 'explodeOnce' })
+      }
+      const parsed = list('=')
+      exactFace(notation, core, parsed, token)
+      return make({ type: 'explodeOnce', conditions: parsed })
+    }
+    case 'alt-x-limit': {
+      const match = /^([0-9]+)(.*)$/.exec(token.operand)
+      return make({
+        type: 'explodeLimit',
+        limit: integer(notation, match?.[1] ?? '', token),
+        conditions: conditions(notation, match?.[2] ?? '', token, '=')
+      })
+    }
+    case 'alt-clamp':
+      return make({
+        type: 'cap',
+        conditions: [
+          {
+            op: token.literal.toLowerCase() === 'min' ? '<' : '>',
+            value: integer(notation, token.operand, token)
+          }
+        ]
+      })
+    case 'alt-count': {
+      const literal = token.literal.toLowerCase()
+      return make({ type: 'count', conditions: target(literal === 'cs' ? 'highest' : 'lowest') })
+    }
+    case 'alt-deduct': {
+      const parsed = target('lowest')
+      // Beside a `cs`, `df` takes failures off the count: a botch threshold (Section 8.9).
+      return make({ type: hasCs ? 'count' : 'deductFailures', conditions: parsed })
+    }
+    case 'alt-parity': {
+      if (!numbered(core)) {
+        reject(notation, `"${token.text}" needs a die whose faces run 1 to S (Section 8.9)`, token)
+      }
+      if (core.sides > 100) {
+        reject(
+          notation,
+          `"${token.text}" lists every face, so a die may have at most 100 (Section 8.9)`,
+          token
+        )
+      }
+      const first = token.literal.toLowerCase() === 'even' ? 2 : 1
+      const faces = Array.from({ length: core.sides }, (_, i) => i + 1).filter(
+        f => f % 2 === first % 2
+      )
+      return make({ type: 'count', conditions: faces.map(value => ({ op: '=', value })) })
+    }
+    case 'alt-ms': {
+      const parsed = list('=')
+      const [condition] = parsed
+      if (condition === undefined) return reject(notation, 'A margin needs a target', token)
+      const below = condition.op === '<' || condition.op === '<='
+      return make({ type: below ? 'marginBelow' : 'margin', target: condition.value })
+    }
+    case 'alt-sf':
+      return make({ type: 'subtractFailures', conditions: target('lowest') })
+    default:
+      return reject(notation, `"${token.text}" is not a modifier (Section 8.3)`, token)
+  }
+}
+
+/** An `x` with an exact face names a face of the die (Section 8.9). */
+function exactFace(notation: string, core: DieCore, list: readonly Condition[], span: Span): void {
+  if (!numbered(core)) return
+  for (const condition of list) {
+    if (condition.op === '=' && (condition.value < 1 || condition.value > core.sides)) {
+      reject(
+        notation,
+        `An x with an exact face names a face from 1 to ${core.sides}, not ${condition.value} (Section 8.9)`,
+        span
+      )
+    }
+  }
+}
+
+function replaceRules(notation: string, token: Token): { from: Condition; to: number }[] {
+  return token.operand
+    .slice(1, -1)
+    .split(',')
+    .map(rule => {
+      const [from = '', to = ''] = rule.split(/=(?=[0-9]+$)/)
+      const [condition] = conditions(notation, from, token, '=')
+      if (condition === undefined) return reject(notation, `"${rule}" is not a replacement`, token)
+      return { from: condition, to: integer(notation, to, token) }
+    })
+}

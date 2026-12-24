@@ -89,7 +89,7 @@
   ],
   "dependencies": {},
   "devDependencies": {
-    "@randsum/notation-spec": "0.4.0",
+    "@randsum/notation-spec": "0.5.0",
     "fast-check": "catalog:"
   },
   "scripts": {
@@ -100,7 +100,8 @@
     "typecheck": "bun check --no-script",
     "size": "size-limit",
     "conformance": "rdn-conformance --level 4 --require-claims -- bun __tests__/spec/adapter/adapter.ts",
-    "check": "bun run build && bun run typecheck && bun run test && bun run conformance"
+    "check": "bun run build && bun run typecheck && bun run test && bun run conformance && bun run lexicon:check",
+    "lexicon:check": "bun scripts/gen-lexicon.ts --check"
   },
   "size-limit": [
     {
