@@ -23,12 +23,34 @@ export function parse(notation: string): Notation {
   const tokens = lex(notation)
   checkWhitespace(notation, tokens)
   const parser = new Parser(notation, tokens)
-  const expression = parser.expression()
+  const expression = annotate(parser.expression(), parser.lateAnnotations)
   const repeat = parser.repeats()
   parser.end()
   const parsed: Notation = { source: notation, expression, repeat }
   checkNotation(parsed)
   return parsed
+}
+
+/** Attaches each annotation written after a number to the die expression it names (Section 6.8.2). */
+function annotate(e: Expression, late: ReadonlyMap<DiceNode, string>): Expression {
+  if (late.size === 0) return e
+  switch (e.type) {
+    case 'dice': {
+      const annotation = late.get(e)
+      return annotation === undefined ? e : { ...e, annotation }
+    }
+    case 'unary':
+    case 'multiplyTotal':
+      return { ...e, operand: annotate(e.operand, late) }
+    case 'binary':
+      return { ...e, left: annotate(e.left, late), right: annotate(e.right, late) }
+    case 'paren':
+      return { ...e, inner: annotate(e.inner, late) }
+    case 'group':
+      return { ...e, members: e.members.map(m => annotate(m, late)) }
+    default:
+      return e
+  }
 }
 
 /**
@@ -58,6 +80,8 @@ class Parser {
   private at = 0
   /** The last die expression read, which a number's annotation names (Section 6.8.2). */
   private lastDice: { node: DiceNode; annotated: boolean } | undefined
+  /** Annotations written after a number, by the die expression they name. */
+  readonly lateAnnotations: Map<DiceNode, string> = new Map()
 
   constructor(
     private readonly notation: string,
@@ -186,6 +210,7 @@ class Parser {
       if (last.annotated)
         this.fail(annotation, 'A die expression takes at most one annotation (Section 6.8.2)')
       last.annotated = true
+      this.lateAnnotations.set(last.node, annotation.operand.slice(0, -1))
     }
     return { type: 'number', value, span: { start: token.start, end: (annotation ?? token).end } }
   }
@@ -336,11 +361,11 @@ function dieCore(notation: string, token: Token): DieCore {
     case 'coin-die':
       return { type: 'faces', quantity, faces: [0, 1], alias: 'coin' }
     default: {
-      // Custom Faces: `{a, b}`, each face trimmed of spaces (Sections 4.2, 8.2).
+      // Custom Faces: `{a, b}`, each face trimmed of U+0020 only (Sections 4.2, 8.2).
       const labels = operand
         .slice(1, -1)
         .split(',')
-        .map(face => face.trim())
+        .map(face => face.replace(/^ +| +$/g, ''))
       const numeric = labels.every(face => /^-?[0-9]+$/.test(face))
       return {
         type: 'faces',
