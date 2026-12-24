@@ -1558,7 +1558,11 @@ function scanStep(input, cursor, lexemes, annotationState) {
     const number = matchAt(NUMBER, input, cursor);
     if (number)
       return push(lexemes, number, cursor, "number", "N", "Scale");
-    if ((char === "+" || char === "-") && !signAfterOperator) {
+    if (char === "+" || char === "-") {
+      if (signAfterOperator) {
+        appendUnknown(lexemes, char, cursor);
+        return cursor + 1;
+      }
       return push(lexemes, char, cursor, "operator", char, "Scale");
     }
   } else {
@@ -1776,6 +1780,12 @@ function groupModifier(lexeme, members) {
   }
   if (drop) {
     const n = drop[2] === "" || drop[2] === undefined ? 1 : Number(drop[2]);
+    if (n < 1 || n > members) {
+      return {
+        message: `"${text}" drops ${n} of a group of ${members}`,
+        position: lexeme.start
+      };
+    }
     return { kind: "drop", which: drop[1]?.toLowerCase() === "h" ? "highest" : "lowest", count: n };
   }
   if (count?.[1] !== undefined)
@@ -2017,11 +2027,11 @@ function simplify(tree, diceCount) {
   for (const term of list) {
     const constant = constantValue(term);
     if (constant !== undefined) {
-      const last = folded.at(-1);
+      const last = folded.findLast((f) => f.sign === 1);
       if (last === undefined)
         pending.constant += term.sign * constant;
       else
-        last.plus += term.sign * constant * last.sign;
+        last.plus += term.sign * constant;
       continue;
     }
     const dieAt = term.factors.findIndex((f) => f.node.type === "die");
@@ -2058,10 +2068,14 @@ function simplify(tree, diceCount) {
       plus: 0
     });
   }
-  const first = folded[0];
-  if (first === undefined || folded.length !== diceCount)
+  if (folded.length === 0 || folded.length !== diceCount)
     return;
-  first.plus += pending.constant * first.sign;
+  if (pending.constant !== 0) {
+    const added = folded.find((f) => f.sign === 1);
+    if (added === undefined)
+      return;
+    added.plus += pending.constant;
+  }
   if (scale !== undefined && folded.length !== 1)
     return;
   const ordered = folded.every((f, i) => f.index === i);
@@ -2126,6 +2140,50 @@ function evaluateExpression(node, dieTotals, divideByZero) {
       }
     }
   }
+}
+function dieSigns(tree) {
+  const signs = new Map;
+  const walk = (node, sign) => {
+    switch (node.type) {
+      case "die":
+        signs.set(node.index, sign === undefined ? undefined : sign === 1 ? "+" : "-");
+        return;
+      case "number":
+        return;
+      case "negate":
+        walk(node.operand, sign === undefined ? undefined : -sign);
+        return;
+      case "paren":
+        walk(node.operand, sign);
+        return;
+      case "scale":
+        walk(node.operand, node.factor === 0 ? undefined : sign);
+        return;
+      case "group":
+        for (const member of node.members)
+          walk(member, undefined);
+        return;
+      case "binary": {
+        if (node.op === "+" || node.op === "-") {
+          walk(node.left, sign);
+          walk(node.right, sign === undefined ? undefined : node.op === "-" ? -sign : sign);
+          return;
+        }
+        if (node.op === "*") {
+          const factor = (n) => n.type === "number" ? n.value : n.type === "paren" ? factor(n.operand) : undefined;
+          const right = factor(node.right);
+          const left = factor(node.left);
+          walk(node.left, right !== undefined && right > 0 ? sign : undefined);
+          walk(node.right, left !== undefined && left > 0 ? sign : undefined);
+          return;
+        }
+        walk(node.left, undefined);
+        walk(node.right, undefined);
+      }
+    }
+  };
+  walk(tree, 1);
+  return signs;
 }
 
 // packages/roller/src/notation/text.ts
@@ -2425,8 +2483,10 @@ function parseNotation(input) {
   const repeats = lexemes.filter((t) => t.role === "repeat").map((t) => ({ count: Number(t.text.slice(1)), position: t.start + trimOffset }));
   const folded = simplify(built.tree, groups.length);
   if (folded === undefined) {
-    const pools = groups.map(({ head: poolHead, bound }) => buildPool({ ...poolHead, sign: "" }, bound));
-    return { valid: true, pools, repeats, expression: built.tree };
+    const signs = dieSigns(built.tree);
+    const pools = groups.map(({ head: poolHead, bound }, index) => buildPool({ ...poolHead, sign: signs.get(index) === "-" ? "-" : "" }, bound));
+    const expressionText = significant.filter((t) => t.role !== "repeat").map((t) => t.text).join("");
+    return { valid: true, pools, repeats, expression: built.tree, expressionText };
   }
   const pools = folded.map(({ index, sign, arithmetic }) => {
     const { head: poolHead, bound } = groups[index] ?? { head: lexemes[0], bound: [] };
@@ -2650,9 +2710,17 @@ function formatDie(quantity, sides, { dieType, fateVariant, customFaces }) {
 function formatNotation(options) {
   const { modifiers, quantity = 1, arithmetic, label } = options;
   const { sides } = optionsToSidesFaces(options);
-  const arithmeticPrefix = arithmetic === "subtract" ? "-" : "";
   const annotation = label === undefined ? "" : `[${label}]`;
-  return `${arithmeticPrefix}${formatDie(quantity, sides, options)}${modifiersToNotation(modifiers)}${annotation}`;
+  const text = `${formatDie(quantity, sides, options)}${modifiersToNotation(modifiers)}`;
+  const parts = /^(.*?)((?:(?:\*\*|\*|\/\/|%|\+|-)\d+)*)$/.exec(text);
+  const body = parts?.[1] ?? text;
+  const ops = [...(parts?.[2] ?? "").matchAll(/(\*\*|\*|\/\/|%|\+|-)(\d+)/g)].map((m) => m[0]);
+  const grouped = ops.reduce((acc, op) => {
+    const multiplicative = /^(?:\*(?!\*)|\/\/|%)/.test(op);
+    return multiplicative && acc.additive ? { text: `(${acc.text})${op}`, additive: false } : { text: acc.text + op, additive: acc.additive || /^[+-]/.test(op) };
+  }, { text: body, additive: false });
+  const signed = arithmetic === "subtract" ? grouped.additive ? `-(${grouped.text})` : `-${grouped.text}` : grouped.text;
+  return `${signed}${annotation}`;
 }
 function checkedNotation(options) {
   const proposed = formatNotation(options);
@@ -3673,14 +3741,14 @@ function nonStringOptions(argument) {
   validateRollOptions(argument);
   return [argument];
 }
-function notationOptionsToParams(argument, allOptions, position) {
+function notationOptionsToParams(argument, allOptions, position, expression = false) {
   for (const options of allOptions) {
     validateMaxQuantity(options.quantity);
     validateMaxSides(options.sides);
   }
   validateTotalRolls(allOptions.map((options) => options.quantity));
   const params = allOptions.map((options, index) => optionsToParams(options, argument, position, index));
-  validateStringFacesAlone(params);
+  validateStringFacesAlone(params, expression || params.some(hasArithmetic));
   return params;
 }
 function validateStringFacesAlone(params, arithmetic = false) {
@@ -3705,10 +3773,8 @@ function planArgument(argument, position) {
       value: argument
     });
   }
-  const params = notationOptionsToParams(argument, parsedToOptions(argument, parsed), position);
+  const params = notationOptionsToParams(argument, parsedToOptions(argument, parsed), position, parsed.expression !== undefined);
   const evaluations = parsed.repeats.reduce((n, { count }) => n * count, 1);
-  const arithmetic = parsed.expression !== undefined || params.some(hasArithmetic);
-  validateStringFacesAlone(params, arithmetic);
   return {
     params,
     evaluations,

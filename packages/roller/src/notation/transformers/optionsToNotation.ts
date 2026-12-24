@@ -49,9 +49,31 @@ function formatDie(
 export function formatNotation<T = string>(options: RollOptions<T> & ParsedDie): DiceNotation {
   const { modifiers, quantity = 1, arithmetic, label } = options
   const { sides } = optionsToSidesFaces(options)
-  const arithmeticPrefix = arithmetic === 'subtract' ? '-' : ''
   const annotation = label === undefined ? '' : `[${label}]`
-  return `${arithmeticPrefix}${formatDie(quantity, sides, options)}${modifiersToNotation(modifiers)}${annotation}` as DiceNotation
+  const text = `${formatDie(quantity, sides, options)}${modifiersToNotation(modifiers)}`
+  // Options run their arithmetic in key order, notation by precedence (RDN 8.7):
+  // `{ plus: 3, multiply: 2 }` is (x+3)*2, so it is written `(1d6+3)*2`, and a
+  // subtracted pool with a `+N` or `-N` of its own is written `-(1d6+2)`.
+  const parts = /^(.*?)((?:(?:\*\*|\*|\/\/|%|\+|-)\d+)*)$/.exec(text)
+  const body = parts?.[1] ?? text
+  const ops = [...(parts?.[2] ?? '').matchAll(/(\*\*|\*|\/\/|%|\+|-)(\d+)/g)].map(m => m[0])
+  const grouped = ops.reduce(
+    (acc, op) => {
+      const multiplicative = /^(?:\*(?!\*)|\/\/|%)/.test(op)
+      return multiplicative && acc.additive
+        ? { text: `(${acc.text})${op}`, additive: false }
+        : { text: acc.text + op, additive: acc.additive || /^[+-]/.test(op) }
+    },
+    { text: body, additive: false }
+  )
+  // An annotation after arithmetic names the die expression before it (RDN 8.8).
+  const signed =
+    arithmetic === 'subtract'
+      ? grouped.additive
+        ? `-(${grouped.text})`
+        : `-${grouped.text}`
+      : grouped.text
+  return `${signed}${annotation}` as DiceNotation
 }
 
 /** Render options as notation and check that it parses. Internal: `roll()` labels its records with it. */

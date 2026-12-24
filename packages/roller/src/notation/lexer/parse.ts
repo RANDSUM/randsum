@@ -4,7 +4,7 @@ import type { FoundryForm, FoundryPool } from './foundry'
 import { rewriteFoundry } from './foundry'
 import { lexModifier, scan } from './scan'
 import type { ExprNode } from './expression'
-import { buildExpression, isArithmetic, simplify } from './expression'
+import { buildExpression, dieSigns, isArithmetic, simplify } from './expression'
 import { MODIFIER_SPECS } from './specs'
 import { disallowedInText, leadingWhitespace, loneSurrogateAt, trimWhitespace } from '../text'
 
@@ -46,6 +46,8 @@ export interface ParseResult {
   readonly pools: readonly PoolNode[]
   /** The arithmetic over `pools` that a signed sum cannot express (RDN 8.7, 8.10). */
   readonly expression?: ExprNode
+  /** `expression` as written, without whitespace or the repeat run: `(1d8+4)*2`. */
+  readonly expressionText?: string
   /** The trailing repeat run, left to right. */
   readonly repeats: readonly RepeatNode[]
   readonly error?: ParseError
@@ -567,10 +569,17 @@ export function parseNotation(input: string): ParseResult {
   // own arithmetic; anything else keeps the tree.
   const folded = simplify(built.tree, groups.length)
   if (folded === undefined) {
-    const pools = groups.map(({ head: poolHead, bound }) =>
-      buildPool({ ...poolHead, sign: '' }, bound)
+    // The tree computes the total; a pool's sign only tells its records (and
+    // `diceMaximum`) whether it adds or subtracts.
+    const signs = dieSigns(built.tree)
+    const pools = groups.map(({ head: poolHead, bound }, index) =>
+      buildPool({ ...poolHead, sign: signs.get(index) === '-' ? '-' : '' }, bound)
     )
-    return { valid: true, pools, repeats, expression: built.tree }
+    const expressionText = significant
+      .filter(t => t.role !== 'repeat')
+      .map(t => t.text)
+      .join('')
+    return { valid: true, pools, repeats, expression: built.tree, expressionText }
   }
   const pools = folded.map(({ index, sign, arithmetic }) => {
     const { head: poolHead, bound } = groups[index] ?? { head: lexemes[0], bound: [] }

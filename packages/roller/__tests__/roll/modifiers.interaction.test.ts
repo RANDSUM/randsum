@@ -19,9 +19,11 @@ describe('modifier interactions', () => {
         roll({ sides: 6, quantity: 4, modifiers: { plus: -3, multiply: 2, minus: 1 } })
       ).toThrow(/next to each other/)
       expect(
-        roll({ sides: 6, quantity: 4, modifiers: { plus: -3, minus: 1, multiply: 2 } }).rolls[0]
-          ?.notation
-      ).toBe('4d6-3-1*2')
+        String(
+          roll({ sides: 6, quantity: 4, modifiers: { plus: -3, minus: 1, multiply: 2 } }).rolls[0]
+            ?.notation
+        )
+      ).toBe('(4d6-3-1)*2')
       // Sort only orders the dice, so it does not come between them
       expect(() =>
         roll({

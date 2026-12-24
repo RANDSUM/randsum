@@ -38,7 +38,12 @@ export function validateNotationInput(input: ValidateToolInput): ValidateToolRes
     return {
       notation: input.notation,
       valid: true,
-      description: result.description.map(lines => lines.join(', ')).join('; '),
+      // Parentheses, pool groups and the like combine the dice in a way their
+      // descriptions alone do not say.
+      description: [
+        result.description.map(lines => lines.join(', ')).join('; '),
+        ...(result.expression !== undefined ? [`totalled as ${result.expression}`] : [])
+      ].join('; '),
       suggestion: undefined,
       error: undefined
     }

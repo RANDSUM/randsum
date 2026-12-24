@@ -38,10 +38,11 @@ function isErrorCode(code: string): code is ErrorCode {
 
 function poolProblem(
   notation: string,
-  options: Parameters<typeof notationOptionsToParams>[1]
+  options: Parameters<typeof notationOptionsToParams>[1],
+  expression: boolean
 ): RandsumError<ErrorCode> | undefined {
   try {
-    notationOptionsToParams(notation, options, 1)
+    notationOptionsToParams(notation, options, 1, expression)
     return undefined
   } catch (error) {
     if (error instanceof RandsumError && isErrorCode(error.code)) return error
@@ -77,7 +78,7 @@ export function validateNotation(notation: string): ValidationResult {
   // A string the grammar accepts can still be one roll() rejects before rolling:
   // too many dice or sides, or a modifier its pool cannot satisfy (2d6L3, 3d2U,
   // 1d6R{7}). Run the same checks so that valid means it rolls.
-  const rejected = poolProblem(notation, options)
+  const rejected = poolProblem(notation, options, parsed.expression !== undefined)
   if (rejected !== undefined) {
     return invalid(notation, rejected.message, rejected.context?.position, rejected.code)
   }
@@ -88,6 +89,7 @@ export function validateNotation(notation: string): ValidationResult {
     options,
     notation: options.map(o => formatNotation(o)),
     description: options.map(o => optionsToDescription(o)),
+    ...(parsed.expressionText !== undefined ? { expression: parsed.expressionText } : {}),
     error: null
   }
   return result

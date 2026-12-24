@@ -228,8 +228,13 @@ function scanStep(
     if (char === '{') return push(lexemes, char, cursor, 'open', '{', 'Filter')
     const number = matchAt(NUMBER, input, cursor)
     if (number) return push(lexemes, number, cursor, 'number', 'N', 'Scale')
-    // A unary sign opens an expression; it never follows another operator (RDN 8.7).
-    if ((char === '+' || char === '-') && !signAfterOperator) {
+    // A unary sign opens an expression; it never follows another operator (RDN 8.7),
+    // with or without whitespace between them.
+    if (char === '+' || char === '-') {
+      if (signAfterOperator) {
+        appendUnknown(lexemes, char, cursor)
+        return cursor + 1
+      }
       return push(lexemes, char, cursor, 'operator', char, 'Scale')
     }
   } else {

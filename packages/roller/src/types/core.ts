@@ -89,9 +89,22 @@ export type GeometricDieNotation = `${'g' | 'G'}${number}` | `${number}${'g' | '
  * roll("DD6")           // draw die (no replacement)
  * ```
  */
+/**
+ * Notation that opens with a parenthesis, a pool group or a number before an
+ * operator, or with a die before a parenthesis or group (RDN 8.7, 8.10):
+ * `(1d8+4)*2`, `{1d20,1d20}kl+5`, `2*1d6`, `3+1d6`, `2d8-(1d4)`.
+ * `validateNotation` or `roll()` decides whether the rest is valid.
+ */
+export type ExpressionNotation =
+  | `(${string}`
+  | `{${string}`
+  | `${number}${'*' | '+' | '-' | '%' | '//'}${string}`
+  | `${number | ''}${'d' | 'D'}${number}${'+' | '-' | '*' | '%' | '//'}${'(' | '{'}${string}`
+
 export type RollArgument<T = string> =
   | RollOptions<T>
   | DiceNotation
+  | ExpressionNotation
   | FateDieNotation
   | PercentileDie
   | ZeroBiasNotation

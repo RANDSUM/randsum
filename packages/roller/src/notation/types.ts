@@ -209,6 +209,13 @@ export interface ValidValidationResult {
   options: ParsedNotationOptions[]
   /** Notation strings for each roll */
   notation: DiceNotation[]
+  /**
+   * Present when the rolls combine in a way a sum of them cannot say (parentheses,
+   * a pool group, a die times a die): the whole notation, without whitespace or
+   * its repeat, as `(1d8+4)*2`. `notation`, `description` and `options` then
+   * describe its dice alone, without that arithmetic; roll this to roll it all.
+   */
+  expression?: string
   /** No error on success */
   error: null
 }

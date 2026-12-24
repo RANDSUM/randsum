@@ -197,6 +197,12 @@ function groupModifier(lexeme: Lexeme, members: number): GroupModifier | Express
   }
   if (drop) {
     const n = drop[2] === '' || drop[2] === undefined ? 1 : Number(drop[2])
+    if (n < 1 || n > members) {
+      return {
+        message: `"${text}" drops ${n} of a group of ${members}`,
+        position: lexeme.start
+      }
+    }
     return { kind: 'drop', which: drop[1]?.toLowerCase() === 'h' ? 'highest' : 'lowest', count: n }
   }
   if (count?.[1] !== undefined) return { kind: 'count', matches: conditionMatcher(count[1]) }
@@ -472,10 +478,12 @@ export function simplify(tree: ExprNode, diceCount: number): readonly FoldedDie[
   for (const term of list) {
     const constant = constantValue(term)
     if (constant !== undefined) {
-      const last = folded.at(-1)
-      // A number joins the die expression before it, or the first one after it.
+      // A number joins the nearest added die expression before it, or the first
+      // one after it. Never a subtracted one: `-1d6-2` reads as -x-2, so a
+      // subtracted pool's own `+N` could not be written back as notation.
+      const last = folded.findLast(f => f.sign === 1)
       if (last === undefined) pending.constant += term.sign * constant
-      else last.plus += term.sign * constant * last.sign
+      else last.plus += term.sign * constant
       continue
     }
     const dieAt = term.factors.findIndex(f => f.node.type === 'die')
@@ -507,9 +515,13 @@ export function simplify(tree: ExprNode, diceCount: number): readonly FoldedDie[
       plus: 0
     })
   }
-  const first = folded[0]
-  if (first === undefined || folded.length !== diceCount) return undefined
-  first.plus += pending.constant * first.sign
+  if (folded.length === 0 || folded.length !== diceCount) return undefined
+  if (pending.constant !== 0) {
+    const added = folded.find(f => f.sign === 1)
+    // With every die subtracted the numbers have no die to join: keep the tree.
+    if (added === undefined) return undefined
+    added.plus += pending.constant
+  }
   if (scale !== undefined && folded.length !== 1) return undefined
   // The order the die expressions were written in.
   const ordered = folded.every((f, i) => f.index === i)
@@ -594,4 +606,58 @@ export function evaluateExpression(
       }
     }
   }
+}
+
+/**
+ * Each die expression's sign in the tree: `-` where the expression subtracts its
+ * total (`2d8-(1d4)`, `-(1d6)*2`), `+` where it adds it, and undefined where no
+ * sign holds (in a pool group, beside another die in a product, or under `//`
+ * or `%`). Read by the records, so `diceMaximum` and the notation see it.
+ */
+export function dieSigns(tree: ExprNode): ReadonlyMap<number, '+' | '-' | undefined> {
+  const signs = new Map<number, '+' | '-' | undefined>()
+  const walk = (node: ExprNode, sign: 1 | -1 | undefined): void => {
+    switch (node.type) {
+      case 'die':
+        signs.set(node.index, sign === undefined ? undefined : sign === 1 ? '+' : '-')
+        return
+      case 'number':
+        return
+      case 'negate':
+        walk(node.operand, sign === undefined ? undefined : (-sign as 1 | -1))
+        return
+      case 'paren':
+        walk(node.operand, sign)
+        return
+      case 'scale':
+        walk(node.operand, node.factor === 0 ? undefined : sign)
+        return
+      case 'group':
+        for (const member of node.members) walk(member, undefined)
+        return
+      case 'binary': {
+        if (node.op === '+' || node.op === '-') {
+          walk(node.left, sign)
+          walk(
+            node.right,
+            sign === undefined ? undefined : node.op === '-' ? (-sign as 1 | -1) : sign
+          )
+          return
+        }
+        if (node.op === '*') {
+          const factor = (n: ExprNode): number | undefined =>
+            n.type === 'number' ? n.value : n.type === 'paren' ? factor(n.operand) : undefined
+          const right = factor(node.right)
+          const left = factor(node.left)
+          walk(node.left, right !== undefined && right > 0 ? sign : undefined)
+          walk(node.right, left !== undefined && left > 0 ? sign : undefined)
+          return
+        }
+        walk(node.left, undefined)
+        walk(node.right, undefined)
+      }
+    }
+  }
+  walk(tree, 1)
+  return signs
 }

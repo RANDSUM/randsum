@@ -295,7 +295,8 @@ function nonStringOptions<T>(argument: Exclude<RollArgument<T>, string>): RollOp
 export function notationOptionsToParams<T>(
   argument: string,
   allOptions: readonly ParsedNotationOptions[],
-  position: number
+  position: number,
+  expression = false
 ): RollParams<T>[] {
   for (const options of allOptions) {
     validateMaxQuantity(options.quantity)
@@ -305,7 +306,8 @@ export function notationOptionsToParams<T>(
   const params = allOptions.map((options, index) =>
     optionsToParams<T>(options, argument as RollArgument<T>, position, index)
   )
-  validateStringFacesAlone(params)
+  // String faces have no total, so no arithmetic may touch them either (RDN 8.7).
+  validateStringFacesAlone(params, expression || params.some(hasArithmetic))
   return params
 }
 
@@ -355,11 +357,13 @@ export function planArgument<T>(argument: RollArgument<T>, position: number): Ar
       value: argument
     })
   }
-  const params = notationOptionsToParams<T>(argument, parsedToOptions(argument, parsed), position)
+  const params = notationOptionsToParams<T>(
+    argument,
+    parsedToOptions(argument, parsed),
+    position,
+    parsed.expression !== undefined
+  )
   const evaluations = parsed.repeats.reduce((n, { count }) => n * count, 1)
-  // String faces have no total, so no arithmetic may touch them either (RDN 8.7).
-  const arithmetic = parsed.expression !== undefined || params.some(hasArithmetic)
-  validateStringFacesAlone(params, arithmetic)
   return {
     params,
     evaluations,

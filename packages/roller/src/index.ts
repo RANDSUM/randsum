@@ -5,6 +5,7 @@ export * from './errors'
 export type {
   CustomFacesNotation,
   DrawDieNotation,
+  ExpressionNotation,
   GeometricDieNotation,
   FateDieNotation,
   PercentileDie,
