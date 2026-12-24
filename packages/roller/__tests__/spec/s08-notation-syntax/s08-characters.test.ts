@@ -40,6 +40,11 @@ describe('S08 — characters and whitespace', () => {
       expect(trimWhitespace('\u00A0x\uFEFF')).toBe('\u00A0x\uFEFF')
       expect(trimWhitespace(' \t ')).toBe('')
     })
+
+    test('trimWhitespace handles a million trailing spaces without deep recursion', () => {
+      expect(trimWhitespace(`1d6${' '.repeat(1_000_000)}`)).toBe('1d6')
+      expect(validateNotation(`1d6${' '.repeat(1_000_000)}`).valid).toBe(true)
+    })
   })
 
   describe('annotation and face text (8)', () => {
