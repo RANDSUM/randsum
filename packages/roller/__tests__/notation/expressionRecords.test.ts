@@ -62,16 +62,18 @@ describe('RDN 0.11.0 expressions: what the records and validation say', () => {
     ).toBe('(1d6+3)*2')
   })
 
-  test('with every die subtracted, the numbers stay in the options and notation', () => {
-    for (const notation of ['-1d4+2', '-1d6*2+5', '-1d6-1d4+5'] as const) {
+  test('with every die subtracted, the numbers stay in the expression', () => {
+    for (const notation of ['-1d4+2', '2-1d6', '-1d6*2+5', '-1d6-1d4+5'] as const) {
       const result = validateNotation(notation)
-      if (!result.valid) throw new Error(`${notation} should be valid`)
-      expect(result.expression).toBeUndefined()
-      const again = roll(...result.notation, lowest).total
-      expect(again).toBe(roll(notation, lowest).total)
+      expect(result.valid && result.expression).toBe(notation)
+      // No record carries a number the notation adds, with either sign.
+      for (const record of roll(notation, lowest).rolls) {
+        expect(
+          record.parameters.modifiers.plus ?? record.parameters.modifiers.minus
+        ).toBeUndefined()
+      }
     }
-    const result = validateNotation('-1d4+2')
-    expect(result.valid && result.notation.map(String)).toEqual(['-(1d4-2)'])
+    expect(roll('-1d4+2', lowest).total).toBe(1)
     expect(roll('-(1d6+2)', lowest).total).toBe(-3)
   })
 

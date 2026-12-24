@@ -523,12 +523,12 @@ export function simplify(tree: ExprNode, diceCount: number): readonly FoldedDie[
   }
   if (folded.length === 0 || folded.length !== diceCount) return undefined
   if (pending.constant !== 0) {
-    // With every die subtracted the numbers join the first one, inside its sign:
-    // `-1d4+2` is the pool -(1d4-2), which its notation writes with parentheses.
+    // With every die subtracted (`-1d4+2`, `2-1d6`) the numbers have no die to
+    // join: inside a subtracted pool they would show with the opposite sign in
+    // its record and steps. Such a notation keeps its tree, like `(1d8+4)*2`.
     const added = folded.find(f => f.sign === 1)
-    const host = added ?? folded[0]
-    if (host === undefined) return undefined
-    host.plus += pending.constant * host.sign
+    if (added === undefined) return undefined
+    added.plus += pending.constant
   }
   if (scale !== undefined && folded.length !== 1) return undefined
   // The order the die expressions were written in.

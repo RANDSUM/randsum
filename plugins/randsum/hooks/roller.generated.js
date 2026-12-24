@@ -2078,10 +2078,9 @@ function simplify(tree, diceCount) {
     return;
   if (pending.constant !== 0) {
     const added = folded.find((f) => f.sign === 1);
-    const host = added ?? folded[0];
-    if (host === undefined)
+    if (added === undefined)
       return;
-    host.plus += pending.constant * host.sign;
+    added.plus += pending.constant;
   }
   if (scale !== undefined && folded.length !== 1)
     return;
