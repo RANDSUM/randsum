@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from 'bun:test'
 import { MODIFIER_DOCS } from '../../../src/docs'
-import { RANDSUM_MODIFIERS } from '../../../src/modifiers'
+import { RANDSUM_MODIFIERS } from '../support'
 import type { ModifierOptions } from '../../../src'
 import { validateNotation } from '../../../src/validate'
 import { expectSameRoll, rolled } from '../support'

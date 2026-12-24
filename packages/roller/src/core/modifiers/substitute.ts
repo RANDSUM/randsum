@@ -4,6 +4,8 @@ import { RollError } from '../../errors'
 import type { RerollOptions, UniqueOptions } from '../../notation/types'
 import { type Face, REROLL_LIMIT, anyMatch } from '../roller'
 import { type ModifierModule, comparison, conditionsOf } from './types'
+import type { OptionText } from './types'
+import { formatComparisonNotation, formatHumanList } from './words'
 
 export const reroll: ModifierModule<'reroll'> = {
   features: ['Reroll', 'Reroll Once'],
@@ -91,4 +93,72 @@ export const unique: ModifierModule<'unique'> = {
         ],
   toOptions: m =>
     m.except.length === 0 ? true : ({ notUnique: [...m.except] } satisfies UniqueOptions)
+}
+
+export const rerollText: OptionText<RerollOptions> = {
+  category: 'Substitute',
+  notation: options => {
+    const parts = formatComparisonNotation(options)
+    if (!parts.length) return undefined
+
+    if (options.once && options.max === undefined) {
+      return `ro{${parts.join(',')}}`
+    }
+
+    const maxSuffix = options.max ? `${options.max}` : ''
+    return `R{${parts.join(',')}}${maxSuffix}`
+  },
+  describe: options => {
+    const { exact, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, max, once } = options
+    const rerollList: string[] = []
+
+    if (exact) {
+      exact.forEach(roll => rerollList.push(`${roll}`))
+    }
+
+    const greaterLessList: string[] = []
+    if (greaterThanOrEqual !== undefined) {
+      greaterLessList.push(`greater than or equal to ${greaterThanOrEqual}`)
+    }
+    if (greaterThan !== undefined) {
+      greaterLessList.push(`greater than ${greaterThan}`)
+    }
+    if (lessThanOrEqual !== undefined) {
+      greaterLessList.push(`less than or equal to ${lessThanOrEqual}`)
+    }
+    if (lessThan !== undefined) {
+      greaterLessList.push(`less than ${lessThan}`)
+    }
+
+    const exactList = formatHumanList(rerollList.map(Number))
+    const greaterLess = greaterLessList.join(' or ')
+
+    const conditions = [exactList, greaterLess].filter(Boolean).join(', ')
+    if (!conditions) return []
+
+    if (once && max === undefined) {
+      return [`Reroll once ${conditions}`]
+    }
+
+    const maxText = max !== undefined ? ` (up to ${max} dice)` : ''
+    return [`Reroll ${conditions}${maxText}`]
+  }
+}
+
+export const uniqueText: OptionText<boolean | UniqueOptions> = {
+  category: 'Substitute',
+  notation: options => {
+    if (options === true) return 'U'
+    if (typeof options === 'object') {
+      return `U{${options.notUnique.join(',')}}`
+    }
+    return undefined
+  },
+  describe: options => {
+    if (options === true) return ['No Duplicate Rolls']
+    if (typeof options === 'object') {
+      return [`No Duplicates (except ${formatHumanList(options.notUnique)})`]
+    }
+    return []
+  }
 }

@@ -9,7 +9,6 @@ import { moduleOf } from './modifiers'
 import { type DiceSource, EXPLOSION_LIMIT, type Face, Roller, drawOf, exact, maxOf } from './roller'
 
 export type { DiceSource, DieDraw, Face } from './roller'
-export { EXPLOSION_LIMIT, MAX_DRAWS, REROLL_LIMIT, matches } from './roller'
 
 /** One die expression's result. */
 export interface DiceOutcome {

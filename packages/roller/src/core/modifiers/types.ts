@@ -99,3 +99,23 @@ export function conditionsOf(options: ComparisonOptions): Condition[] {
       : [{ op: '<=' as const, value: options.lessThanOrEqual }])
   ]
 }
+
+/** The RDN faceted category of a modifier (Appendix C). */
+export type ModifierCategory =
+  | 'Order'
+  | 'Clamp'
+  | 'Map'
+  | 'Filter'
+  | 'Substitute'
+  | 'Generate'
+  | 'Accumulate'
+  | 'Scale'
+  | 'Reinterpret'
+  | 'Dispatch'
+
+/** How an options key reads as notation and as a description. */
+export interface OptionText<T = never> {
+  readonly category: ModifierCategory
+  readonly notation: (options: T) => string | undefined
+  readonly describe: (options: T) => string[]
+}

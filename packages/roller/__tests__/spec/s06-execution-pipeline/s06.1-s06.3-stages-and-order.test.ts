@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { roll } from '../../../src/roll'
 import type { DiceNotation } from '../../../src'
-import { RANDSUM_MODIFIERS } from '../../../src/modifiers'
+import { RANDSUM_MODIFIERS } from '../support'
 import { expectSameRoll, queue, rolled } from '../support'
 
 const STAGE_1 = ['cap', 'replace']

@@ -347,7 +347,7 @@ function dieCore(notation: string, token: Token, faces: FaceBudget): DieCore {
     case 'standard-die':
       return { type: 'numbered', quantity, sides: integer(notation, operand, token), draw: false }
     case 'percentile-die':
-      return { type: 'numbered', quantity, sides: 100, draw: false }
+      return { type: 'numbered', quantity, sides: 100, draw: false, percentile: true }
     case 'draw-die':
       return { type: 'numbered', quantity, sides: integer(notation, operand, token), draw: true }
     case 'geometric-die':

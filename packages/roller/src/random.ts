@@ -1,6 +1,6 @@
-import type { RandomDie, RandomFn } from './lib/random'
+import type { RandomDie, RandomFn } from './types/core'
 
-export type { RandomFn } from './lib/random'
+export type { RandomFn } from './types/core'
 
 /**
  * Creates a deterministic random number generator from a seed.

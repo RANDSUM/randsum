@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { DICE_DOCS, MODIFIER_DOCS, NOTATION_DOCS } from '../src/docs/index'
 import type { NotationDoc } from '../src/docs/index'
-import type { NotationSchema } from '../src/notation/schema'
 import { MODIFIER_NOTATION_DOCS } from '../src/docs/modifierDocData'
 import { RANDSUM_DICE_SCHEMAS } from '../src/dice/index'
 
@@ -87,32 +86,6 @@ describe('NotationDoc', () => {
     expect(doc.title).toBe('Drop Lowest')
     expect(doc.key).toBe('L')
     expect(doc.category).toBe('Filter')
-  })
-})
-
-describe('NotationSchema.docs', () => {
-  test('NotationSchema accepts optional docs field', () => {
-    const doc: NotationDoc = {
-      key: '!',
-      category: 'Generate',
-      color: '#fbbf24',
-      colorLight: '#d97706',
-      title: 'Explode',
-      description: 'Explode on max',
-      displayBase: '!',
-      forms: [{ notation: '!', note: 'Explode on max' }],
-      examples: [{ notation: '3d6!', description: 'Explode' }]
-    }
-    const schemaWithDocs: Pick<NotationSchema, 'docs'> = {
-      docs: [doc]
-    }
-    expect(schemaWithDocs.docs).toHaveLength(1)
-    expect(schemaWithDocs.docs![0]!.key).toBe('!')
-  })
-
-  test('NotationSchema docs field is optional', () => {
-    const schemaWithoutDocs: Pick<NotationSchema, 'docs'> = {}
-    expect(schemaWithoutDocs.docs).toBeUndefined()
   })
 })
 

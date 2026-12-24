@@ -32,7 +32,8 @@ describe('checkNotation', () => {
   test('notation that parses but cannot roll says why', () => {
     expect(checkNotation('1d20L')).toEqual({
       kind: 'invalid',
-      message: 'Cannot drop 1 dice from a pool of 1'
+      message: 'Dropping 1 of 1 dice leaves none',
+      position: 4
     })
   })
 })

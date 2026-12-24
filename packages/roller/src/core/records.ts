@@ -10,7 +10,7 @@ import {
   modifiersToDescription,
   modifiersToNotation
 } from '../notation/transformers/modifiersToStrings'
-import { createModifierLog } from '../modifiers/log'
+import { createModifierLog } from './log'
 import type { DiceNotation, ModifierLog, RollArgument, RollParams, RollRecord } from '../types'
 import type { DiceNode } from './ast'
 import type { DiceOutcome } from './evaluate'
@@ -30,12 +30,17 @@ export function modifiersOf(
     const key = module.option(m as never)
     options[key] = module.toOptions(m as never, options[key], node.core)
   }
-  for (const step of arithmetic) options[step.option] = step.value
+  for (const step of arithmetic) {
+    // Margin of Success is written into `minus` too, so a written `-N` adds to it.
+    const current = options[step.option]
+    options[step.option] =
+      step.option === 'minus' && typeof current === 'number' ? current + step.value : step.value
+  }
   return options as ModifierOptions
 }
 
 /** The special-die form a record names its die by, or undefined for a numbered die. */
-function special(node: DiceNode): ParsedNotationOptions | undefined {
+export function special(node: DiceNode): ParsedNotationOptions | undefined {
   const { core } = node
   const base = { quantity: core.quantity, arithmetic: 'add' as const }
   if (core.type === 'geometric') return { ...base, sides: core.sides, dieType: 'geometric' }

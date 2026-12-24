@@ -108,7 +108,9 @@ describe('6.5.3 Unique', () => {
   test('[6.5.3#12] a pool an explosion grows past the faces before Unique runs fails as well', () => {
     expect(() => roll('6d6!U', { randomFn: createSeededRandom(1) })).not.toThrow()
     const random = queue(6, [6, 1, 2, 3, 4, 5, 2])
-    expect(() => roll('6d6!U', { randomFn: random })).toThrow(/Cannot have 7 unique values/)
+    expect(() => roll('6d6!U', { randomFn: random })).toThrow(
+      /7 dice cannot all differ on a die of 6 faces/
+    )
   })
 
   test('[6.5.3#13] Unique leaves the pool size unchanged', () => {

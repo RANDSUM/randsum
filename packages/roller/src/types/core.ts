@@ -1,15 +1,6 @@
 import type { DiceNotation, RollOptions } from '../notation/types'
 
 /**
- * RollOptions with required numeric fields.
- * Used internally when sides must be numeric and quantity is known.
- */
-export interface RequiredNumericRollParameters {
-  quantity: number
-  sides: number
-}
-
-/**
  * String literal type for percentile dice (d%).
  * Equivalent to rolling 1d100.
  */

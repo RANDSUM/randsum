@@ -89,8 +89,7 @@
   ],
   "dependencies": {},
   "devDependencies": {
-    "@randsum/notation-spec": "0.5.0",
-    "fast-check": "catalog:"
+    "@randsum/notation-spec": "0.5.0"
   },
   "scripts": {
     "dev": "bunup --watch",

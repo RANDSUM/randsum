@@ -114,7 +114,7 @@ describe('output schemas', () => {
 
     expect(result.isError).toBe(true)
     expect(result.structuredContent).toBeUndefined()
-    expect(JSON.parse(content[1]?.text ?? '{}')).toEqual({ code: 'MODIFIER_ERROR' })
+    expect(JSON.parse(content[1]?.text ?? '{}')).toEqual({ code: 'INVALID_NOTATION' })
   })
 })
 

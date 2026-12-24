@@ -7,6 +7,11 @@ import { expect } from 'bun:test'
 import { roll } from '../../src/roll'
 import type { DiceNotation, RandomFn, RollerRollResult } from '../../src'
 import { isDiceNotation, validateNotation } from '../../src/validate'
+import { LEXICON } from '../../src/core/lexicon.generated'
+import { TEXT } from '../../src/core/modifiers'
+import type { ModifierOptions } from '../../src/notation/types'
+
+type OptionKey = keyof ModifierOptions
 
 /**
  * A random source that makes each die show the given value. A value `v` on an
@@ -118,3 +123,18 @@ export function expectSameRoll(
   expect(left.pools).toEqual(right.pools)
   expect(left.total).toBe(right.total)
 }
+
+/**
+ * Every options key roller takes, with the priority the spec gives its feature
+ * (the lexicon's Appendix C records), in priority order. A key names its feature
+ * in camel case: `explodeLimit` is Explode Limit.
+ */
+export const RANDSUM_MODIFIERS: readonly { readonly name: OptionKey; readonly priority: number }[] =
+  (Object.keys(TEXT) as OptionKey[])
+    .map(name => {
+      const feature = name.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase())
+      const record = LEXICON.features.find(f => f.name === feature)
+      if (record === undefined) throw new Error(`No lexicon feature for ${name}`)
+      return { name, priority: record.priority }
+    })
+    .sort((a, b) => a.priority - b.priority)

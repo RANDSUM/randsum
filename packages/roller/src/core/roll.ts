@@ -122,6 +122,17 @@ function optionsPlan<T>(argument: RollOptions<T> | number, position: number): Pl
   const quantity = options.quantity ?? 1
   const modifiers = options.modifiers ?? {}
   const keys = Object.keys(modifiers) as (keyof ModifierOptions)[]
+  // String faces have no order or total, so they take no modifiers (RDN 4.2).
+  const word = faces?.find(face => typeof face !== 'number')
+  if (word !== undefined && keys.length > 0) {
+    throw new ModifierError(
+      keys[0] ?? 'modifiers',
+      'A die with string faces takes no modifiers (Section 4.2)',
+      {
+        path: 'modifiers'
+      }
+    )
+  }
   const written: Modifier[] = []
   const arithmetic: ArithmeticStep[] = []
   keys.forEach((key, i) => {

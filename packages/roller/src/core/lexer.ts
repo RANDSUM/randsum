@@ -3,6 +3,7 @@
 // settle overlaps come from that file, so this one holds only the state machine:
 // what may follow what (Section 8.3, P4) and where whitespace may fall (8.2).
 import { NotationParseError } from '../errors'
+import { disallowedInText, loneSurrogateAt } from '../notation/text'
 import { LEXICON } from './lexicon.generated'
 import type { LexiconToken, TokenKind } from './lexiconTypes'
 
@@ -133,14 +134,24 @@ function fail(notation: string, at: number, reason: string): never {
  */
 export function lex(notation: string): readonly Token[] {
   if (!notation.isWellFormed()) {
-    fail(notation, 0, 'Notation must be well-formed Unicode text (Section 8)')
+    fail(
+      notation,
+      loneSurrogateAt(notation),
+      'Notation must be well-formed Unicode text (Section 8)'
+    )
   }
-  if (notation.length > MAX_NOTATION_LENGTH) {
-    fail(notation, MAX_NOTATION_LENGTH, `Notation is longer than ${MAX_NOTATION_LENGTH} characters`)
+  const end = lastNonSpace(notation)
+  // Whitespace at either end is not part of the notation, so it does not count.
+  const start = leadingSpace(notation, end)
+  if (end - start > MAX_NOTATION_LENGTH) {
+    fail(
+      notation,
+      start + MAX_NOTATION_LENGTH,
+      `Notation is longer than ${MAX_NOTATION_LENGTH} characters`
+    )
   }
   const tokens: Token[] = []
   const cursor = { at: 0, state: 'operand' as State, die: undefined as string | undefined }
-  const end = lastNonSpace(notation)
   while (cursor.at < end) {
     const spaceStart = cursor.at
     while (cursor.at < end && WHITESPACE.has(notation[cursor.at] ?? '')) cursor.at += 1
@@ -150,6 +161,7 @@ export function lex(notation: string): readonly Token[] {
       cursor.state === 'operand'
         ? operandToken(rest, cursor.at, spaced)
         : suffixToken(rest, cursor.at, spaced, cursor.state, cursor.die)
+    if (token === undefined) textError(notation, rest, cursor.at)
     if (token === undefined) {
       fail(notation, cursor.at, `Unexpected "${[...rest][0] ?? ''}" at position ${cursor.at}`)
     }
@@ -160,6 +172,30 @@ export function lex(notation: string): readonly Token[] {
     else if (cursor.state === 'operand') cursor.die = undefined
   }
   return tokens
+}
+
+/**
+ * Annotation and face text may hold only the code points Section 8 allows. When a
+ * token fails on one, the error names it, at its own position.
+ */
+function textError(notation: string, rest: string, at: number): void {
+  const opener = /^(?:[1-9][0-9]*)?(?:d\{|\[)/i.exec(rest)?.[0]
+  if (opener === undefined) return
+  const close = opener.endsWith('[') ? ']' : '}'
+  const end = rest.indexOf(close, opener.length)
+  const body = rest.slice(opener.length, end < 0 ? undefined : end)
+  const index = disallowedInText(body)
+  if (index < 0) return
+  const kind = close === ']' ? 'Annotation' : 'Face'
+  const point = body.codePointAt(index) ?? 0
+  const name = `U+${point.toString(16).toUpperCase().padStart(4, '0')}`
+  fail(notation, at + opener.length + index, `${kind} text cannot hold ${name} (Section 8)`)
+}
+
+function leadingSpace(notation: string, end: number): number {
+  const state = { at: 0 }
+  while (state.at < end && WHITESPACE.has(notation[state.at] ?? '')) state.at += 1
+  return state.at
 }
 
 function lastNonSpace(notation: string): number {

@@ -115,7 +115,7 @@ describe('notation edits', () => {
     expect(toggleModifier('4d6!r{1}', '!')).toBe('4d6r{1}')
     expect(adjustConstant('4d6Lx6', 1)).toBe('4d6L+1x6')
     expect(adjustConstant('4d6L+1x6', -1)).toBe('4d6Lx6')
-    for (const built of ['4d6D{1}L', '4d6D{1}S{5}*2', '4d6+1*2', '4d6L+1x6', '4d6K1L']) {
+    for (const built of ['4d6D{1}L', '4d6D{1}S{5}*2', '4d6+1*2', '4d6L+1x6', '4d6K2L']) {
       expect(isDiceNotation(built)).toBe(true)
     }
   })
