@@ -321,6 +321,14 @@ describe('workings', () => {
     ])
   })
 
+  test('each argument shows the arithmetic its own records lack', () => {
+    const result = roll('1d20+5', '-1d6+3', { randomFn: faces(20, [10, 3]) })
+    expect(workings(result.rolls, result.expressions).map(r => r.notation)).toEqual([
+      '-1d6',
+      '-1d6+3'
+    ])
+  })
+
   test('a pool group shows its members, the dropped one removed', () => {
     const result = rolled('{1d8,1d8}K', [3, 7])
     const [group] = workings(result.rolls, result.expressions)

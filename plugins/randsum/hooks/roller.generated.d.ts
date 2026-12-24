@@ -14,6 +14,7 @@ export interface RollRecord {
   readonly total: number
   readonly appliedTotal: number
   readonly steps: readonly { readonly kind: 'rolls' | 'arithmetic' }[]
+  readonly parameters: { readonly key: string }
   readonly label?: string
 }
 
@@ -21,6 +22,8 @@ export interface RollRecord {
 export interface RollExpression {
   readonly kind: 'dice' | 'number' | 'negate' | 'parenthesis' | 'operation' | 'multiplyTotal' | 'group'
   readonly operator?: '+' | '-' | '*' | '//' | '%'
+  /** On a die expression: its record's `parameters.key` */
+  readonly key?: string
   readonly notation: string
   readonly value: number | null
   readonly operand?: RollExpression

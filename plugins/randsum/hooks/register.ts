@@ -57,8 +57,15 @@ export function workings(result: RollResult): readonly string[] {
         e.left?.kind === 'number' ||
         e.right?.kind === 'number')) ||
     children(e).some(arithmetic)
-  const stepped = result.rolls.some(r => r.steps.some(s => s.kind === 'arithmetic'))
-  if (!result.expressions.some(e => structured(e) || (!stepped && arithmetic(e)))) return []
+  const keys = (e: RollExpression): readonly string[] =>
+    e.kind === 'dice' && e.key !== undefined ? [e.key] : children(e).flatMap(keys)
+  const stepped = (e: RollExpression): boolean => {
+    const own = new Set(keys(e))
+    return result.rolls.some(
+      r => own.has(r.parameters.key) && r.steps.some(s => s.kind === 'arithmetic')
+    )
+  }
+  const needed = result.expressions.filter(e => structured(e) || (!stepped(e) && arithmetic(e)))
   const lines: string[] = []
   const walk = (e: RollExpression): void => {
     for (const child of [e.operand, e.left, e.right, ...(e.members ?? [])]) {
@@ -73,7 +80,7 @@ export function workings(result: RollResult): readonly string[] {
       lines.push(`${e.notation} = ${e.value}`)
     }
   }
-  for (const e of result.expressions) walk(e)
+  for (const e of needed) walk(e)
   return lines
 }
 

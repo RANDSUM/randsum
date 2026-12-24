@@ -333,10 +333,29 @@ export function workings(
   records: readonly RollRecord[],
   expressions: readonly RollExpression[]
 ): readonly WorkingRow[] {
-  // Records hold a roll's arithmetic as steps only when all of it fits them
-  const stepped = records.some(r => r.steps.some(s => s.kind === 'arithmetic'))
-  const needed = expressions.some(e => structured(e) || (!stepped && arithmetic(e)))
-  if (!needed) return []
+  // An argument's records hold its arithmetic as steps only when all of it fits them
+  const keys = (e: RollExpression): string[] => {
+    switch (e.kind) {
+      case 'dice':
+        return [e.key]
+      case 'number':
+        return []
+      case 'operation':
+        return [...keys(e.left), ...keys(e.right)]
+      case 'group':
+        return e.members.flatMap(keys)
+      default:
+        return keys(e.operand)
+    }
+  }
+  const stepped = (e: RollExpression): boolean => {
+    const own = new Set(keys(e))
+    return records.some(
+      r => own.has(r.parameters.key) && r.steps.some(s => s.kind === 'arithmetic')
+    )
+  }
+  const needed = expressions.filter(e => structured(e) || (!stepped(e) && arithmetic(e)))
+  if (needed.length === 0) return []
   const rows: WorkingRow[] = []
   const walk = (e: RollExpression): void => {
     switch (e.kind) {
@@ -366,6 +385,6 @@ export function workings(
     }
     rows.push({ notation: e.notation, label: e.description ?? e.notation, value: e.value })
   }
-  for (const expression of expressions) walk(expression)
+  for (const expression of needed) walk(expression)
   return rows
 }
