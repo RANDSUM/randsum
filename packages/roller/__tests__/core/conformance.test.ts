@@ -11,13 +11,6 @@ import claimsFile from '@randsum/notation-spec/claims/v0.11.0.json'
 import vectorsFile from '@randsum/notation-spec/vectors/v0.11.0.json'
 import { respond } from '../../conformance/respond'
 
-/**
- * Claim tests the suite has since corrected, until a release carries the fix.
- * 10427 wrote its zero divisor as `02`, which Section 8.4 reads as 2; RANDSUM/notation-spec
- * now writes `00`.
- */
-const ERRATA: ReadonlySet<number> = new Set([10427])
-
 describe('the core against the RDN conformance suite', () => {
   test('passes every vector, at Level 4', async () => {
     const report = await runConformance(vectorsFile as ConformanceFile, respond)
@@ -31,7 +24,7 @@ describe('the core against the RDN conformance suite', () => {
   test('passes every claim test', async () => {
     const report = await runClaims(claimsFile as ClaimsFile, respond)
     const failing = report.tests
-      .filter(t => t.status !== 'pass' && !ERRATA.has(t.id))
+      .filter(t => t.status !== 'pass')
       .map(t => `#${t.id} ${t.notation}: ${t.reason}`)
     expect(failing).toEqual([])
   })
