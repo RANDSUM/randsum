@@ -1,4 +1,4 @@
-// The RDN parser: tokens to one expression tree (Appendix F, Section 8.7), with
+// The RDN parser: lexemes to one expression tree (Appendix F, Section 8.7), with
 // every alternative spelling rewritten to its RDN modifier (Section 8.9) and every
 // rule the spec sets on notation checked once, in check.ts.
 import type {
@@ -14,15 +14,15 @@ import type {
   Span
 } from './ast'
 import { checkDiceNode, checkGroupNode, checkNotation, isTotalPhase, mergeFlags } from './check'
-import { lex, type Token } from './lexer'
+import { lex, type Lexeme } from './lexer'
 import { MAX_SIDES, reject } from './reject'
 
 const OPERATORS = new Set(['add-op', 'mul-op', 'mod-multiply-total'])
 
 export function parse(notation: string): Notation {
-  const tokens = lex(notation)
-  checkWhitespace(notation, tokens)
-  const parser = new Parser(notation, tokens)
+  const lexemes = lex(notation)
+  checkWhitespace(notation, lexemes)
+  const parser = new Parser(notation, lexemes)
   const expression = annotate(parser.expression(), parser.lateAnnotations)
   const repeat = parser.repeats()
   parser.end()
@@ -55,22 +55,22 @@ function annotate(e: Expression, late: ReadonlyMap<DiceNode, string>): Expressio
 
 /**
  * Whitespace may fall around an operator, after `(` or `{`, before `)` or `}`,
- * and around a pool group's comma, and nowhere else between tokens (Section 8.2).
+ * and around a pool group's comma, and nowhere else between lexemes (Section 8.2).
  */
-function checkWhitespace(notation: string, tokens: readonly Token[]): void {
-  tokens.forEach((token, i) => {
-    if (!token.spaced) return
-    const previous = tokens[i - 1]
+function checkWhitespace(notation: string, lexemes: readonly Lexeme[]): void {
+  lexemes.forEach((lexeme, i) => {
+    if (!lexeme.spaced) return
+    const previous = lexemes[i - 1]
     const ok =
-      OPERATORS.has(token.rule) ||
-      [')', '}', ','].includes(token.literal) ||
+      OPERATORS.has(lexeme.rule) ||
+      [')', '}', ','].includes(lexeme.literal) ||
       (previous !== undefined &&
         (OPERATORS.has(previous.rule) || ['(', '{', ','].includes(previous.literal)))
     if (!ok) {
       reject(
         notation,
-        `Whitespace may not come before "${token.text}": only around operators, inside parentheses and braces, and around a pool group's commas (Section 8.2)`,
-        token
+        `Whitespace may not come before "${lexeme.text}": only around operators, inside parentheses and braces, and around a pool group's commas (Section 8.2)`,
+        lexeme
       )
     }
   })
@@ -86,30 +86,30 @@ class Parser {
 
   constructor(
     private readonly notation: string,
-    private readonly tokens: readonly Token[]
+    private readonly lexemes: readonly Lexeme[]
   ) {}
 
-  private peek(): Token | undefined {
-    return this.tokens[this.at]
+  private peek(): Lexeme | undefined {
+    return this.lexemes[this.at]
   }
 
-  private next(): Token {
-    const token = this.tokens[this.at]
-    if (token === undefined) {
+  private next(): Lexeme {
+    const lexeme = this.lexemes[this.at]
+    if (lexeme === undefined) {
       return reject(this.notation, 'The notation ends where more is expected (Section 9.5)', {
         start: this.notation.length,
         end: this.notation.length
       })
     }
     this.at += 1
-    return token
+    return lexeme
   }
 
-  private fail(token: Token | undefined, reason: string): never {
+  private fail(lexeme: Lexeme | undefined, reason: string): never {
     return reject(
       this.notation,
       reason,
-      token ?? { start: this.notation.length, end: this.notation.length }
+      lexeme ?? { start: this.notation.length, end: this.notation.length }
     )
   }
 
@@ -117,12 +117,12 @@ class Parser {
   expression(): Expression {
     const sum = { node: this.sum() }
     while (this.peek()?.rule === 'mod-multiply-total') {
-      const token = this.next()
+      const lexeme = this.next()
       sum.node = {
         type: 'multiplyTotal',
         operand: sum.node,
-        factor: integer(this.notation, token.operand, token),
-        span: { start: sum.node.span.start, end: token.end }
+        factor: integer(this.notation, lexeme.operand, lexeme),
+        span: { start: sum.node.span.start, end: lexeme.end }
       }
       for (;;) {
         const op = this.peek()
@@ -144,7 +144,7 @@ class Parser {
     return node.value
   }
 
-  private term(sign?: Token): Expression {
+  private term(sign?: Lexeme): Expression {
     const first = this.factor()
     const node = {
       value:
@@ -163,7 +163,7 @@ class Parser {
     return node.value
   }
 
-  private binary(left: Expression, op: Token, right: Expression): Expression {
+  private binary(left: Expression, op: Lexeme, right: Expression): Expression {
     const symbol = op.literal as '+' | '-' | '*' | '//' | '%'
     if ((symbol === '//' || symbol === '%') && right.type === 'number' && right.value === 0) {
       this.fail(op, `A divisor of ${symbol} written as 0 is an error (Sections 6.6.5, 6.6.6)`)
@@ -178,26 +178,26 @@ class Parser {
   }
 
   private factor(): Expression {
-    const token = this.next()
-    if (token.kind === 'die') return this.dice(token)
-    if (token.kind === 'number') return this.number(token)
-    if (token.literal === '(') {
+    const lexeme = this.next()
+    if (lexeme.kind === 'die') return this.dice(lexeme)
+    if (lexeme.kind === 'number') return this.number(lexeme)
+    if (lexeme.literal === '(') {
       const inner = this.expression()
       const close = this.next()
       if (close.literal !== ')') this.fail(close, 'An unclosed parenthesis (Section 8.7)')
-      return { type: 'paren', inner, span: { start: token.start, end: close.end } }
+      return { type: 'paren', inner, span: { start: lexeme.start, end: close.end } }
     }
-    if (token.literal === '{') return this.group(token)
+    if (lexeme.literal === '{') return this.group(lexeme)
     return this.fail(
-      token,
-      token.kind === 'operator'
-        ? `Two operators may not be adjacent: "${token.text}" (Section 8.7)`
-        : `Expected a die, a number, "(" or "{" where "${token.text}" is (Section 8.7)`
+      lexeme,
+      lexeme.kind === 'operator'
+        ? `Two operators may not be adjacent: "${lexeme.text}" (Section 8.7)`
+        : `Expected a die, a number, "(" or "{" where "${lexeme.text}" is (Section 8.7)`
     )
   }
 
-  private number(token: Token): Expression {
-    const value = integer(this.notation, token.operand, token)
+  private number(lexeme: Lexeme): Expression {
+    const value = integer(this.notation, lexeme.operand, lexeme)
     const annotation = this.peek()?.kind === 'annotation' ? this.next() : undefined
     if (annotation !== undefined) {
       // An annotation after a number names the die expression before it (Section 6.8.2).
@@ -213,17 +213,17 @@ class Parser {
       last.annotated = true
       this.lateAnnotations.set(last.node, annotation.operand.slice(0, -1))
     }
-    return { type: 'number', value, span: { start: token.start, end: (annotation ?? token).end } }
+    return { type: 'number', value, span: { start: lexeme.start, end: (annotation ?? lexeme).end } }
   }
 
-  private group(open: Token): GroupNode {
+  private group(open: Lexeme): GroupNode {
     const members: Expression[] = [this.expression()]
     for (;;) {
-      const token = this.next()
-      if (token.literal === ',') members.push(this.expression())
-      else if (token.literal === '}') {
+      const lexeme = this.next()
+      if (lexeme.literal === ',') members.push(this.expression())
+      else if (lexeme.literal === '}') {
         const modifiers = this.suffixes().map(t => groupModifier(this.notation, t))
-        const end = modifiers.at(-1)?.span.end ?? token.end
+        const end = modifiers.at(-1)?.span.end ?? lexeme.end
         const node: GroupNode = {
           type: 'group',
           members,
@@ -232,19 +232,19 @@ class Parser {
         }
         checkGroupNode(this.notation, node)
         return node
-      } else this.fail(token, 'A pool group is closed by "}" (Section 8.10)')
+      } else this.fail(lexeme, 'A pool group is closed by "}" (Section 8.10)')
     }
   }
 
-  /** The modifier and annotation tokens after a die core or a pool group. */
-  private suffixes(): Token[] {
-    const out: Token[] = []
+  /** The modifier and annotation lexemes after a die core or a pool group. */
+  private suffixes(): Lexeme[] {
+    const out: Lexeme[] = []
     for (;;) {
-      const token = this.peek()
+      const lexeme = this.peek()
       if (
-        token === undefined ||
-        !['modifier', 'alternative', 'directive', 'annotation'].includes(token.kind) ||
-        token.rule === 'repeat'
+        lexeme === undefined ||
+        !['modifier', 'alternative', 'directive', 'annotation'].includes(lexeme.kind) ||
+        lexeme.rule === 'repeat'
       ) {
         return out
       }
@@ -252,24 +252,24 @@ class Parser {
     }
   }
 
-  private dice(token: Token): DiceNode {
-    const core = dieCore(this.notation, token, this.faces)
+  private dice(lexeme: Lexeme): DiceNode {
+    const core = dieCore(this.notation, lexeme, this.faces)
     const suffixes = this.suffixes()
     const annotations = suffixes.filter(t => t.kind === 'annotation')
     if (annotations.length > 1) {
       this.fail(annotations[1], 'A die expression takes at most one annotation (Section 6.8.2)')
     }
-    const modifierTokens = suffixes.filter(t => t.kind !== 'annotation')
+    const modifierLexemes = suffixes.filter(t => t.kind !== 'annotation')
     // An `x` and digits followed only by an annotation (and repeats) is a misplaced
     // repeat (Sections 6.8.3, 8.8).
-    const lastModifier = modifierTokens.at(-1)
+    const lastModifier = modifierLexemes.at(-1)
     const annotation = annotations[0]
     if (
       lastModifier?.rule === 'alt-x' &&
       /^[0-9]+$/.test(lastModifier.operand) &&
       annotation !== undefined &&
       annotation.start > lastModifier.start &&
-      this.tokens.slice(this.at).every(t => t.rule === 'repeat')
+      this.lexemes.slice(this.at).every(t => t.rule === 'repeat')
     ) {
       this.fail(lastModifier, 'A repeat must come last, after the annotation (Section 8.8)')
     }
@@ -279,23 +279,23 @@ class Parser {
       lastModifier?.rule === 'alt-x' &&
       /^[0-9]+$/.test(lastModifier.operand) &&
       annotation === undefined &&
-      this.tokens.slice(this.at).every(t => t.rule === 'repeat')
+      this.lexemes.slice(this.at).every(t => t.rule === 'repeat')
     ) {
       this.fail(
         lastModifier,
         `"${lastModifier.text}" is a repeat, and its count is a positive integer (Section 6.8.3)`
       )
     }
-    const written = diceModifiers(this.notation, core, modifierTokens)
+    const written = diceModifiers(this.notation, core, modifierLexemes)
     checkDiceNode(this.notation, core, written)
     const modifiers = mergeFlags(written)
-    const end = suffixes.at(-1)?.end ?? token.end
+    const end = suffixes.at(-1)?.end ?? lexeme.end
     const node: DiceNode = {
       type: 'dice',
       core,
       modifiers,
       ...(annotation === undefined ? {} : { annotation: annotation.operand.slice(0, -1) }),
-      span: { start: token.start, end }
+      span: { start: lexeme.start, end }
     }
     this.lastDice = { node, annotated: annotation !== undefined }
     return node
@@ -304,20 +304,20 @@ class Parser {
   repeats(): number {
     const state = { count: 1 }
     while (this.peek()?.rule === 'repeat') {
-      const token = this.next()
-      state.count *= integer(this.notation, token.operand, token)
+      const lexeme = this.next()
+      state.count *= integer(this.notation, lexeme.operand, lexeme)
     }
     return state.count
   }
 
   end(): void {
-    const token = this.peek()
-    if (token !== undefined) {
+    const lexeme = this.peek()
+    if (lexeme !== undefined) {
       this.fail(
-        token,
-        token.literal === ')'
+        lexeme,
+        lexeme.literal === ')'
           ? 'An unbalanced ")" (Section 8.7)'
-          : `Unexpected "${token.text}" (Section 8.3)`
+          : `Unexpected "${lexeme.text}" (Section 8.3)`
       )
     }
   }
@@ -340,29 +340,29 @@ interface FaceBudget {
   listed: number
 }
 
-function dieCore(notation: string, token: Token, faces: FaceBudget): DieCore {
-  const quantity = token.quantity ?? 1
-  const operand = token.operand
-  switch (token.rule) {
+function dieCore(notation: string, lexeme: Lexeme, faces: FaceBudget): DieCore {
+  const quantity = lexeme.quantity ?? 1
+  const operand = lexeme.operand
+  switch (lexeme.rule) {
     case 'standard-die':
-      return { type: 'numbered', quantity, sides: integer(notation, operand, token), draw: false }
+      return { type: 'numbered', quantity, sides: integer(notation, operand, lexeme), draw: false }
     case 'percentile-die':
       return { type: 'numbered', quantity, sides: 100, draw: false, percentile: true }
     case 'draw-die':
-      return { type: 'numbered', quantity, sides: integer(notation, operand, token), draw: true }
+      return { type: 'numbered', quantity, sides: integer(notation, operand, lexeme), draw: true }
     case 'geometric-die':
-      return { type: 'geometric', quantity, sides: integer(notation, operand, token) }
+      return { type: 'geometric', quantity, sides: integer(notation, operand, lexeme) }
     case 'fate-die':
       return { type: 'faces', quantity, faces: operand === '.2' ? FUDGE_2 : FATE, alias: 'fate' }
     case 'zero-bias-die': {
-      const sides = integer(notation, operand, token)
-      if (sides > MAX_SIDES) reject(notation, `A die has at most ${MAX_SIDES} sides`, token)
+      const sides = integer(notation, operand, lexeme)
+      if (sides > MAX_SIDES) reject(notation, `A die has at most ${MAX_SIDES} sides`, lexeme)
       faces.listed += sides
       if (faces.listed > MAX_SIDES) {
         reject(
           notation,
           `The notation's dice list more than ${MAX_SIDES} faces in all (Section 9.4)`,
-          token
+          lexeme
         )
       }
       return {
@@ -384,7 +384,7 @@ function dieCore(notation: string, token: Token, faces: FaceBudget): DieCore {
       return {
         type: 'faces',
         quantity,
-        faces: numeric ? labels.map(face => integer(notation, face, token)) : labels
+        faces: numeric ? labels.map(face => integer(notation, face, lexeme)) : labels
       }
     }
   }
@@ -403,11 +403,11 @@ function conditions(notation: string, text: string, span: Span, bare: Comparator
   })
 }
 
-/** The modifier a pool group token is, of those a group takes (Section 8.10). */
-function groupModifier(notation: string, token: Token): Modifier {
-  const base = { span: { start: token.start, end: token.end }, text: token.text }
-  const count = /^[0-9]+$/.test(token.operand) ? integer(notation, token.operand, token) : 1
-  switch (token.rule) {
+/** The modifier a pool group lexeme is, of those a group takes (Section 8.10). */
+function groupModifier(notation: string, lexeme: Lexeme): Modifier {
+  const base = { span: { start: lexeme.start, end: lexeme.end }, text: lexeme.text }
+  const count = /^[0-9]+$/.test(lexeme.operand) ? integer(notation, lexeme.operand, lexeme) : 1
+  switch (lexeme.rule) {
     case 'mod-keep':
       return { type: 'keep', end: 'highest', count, ...base }
     case 'mod-keep-lowest':
@@ -417,27 +417,31 @@ function groupModifier(notation: string, token: Token): Modifier {
     case 'mod-drop-highest':
       return { type: 'drop', end: 'highest', count, ...base }
     case 'alt-drop':
-      return { type: 'drop', end: token.literal === 'dh' ? 'highest' : 'lowest', count, ...base }
+      return { type: 'drop', end: lexeme.literal === 'dh' ? 'highest' : 'lowest', count, ...base }
     case 'mod-count':
-      return { type: 'count', conditions: conditions(notation, token.operand, token, '='), ...base }
+      return {
+        type: 'count',
+        conditions: conditions(notation, lexeme.operand, lexeme, '='),
+        ...base
+      }
     case 'alt-count':
-      if ((token.literal === 'cs' || token.literal === 'cf') && token.operand !== '') {
+      if ((lexeme.literal === 'cs' || lexeme.literal === 'cf') && lexeme.operand !== '') {
         return {
           type: 'count',
-          conditions: conditions(notation, token.operand, token, '='),
+          conditions: conditions(notation, lexeme.operand, lexeme, '='),
           ...base
         }
       }
       return reject(
         notation,
         "A pool group's count needs a target, such as cs>=10 (Section 8.10)",
-        token
+        lexeme
       )
     default:
       return reject(
         notation,
-        `A pool group takes only Keep, Drop and Count, not "${token.text}" (Section 8.10)`,
-        token
+        `A pool group takes only Keep, Drop and Count, not "${lexeme.text}" (Section 8.10)`,
+        lexeme
       )
   }
 }
@@ -452,12 +456,12 @@ function numbered(core: DieCore): core is Extract<DieCore, { type: 'numbered' }>
  * spellings are rewritten (Section 8.9): `min` with `max` is one Cap and `cs` with
  * `df` one Count.
  */
-function diceModifiers(notation: string, core: DieCore, tokens: readonly Token[]): Modifier[] {
-  const hasCs = tokens.some(t => t.rule === 'alt-count' && t.literal === 'cs')
+function diceModifiers(notation: string, core: DieCore, lexemes: readonly Lexeme[]): Modifier[] {
+  const hasCs = lexemes.some(t => t.rule === 'alt-count' && t.literal === 'cs')
   const out: Modifier[] = []
-  for (const token of tokens) {
-    const modifier = diceModifier(notation, core, token, hasCs)
-    const merged = mergeSpelling(out, modifier, token)
+  for (const lexeme of lexemes) {
+    const modifier = diceModifier(notation, core, lexeme, hasCs)
+    const merged = mergeSpelling(out, modifier, lexeme)
     if (!merged) out.push(modifier)
   }
   return out.map(m =>
@@ -501,10 +505,10 @@ function botch(notation: string, core: DieCore, m: Modifier): Modifier {
 }
 
 /** Folds `min` into `max` (one Cap) and `df` into `cs` (one Count). */
-function mergeSpelling(out: Modifier[], modifier: Modifier, token: Token): boolean {
+function mergeSpelling(out: Modifier[], modifier: Modifier, lexeme: Lexeme): boolean {
   const pairs: Readonly<Record<string, string>> = { min: 'max', max: 'min', cs: 'df', df: 'cs' }
-  const partner = pairs[token.literal.toLowerCase()]
-  if (partner === undefined || token.kind !== 'alternative') return false
+  const partner = pairs[lexeme.literal.toLowerCase()]
+  if (partner === undefined || lexeme.kind !== 'alternative') return false
   const index = out.findIndex(
     m => m.text.toLowerCase().startsWith(partner) && m.type === modifier.type
   )
@@ -525,42 +529,42 @@ function mergeSpelling(out: Modifier[], modifier: Modifier, token: Token): boole
   return true
 }
 
-function diceModifier(notation: string, core: DieCore, token: Token, hasCs: boolean): Modifier {
-  const base = { span: { start: token.start, end: token.end }, text: token.text }
+function diceModifier(notation: string, core: DieCore, lexeme: Lexeme, hasCs: boolean): Modifier {
+  const base = { span: { start: lexeme.start, end: lexeme.end }, text: lexeme.text }
   const flagged = (kind: ModifierKind, flag: string): Modifier =>
-    token.operand === '' ? { ...kind, ...base, flag } : { ...kind, ...base }
+    lexeme.operand === '' ? { ...kind, ...base, flag } : { ...kind, ...base }
   const make = (kind: ModifierKind): Modifier => ({ ...kind, ...base })
-  const list = (bare: Comparator): Condition[] => conditions(notation, token.operand, token, bare)
+  const list = (bare: Comparator): Condition[] => conditions(notation, lexeme.operand, lexeme, bare)
   const maybeList = (bare: Comparator): { conditions?: Condition[] } =>
-    token.operand === '' ? {} : { conditions: list(bare) }
+    lexeme.operand === '' ? {} : { conditions: list(bare) }
   const count = (fallback: number): number =>
-    token.operand === '' ? fallback : integer(notation, token.operand, token)
+    lexeme.operand === '' ? fallback : integer(notation, lexeme.operand, lexeme)
   // A spelling with no condition takes its target from the die (Section 8.9).
   const target = (end: 'lowest' | 'highest'): Condition[] => {
-    if (token.operand !== '') return list('=')
+    if (lexeme.operand !== '') return list('=')
     if (!numbered(core)) {
       reject(
         notation,
-        `"${token.text}" with no condition needs a die whose faces run 1 to S (Section 8.9)`,
-        token
+        `"${lexeme.text}" with no condition needs a die whose faces run 1 to S (Section 8.9)`,
+        lexeme
       )
     }
     return [{ op: '=', value: end === 'lowest' ? 1 : core.sides }]
   }
 
-  switch (token.rule) {
+  switch (lexeme.rule) {
     case 'mod-cap':
       return make({ type: 'cap', conditions: list('>') })
     case 'mod-replace':
-      return make({ type: 'replace', rules: replaceRules(notation, token) })
+      return make({ type: 'replace', rules: replaceRules(notation, lexeme) })
     case 'mod-reroll': {
-      const close = token.operand.indexOf('}')
-      const limit = token.operand.slice(close + 1)
+      const close = lexeme.operand.indexOf('}')
+      const limit = lexeme.operand.slice(close + 1)
       return make({
         type: 'reroll',
-        conditions: conditions(notation, token.operand.slice(0, close + 1), token, '='),
+        conditions: conditions(notation, lexeme.operand.slice(0, close + 1), lexeme, '='),
         once: false,
-        ...(limit === '' ? {} : { limit: integer(notation, limit, token) })
+        ...(limit === '' ? {} : { limit: integer(notation, limit, lexeme) })
       })
     }
     case 'mod-reroll-once':
@@ -570,21 +574,21 @@ function diceModifier(notation: string, core: DieCore, token: Token, hasCs: bool
     case 'mod-explode-once':
       return make({ type: 'explodeOnce', ...maybeList('=') })
     case 'mod-explode-limit': {
-      const brace = token.operand.indexOf('{')
-      const digits = brace === -1 ? token.operand : token.operand.slice(0, brace)
+      const brace = lexeme.operand.indexOf('{')
+      const digits = brace === -1 ? lexeme.operand : lexeme.operand.slice(0, brace)
       return make({
         type: 'explodeLimit',
-        limit: integer(notation, digits, token),
+        limit: integer(notation, digits, lexeme),
         ...(brace === -1
           ? {}
-          : { conditions: conditions(notation, token.operand.slice(brace), token, '=') })
+          : { conditions: conditions(notation, lexeme.operand.slice(brace), lexeme, '=') })
       })
     }
     case 'mod-compound':
     case 'mod-penetrate': {
-      const type = token.rule === 'mod-compound' ? 'compound' : 'penetrate'
+      const type = lexeme.rule === 'mod-compound' ? 'compound' : 'penetrate'
       const flag = type === 'compound' ? '!!' : '!p'
-      if (token.operand.startsWith('{')) {
+      if (lexeme.operand.startsWith('{')) {
         return make({ type, depth: 0, conditions: list('=') })
       }
       return flagged({ type, depth: count(0) }, flag)
@@ -592,10 +596,10 @@ function diceModifier(notation: string, core: DieCore, token: Token, hasCs: bool
     case 'mod-explode-seq':
       return make({
         type: 'explodeSequence',
-        sizes: token.operand
+        sizes: lexeme.operand
           .slice(1, -1)
           .split(',')
-          .map(size => integer(notation, size, token))
+          .map(size => integer(notation, size, lexeme))
       })
     case 'mod-inflation':
       return flagged({ type: 'explodeSequence', sizes: 'inflation' }, '!i')
@@ -608,12 +612,12 @@ function diceModifier(notation: string, core: DieCore, token: Token, hasCs: bool
         {
           type: 'unique',
           except:
-            token.operand === ''
+            lexeme.operand === ''
               ? []
-              : token.operand
+              : lexeme.operand
                   .slice(1, -1)
                   .split(',')
-                  .map(v => integer(notation, v, token))
+                  .map(v => integer(notation, v, lexeme))
         },
         'U'
       )
@@ -632,10 +636,10 @@ function diceModifier(notation: string, core: DieCore, token: Token, hasCs: bool
     case 'mod-count':
       return make({ type: 'count', conditions: list('=') })
     case 'mod-count-successes': {
-      const [n, b] = token.operand
+      const [n, b] = lexeme.operand
         .slice(1, -1)
         .split(',')
-        .map(v => integer(notation, v, token))
+        .map(v => integer(notation, v, lexeme))
       return make({
         type: 'count',
         conditions: [
@@ -647,7 +651,7 @@ function diceModifier(notation: string, core: DieCore, token: Token, hasCs: bool
     case 'mod-count-failures':
       return make({
         type: 'count',
-        conditions: [{ op: '<=', value: integer(notation, token.operand.slice(1, -1), token) }]
+        conditions: [{ op: '<=', value: integer(notation, lexeme.operand.slice(1, -1), lexeme) }]
       })
     case 'mod-subtract-failures':
       return make({ type: 'subtractFailures', conditions: list('=') })
@@ -658,54 +662,54 @@ function diceModifier(notation: string, core: DieCore, token: Token, hasCs: bool
     case 'mod-margin-of-success':
       return make({
         type: 'margin',
-        target: integer(notation, token.operand.slice(1, -1), token)
+        target: integer(notation, lexeme.operand.slice(1, -1), lexeme)
       })
     case 'mod-margin-below':
       return make({
         type: 'marginBelow',
-        target: integer(notation, token.operand.replace(/[{}<=]/g, ''), token)
+        target: integer(notation, lexeme.operand.replace(/[{}<=]/g, ''), lexeme)
       })
     case 'mod-sort':
       return flagged(
-        { type: 'sort', order: token.literal.toLowerCase() === 'sd' ? 'descending' : 'ascending' },
-        token.literal.toLowerCase()
+        { type: 'sort', order: lexeme.literal.toLowerCase() === 'sd' ? 'descending' : 'ascending' },
+        lexeme.literal.toLowerCase()
       )
     case 'alt-drop':
       return make({
         type: 'drop',
-        end: token.literal.toLowerCase() === 'dh' ? 'highest' : 'lowest',
+        end: lexeme.literal.toLowerCase() === 'dh' ? 'highest' : 'lowest',
         count: count(1)
       })
     case 'alt-reroll':
       return make({
         type: 'reroll',
         conditions: target('lowest'),
-        once: token.literal.toLowerCase() === 'r'
+        once: lexeme.literal.toLowerCase() === 'r'
       })
     case 'alt-x': {
-      if (token.operand === '') {
+      if (lexeme.operand === '') {
         if (!numbered(core)) target('highest')
         return { type: 'explode', ...base, flag: '!' }
       }
       const parsed = list('=')
-      exactFace(notation, core, parsed, token)
+      exactFace(notation, core, parsed, lexeme)
       return make({ type: 'explode', conditions: parsed })
     }
     case 'alt-x-once': {
-      if (token.operand === '') {
+      if (lexeme.operand === '') {
         if (!numbered(core)) target('highest')
         return make({ type: 'explodeOnce' })
       }
       const parsed = list('=')
-      exactFace(notation, core, parsed, token)
+      exactFace(notation, core, parsed, lexeme)
       return make({ type: 'explodeOnce', conditions: parsed })
     }
     case 'alt-x-limit': {
-      const match = /^([0-9]+)(.*)$/.exec(token.operand)
+      const match = /^([0-9]+)(.*)$/.exec(lexeme.operand)
       return make({
         type: 'explodeLimit',
-        limit: integer(notation, match?.[1] ?? '', token),
-        conditions: conditions(notation, match?.[2] ?? '', token, '=')
+        limit: integer(notation, match?.[1] ?? '', lexeme),
+        conditions: conditions(notation, match?.[2] ?? '', lexeme, '=')
       })
     }
     case 'alt-clamp':
@@ -713,13 +717,13 @@ function diceModifier(notation: string, core: DieCore, token: Token, hasCs: bool
         type: 'cap',
         conditions: [
           {
-            op: token.literal.toLowerCase() === 'min' ? '<' : '>',
-            value: integer(notation, token.operand, token)
+            op: lexeme.literal.toLowerCase() === 'min' ? '<' : '>',
+            value: integer(notation, lexeme.operand, lexeme)
           }
         ]
       })
     case 'alt-count': {
-      const literal = token.literal.toLowerCase()
+      const literal = lexeme.literal.toLowerCase()
       return make({ type: 'count', conditions: target(literal === 'cs' ? 'highest' : 'lowest') })
     }
     case 'alt-deduct': {
@@ -729,16 +733,20 @@ function diceModifier(notation: string, core: DieCore, token: Token, hasCs: bool
     }
     case 'alt-parity': {
       if (!numbered(core)) {
-        reject(notation, `"${token.text}" needs a die whose faces run 1 to S (Section 8.9)`, token)
+        reject(
+          notation,
+          `"${lexeme.text}" needs a die whose faces run 1 to S (Section 8.9)`,
+          lexeme
+        )
       }
       if (core.sides > 100) {
         reject(
           notation,
-          `"${token.text}" lists every face, so a die may have at most 100 (Section 8.9)`,
-          token
+          `"${lexeme.text}" lists every face, so a die may have at most 100 (Section 8.9)`,
+          lexeme
         )
       }
-      const first = token.literal.toLowerCase() === 'even' ? 2 : 1
+      const first = lexeme.literal.toLowerCase() === 'even' ? 2 : 1
       const faces = Array.from({ length: core.sides }, (_, i) => i + 1).filter(
         f => f % 2 === first % 2
       )
@@ -747,14 +755,14 @@ function diceModifier(notation: string, core: DieCore, token: Token, hasCs: bool
     case 'alt-ms': {
       const parsed = list('=')
       const [condition] = parsed
-      if (condition === undefined) return reject(notation, 'A margin needs a target', token)
+      if (condition === undefined) return reject(notation, 'A margin needs a target', lexeme)
       const below = condition.op === '<' || condition.op === '<='
       return make({ type: below ? 'marginBelow' : 'margin', target: condition.value })
     }
     case 'alt-sf':
       return make({ type: 'subtractFailures', conditions: target('lowest') })
     default:
-      return reject(notation, `"${token.text}" is not a modifier (Section 8.3)`, token)
+      return reject(notation, `"${lexeme.text}" is not a modifier (Section 8.3)`, lexeme)
   }
 }
 
@@ -772,14 +780,14 @@ function exactFace(notation: string, core: DieCore, list: readonly Condition[], 
   }
 }
 
-function replaceRules(notation: string, token: Token): { from: Condition; to: number }[] {
-  return token.operand
+function replaceRules(notation: string, lexeme: Lexeme): { from: Condition; to: number }[] {
+  return lexeme.operand
     .slice(1, -1)
     .split(',')
     .map(rule => {
       const [from = '', to = ''] = rule.split(/=(?=[0-9]+$)/)
-      const [condition] = conditions(notation, from, token, '=')
-      if (condition === undefined) return reject(notation, `"${rule}" is not a replacement`, token)
-      return { from: condition, to: integer(notation, to, token) }
+      const [condition] = conditions(notation, from, lexeme, '=')
+      if (condition === undefined) return reject(notation, `"${rule}" is not a replacement`, lexeme)
+      return { from: condition, to: integer(notation, to, lexeme) }
     })
 }

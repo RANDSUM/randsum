@@ -15,7 +15,7 @@ import {
   multiplyTotalText,
   plusText
 } from './modifiers/arithmetic'
-import { lex, type Token as Lexeme } from './lexer'
+import { type Lexeme, lex } from './lexer'
 import type { ModifierCategory as Verb } from './modifiers/types'
 import { optionsOfNotation } from './notation'
 import { parse } from './parser'

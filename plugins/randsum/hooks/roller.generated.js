@@ -94,262 +94,2332 @@ function validateGreaterThan(value, threshold, name) {
   }
 }
 
-// packages/roller/src/notation/lexer/foundry.ts
-var CMP = "(>=|<=|>|<|=)?(\\d+)";
-function spec(code, category, docKey, source) {
-  return { code, category, docKey, matcher: new RegExp(source, "iy") };
+// packages/roller/src/lib/optionsValidation.ts
+function validateRollOptions(options) {
+  if (typeof options.sides === "number") {
+    validateGreaterThan(options.sides, 0, "sides");
+    validateInteger(options.sides, "sides");
+    validateMaxSides(options.sides);
+  } else if (Array.isArray(options.sides)) {
+    if (options.sides.length === 0) {
+      throw new ValidationError("sides array must not be empty", {
+        path: "sides",
+        value: options.sides
+      });
+    }
+    validateMaxSides(options.sides.length);
+  }
+  if (options.quantity !== undefined) {
+    validateGreaterThan(options.quantity, 0, "quantity");
+    validateInteger(options.quantity, "quantity");
+    validateMaxQuantity(options.quantity);
+  }
 }
-var FOUNDRY_SPECS = [
-  spec("df", "Reinterpret", "#{..}", `df(?:${CMP})?`),
-  spec("dh", "Filter", "H", "()dh(\\d+)?"),
-  spec("dl", "Filter", "L", "()dl(\\d+)?"),
-  spec("d", "Filter", "L", "()d(\\d+)?(?!\\{)"),
-  spec("rr", "Substitute", "R{..}", `rr(?:${CMP})?`),
-  spec("r", "Substitute", "ro{..}", `r(?:${CMP})?`),
-  spec("xo", "Generate", "!o", `xo(?:${CMP})?`),
-  spec("xN", "Generate", "!N", "x\\d+(>=|<=|>|<|=)(\\d+)"),
-  spec("x", "Generate", "!", "x(?:(>=|<=|>|<|=)(\\d+)|(?!\\d))"),
-  spec("min", "Clamp", "C{..}", "()min(\\d+)"),
-  spec("max", "Clamp", "C{..}", "()max(\\d+)"),
-  spec("cs", "Reinterpret", "#{..}", `cs(?:${CMP})?`),
-  spec("cf", "Reinterpret", "#{..}", `cf(?:${CMP})?`),
-  spec("sf", "Reinterpret", "sf{..}", `sf(?:${CMP})?`),
-  spec("c", "Reinterpret", "#{..}", "()c(\\d+)?"),
-  spec("ms", "Scale", "ms{..}", `ms${CMP}`),
-  spec("even", "Reinterpret", "#{..}", "()even()"),
-  spec("odd", "Reinterpret", "#{..}", "()odd()")
-];
-function scanFoundryAt(input, pos) {
-  for (const { code, category, docKey, matcher } of FOUNDRY_SPECS) {
-    matcher.lastIndex = pos;
-    const m = matcher.exec(input);
-    if (m?.index !== pos)
-      continue;
-    const op = m[1] || undefined;
-    const value = m[2] === undefined || m[2] === "" ? undefined : Number(m[2]);
-    const limit = code === "xN" ? /^x(\d+)/i.exec(m[0])?.[1] : undefined;
-    return {
-      text: m[0],
-      form: {
-        code,
-        ...op !== undefined ? { op } : {},
-        ...value !== undefined ? { value } : {},
-        ...limit !== undefined ? { limit: Number(limit) } : {}
+
+// packages/roller/src/notation/text.ts
+function loneSurrogateAt(text) {
+  return text.search(/\p{Cs}/u);
+}
+function disallowedInText(text) {
+  return text.search(/[\p{Cc}\u2028\u2029\p{Cs}\p{Noncharacter_Code_Point}]/u);
+}
+
+// packages/roller/src/core/reject.ts
+var MAX_SIDES2 = 1e6;
+function reject(notation, reason, span) {
+  throw new NotationParseError(notation, reason, undefined, span === undefined ? { notation } : { notation, position: span.start });
+}
+
+// packages/roller/src/core/check.ts
+var LIMITS = {
+  quantity: 1e4,
+  sides: 1e6,
+  repeat: 1000,
+  dice: 1e6
+};
+var TOTAL_PHASE = new Set([
+  "count",
+  "subtractFailures",
+  "deductFailures",
+  "margin",
+  "marginBelow",
+  "sort"
+]);
+var COUNT_FAMILY = new Set([
+  "count",
+  "subtractFailures",
+  "deductFailures"
+]);
+var MAX_TRIGGERED = new Set([
+  "explode",
+  "explodeOnce",
+  "explodeLimit",
+  "compound",
+  "penetrate"
+]);
+function repeatKey(m) {
+  if (COUNT_FAMILY.has(m.type))
+    return "count";
+  return m.type;
+}
+function splitKey(m) {
+  return m.type === "dropWhere" || m.type === "keepMiddle" ? "drop" : repeatKey(m);
+}
+function isTotalPhase(m) {
+  return TOTAL_PHASE.has(m.type);
+}
+function fail(notation, m, reason) {
+  return reject(notation, reason, m.span);
+}
+function facesOf(core) {
+  if (core.type === "faces")
+    return core.faces;
+  if (core.sides > 1e5)
+    return;
+  return Array.from({ length: core.sides }, (_, i) => i + 1);
+}
+function checkDiceNode(notation, core, modifiers) {
+  if (core.quantity > LIMITS.quantity) {
+    reject(notation, `A die expression rolls at most ${LIMITS.quantity} dice (Section 9.4)`);
+  }
+  if (core.type !== "faces" && core.sides > LIMITS.sides) {
+    reject(notation, `A die has at most ${LIMITS.sides} sides (Section 9.4)`);
+  }
+  for (const m of modifiers)
+    checkOnDie(notation, core, m);
+  checkRepeats(notation, modifiers);
+  checkOrder(notation, modifiers);
+  checkQuantities(notation, core, modifiers);
+}
+function checkOnDie(notation, core, m) {
+  if (core.type === "geometric" && m.type !== "margin" && m.type !== "marginBelow") {
+    fail(notation, m, `A geometric die takes only Scale modifiers, not "${m.text}" (Section 4.3)`);
+  }
+  if (core.type === "faces") {
+    if (core.faces.some((face) => typeof face === "string")) {
+      fail(notation, m, `A die with string faces takes no modifiers here: "${m.text}" (Section 4.2)`);
+    }
+    const unconditioned = MAX_TRIGGERED.has(m.type) && !(("conditions" in m) && m.conditions !== undefined) || m.type === "explodeSequence" || m.type === "wild";
+    if (unconditioned) {
+      fail(notation, m, `"${m.text}" triggers on the highest face, which a die without faces 1 to N does not define; give it a condition (Section 4.6)`);
+    }
+  }
+  if (m.type === "reroll") {
+    const faces = facesOf(core);
+    for (const c of m.conditions) {
+      if (c.op === "=" && faces !== undefined && !faces.includes(c.value)) {
+        fail(notation, m, `${c.value} is not a face of the die, so Reroll cannot match it (Section 6.5.2)`);
+      }
+    }
+  }
+  if (m.type === "count")
+    checkCount(notation, m, m.conditions);
+}
+function checkCount(notation, m, conditions) {
+  const lower = conditions.filter((c) => c.op === "<" || c.op === "<=");
+  const upper = conditions.filter((c) => c.op === ">" || c.op === ">=");
+  if (lower.length === 0 || upper.length === 0)
+    return;
+  const highestFailure = Math.max(...lower.map((c) => c.op === "<" ? c.value - 1 : c.value));
+  const lowestSuccess = Math.min(...conditions.filter((c) => c.op !== "<" && c.op !== "<=").map((c) => c.op === ">" ? c.value + 1 : c.value));
+  if (highestFailure >= lowestSuccess) {
+    fail(notation, m, `"${m.text}" counts ${lowestSuccess} as both a success and a failure (Section 6.6.2)`);
+  }
+}
+function checkRepeats(notation, modifiers) {
+  modifiers.forEach((m, j) => {
+    const earlier = modifiers.slice(0, j).find((e) => repeatKey(e) === repeatKey(m));
+    if (earlier === undefined)
+      return;
+    if (repeatKey(m) === "count") {
+      fail(notation, m, "A die expression takes at most one Count-family modifier (Section 6.9, P5)");
+    }
+    if (m.type === "keep" && earlier.type === "keep" && m.end !== earlier.end) {
+      fail(notation, m, "Keep highest and Keep lowest cannot be combined (Section 6.9)");
+    }
+    const adds = m.type === "drop" || m.type === "margin";
+    const sameFlag = m.flag !== undefined && m.flag === earlier.flag;
+    if (!adds && !sameFlag) {
+      fail(notation, m, `"${m.text}" sets a value already set by "${earlier.text}" (Section 6.9)`);
+    }
+  });
+  modifiers.forEach((m, j) => {
+    if (m.type === "sort")
+      return;
+    const i = modifiers.findIndex((e) => splitKey(e) === splitKey(m));
+    const between = modifiers.slice(i + 1, j).find((e) => e.type !== "sort" && splitKey(e) !== splitKey(m) && isTotalPhase(e) === isTotalPhase(m));
+    if (between !== undefined) {
+      fail(notation, m, `"${m.text}" repeats a modifier with "${between.text}" between them, so they cannot merge (Section 6.9)`);
+    }
+  });
+}
+function checkOrder(notation, modifiers) {
+  modifiers.forEach((m, j) => {
+    const before = modifiers.slice(0, j);
+    if (COUNT_FAMILY.has(m.type)) {
+      const margin = before.find((e) => e.type === "margin" || e.type === "marginBelow");
+      if (margin !== undefined) {
+        fail(notation, m, `"${margin.text}" before a Count would be lost (Section 6.9)`);
+      }
+    }
+    if (m.type === "dropWhere" && before.some((e) => e.type === "drop" || e.type === "keepMiddle")) {
+      fail(notation, m, "A conditional Drop is written before L, H and Keep Middle (Section 6.5.4)");
+    }
+    if (m.type === "wild" && before.some((e) => ["drop", "dropWhere", "keep", "keepMiddle"].includes(e.type))) {
+      fail(notation, m, "Wild Die is written before any Drop or Keep (Section 6.9)");
+    }
+  });
+}
+function checkQuantities(notation, core, modifiers) {
+  const dropped = (list) => list.reduce((n, m) => n + (m.type === "drop" ? m.count : m.type === "keepMiddle" ? 2 * m.count : 0), 0);
+  for (const m of modifiers) {
+    if (m.type === "keep" && m.count > core.quantity) {
+      fail(notation, m, `"${m.text}" keeps more dice than the ${core.quantity} rolled (Section 6.7.1)`);
+    }
+  }
+  const lastPositional = modifiers.findLast((m) => m.type === "drop" || m.type === "keepMiddle");
+  if (lastPositional !== undefined && dropped(modifiers) >= core.quantity) {
+    fail(notation, lastPositional, `Dropping ${dropped(modifiers)} of ${core.quantity} dice leaves none (Section 6.5.4)`);
+  }
+  modifiers.forEach((m, i) => {
+    if (m.type !== "keep")
+      return;
+    const after = dropped(modifiers.slice(i + 1));
+    if (after > 0 && after >= m.count) {
+      fail(notation, m, `The drops after "${m.text}" leave none of the dice it keeps (Section 6.5.4)`);
+    }
+  });
+  const unique = modifiers.find((m) => m.type === "unique");
+  if (unique?.type === "unique") {
+    const faces = facesOf(core);
+    const distinct = faces === undefined ? Number.POSITIVE_INFINITY : new Set(faces).size;
+    const exempt = faces !== undefined && unique.except.some((v) => faces.includes(v));
+    if (core.quantity > distinct && !exempt) {
+      fail(notation, unique, `${core.quantity} dice cannot all differ on a die of ${distinct} faces (Section 6.5.3)`);
+    }
+  }
+}
+function mergeFlags(modifiers) {
+  return modifiers.filter((m, i) => m.flag === undefined || !modifiers.slice(0, i).some((e) => e.flag === m.flag));
+}
+function checkGroupNode(notation, node) {
+  const members = node.members.length;
+  node.modifiers.forEach((m, i) => {
+    if ((m.type === "keep" || m.type === "drop") && (m.count < 1 || m.count > members)) {
+      fail(notation, m, `"${m.text}" names more than the group's ${members} members (Section 8.10)`);
+    }
+    if (m.type === "count") {
+      if (i !== node.modifiers.length - 1) {
+        fail(notation, m, "Nothing may follow a pool group's count (Section 8.10)");
+      }
+      checkCount(notation, m, m.conditions);
+    }
+  });
+  checkRepeats(notation, node.modifiers);
+  checkOrder(notation, node.modifiers);
+  checkQuantities(notation, { type: "numbered", quantity: members, sides: 0, draw: false }, node.modifiers);
+}
+function* walk(expression) {
+  yield expression;
+  switch (expression.type) {
+    case "unary":
+      yield* walk(expression.operand);
+      return;
+    case "binary":
+      yield* walk(expression.left);
+      yield* walk(expression.right);
+      return;
+    case "multiplyTotal":
+      yield* walk(expression.operand);
+      return;
+    case "paren":
+      yield* walk(expression.inner);
+      return;
+    case "group":
+      for (const member of expression.members)
+        yield* walk(member);
+      return;
+    default:
+      return;
+  }
+}
+function diceOf(expression) {
+  return [...walk(expression)].filter((e) => e.type === "dice");
+}
+function checkNotation(parsed) {
+  const { source, expression, repeat } = parsed;
+  const dice = diceOf(expression);
+  if (dice.length === 0)
+    reject(source, "A notation holds at least one die (Section 8.7)");
+  const strings = dice.find((d) => d.core.type === "faces" && d.core.faces.some((f) => typeof f === "string"));
+  if (strings !== undefined && (expression !== strings || repeat > 1)) {
+    reject(source, "String faces have no total, so nothing else may join them (Section 8.7)");
+  }
+  if (repeat > LIMITS.repeat) {
+    reject(source, `A notation repeats at most ${LIMITS.repeat} times (Section 9.4)`);
+  }
+  const total = dice.reduce((n, d) => n + d.core.quantity, 0) * repeat;
+  if (total > LIMITS.dice) {
+    reject(source, `The notation rolls ${total} dice, more than the ${LIMITS.dice} allowed (Section 9.4)`);
+  }
+}
+
+// packages/roller/src/core/lexicon.generated.ts
+var LEXICON = {
+  "specVersion": "0.11.0",
+  "whitespace": [
+    " ",
+    "\t",
+    `
+`,
+    "\r"
+  ],
+  "operands": {
+    "none": {
+      "abnf": "nothing",
+      "pattern": ""
+    },
+    "non-neg-integer": {
+      "abnf": "1*DIGIT",
+      "pattern": "[0-9]+"
+    },
+    "non-neg-integer?": {
+      "abnf": "[1*DIGIT]",
+      "pattern": "([0-9]+)?"
+    },
+    "positive-integer": {
+      "abnf": "%x31-39 *DIGIT",
+      "pattern": "[1-9][0-9]*"
+    },
+    "positive-integer?": {
+      "abnf": "[%x31-39 *DIGIT]",
+      "pattern": "([1-9][0-9]*)?"
+    },
+    "condition-block": {
+      "abnf": '"{" condition-list "}"',
+      "pattern": "\\{(>=|<=|>|<|=)?[0-9]+(,(>=|<=|>|<|=)?[0-9]+)*\\}"
+    },
+    "condition-block?": {
+      "abnf": '["{" condition-list "}"]',
+      "pattern": "(\\{(>=|<=|>|<|=)?[0-9]+(,(>=|<=|>|<|=)?[0-9]+)*\\})?"
+    },
+    "condition-block positive-integer?": {
+      "abnf": '"{" condition-list "}" [positive-integer]',
+      "pattern": "\\{(>=|<=|>|<|=)?[0-9]+(,(>=|<=|>|<|=)?[0-9]+)*\\}([1-9][0-9]*)?"
+    },
+    "positive-integer condition-block?": {
+      "abnf": 'positive-integer ["{" condition-list "}"]',
+      "pattern": "[1-9][0-9]*(\\{(>=|<=|>|<|=)?[0-9]+(,(>=|<=|>|<|=)?[0-9]+)*\\})?"
+    },
+    "replace-block": {
+      "abnf": '"{" replace-list "}"',
+      "pattern": "\\{(>=|<=|>|<)?[0-9]+=[0-9]+(,(>=|<=|>|<)?[0-9]+=[0-9]+)*\\}"
+    },
+    "sides-block": {
+      "abnf": '"{" sides-list "}"',
+      "pattern": "\\{[1-9][0-9]*(,[1-9][0-9]*)*\\}"
+    },
+    "unique-block?": {
+      "abnf": '["{" non-neg-integer *("," non-neg-integer) "}"]',
+      "pattern": "(\\{[0-9]+(,[0-9]+)*\\})?"
+    },
+    "successes-block": {
+      "abnf": '"{" non-neg-integer ["," non-neg-integer] "}"',
+      "pattern": "\\{[0-9]+(,[0-9]+)?\\}"
+    },
+    "integer-block": {
+      "abnf": '"{" non-neg-integer "}"',
+      "pattern": "\\{[0-9]+\\}"
+    },
+    "margin-below-block": {
+      "abnf": '"{" ("<=" / "<") non-neg-integer "}"',
+      "pattern": "\\{(<=|<)[0-9]+\\}"
+    },
+    "bare-condition": {
+      "abnf": "[comparison-op] non-neg-integer",
+      "pattern": "(>=|<=|>|<|=)?[0-9]+"
+    },
+    "bare-condition?": {
+      "abnf": "[[comparison-op] non-neg-integer]",
+      "pattern": "((>=|<=|>|<|=)?[0-9]+)?"
+    },
+    "limit-condition": {
+      "abnf": "positive-integer comparison-op non-neg-integer",
+      "pattern": "[1-9][0-9]*(>=|<=|>|<|=)[0-9]+"
+    },
+    "face-block": {
+      "abnf": '"{" face-list "}"',
+      "pattern": "\\{\\u{20}*[\\u{21}-\\u{2B}\\u{2D}-\\u{7C}\\u{7E}\\u{A0}-\\u{2027}\\u{202A}-\\u{D7FF}\\u{E000}-\\u{FDCF}\\u{FDF0}-\\u{FFFD}\\u{10000}-\\u{1FFFD}\\u{20000}-\\u{2FFFD}\\u{30000}-\\u{3FFFD}\\u{40000}-\\u{4FFFD}\\u{50000}-\\u{5FFFD}\\u{60000}-\\u{6FFFD}\\u{70000}-\\u{7FFFD}\\u{80000}-\\u{8FFFD}\\u{90000}-\\u{9FFFD}\\u{A0000}-\\u{AFFFD}\\u{B0000}-\\u{BFFFD}\\u{C0000}-\\u{CFFFD}\\u{D0000}-\\u{DFFFD}\\u{E0000}-\\u{EFFFD}\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}](?:[\\u{21}-\\u{2B}\\u{2D}-\\u{7C}\\u{7E}\\u{A0}-\\u{2027}\\u{202A}-\\u{D7FF}\\u{E000}-\\u{FDCF}\\u{FDF0}-\\u{FFFD}\\u{10000}-\\u{1FFFD}\\u{20000}-\\u{2FFFD}\\u{30000}-\\u{3FFFD}\\u{40000}-\\u{4FFFD}\\u{50000}-\\u{5FFFD}\\u{60000}-\\u{6FFFD}\\u{70000}-\\u{7FFFD}\\u{80000}-\\u{8FFFD}\\u{90000}-\\u{9FFFD}\\u{A0000}-\\u{AFFFD}\\u{B0000}-\\u{BFFFD}\\u{C0000}-\\u{CFFFD}\\u{D0000}-\\u{DFFFD}\\u{E0000}-\\u{EFFFD}\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}]|\\u{20})*(?:,\\u{20}*[\\u{21}-\\u{2B}\\u{2D}-\\u{7C}\\u{7E}\\u{A0}-\\u{2027}\\u{202A}-\\u{D7FF}\\u{E000}-\\u{FDCF}\\u{FDF0}-\\u{FFFD}\\u{10000}-\\u{1FFFD}\\u{20000}-\\u{2FFFD}\\u{30000}-\\u{3FFFD}\\u{40000}-\\u{4FFFD}\\u{50000}-\\u{5FFFD}\\u{60000}-\\u{6FFFD}\\u{70000}-\\u{7FFFD}\\u{80000}-\\u{8FFFD}\\u{90000}-\\u{9FFFD}\\u{A0000}-\\u{AFFFD}\\u{B0000}-\\u{BFFFD}\\u{C0000}-\\u{CFFFD}\\u{D0000}-\\u{DFFFD}\\u{E0000}-\\u{EFFFD}\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}](?:[\\u{21}-\\u{2B}\\u{2D}-\\u{7C}\\u{7E}\\u{A0}-\\u{2027}\\u{202A}-\\u{D7FF}\\u{E000}-\\u{FDCF}\\u{FDF0}-\\u{FFFD}\\u{10000}-\\u{1FFFD}\\u{20000}-\\u{2FFFD}\\u{30000}-\\u{3FFFD}\\u{40000}-\\u{4FFFD}\\u{50000}-\\u{5FFFD}\\u{60000}-\\u{6FFFD}\\u{70000}-\\u{7FFFD}\\u{80000}-\\u{8FFFD}\\u{90000}-\\u{9FFFD}\\u{A0000}-\\u{AFFFD}\\u{B0000}-\\u{BFFFD}\\u{C0000}-\\u{CFFFD}\\u{D0000}-\\u{DFFFD}\\u{E0000}-\\u{EFFFD}\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}]|\\u{20})*)*\\}"
+    },
+    "fate-variant?": {
+      "abnf": '["." ("1" / "2")]',
+      "pattern": "(\\.[12])?"
+    },
+    "annotation-text": {
+      "abnf": '1*annotation-char "]"',
+      "pattern": "[\\u{20}-\\u{5C}\\u{5E}-\\u{7E}\\u{A0}-\\u{2027}\\u{202A}-\\u{D7FF}\\u{E000}-\\u{FDCF}\\u{FDF0}-\\u{FFFD}\\u{10000}-\\u{1FFFD}\\u{20000}-\\u{2FFFD}\\u{30000}-\\u{3FFFD}\\u{40000}-\\u{4FFFD}\\u{50000}-\\u{5FFFD}\\u{60000}-\\u{6FFFD}\\u{70000}-\\u{7FFFD}\\u{80000}-\\u{8FFFD}\\u{90000}-\\u{9FFFD}\\u{A0000}-\\u{AFFFD}\\u{B0000}-\\u{BFFFD}\\u{C0000}-\\u{CFFFD}\\u{D0000}-\\u{DFFFD}\\u{E0000}-\\u{EFFFD}\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}]+\\]"
+    }
+  },
+  "features": [
+    {
+      "name": "Cap",
+      "status": "primitive",
+      "stage": 1,
+      "verb": "Clamp",
+      "channel": "pool",
+      "priority": 10
+    },
+    {
+      "name": "Replace",
+      "status": "primitive",
+      "stage": 1,
+      "verb": "Map",
+      "channel": "pool",
+      "priority": 30
+    },
+    {
+      "name": "Reroll",
+      "status": "primitive",
+      "stage": 2,
+      "verb": "Substitute",
+      "channel": "pool",
+      "priority": 40
+    },
+    {
+      "name": "Reroll Once",
+      "status": "alias",
+      "aliasOf": "Reroll",
+      "stage": 2,
+      "verb": "Substitute",
+      "channel": "pool",
+      "priority": 40
+    },
+    {
+      "name": "Explode",
+      "status": "primitive",
+      "stage": 2,
+      "verb": "Generate",
+      "channel": "pool",
+      "priority": 50
+    },
+    {
+      "name": "Compound",
+      "status": "primitive",
+      "stage": 2,
+      "verb": "Accumulate",
+      "channel": "pool",
+      "priority": 51
+    },
+    {
+      "name": "Penetrate",
+      "status": "primitive",
+      "stage": 2,
+      "verb": "Accumulate",
+      "channel": "pool",
+      "priority": 52
+    },
+    {
+      "name": "Explode Sequence",
+      "status": "primitive",
+      "stage": 2,
+      "verb": "Generate",
+      "channel": "pool",
+      "priority": 53
+    },
+    {
+      "name": "Inflation",
+      "status": "alias",
+      "aliasOf": "Explode Sequence",
+      "stage": 2,
+      "verb": "Generate",
+      "channel": "pool",
+      "priority": 53
+    },
+    {
+      "name": "Reduction",
+      "status": "alias",
+      "aliasOf": "Explode Sequence",
+      "stage": 2,
+      "verb": "Generate",
+      "channel": "pool",
+      "priority": 53
+    },
+    {
+      "name": "Wild Die",
+      "status": "macro",
+      "stage": 2,
+      "verb": "Dispatch",
+      "channel": "pool",
+      "priority": 55
+    },
+    {
+      "name": "Explode Once",
+      "status": "primitive",
+      "stage": 2,
+      "verb": "Generate",
+      "channel": "pool",
+      "priority": 56
+    },
+    {
+      "name": "Explode Limit",
+      "status": "primitive",
+      "stage": 2,
+      "verb": "Generate",
+      "channel": "pool",
+      "priority": 57
+    },
+    {
+      "name": "Unique",
+      "status": "primitive",
+      "stage": 2,
+      "verb": "Substitute",
+      "channel": "pool",
+      "priority": 60
+    },
+    {
+      "name": "Drop",
+      "status": "primitive",
+      "stage": 2,
+      "verb": "Filter",
+      "channel": "pool",
+      "priority": 65
+    },
+    {
+      "name": "Keep",
+      "status": "alias",
+      "aliasOf": "Drop",
+      "stage": 2,
+      "verb": "Filter",
+      "channel": "pool",
+      "priority": 66
+    },
+    {
+      "name": "Keep Middle",
+      "status": "alias",
+      "aliasOf": "Drop",
+      "stage": 2,
+      "verb": "Filter",
+      "channel": "pool",
+      "priority": 65
+    },
+    {
+      "name": "Count",
+      "status": "primitive",
+      "stage": 3,
+      "verb": "Reinterpret",
+      "channel": "total",
+      "priority": 80
+    },
+    {
+      "name": "Count Successes",
+      "status": "alias",
+      "aliasOf": "Count",
+      "stage": 3,
+      "verb": "Reinterpret",
+      "channel": "total",
+      "priority": 80
+    },
+    {
+      "name": "Count Failures",
+      "status": "alias",
+      "aliasOf": "Count",
+      "stage": 3,
+      "verb": "Reinterpret",
+      "channel": "total",
+      "priority": 80
+    },
+    {
+      "name": "Subtract Failures",
+      "status": "primitive",
+      "stage": 3,
+      "verb": "Reinterpret",
+      "channel": "total",
+      "priority": 81
+    },
+    {
+      "name": "Deduct Failures",
+      "status": "primitive",
+      "stage": 3,
+      "verb": "Reinterpret",
+      "channel": "total",
+      "priority": 82
+    },
+    {
+      "name": "Multiply",
+      "status": "primitive",
+      "stage": 3,
+      "verb": "Scale",
+      "channel": "total",
+      "priority": 85
+    },
+    {
+      "name": "Plus",
+      "status": "primitive",
+      "stage": 3,
+      "verb": "Scale",
+      "channel": "total",
+      "priority": 90
+    },
+    {
+      "name": "Minus",
+      "status": "alias",
+      "aliasOf": "Plus",
+      "stage": 3,
+      "verb": "Scale",
+      "channel": "total",
+      "priority": 91
+    },
+    {
+      "name": "Margin of Success",
+      "status": "alias",
+      "aliasOf": "Plus",
+      "stage": 3,
+      "verb": "Scale",
+      "channel": "total",
+      "priority": 91
+    },
+    {
+      "name": "Margin Below",
+      "status": "primitive",
+      "stage": 3,
+      "verb": "Scale",
+      "channel": "total",
+      "priority": 92
+    },
+    {
+      "name": "Integer Divide",
+      "status": "primitive",
+      "stage": 3,
+      "verb": "Scale",
+      "channel": "total",
+      "priority": 93
+    },
+    {
+      "name": "Modulo",
+      "status": "primitive",
+      "stage": 3,
+      "verb": "Scale",
+      "channel": "total",
+      "priority": 94
+    },
+    {
+      "name": "Sort",
+      "status": "directive",
+      "stage": 3,
+      "verb": "None",
+      "channel": "pool",
+      "priority": 95
+    },
+    {
+      "name": "Multiply Total",
+      "status": "alias",
+      "aliasOf": "Multiply",
+      "stage": 3,
+      "verb": "Scale",
+      "channel": "total",
+      "priority": 100
+    }
+  ],
+  "lexemes": [
+    {
+      "rule": "standard-die",
+      "kind": "die",
+      "feature": "Standard",
+      "literals": [
+        "d"
+      ],
+      "operand": "positive-integer",
+      "level": 1,
+      "section": "4.1"
+    },
+    {
+      "rule": "custom-faces-die",
+      "kind": "die",
+      "feature": "Custom Faces",
+      "literals": [
+        "d"
+      ],
+      "operand": "face-block",
+      "level": 3,
+      "section": "4.2"
+    },
+    {
+      "rule": "geometric-die",
+      "kind": "die",
+      "feature": "Geometric",
+      "literals": [
+        "g"
+      ],
+      "operand": "positive-integer",
+      "level": 4,
+      "section": "4.3"
+    },
+    {
+      "rule": "draw-die",
+      "kind": "die",
+      "feature": "Draw",
+      "literals": [
+        "dd"
+      ],
+      "operand": "positive-integer",
+      "level": 4,
+      "section": "4.4"
+    },
+    {
+      "rule": "percentile-die",
+      "kind": "die",
+      "feature": "Percentile",
+      "literals": [
+        "d%"
+      ],
+      "operand": "none",
+      "level": 3,
+      "section": "4.5.1"
+    },
+    {
+      "rule": "fate-die",
+      "kind": "die",
+      "feature": "Fate",
+      "literals": [
+        "df"
+      ],
+      "operand": "fate-variant?",
+      "level": 3,
+      "section": "4.5.2"
+    },
+    {
+      "rule": "zero-bias-die",
+      "kind": "die",
+      "feature": "Zero-Bias",
+      "literals": [
+        "z"
+      ],
+      "operand": "positive-integer",
+      "level": 4,
+      "section": "4.5.3"
+    },
+    {
+      "rule": "coin-die",
+      "kind": "die",
+      "feature": "Coin",
+      "literals": [
+        "dc"
+      ],
+      "operand": "none",
+      "level": 4,
+      "section": "4.5.4"
+    },
+    {
+      "rule": "mod-cap",
+      "kind": "modifier",
+      "feature": "Cap",
+      "literals": [
+        "C"
+      ],
+      "operand": "condition-block",
+      "level": 3,
+      "section": "6.4.2"
+    },
+    {
+      "rule": "mod-replace",
+      "kind": "modifier",
+      "feature": "Replace",
+      "literals": [
+        "V"
+      ],
+      "operand": "replace-block",
+      "level": 3,
+      "section": "6.4.3"
+    },
+    {
+      "rule": "mod-reroll",
+      "kind": "modifier",
+      "feature": "Reroll",
+      "literals": [
+        "R"
+      ],
+      "operand": "condition-block positive-integer?",
+      "level": 2,
+      "section": "6.5.2"
+    },
+    {
+      "rule": "mod-reroll-once",
+      "kind": "modifier",
+      "feature": "Reroll Once",
+      "literals": [
+        "ro"
+      ],
+      "operand": "condition-block",
+      "level": 2,
+      "section": "6.7.3"
+    },
+    {
+      "rule": "mod-explode",
+      "kind": "modifier",
+      "feature": "Explode",
+      "literals": [
+        "!"
+      ],
+      "operand": "condition-block?",
+      "level": 2,
+      "section": "6.5.6",
+      "rejectBefore": [
+        "s{"
+      ]
+    },
+    {
+      "rule": "mod-explode-once",
+      "kind": "modifier",
+      "feature": "Explode Once",
+      "literals": [
+        "!o"
+      ],
+      "operand": "condition-block?",
+      "level": 4,
+      "section": "6.5.11"
+    },
+    {
+      "rule": "mod-explode-limit",
+      "kind": "modifier",
+      "feature": "Explode Limit",
+      "literals": [
+        "!"
+      ],
+      "operand": "positive-integer condition-block?",
+      "level": 4,
+      "section": "6.5.12"
+    },
+    {
+      "rule": "mod-compound",
+      "kind": "modifier",
+      "feature": "Compound",
+      "literals": [
+        "!!"
+      ],
+      "operand": "non-neg-integer?",
+      "level": 3,
+      "section": "6.5.8",
+      "rejectBefore": [
+        "s{"
+      ]
+    },
+    {
+      "rule": "mod-compound",
+      "kind": "modifier",
+      "feature": "Compound",
+      "literals": [
+        "!!"
+      ],
+      "operand": "condition-block",
+      "level": 4,
+      "section": "6.5.8"
+    },
+    {
+      "rule": "mod-penetrate",
+      "kind": "modifier",
+      "feature": "Penetrate",
+      "literals": [
+        "!p"
+      ],
+      "operand": "non-neg-integer?",
+      "level": 3,
+      "section": "6.5.9"
+    },
+    {
+      "rule": "mod-penetrate",
+      "kind": "modifier",
+      "feature": "Penetrate",
+      "literals": [
+        "!p"
+      ],
+      "operand": "condition-block",
+      "level": 4,
+      "section": "6.5.9"
+    },
+    {
+      "rule": "mod-explode-seq",
+      "kind": "modifier",
+      "feature": "Explode Sequence",
+      "literals": [
+        "!s"
+      ],
+      "operand": "sides-block",
+      "level": 4,
+      "section": "6.5.7"
+    },
+    {
+      "rule": "mod-inflation",
+      "kind": "modifier",
+      "feature": "Inflation",
+      "literals": [
+        "!i"
+      ],
+      "operand": "none",
+      "level": 4,
+      "section": "6.7.9"
+    },
+    {
+      "rule": "mod-reduction",
+      "kind": "modifier",
+      "feature": "Reduction",
+      "literals": [
+        "!r"
+      ],
+      "operand": "none",
+      "level": 4,
+      "section": "6.7.10",
+      "notBefore": [
+        "{",
+        "o{"
+      ]
+    },
+    {
+      "rule": "mod-wild-die",
+      "kind": "modifier",
+      "feature": "Wild Die",
+      "literals": [
+        "W"
+      ],
+      "operand": "none",
+      "level": 4,
+      "section": "6.5.10"
+    },
+    {
+      "rule": "mod-unique",
+      "kind": "modifier",
+      "feature": "Unique",
+      "literals": [
+        "U"
+      ],
+      "operand": "unique-block?",
+      "level": 3,
+      "section": "6.5.3"
+    },
+    {
+      "rule": "mod-drop-lowest",
+      "kind": "modifier",
+      "feature": "Drop",
+      "literals": [
+        "L"
+      ],
+      "operand": "non-neg-integer?",
+      "level": 1,
+      "section": "6.5.4"
+    },
+    {
+      "rule": "mod-drop-highest",
+      "kind": "modifier",
+      "feature": "Drop",
+      "literals": [
+        "H"
+      ],
+      "operand": "non-neg-integer?",
+      "level": 1,
+      "section": "6.5.4"
+    },
+    {
+      "rule": "mod-drop-conditional",
+      "kind": "modifier",
+      "feature": "Drop",
+      "literals": [
+        "D"
+      ],
+      "operand": "condition-block",
+      "level": 2,
+      "section": "6.5.4"
+    },
+    {
+      "rule": "mod-keep",
+      "kind": "modifier",
+      "feature": "Keep",
+      "literals": [
+        "K",
+        "KH"
+      ],
+      "operand": "positive-integer?",
+      "level": 1,
+      "section": "6.7.1"
+    },
+    {
+      "rule": "mod-keep-lowest",
+      "kind": "modifier",
+      "feature": "Keep",
+      "literals": [
+        "kl"
+      ],
+      "operand": "positive-integer?",
+      "level": 1,
+      "section": "6.7.1"
+    },
+    {
+      "rule": "mod-keep-middle",
+      "kind": "modifier",
+      "feature": "Keep Middle",
+      "literals": [
+        "km"
+      ],
+      "operand": "positive-integer?",
+      "level": 3,
+      "section": "6.7.2"
+    },
+    {
+      "rule": "mod-count",
+      "kind": "modifier",
+      "feature": "Count",
+      "literals": [
+        "#"
+      ],
+      "operand": "condition-block",
+      "level": 2,
+      "section": "6.6.2"
+    },
+    {
+      "rule": "mod-count-successes",
+      "kind": "modifier",
+      "feature": "Count Successes",
+      "literals": [
+        "S"
+      ],
+      "operand": "successes-block",
+      "level": 2,
+      "section": "6.7.7"
+    },
+    {
+      "rule": "mod-count-failures",
+      "kind": "modifier",
+      "feature": "Count Failures",
+      "literals": [
+        "F"
+      ],
+      "operand": "integer-block",
+      "level": 2,
+      "section": "6.7.8"
+    },
+    {
+      "rule": "mod-subtract-failures",
+      "kind": "modifier",
+      "feature": "Subtract Failures",
+      "literals": [
+        "sf"
+      ],
+      "operand": "condition-block",
+      "level": 4,
+      "section": "6.6.7"
+    },
+    {
+      "rule": "mod-deduct-failures",
+      "kind": "modifier",
+      "feature": "Deduct Failures",
+      "literals": [
+        "df"
+      ],
+      "operand": "condition-block",
+      "level": 4,
+      "section": "6.6.8"
+    },
+    {
+      "rule": "mod-coin-call",
+      "kind": "modifier",
+      "feature": "Count",
+      "literals": [
+        "c"
+      ],
+      "operand": "non-neg-integer?",
+      "level": 4,
+      "section": "4.5.4",
+      "after": [
+        "coin-die"
+      ]
+    },
+    {
+      "rule": "mod-margin-of-success",
+      "kind": "modifier",
+      "feature": "Margin of Success",
+      "literals": [
+        "ms"
+      ],
+      "operand": "integer-block",
+      "level": 4,
+      "section": "6.7.5"
+    },
+    {
+      "rule": "mod-margin-below",
+      "kind": "modifier",
+      "feature": "Margin Below",
+      "literals": [
+        "ms"
+      ],
+      "operand": "margin-below-block",
+      "level": 4,
+      "section": "6.6.9"
+    },
+    {
+      "rule": "mod-sort",
+      "kind": "directive",
+      "feature": "Sort",
+      "literals": [
+        "sa",
+        "sd"
+      ],
+      "operand": "none",
+      "level": 3,
+      "section": "6.8.1"
+    },
+    {
+      "rule": "alt-drop",
+      "kind": "alternative",
+      "feature": "Drop",
+      "literals": [
+        "dh",
+        "dl",
+        "d"
+      ],
+      "operand": "non-neg-integer?",
+      "level": 4,
+      "section": "8.9",
+      "notBefore": [
+        "{"
+      ],
+      "rdn": {
+        "dh": "H",
+        "dl": "L",
+        "d": "L"
+      }
+    },
+    {
+      "rule": "alt-reroll",
+      "kind": "alternative",
+      "feature": "Reroll",
+      "literals": [
+        "rr",
+        "r"
+      ],
+      "operand": "bare-condition?",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "rr": "R{c}",
+        "r": "ro{c}"
       },
-      category,
-      docKey,
-      end: matcher.lastIndex
+      "defaultTarget": "lowest"
+    },
+    {
+      "rule": "repeat",
+      "kind": "directive",
+      "feature": "Repeat",
+      "literals": [
+        "x"
+      ],
+      "operand": "positive-integer",
+      "level": 4,
+      "section": "6.8.3",
+      "trailing": true,
+      "note": "Matches only where nothing but further repeats follows it (Section 8.8, P9); there it wins over alt-x."
+    },
+    {
+      "rule": "alt-x",
+      "kind": "alternative",
+      "feature": "Explode",
+      "literals": [
+        "x"
+      ],
+      "operand": "bare-condition?",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "x": "!{c}"
+      },
+      "defaultTarget": "highest",
+      "note": "An x and digits alone is a repeat when nothing but further repeats follows it (Section 8.8, P9)."
+    },
+    {
+      "rule": "alt-x-once",
+      "kind": "alternative",
+      "feature": "Explode Once",
+      "literals": [
+        "xo"
+      ],
+      "operand": "bare-condition?",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "xo": "!o{c}"
+      },
+      "defaultTarget": "highest"
+    },
+    {
+      "rule": "alt-x-limit",
+      "kind": "alternative",
+      "feature": "Explode Limit",
+      "literals": [
+        "x"
+      ],
+      "operand": "limit-condition",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "x": "!N{c}"
+      }
+    },
+    {
+      "rule": "alt-clamp",
+      "kind": "alternative",
+      "feature": "Cap",
+      "literals": [
+        "min",
+        "max"
+      ],
+      "operand": "non-neg-integer",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "min": "C{<N}",
+        "max": "C{>N}"
+      }
+    },
+    {
+      "rule": "alt-count",
+      "kind": "alternative",
+      "feature": "Count",
+      "literals": [
+        "cs",
+        "cf"
+      ],
+      "operand": "bare-condition?",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "cs": "#{c}",
+        "cf": "#{c}"
+      },
+      "defaultTarget": {
+        "cs": "highest",
+        "cf": "lowest"
+      }
+    },
+    {
+      "rule": "alt-deduct",
+      "kind": "alternative",
+      "feature": "Deduct Failures",
+      "literals": [
+        "df"
+      ],
+      "operand": "bare-condition?",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "df": "df{c}"
+      },
+      "defaultTarget": "lowest",
+      "note": "Beside a cs in the same die expression, cs and df together are Count Successes with a botch threshold, S{N,B} (Section 8.9).",
+      "abnfRule": "alt-count"
+    },
+    {
+      "rule": "alt-parity",
+      "kind": "alternative",
+      "feature": "Count",
+      "literals": [
+        "even",
+        "odd"
+      ],
+      "operand": "none",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "even": "#{2,4,...}",
+        "odd": "#{1,3,...}"
+      },
+      "abnfRule": "alt-count"
+    },
+    {
+      "rule": "alt-ms",
+      "kind": "alternative",
+      "feature": "Margin of Success",
+      "literals": [
+        "ms"
+      ],
+      "operand": "bare-condition",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "ms": "ms{N} or, with < or <=, ms{<N}"
+      }
+    },
+    {
+      "rule": "alt-sf",
+      "kind": "alternative",
+      "feature": "Subtract Failures",
+      "literals": [
+        "sf"
+      ],
+      "operand": "bare-condition?",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "sf": "sf{c}"
+      },
+      "defaultTarget": "lowest"
+    },
+    {
+      "rule": "add-op",
+      "kind": "operator",
+      "feature": "Plus",
+      "literals": [
+        "+"
+      ],
+      "operand": "none",
+      "level": 1,
+      "section": "6.6.4"
+    },
+    {
+      "rule": "add-op",
+      "kind": "operator",
+      "feature": "Minus",
+      "literals": [
+        "-"
+      ],
+      "operand": "none",
+      "level": 1,
+      "section": "6.7.4"
+    },
+    {
+      "rule": "mul-op",
+      "kind": "operator",
+      "feature": "Multiply",
+      "literals": [
+        "*"
+      ],
+      "operand": "none",
+      "level": 1,
+      "section": "6.6.3"
+    },
+    {
+      "rule": "mul-op",
+      "kind": "operator",
+      "feature": "Integer Divide",
+      "literals": [
+        "//"
+      ],
+      "operand": "none",
+      "level": 3,
+      "section": "6.6.5"
+    },
+    {
+      "rule": "mul-op",
+      "kind": "operator",
+      "feature": "Modulo",
+      "literals": [
+        "%"
+      ],
+      "operand": "none",
+      "level": 3,
+      "section": "6.6.6"
+    },
+    {
+      "rule": "mod-multiply-total",
+      "kind": "operator",
+      "feature": "Multiply Total",
+      "literals": [
+        "**"
+      ],
+      "operand": "non-neg-integer",
+      "level": 3,
+      "section": "6.7.6"
+    },
+    {
+      "rule": "group-paren",
+      "kind": "group",
+      "feature": "Parentheses",
+      "literals": [
+        "(",
+        ")"
+      ],
+      "operand": "none",
+      "level": 2,
+      "section": "8.7"
+    },
+    {
+      "rule": "pool-group",
+      "kind": "group",
+      "feature": "Pool Group",
+      "literals": [
+        "{",
+        ",",
+        "}"
+      ],
+      "operand": "none",
+      "level": 3,
+      "section": "8.10"
+    },
+    {
+      "rule": "annotation",
+      "kind": "annotation",
+      "feature": "Annotation",
+      "literals": [
+        "["
+      ],
+      "operand": "annotation-text",
+      "level": 3,
+      "section": "6.8.2"
+    }
+  ]
+};
+
+// packages/roller/src/core/lexer.ts
+var WHITESPACE = new Set(LEXICON.whitespace);
+var PATTERNS = new Map(Object.entries(LEXICON.operands).map(([name, operand]) => [
+  name,
+  new RegExp(`(?:${operand.pattern})`, "iuy")
+]));
+var DIE_ENTRIES = LEXICON.lexemes.filter((t) => t.kind === "die");
+var SUFFIX_KINDS = new Set([
+  "modifier",
+  "alternative",
+  "directive",
+  "annotation"
+]);
+var OPENERS = new Set(["(", "{"]);
+var CLOSERS = new Set([")", "}", ","]);
+var REPEAT_TAIL = /^(?:x[1-9][0-9]*)*$/i;
+var QUANTITY = /[1-9][0-9]*/y;
+var NUMBER = /[0-9]+/y;
+var MAX_NOTATION_LENGTH = 1000;
+function asciiLower(text) {
+  return text.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
+}
+var CANDIDATES = new Map(LEXICON.lexemes.map((lexeme) => [
+  lexeme,
+  {
+    lexeme,
+    literals: lexeme.literals.map((written) => ({ written, lower: asciiLower(written) })),
+    pattern: PATTERNS.get(lexeme.operand),
+    notBefore: (lexeme.notBefore ?? []).map(asciiLower)
+  }
+]));
+function candidates(lexemes) {
+  return lexemes.flatMap((t) => CANDIDATES.get(t) ?? []);
+}
+function sticky(pattern, text, at) {
+  pattern.lastIndex = at;
+  return pattern.exec(text)?.[0];
+}
+function longest(input, at, options, previousDie) {
+  const { text, lower } = input;
+  const best = { length: 0, match: undefined };
+  for (const { lexeme, literals, pattern, notBefore } of options) {
+    if (lexeme.after !== undefined && !lexeme.after.includes(previousDie ?? ""))
+      continue;
+    if (pattern === undefined)
+      continue;
+    for (const literal of literals) {
+      if (!lower.startsWith(literal.lower, at))
+        continue;
+      const tail = at + literal.lower.length;
+      if (notBefore.some((n) => lower.startsWith(n, tail)))
+        continue;
+      const operand = sticky(pattern, text, tail);
+      if (operand === undefined)
+        continue;
+      const length = literal.lower.length + operand.length;
+      if (lexeme.trailing === true && !REPEAT_TAIL.test(text.slice(at + length)))
+        continue;
+      if (length > best.length) {
+        best.length = length;
+        best.match = { lexeme, literal: literal.written, operand };
+      }
+    }
+  }
+  return best.match;
+}
+function candidatesFor(state) {
+  return LEXICON.lexemes.filter((t) => {
+    if (t.kind === "die")
+      return false;
+    if (t.kind === "operator")
+      return true;
+    if (t.kind === "group")
+      return t.literals.some((l) => CLOSERS.has(l));
+    if (t.rule === "repeat")
+      return true;
+    if (state === "value")
+      return t.kind === "annotation";
+    return SUFFIX_KINDS.has(t.kind);
+  });
+}
+var AFTER = {
+  die: candidates(candidatesFor("die")),
+  value: candidates(candidatesFor("value")),
+  group: candidates(candidatesFor("group"))
+};
+var OPERAND_ENTRIES = candidates(LEXICON.lexemes.filter((t) => t.rule === "add-op" || t.kind === "group" && t.literals.some((l) => OPENERS.has(l))));
+var DIE_CANDIDATES = candidates(DIE_ENTRIES);
+function fail2(notation, at, reason) {
+  throw new NotationParseError(notation, reason, undefined, { notation, position: at });
+}
+function lex(notation) {
+  if (!notation.isWellFormed()) {
+    fail2(notation, loneSurrogateAt(notation), "Notation must be well-formed Unicode text (Section 8)");
+  }
+  const end = lastNonSpace(notation);
+  const start = leadingSpace(notation, end);
+  if (end - start > MAX_NOTATION_LENGTH) {
+    fail2(notation, start + MAX_NOTATION_LENGTH, `Notation is longer than ${MAX_NOTATION_LENGTH} characters`);
+  }
+  const lexemes = [];
+  const text = notation.slice(0, end);
+  const input = { text, lower: asciiLower(text) };
+  const cursor = { at: 0, state: "operand", die: undefined };
+  while (cursor.at < end) {
+    const spaceStart = cursor.at;
+    while (cursor.at < end && WHITESPACE.has(notation[cursor.at] ?? ""))
+      cursor.at += 1;
+    const spaced = cursor.at > spaceStart && lexemes.length > 0;
+    const lexeme = cursor.state === "operand" ? operandLexeme(input, cursor.at, spaced) : suffixLexeme(input, cursor.at, spaced, cursor.state, cursor.die);
+    if (lexeme === undefined) {
+      const rest = text.slice(cursor.at);
+      textError(notation, rest, cursor.at);
+      fail2(notation, cursor.at, `Unexpected "${[...rest][0] ?? ""}" at position ${cursor.at}`);
+    }
+    lexemes.push(lexeme);
+    cursor.at = lexeme.end;
+    cursor.state = nextState(lexeme, cursor.state);
+    if (lexeme.kind === "die")
+      cursor.die = lexeme.rule;
+    else if (cursor.state === "operand")
+      cursor.die = undefined;
+  }
+  return lexemes;
+}
+function textError(notation, rest, at) {
+  const opener = /^(?:[1-9][0-9]*)?(?:d\{|\[)/i.exec(rest)?.[0];
+  if (opener === undefined)
+    return;
+  const close = opener.endsWith("[") ? "]" : "}";
+  const end = rest.indexOf(close, opener.length);
+  const body = rest.slice(opener.length, end < 0 ? undefined : end);
+  const index = disallowedInText(body);
+  if (index < 0)
+    return;
+  const kind = close === "]" ? "Annotation" : "Face";
+  const point = body.codePointAt(index) ?? 0;
+  const name = `U+${point.toString(16).toUpperCase().padStart(4, "0")}`;
+  fail2(notation, at + opener.length + index, `${kind} text cannot hold ${name} (Section 8)`);
+}
+function leadingSpace(notation, end) {
+  const state = { at: 0 };
+  while (state.at < end && WHITESPACE.has(notation[state.at] ?? ""))
+    state.at += 1;
+  return state.at;
+}
+function lastNonSpace(notation) {
+  const state = { end: notation.length };
+  while (state.end > 0 && WHITESPACE.has(notation[state.end - 1] ?? ""))
+    state.end -= 1;
+  return state.end;
+}
+function operandLexeme(input, at, spaced) {
+  const { text } = input;
+  const quantity = sticky(QUANTITY, text, at) ?? "";
+  const die = longest(input, at + quantity.length, DIE_CANDIDATES, undefined);
+  if (die !== undefined) {
+    const length = quantity.length + die.literal.length + die.operand.length;
+    return {
+      ...fromMatch(die, text.slice(at, at + length), at, spaced),
+      quantity: quantity === "" ? 1 : Number(quantity)
     };
   }
-  return null;
-}
-function condition(form) {
-  return `${form.op ?? ""}${form.value ?? ""}`;
-}
-var MAX_PARITY_SIDES = 100;
-function faces(sides, parity) {
-  return Array.from({ length: sides }, (_, i) => i + 1).filter((face) => face % 2 === parity);
-}
-function successThreshold(form, sides) {
-  const value = form.value ?? sides;
-  if (value === undefined)
-    return;
-  if (form.op === ">=")
-    return value;
-  if (form.op === ">")
-    return value + 1;
-  if ((form.op === undefined || form.op === "=") && value === sides)
-    return value;
-  return;
-}
-function failureThreshold(form, sides) {
-  if (form.value === undefined && sides === undefined)
-    return;
-  const value = form.value ?? 1;
-  if (form.op === "<=")
-    return value;
-  if (form.op === "<")
-    return value - 1;
-  if ((form.op === undefined || form.op === "=") && value === 1)
-    return value;
-  return;
-}
-function rewriteFoundry(form, pool, sibling) {
-  const fail = (message) => ({ ok: false, message });
-  const ok = (text) => ({ ok: true, text });
-  if (["min", "max", "df"].includes(form.code) && sibling(form.code) !== undefined) {
-    return fail(`Foundry's "${form.code}" appears twice in this die expression`);
+  const number = sticky(NUMBER, text, at);
+  if (number !== undefined) {
+    return {
+      rule: "number",
+      kind: "number",
+      feature: "Number",
+      literal: "",
+      operand: number,
+      text: number,
+      start: at,
+      end: at + number.length,
+      spaced
+    };
   }
-  const deduct = form.code === "cs" ? sibling("df") : undefined;
-  const lowest = () => form.value !== undefined ? condition(form) : pool.sides === undefined ? undefined : "=1";
-  switch (form.code) {
-    case "d":
-    case "dl":
-      return ok(`L${form.value ?? 1}`);
-    case "dh":
-      return ok(`H${form.value ?? 1}`);
-    case "r":
-    case "rr": {
-      if (form.value === undefined && pool.sides === undefined) {
-        return fail(`Foundry's "${form.code}" needs a target on this die`);
-      }
-      const target = form.value === undefined ? "1" : condition(form);
-      return ok(form.code === "r" ? `ro{${target}}` : `R{${target}}`);
+  const opener = longest(input, at, OPERAND_ENTRIES, undefined);
+  return opener === undefined ? undefined : fromMatch(opener, text.slice(at, at + 1), at, spaced);
+}
+function suffixLexeme(input, at, spaced, state, die) {
+  const match = longest(input, at, AFTER[state], state === "die" ? die : undefined);
+  if (match === undefined)
+    return;
+  const length = match.lexeme.kind === "group" ? 1 : match.literal.length + match.operand.length;
+  if (match.operand === "" && match.lexeme.rejectBefore?.some((r) => input.lower.startsWith(asciiLower(r), at + length)) === true) {
+    return;
+  }
+  return fromMatch(match, input.text.slice(at, at + length), at, spaced);
+}
+function fromMatch(match, text, at, spaced) {
+  const literal = match.lexeme.kind === "group" ? text : match.literal;
+  return {
+    rule: match.lexeme.rule,
+    kind: match.lexeme.kind,
+    feature: match.lexeme.feature,
+    literal,
+    operand: match.lexeme.kind === "group" ? "" : match.operand,
+    text,
+    start: at,
+    end: at + text.length,
+    spaced
+  };
+}
+function nextState(lexeme, state) {
+  if (lexeme.kind === "die")
+    return "die";
+  if (lexeme.kind === "number")
+    return "value";
+  if (lexeme.kind === "group") {
+    if (lexeme.literal === ")")
+      return "value";
+    if (lexeme.literal === "}")
+      return "group";
+    return "operand";
+  }
+  if (lexeme.kind === "operator")
+    return lexeme.rule === "mod-multiply-total" ? "value" : "operand";
+  return state;
+}
+
+// packages/roller/src/core/parser.ts
+var OPERATORS = new Set(["add-op", "mul-op", "mod-multiply-total"]);
+function parse(notation) {
+  const lexemes = lex(notation);
+  checkWhitespace(notation, lexemes);
+  const parser = new Parser(notation, lexemes);
+  const expression = annotate(parser.expression(), parser.lateAnnotations);
+  const repeat = parser.repeats();
+  parser.end();
+  const parsed = { source: notation, expression, repeat };
+  checkNotation(parsed);
+  return parsed;
+}
+function annotate(e, late) {
+  if (late.size === 0)
+    return e;
+  switch (e.type) {
+    case "dice": {
+      const annotation = late.get(e);
+      return annotation === undefined ? e : { ...e, annotation };
     }
-    case "x": {
-      const exact = form.value !== undefined && (form.op === undefined || form.op === "=");
-      if (exact && pool.sides !== undefined && (form.value ?? 0) > pool.sides) {
-        return fail(`Foundry's "x${form.value}" explodes on a ${form.value}, which this die cannot roll`);
-      }
-      return ok(form.value === undefined ? "!" : `!{${form.op ?? "="}${form.value}}`);
-    }
-    case "xo":
-      if (form.value === undefined && pool.sides === undefined) {
-        return fail(`Foundry's "xo" needs a target on this die`);
-      }
-      return ok(form.value === undefined ? "!o" : `!o{${form.op ?? "="}${form.value}}`);
-    case "xN":
-      return ok(`!${form.limit ?? 1}{${form.op ?? "="}${form.value ?? 0}}`);
-    case "sf": {
-      const target = lowest();
-      return target === undefined ? fail(`Foundry's "sf" needs a target on this die`) : ok(`sf{${target}}`);
-    }
-    case "c":
-      if (pool.kind !== "coin")
-        return fail('A call ("c") is only for coins ("dc")');
-      return ok(`#{=${form.value ?? 1}}`);
-    case "min":
-    case "max": {
-      const low = form.code === "min" ? form : sibling("min");
-      const high = form.code === "max" ? form : sibling("max");
-      const bounds = [
-        ...low ? [`<${low.value ?? 0}`] : [],
-        ...high ? [`>${high.value ?? 0}`] : []
-      ];
-      return ok(`C{${bounds.join(",")}}`);
-    }
-    case "ms":
-      return ok(form.op === "<" || form.op === "<=" ? `ms{<${form.value ?? 0}}` : `ms{${form.value ?? 0}}`);
-    case "cs": {
-      if (deduct !== undefined) {
-        const success = successThreshold(form, pool.sides);
-        const failure = failureThreshold(deduct, pool.sides);
-        if (success === undefined || failure === undefined) {
-          return fail(`Foundry's "cs" with "df" works in RANDSUM only as "cs>=N" with "df<=N"`);
-        }
-        return ok(`S{${success},${failure}}`);
-      }
-      if (form.value === undefined && pool.sides === undefined) {
-        return fail(`Foundry's "cs" needs a target on this die`);
-      }
-      return ok(`#{${form.value === undefined ? `=${pool.sides}` : condition(form)}}`);
-    }
-    case "cf":
-      if (form.value === undefined && pool.sides === undefined) {
-        return fail(`Foundry's "cf" needs a target on this die`);
-      }
-      return ok(`#{${form.value === undefined ? "=1" : condition(form)}}`);
-    case "df": {
-      if (sibling("cs") !== undefined)
-        return ok("");
-      const target = lowest();
-      return target === undefined ? fail(`Foundry's "df" needs a target on this die`) : ok(`df{${target}}`);
-    }
-    case "even":
-    case "odd":
-      if (pool.sides === undefined || pool.sides > MAX_PARITY_SIDES) {
-        return fail(`Foundry's "${form.code}" needs a numbered die of at most ${MAX_PARITY_SIDES} sides`);
-      }
-      return ok(`#{${faces(pool.sides, form.code === "even" ? 0 : 1).join(",") || "0"}}`);
+    case "unary":
+    case "multiplyTotal":
+      return { ...e, operand: annotate(e.operand, late) };
+    case "binary":
+      return { ...e, left: annotate(e.left, late), right: annotate(e.right, late) };
+    case "paren":
+      return { ...e, inner: annotate(e.inner, late) };
+    case "group":
+      return { ...e, members: e.members.map((m) => annotate(m, late)) };
     default:
-      return fail(`Foundry's "${form.code}" is not supported`);
+      return e;
   }
 }
-
-// packages/roller/src/notation/constants.ts
-var TTRPG_STANDARD_DIE_SET = Object.freeze([4, 6, 8, 10, 12, 20, 100]);
-var DIE_MARKER_PERCENTILE = "[Dd]%";
-var DIE_MARKER_FATE = "[Dd][Ff](?:\\.[12])?";
-var DIE_MARKER_CUSTOM_FACES = "[Dd]\\{[^}]+\\}";
-var DIE_MARKER_DRAW = "[Dd][Dd]\\d+";
-var DIE_MARKER_GEOMETRIC = "[Gg]\\d+";
-var DIE_MARKER_ZERO_BIAS = "[Zz]\\d+";
-var DIE_MARKER_COIN = "[Dd][Cc]";
-
-// packages/roller/src/notation/schema.ts
-function defineNotationSchema(schema) {
-  return schema;
-}
-
-// packages/roller/src/notation/definitions/countFailures.ts
-var countFailuresPattern = /[Ff]\{(\d+)\}/;
-var countFailuresSchema = defineNotationSchema({
-  name: "count",
-  priority: 80,
-  lexemeKey: "F{..}",
-  category: "Reinterpret",
-  pattern: countFailuresPattern,
-  parse: (notation) => {
-    const match = countFailuresPattern.exec(notation);
-    if (!match)
-      return {};
-    const threshold = Number(match[1]);
-    return { count: { lessThanOrEqual: threshold } };
-  },
-  toNotation: (options) => {
-    if (options.lessThanOrEqual === undefined)
+function checkWhitespace(notation, lexemes) {
+  lexemes.forEach((lexeme, i) => {
+    if (!lexeme.spaced)
       return;
-    return `F{${options.lessThanOrEqual}}`;
-  },
-  toDescription: (options) => {
-    if (options.lessThanOrEqual === undefined)
-      return [];
-    return [`Count failures at or below ${options.lessThanOrEqual}`];
-  }
-});
+    const previous = lexemes[i - 1];
+    const ok = OPERATORS.has(lexeme.rule) || [")", "}", ","].includes(lexeme.literal) || previous !== undefined && (OPERATORS.has(previous.rule) || ["(", "{", ","].includes(previous.literal));
+    if (!ok) {
+      reject(notation, `Whitespace may not come before "${lexeme.text}": only around operators, inside parentheses and braces, and around a pool group's commas (Section 8.2)`, lexeme);
+    }
+  });
+}
 
-// packages/roller/src/notation/definitions/countSuccesses.ts
-var countSuccessesPattern = /(?<!!)[Ss]\{(\d+)(?:,(\d+))?\}/;
-var countSuccessesSchema = defineNotationSchema({
-  name: "count",
-  priority: 80,
-  lexemeKey: "S{..}",
-  category: "Reinterpret",
-  pattern: countSuccessesPattern,
-  parse: (notation) => {
-    const match = countSuccessesPattern.exec(notation);
-    if (!match)
-      return {};
-    const threshold = Number(match[1]);
-    const botchThreshold = match[2] ? Number(match[2]) : undefined;
-    if (botchThreshold !== undefined) {
+class Parser {
+  notation;
+  lexemes;
+  at = 0;
+  lastDice;
+  faces = { listed: 0 };
+  lateAnnotations = new Map;
+  constructor(notation, lexemes) {
+    this.notation = notation;
+    this.lexemes = lexemes;
+  }
+  peek() {
+    return this.lexemes[this.at];
+  }
+  next() {
+    const lexeme = this.lexemes[this.at];
+    if (lexeme === undefined) {
+      return reject(this.notation, "The notation ends where more is expected (Section 9.5)", {
+        start: this.notation.length,
+        end: this.notation.length
+      });
+    }
+    this.at += 1;
+    return lexeme;
+  }
+  fail(lexeme, reason) {
+    return reject(this.notation, reason, lexeme ?? { start: this.notation.length, end: this.notation.length });
+  }
+  expression() {
+    const sum = { node: this.sum() };
+    while (this.peek()?.rule === "mod-multiply-total") {
+      const lexeme = this.next();
+      sum.node = {
+        type: "multiplyTotal",
+        operand: sum.node,
+        factor: integer(this.notation, lexeme.operand, lexeme),
+        span: { start: sum.node.span.start, end: lexeme.end }
+      };
+      for (;; ) {
+        const op = this.peek();
+        if (op?.rule === "add-op")
+          sum.node = this.binary(sum.node, this.next(), this.term());
+        else if (op?.rule === "mul-op")
+          sum.node = this.binary(sum.node, this.next(), this.factor());
+        else
+          break;
+      }
+    }
+    return sum.node;
+  }
+  sum() {
+    const sign = this.peek()?.rule === "add-op" ? this.next() : undefined;
+    const node = { value: this.term(sign) };
+    while (this.peek()?.rule === "add-op") {
+      node.value = this.binary(node.value, this.next(), this.term());
+    }
+    return node.value;
+  }
+  term(sign) {
+    const first = this.factor();
+    const node = {
+      value: sign === undefined ? first : {
+        type: "unary",
+        op: sign.literal === "-" ? "-" : "+",
+        operand: first,
+        span: { start: sign.start, end: first.span.end }
+      }
+    };
+    while (this.peek()?.rule === "mul-op") {
+      node.value = this.binary(node.value, this.next(), this.factor());
+    }
+    return node.value;
+  }
+  binary(left, op, right) {
+    const symbol = op.literal;
+    if ((symbol === "//" || symbol === "%") && right.type === "number" && right.value === 0) {
+      this.fail(op, `A divisor of ${symbol} written as 0 is an error (Sections 6.6.5, 6.6.6)`);
+    }
+    return {
+      type: "binary",
+      op: symbol,
+      left,
+      right,
+      span: { start: left.span.start, end: right.span.end }
+    };
+  }
+  factor() {
+    const lexeme = this.next();
+    if (lexeme.kind === "die")
+      return this.dice(lexeme);
+    if (lexeme.kind === "number")
+      return this.number(lexeme);
+    if (lexeme.literal === "(") {
+      const inner = this.expression();
+      const close = this.next();
+      if (close.literal !== ")")
+        this.fail(close, "An unclosed parenthesis (Section 8.7)");
+      return { type: "paren", inner, span: { start: lexeme.start, end: close.end } };
+    }
+    if (lexeme.literal === "{")
+      return this.group(lexeme);
+    return this.fail(lexeme, lexeme.kind === "operator" ? `Two operators may not be adjacent: "${lexeme.text}" (Section 8.7)` : `Expected a die, a number, "(" or "{" where "${lexeme.text}" is (Section 8.7)`);
+  }
+  number(lexeme) {
+    const value = integer(this.notation, lexeme.operand, lexeme);
+    const annotation = this.peek()?.kind === "annotation" ? this.next() : undefined;
+    if (annotation !== undefined) {
+      const last = this.lastDice;
+      if (last === undefined) {
+        this.fail(annotation, "An annotation names a die expression, and none comes before it (Section 6.8.2)");
+      }
+      if (last.annotated)
+        this.fail(annotation, "A die expression takes at most one annotation (Section 6.8.2)");
+      last.annotated = true;
+      this.lateAnnotations.set(last.node, annotation.operand.slice(0, -1));
+    }
+    return { type: "number", value, span: { start: lexeme.start, end: (annotation ?? lexeme).end } };
+  }
+  group(open) {
+    const members = [this.expression()];
+    for (;; ) {
+      const lexeme = this.next();
+      if (lexeme.literal === ",")
+        members.push(this.expression());
+      else if (lexeme.literal === "}") {
+        const modifiers = this.suffixes().map((t) => groupModifier(this.notation, t));
+        const end = modifiers.at(-1)?.span.end ?? lexeme.end;
+        const node = {
+          type: "group",
+          members,
+          modifiers,
+          span: { start: open.start, end }
+        };
+        checkGroupNode(this.notation, node);
+        return node;
+      } else
+        this.fail(lexeme, 'A pool group is closed by "}" (Section 8.10)');
+    }
+  }
+  suffixes() {
+    const out = [];
+    for (;; ) {
+      const lexeme = this.peek();
+      if (lexeme === undefined || !["modifier", "alternative", "directive", "annotation"].includes(lexeme.kind) || lexeme.rule === "repeat") {
+        return out;
+      }
+      out.push(this.next());
+    }
+  }
+  dice(lexeme) {
+    const core = dieCore(this.notation, lexeme, this.faces);
+    const suffixes = this.suffixes();
+    const annotations = suffixes.filter((t) => t.kind === "annotation");
+    if (annotations.length > 1) {
+      this.fail(annotations[1], "A die expression takes at most one annotation (Section 6.8.2)");
+    }
+    const modifierLexemes = suffixes.filter((t) => t.kind !== "annotation");
+    const lastModifier = modifierLexemes.at(-1);
+    const annotation = annotations[0];
+    if (lastModifier?.rule === "alt-x" && /^[0-9]+$/.test(lastModifier.operand) && annotation !== undefined && annotation.start > lastModifier.start && this.lexemes.slice(this.at).every((t) => t.rule === "repeat")) {
+      this.fail(lastModifier, "A repeat must come last, after the annotation (Section 8.8)");
+    }
+    if (lastModifier?.rule === "alt-x" && /^[0-9]+$/.test(lastModifier.operand) && annotation === undefined && this.lexemes.slice(this.at).every((t) => t.rule === "repeat")) {
+      this.fail(lastModifier, `"${lastModifier.text}" is a repeat, and its count is a positive integer (Section 6.8.3)`);
+    }
+    const written = diceModifiers(this.notation, core, modifierLexemes);
+    checkDiceNode(this.notation, core, written);
+    const modifiers = mergeFlags(written);
+    const end = suffixes.at(-1)?.end ?? lexeme.end;
+    const node = {
+      type: "dice",
+      core,
+      modifiers,
+      ...annotation === undefined ? {} : { annotation: annotation.operand.slice(0, -1) },
+      span: { start: lexeme.start, end }
+    };
+    this.lastDice = { node, annotated: annotation !== undefined };
+    return node;
+  }
+  repeats() {
+    const state = { count: 1 };
+    while (this.peek()?.rule === "repeat") {
+      const lexeme = this.next();
+      state.count *= integer(this.notation, lexeme.operand, lexeme);
+    }
+    return state.count;
+  }
+  end() {
+    const lexeme = this.peek();
+    if (lexeme !== undefined) {
+      this.fail(lexeme, lexeme.literal === ")" ? 'An unbalanced ")" (Section 8.7)' : `Unexpected "${lexeme.text}" (Section 8.3)`);
+    }
+  }
+}
+function integer(notation, text, span) {
+  const value = Number(text);
+  if (!Number.isSafeInteger(value)) {
+    reject(notation, `${text} is larger than an exact integer can hold (Section 9.4)`, span);
+  }
+  return value;
+}
+var FATE = [-1, 0, 1];
+var FUDGE_2 = [-2, -1, 0, 1, 2];
+function dieCore(notation, lexeme, faces) {
+  const quantity = lexeme.quantity ?? 1;
+  const operand = lexeme.operand;
+  switch (lexeme.rule) {
+    case "standard-die":
+      return { type: "numbered", quantity, sides: integer(notation, operand, lexeme), draw: false };
+    case "percentile-die":
+      return { type: "numbered", quantity, sides: 100, draw: false, percentile: true };
+    case "draw-die":
+      return { type: "numbered", quantity, sides: integer(notation, operand, lexeme), draw: true };
+    case "geometric-die":
+      return { type: "geometric", quantity, sides: integer(notation, operand, lexeme) };
+    case "fate-die":
+      return { type: "faces", quantity, faces: operand === ".2" ? FUDGE_2 : FATE, alias: "fate" };
+    case "zero-bias-die": {
+      const sides = integer(notation, operand, lexeme);
+      if (sides > MAX_SIDES2)
+        reject(notation, `A die has at most ${MAX_SIDES2} sides`, lexeme);
+      faces.listed += sides;
+      if (faces.listed > MAX_SIDES2) {
+        reject(notation, `The notation's dice list more than ${MAX_SIDES2} faces in all (Section 9.4)`, lexeme);
+      }
       return {
-        count: { greaterThanOrEqual: threshold, lessThanOrEqual: botchThreshold, deduct: true }
+        type: "faces",
+        quantity,
+        faces: Array.from({ length: sides }, (_, i) => i),
+        alias: "zero-bias"
       };
     }
-    return { count: { greaterThanOrEqual: threshold } };
-  },
-  toNotation: (options) => {
-    if (options.greaterThanOrEqual === undefined)
-      return;
-    if (options.deduct && options.lessThanOrEqual !== undefined) {
-      return `S{${options.greaterThanOrEqual},${options.lessThanOrEqual}}`;
+    case "coin-die":
+      return { type: "faces", quantity, faces: [0, 1], alias: "coin" };
+    default: {
+      const labels = operand.slice(1, -1).split(",").map((face) => face.replace(/^ +| +$/g, ""));
+      const numeric = labels.every((face) => /^-?[0-9]+$/.test(face));
+      return {
+        type: "faces",
+        quantity,
+        faces: numeric ? labels.map((face) => integer(notation, face, lexeme)) : labels
+      };
     }
-    return `S{${options.greaterThanOrEqual}}`;
-  },
-  toDescription: (options) => {
-    if (options.greaterThanOrEqual === undefined)
-      return [];
-    if (options.deduct && options.lessThanOrEqual !== undefined) {
-      return [
-        `Count successes >= ${options.greaterThanOrEqual}, botches <= ${options.lessThanOrEqual}`
-      ];
-    }
-    return [`Count successes >= ${options.greaterThanOrEqual}`];
   }
-});
+}
+var CONDITION = /^(>=|<=|>|<|=)?([0-9]+)$/;
+function conditions(notation, text, span, bare) {
+  const inner = text.startsWith("{") ? text.slice(1, -1) : text;
+  return inner.split(",").map((part) => {
+    const match = CONDITION.exec(part);
+    if (match === null)
+      return reject(notation, `"${part}" is not a condition (Section 5.1)`, span);
+    const op = match[1] ?? bare;
+    return { op, value: integer(notation, match[2] ?? "", span) };
+  });
+}
+function groupModifier(notation, lexeme) {
+  const base = { span: { start: lexeme.start, end: lexeme.end }, text: lexeme.text };
+  const count = /^[0-9]+$/.test(lexeme.operand) ? integer(notation, lexeme.operand, lexeme) : 1;
+  switch (lexeme.rule) {
+    case "mod-keep":
+      return { type: "keep", end: "highest", count, ...base };
+    case "mod-keep-lowest":
+      return { type: "keep", end: "lowest", count, ...base };
+    case "mod-drop-lowest":
+      return { type: "drop", end: "lowest", count, ...base };
+    case "mod-drop-highest":
+      return { type: "drop", end: "highest", count, ...base };
+    case "alt-drop":
+      return { type: "drop", end: lexeme.literal === "dh" ? "highest" : "lowest", count, ...base };
+    case "mod-count":
+      return {
+        type: "count",
+        conditions: conditions(notation, lexeme.operand, lexeme, "="),
+        ...base
+      };
+    case "alt-count":
+      if ((lexeme.literal === "cs" || lexeme.literal === "cf") && lexeme.operand !== "") {
+        return {
+          type: "count",
+          conditions: conditions(notation, lexeme.operand, lexeme, "="),
+          ...base
+        };
+      }
+      return reject(notation, "A pool group's count needs a target, such as cs>=10 (Section 8.10)", lexeme);
+    default:
+      return reject(notation, `A pool group takes only Keep, Drop and Count, not "${lexeme.text}" (Section 8.10)`, lexeme);
+  }
+}
+function numbered(core) {
+  return core.type === "numbered";
+}
+function diceModifiers(notation, core, lexemes) {
+  const hasCs = lexemes.some((t) => t.rule === "alt-count" && t.literal === "cs");
+  const out = [];
+  for (const lexeme of lexemes) {
+    const modifier = diceModifier(notation, core, lexeme, hasCs);
+    const merged = mergeSpelling(out, modifier, lexeme);
+    if (!merged)
+      out.push(modifier);
+  }
+  return out.map((m) => m.type === "count" && /^(cs|df)/i.test(m.text) && /df|cs/i.test(m.text.slice(2)) ? botch(notation, core, m) : m);
+}
+function botch(notation, core, m) {
+  if (m.type !== "count")
+    return m;
+  const highest = numbered(core) ? core.sides : undefined;
+  const csFirst = /^cs/i.test(m.text);
+  const [first, second] = m.conditions;
+  const success = csFirst ? first : second;
+  const failure = csFirst ? second : first;
+  const upper = success !== undefined && (success.op === ">=" || success.op === ">" || success.op === "=" && success.value === highest);
+  const lower = failure !== undefined && (failure.op === "<=" || failure.op === "<" || failure.op === "=" && failure.value === 1);
+  if (!upper || !lower || m.conditions.length !== 2) {
+    reject(notation, `"${m.text}": a df beside a cs must name an at-or-below threshold, and the cs an at-or-above one (Section 8.9)`, m.span);
+  }
+  return {
+    ...m,
+    conditions: [
+      success.op === "=" ? { op: ">=", value: success.value } : success,
+      failure.op === "=" ? { op: "<=", value: failure.value } : failure
+    ]
+  };
+}
+function mergeSpelling(out, modifier, lexeme) {
+  const pairs = { min: "max", max: "min", cs: "df", df: "cs" };
+  const partner = pairs[lexeme.literal.toLowerCase()];
+  if (partner === undefined || lexeme.kind !== "alternative")
+    return false;
+  const index = out.findIndex((m) => m.text.toLowerCase().startsWith(partner) && m.type === modifier.type);
+  const found = out[index];
+  if (found === undefined || !("conditions" in found) || !("conditions" in modifier))
+    return false;
+  const phase = isTotalPhase(modifier);
+  if (out.slice(index + 1).some((m) => m.type !== "sort" && isTotalPhase(m) === phase))
+    return false;
+  const conditionsOf = (m) => "conditions" in m && m.conditions !== undefined ? m.conditions : [];
+  out[index] = {
+    ...found,
+    conditions: [...conditionsOf(found), ...conditionsOf(modifier)],
+    text: `${found.text}${modifier.text}`,
+    span: { start: found.span.start, end: modifier.span.end }
+  };
+  return true;
+}
+function diceModifier(notation, core, lexeme, hasCs) {
+  const base = { span: { start: lexeme.start, end: lexeme.end }, text: lexeme.text };
+  const flagged = (kind, flag) => lexeme.operand === "" ? { ...kind, ...base, flag } : { ...kind, ...base };
+  const make = (kind) => ({ ...kind, ...base });
+  const list = (bare) => conditions(notation, lexeme.operand, lexeme, bare);
+  const maybeList = (bare) => lexeme.operand === "" ? {} : { conditions: list(bare) };
+  const count = (fallback) => lexeme.operand === "" ? fallback : integer(notation, lexeme.operand, lexeme);
+  const target = (end) => {
+    if (lexeme.operand !== "")
+      return list("=");
+    if (!numbered(core)) {
+      reject(notation, `"${lexeme.text}" with no condition needs a die whose faces run 1 to S (Section 8.9)`, lexeme);
+    }
+    return [{ op: "=", value: end === "lowest" ? 1 : core.sides }];
+  };
+  switch (lexeme.rule) {
+    case "mod-cap":
+      return make({ type: "cap", conditions: list(">") });
+    case "mod-replace":
+      return make({ type: "replace", rules: replaceRules(notation, lexeme) });
+    case "mod-reroll": {
+      const close = lexeme.operand.indexOf("}");
+      const limit = lexeme.operand.slice(close + 1);
+      return make({
+        type: "reroll",
+        conditions: conditions(notation, lexeme.operand.slice(0, close + 1), lexeme, "="),
+        once: false,
+        ...limit === "" ? {} : { limit: integer(notation, limit, lexeme) }
+      });
+    }
+    case "mod-reroll-once":
+      return make({ type: "reroll", conditions: list("="), once: true });
+    case "mod-explode":
+      return flagged({ type: "explode", ...maybeList("=") }, "!");
+    case "mod-explode-once":
+      return make({ type: "explodeOnce", ...maybeList("=") });
+    case "mod-explode-limit": {
+      const brace = lexeme.operand.indexOf("{");
+      const digits = brace === -1 ? lexeme.operand : lexeme.operand.slice(0, brace);
+      return make({
+        type: "explodeLimit",
+        limit: integer(notation, digits, lexeme),
+        ...brace === -1 ? {} : { conditions: conditions(notation, lexeme.operand.slice(brace), lexeme, "=") }
+      });
+    }
+    case "mod-compound":
+    case "mod-penetrate": {
+      const type = lexeme.rule === "mod-compound" ? "compound" : "penetrate";
+      const flag = type === "compound" ? "!!" : "!p";
+      if (lexeme.operand.startsWith("{")) {
+        return make({ type, depth: 0, conditions: list("=") });
+      }
+      return flagged({ type, depth: count(0) }, flag);
+    }
+    case "mod-explode-seq":
+      return make({
+        type: "explodeSequence",
+        sizes: lexeme.operand.slice(1, -1).split(",").map((size) => integer(notation, size, lexeme))
+      });
+    case "mod-inflation":
+      return flagged({ type: "explodeSequence", sizes: "inflation" }, "!i");
+    case "mod-reduction":
+      return flagged({ type: "explodeSequence", sizes: "reduction" }, "!r");
+    case "mod-wild-die":
+      return flagged({ type: "wild" }, "W");
+    case "mod-unique":
+      return flagged({
+        type: "unique",
+        except: lexeme.operand === "" ? [] : lexeme.operand.slice(1, -1).split(",").map((v) => integer(notation, v, lexeme))
+      }, "U");
+    case "mod-drop-lowest":
+      return make({ type: "drop", end: "lowest", count: count(1) });
+    case "mod-drop-highest":
+      return make({ type: "drop", end: "highest", count: count(1) });
+    case "mod-drop-conditional":
+      return make({ type: "dropWhere", conditions: list("=") });
+    case "mod-keep":
+      return make({ type: "keep", end: "highest", count: count(1) });
+    case "mod-keep-lowest":
+      return make({ type: "keep", end: "lowest", count: count(1) });
+    case "mod-keep-middle":
+      return make({ type: "keepMiddle", count: count(1) });
+    case "mod-count":
+      return make({ type: "count", conditions: list("=") });
+    case "mod-count-successes": {
+      const [n, b] = lexeme.operand.slice(1, -1).split(",").map((v) => integer(notation, v, lexeme));
+      return make({
+        type: "count",
+        conditions: [
+          { op: ">=", value: n ?? 0 },
+          ...b === undefined ? [] : [{ op: "<=", value: b }]
+        ]
+      });
+    }
+    case "mod-count-failures":
+      return make({
+        type: "count",
+        conditions: [{ op: "<=", value: integer(notation, lexeme.operand.slice(1, -1), lexeme) }]
+      });
+    case "mod-subtract-failures":
+      return make({ type: "subtractFailures", conditions: list("=") });
+    case "mod-deduct-failures":
+      return make({ type: "deductFailures", conditions: list("=") });
+    case "mod-coin-call":
+      return make({ type: "count", conditions: [{ op: "=", value: count(1) }] });
+    case "mod-margin-of-success":
+      return make({
+        type: "margin",
+        target: integer(notation, lexeme.operand.slice(1, -1), lexeme)
+      });
+    case "mod-margin-below":
+      return make({
+        type: "marginBelow",
+        target: integer(notation, lexeme.operand.replace(/[{}<=]/g, ""), lexeme)
+      });
+    case "mod-sort":
+      return flagged({ type: "sort", order: lexeme.literal.toLowerCase() === "sd" ? "descending" : "ascending" }, lexeme.literal.toLowerCase());
+    case "alt-drop":
+      return make({
+        type: "drop",
+        end: lexeme.literal.toLowerCase() === "dh" ? "highest" : "lowest",
+        count: count(1)
+      });
+    case "alt-reroll":
+      return make({
+        type: "reroll",
+        conditions: target("lowest"),
+        once: lexeme.literal.toLowerCase() === "r"
+      });
+    case "alt-x": {
+      if (lexeme.operand === "") {
+        if (!numbered(core))
+          target("highest");
+        return { type: "explode", ...base, flag: "!" };
+      }
+      const parsed = list("=");
+      exactFace(notation, core, parsed, lexeme);
+      return make({ type: "explode", conditions: parsed });
+    }
+    case "alt-x-once": {
+      if (lexeme.operand === "") {
+        if (!numbered(core))
+          target("highest");
+        return make({ type: "explodeOnce" });
+      }
+      const parsed = list("=");
+      exactFace(notation, core, parsed, lexeme);
+      return make({ type: "explodeOnce", conditions: parsed });
+    }
+    case "alt-x-limit": {
+      const match = /^([0-9]+)(.*)$/.exec(lexeme.operand);
+      return make({
+        type: "explodeLimit",
+        limit: integer(notation, match?.[1] ?? "", lexeme),
+        conditions: conditions(notation, match?.[2] ?? "", lexeme, "=")
+      });
+    }
+    case "alt-clamp":
+      return make({
+        type: "cap",
+        conditions: [
+          {
+            op: lexeme.literal.toLowerCase() === "min" ? "<" : ">",
+            value: integer(notation, lexeme.operand, lexeme)
+          }
+        ]
+      });
+    case "alt-count": {
+      const literal = lexeme.literal.toLowerCase();
+      return make({ type: "count", conditions: target(literal === "cs" ? "highest" : "lowest") });
+    }
+    case "alt-deduct": {
+      const parsed = target("lowest");
+      return make({ type: hasCs ? "count" : "deductFailures", conditions: parsed });
+    }
+    case "alt-parity": {
+      if (!numbered(core)) {
+        reject(notation, `"${lexeme.text}" needs a die whose faces run 1 to S (Section 8.9)`, lexeme);
+      }
+      if (core.sides > 100) {
+        reject(notation, `"${lexeme.text}" lists every face, so a die may have at most 100 (Section 8.9)`, lexeme);
+      }
+      const first = lexeme.literal.toLowerCase() === "even" ? 2 : 1;
+      const faces = Array.from({ length: core.sides }, (_, i) => i + 1).filter((f) => f % 2 === first % 2);
+      return make({ type: "count", conditions: faces.map((value) => ({ op: "=", value })) });
+    }
+    case "alt-ms": {
+      const parsed = list("=");
+      const [condition] = parsed;
+      if (condition === undefined)
+        return reject(notation, "A margin needs a target", lexeme);
+      const below = condition.op === "<" || condition.op === "<=";
+      return make({ type: below ? "marginBelow" : "margin", target: condition.value });
+    }
+    case "alt-sf":
+      return make({ type: "subtractFailures", conditions: target("lowest") });
+    default:
+      return reject(notation, `"${lexeme.text}" is not a modifier (Section 8.3)`, lexeme);
+  }
+}
+function exactFace(notation, core, list, span) {
+  if (!numbered(core))
+    return;
+  for (const condition of list) {
+    if (condition.op === "=" && (condition.value < 1 || condition.value > core.sides)) {
+      reject(notation, `An x with an exact face names a face from 1 to ${core.sides}, not ${condition.value} (Section 8.9)`, span);
+    }
+  }
+}
+function replaceRules(notation, lexeme) {
+  return lexeme.operand.slice(1, -1).split(",").map((rule) => {
+    const [from = "", to = ""] = rule.split(/=(?=[0-9]+$)/);
+    const [condition] = conditions(notation, from, lexeme, "=");
+    if (condition === undefined)
+      return reject(notation, `"${rule}" is not a replacement`, lexeme);
+    return { from: condition, to: integer(notation, to, lexeme) };
+  });
+}
 
-// packages/roller/src/notation/formatHumanList.ts
+// packages/roller/src/core/roller.ts
+var MAX_DRAWS = 1e6;
+var EXPLOSION_LIMIT = 1000;
+var REROLL_LIMIT = 99;
+function exact(value, what) {
+  if (!Number.isSafeInteger(value)) {
+    throw new RollError(`${what} is not an exact integer (Section 9.4)`);
+  }
+  return value;
+}
+function matches(condition, value) {
+  switch (condition.op) {
+    case ">":
+      return value > condition.value;
+    case ">=":
+      return value >= condition.value;
+    case "<":
+      return value < condition.value;
+    case "<=":
+      return value <= condition.value;
+    default:
+      return value === condition.value;
+  }
+}
+var anyMatch = (conditions, value) => typeof value === "number" && conditions.some((c) => matches(c, value));
+function extreme(pool, end) {
+  const state = { index: -1, value: 0 };
+  pool.forEach((face, i) => {
+    const value = Number(face);
+    const better = end === "lowest" ? value < state.value : value > state.value;
+    if (state.index === -1 || better) {
+      state.index = i;
+      state.value = value;
+    }
+  });
+  return state.index;
+}
+function removeExtremes(pool, end, count) {
+  for (const _ of Array.from({ length: Math.min(count, pool.length) })) {
+    pool.splice(extreme(pool, end), 1);
+  }
+}
+function drawOf(core) {
+  if (core.type === "faces") {
+    return {
+      sides: core.faces.length,
+      faces: core.faces,
+      ...core.alias === undefined ? {} : { alias: core.alias }
+    };
+  }
+  return { sides: core.sides };
+}
+function maxOf(core) {
+  if (core.type !== "faces")
+    return core.sides;
+  return core.faces.reduce((max, face) => Math.max(max, Number(face)), Number.NEGATIVE_INFINITY);
+}
+
+class Roller {
+  source;
+  draws = 0;
+  constructor(source) {
+    this.source = source;
+  }
+  face(die) {
+    this.draws += 1;
+    if (this.draws > MAX_DRAWS) {
+      throw new RollError(`The roll draws more than ${MAX_DRAWS} dice (Section 9.4)`);
+    }
+    const position = this.source(die);
+    if (!Number.isInteger(position) || position < 1 || position > die.sides) {
+      throw new RollError(`The dice source answered ${position} for a die of ${die.sides} sides`);
+    }
+    return die.faces === undefined ? position : die.faces[position - 1] ?? position;
+  }
+  number(die) {
+    return Number(this.face(die));
+  }
+  pass(sides, count) {
+    const swapped = new Map;
+    const at = (i) => swapped.get(i) ?? i + 1;
+    return Array.from({ length: Math.min(count, sides) }, (_, i) => {
+      const j = i + this.number({ sides: sides - i }) - 1;
+      const value = at(j);
+      swapped.set(j, at(i));
+      return value;
+    });
+  }
+}
+
+// packages/roller/src/core/modifiers/types.ts
+function comparison(conditions, into = {}) {
+  const out = { ...into };
+  for (const c of conditions) {
+    switch (c.op) {
+      case ">":
+        out.greaterThan = c.value;
+        break;
+      case ">=":
+        out.greaterThanOrEqual = c.value;
+        break;
+      case "<":
+        out.lessThan = c.value;
+        break;
+      case "<=":
+        out.lessThanOrEqual = c.value;
+        break;
+      default:
+        out.exact = [...out.exact ?? [], c.value];
+    }
+  }
+  return out;
+}
+function conditionsOf(options) {
+  return [
+    ...(options.exact ?? []).map((value) => ({ op: "=", value })),
+    ...options.greaterThan === undefined ? [] : [{ op: ">", value: options.greaterThan }],
+    ...options.greaterThanOrEqual === undefined ? [] : [{ op: ">=", value: options.greaterThanOrEqual }],
+    ...options.lessThan === undefined ? [] : [{ op: "<", value: options.lessThan }],
+    ...options.lessThanOrEqual === undefined ? [] : [{ op: "<=", value: options.lessThanOrEqual }]
+  ];
+}
+
+// packages/roller/src/core/modifiers/words.ts
 function formatHumanList(values) {
   if (!values.length)
     return "";
@@ -358,49 +2428,6 @@ function formatHumanList(values) {
   const items = values.map((item) => `${item}`);
   const last = items.pop();
   return `${items.join(" ")} and ${last}`;
-}
-
-// packages/roller/src/notation/comparison/index.ts
-function parseComparisonNotation(conditionString) {
-  const content = conditionString.replace(/[{}]/g, "");
-  const parts = content.split(",").filter(Boolean);
-  const result = {};
-  const exact = [];
-  for (const part of parts) {
-    if (part.startsWith(">=")) {
-      const num = Number(part.slice(2));
-      if (!isNaN(num))
-        result.greaterThanOrEqual = Math.min(num, result.greaterThanOrEqual ?? num);
-    } else if (part.startsWith("<=")) {
-      const num = Number(part.slice(2));
-      if (!isNaN(num))
-        result.lessThanOrEqual = Math.max(num, result.lessThanOrEqual ?? num);
-    } else if (part.startsWith(">")) {
-      const num = Number(part.slice(1));
-      if (!isNaN(num))
-        result.greaterThan = Math.min(num, result.greaterThan ?? num);
-    } else if (part.startsWith("<")) {
-      const num = Number(part.slice(1));
-      if (!isNaN(num))
-        result.lessThan = Math.max(num, result.lessThan ?? num);
-    } else if (part.startsWith("=")) {
-      const num = Number(part.slice(1));
-      if (!isNaN(num))
-        exact.push(num);
-    } else {
-      const num = Number(part);
-      if (!isNaN(num)) {
-        exact.push(num);
-      }
-    }
-  }
-  if (exact.length > 0) {
-    result.exact = exact;
-  }
-  return result;
-}
-function hasConditions(options) {
-  return options.greaterThan !== undefined || options.greaterThanOrEqual !== undefined || options.lessThan !== undefined || options.lessThanOrEqual !== undefined || options.exact !== undefined && options.exact.length > 0;
 }
 function formatComparisonDescription({
   greaterThan,
@@ -442,38 +2469,115 @@ function formatComparisonNotation({
     notations.push(`<${lessThan}`);
   return notations;
 }
+function parseComparisonNotation(conditionString) {
+  const content = conditionString.replace(/[{}]/g, "");
+  const parts = content.split(",").filter(Boolean);
+  const result = {};
+  const exact = [];
+  for (const part of parts) {
+    if (part.startsWith(">=")) {
+      const num = Number(part.slice(2));
+      if (!isNaN(num))
+        result.greaterThanOrEqual = Math.min(num, result.greaterThanOrEqual ?? num);
+    } else if (part.startsWith("<=")) {
+      const num = Number(part.slice(2));
+      if (!isNaN(num))
+        result.lessThanOrEqual = Math.max(num, result.lessThanOrEqual ?? num);
+    } else if (part.startsWith(">")) {
+      const num = Number(part.slice(1));
+      if (!isNaN(num))
+        result.greaterThan = Math.min(num, result.greaterThan ?? num);
+    } else if (part.startsWith("<")) {
+      const num = Number(part.slice(1));
+      if (!isNaN(num))
+        result.lessThan = Math.max(num, result.lessThan ?? num);
+    } else if (part.startsWith("=")) {
+      const num = Number(part.slice(1));
+      if (!isNaN(num))
+        exact.push(num);
+    } else {
+      const num = Number(part);
+      if (!isNaN(num)) {
+        exact.push(num);
+      }
+    }
+  }
+  if (exact.length > 0) {
+    result.exact = exact;
+  }
+  return result;
+}
 
-// packages/roller/src/notation/definitions/cap.ts
-var capPattern = /[Cc]\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\}/;
-var capSchema = defineNotationSchema({
-  name: "cap",
-  priority: 10,
-  lexemeKey: "C{..}",
-  category: "Clamp",
-  pattern: capPattern,
-  parse: (notation) => {
-    const match = capPattern.exec(notation);
-    if (!match?.[1])
-      return {};
-    const parsed = parseComparisonNotation(match[1]);
-    const cap = {};
-    if (parsed.greaterThan !== undefined)
-      cap.greaterThan = parsed.greaterThan;
-    if (parsed.greaterThanOrEqual !== undefined)
-      cap.greaterThanOrEqual = parsed.greaterThanOrEqual;
-    if (parsed.lessThan !== undefined)
-      cap.lessThan = parsed.lessThan;
-    if (parsed.lessThanOrEqual !== undefined)
-      cap.lessThanOrEqual = parsed.lessThanOrEqual;
-    if (parsed.exact?.length)
-      cap.exact = parsed.exact;
-    return Object.keys(cap).length > 0 ? { cap } : {};
+// packages/roller/src/core/modifiers/clamp.ts
+function swaps(before, after) {
+  return before.flatMap((from, i) => {
+    const to = after[i];
+    return to !== undefined && to !== from ? [{ from: Number(from), to: Number(to) }] : [];
+  });
+}
+var cap = {
+  features: ["Cap"],
+  types: ["cap"],
+  option: () => "cap",
+  pool: (m, pool) => {
+    const before = [...pool];
+    const upper = m.conditions.filter((c) => c.op !== "<" && c.op !== "<=");
+    const lower = m.conditions.filter((c) => c.op === "<" || c.op === "<=");
+    pool.forEach((face, i) => {
+      const value = Number(face);
+      const capped = upper.reduce((v, c) => Math.min(v, c.value), value);
+      pool[i] = lower.reduce((v, c) => Math.max(v, c.value), capped);
+    });
+    return { replacements: swaps(before, pool) };
   },
-  toNotation: (options) => {
+  options: ["cap"],
+  fromOptions: (_key, value) => [
+    { type: "cap", conditions: conditionsOf(value) }
+  ],
+  toOptions: (m, current) => {
+    const braces = /\{(.*)\}/.exec(m.text)?.[1];
+    const written = braces === undefined ? comparison(m.conditions) : parseComparisonNotation(braces);
+    return { ...current, ...written };
+  }
+};
+var replace = {
+  features: ["Replace"],
+  types: ["replace"],
+  option: () => "replace",
+  pool: (m, pool) => {
+    const replacements = [];
+    for (const rule of m.rules) {
+      pool.forEach((face, i) => {
+        if (anyMatch([rule.from], face) && face !== rule.to) {
+          replacements.push({ from: Number(face), to: rule.to });
+          pool[i] = rule.to;
+        }
+      });
+    }
+    return { replacements };
+  },
+  options: ["replace"],
+  fromOptions: (_key, value) => [
+    {
+      type: "replace",
+      rules: (Array.isArray(value) ? value : [value]).flatMap((rule) => (typeof rule.from === "number" ? [{ op: "=", value: rule.from }] : conditionsOf(rule.from)).map((from) => ({ from, to: rule.to })))
+    }
+  ],
+  toOptions: (m, current) => {
+    const rules = m.rules.map((rule) => ({
+      from: rule.from.op === "=" ? rule.from.value : comparison([rule.from]),
+      to: rule.to
+    }));
+    return [...current ?? [], ...rules];
+  }
+};
+var capText = {
+  category: "Clamp",
+  notation: (options) => {
     const capList = formatComparisonNotation(options);
     return capList.length ? `C{${capList.join(",")}}` : undefined;
   },
-  toDescription: (options) => {
+  describe: (options) => {
     const { exact, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual } = options;
     const upper = [greaterThanOrEqual, greaterThan].filter((v) => v !== undefined);
     const lower = [lessThanOrEqual, lessThan].filter((v) => v !== undefined);
@@ -483,34 +2587,270 @@ var capSchema = defineNotationSchema({
       ...lower.map((v) => `No Rolls less than ${v}`)
     ];
   }
-});
-
-// packages/roller/src/notation/definitions/compound.ts
-var compoundPattern = /!!(\d+)?(\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\})?/;
-var compoundSchema = defineNotationSchema({
-  name: "compound",
-  priority: 51,
-  lexemeKey: "!!",
-  category: "Accumulate",
-  pattern: compoundPattern,
-  parse: (notation) => {
-    const match = compoundPattern.exec(notation);
-    if (!match)
-      return {};
-    const depth = match[1];
-    const conditionBlock = match[3];
-    if (conditionBlock) {
-      const parsed = parseComparisonNotation(conditionBlock);
-      if (hasConditions(parsed)) {
-        return { compound: parsed };
+};
+var replaceText = {
+  category: "Map",
+  notation: (options) => {
+    const rules = Array.isArray(options) ? options : [options];
+    const notations = rules.map(({ from, to }) => {
+      if (typeof from === "object") {
+        const comparisons = formatComparisonNotation(from);
+        return comparisons.map((comp) => `${comp}=${to}`).join(",");
       }
-    }
-    if (depth !== undefined) {
-      return { compound: Number(depth) };
-    }
-    return { compound: true };
+      return `${from}=${to}`;
+    });
+    return notations.length ? `V{${notations.join(",")}}` : undefined;
   },
-  toNotation: (options) => {
+  describe: (options) => {
+    const rules = Array.isArray(options) ? options : [options];
+    return rules.map(({ from, to }) => {
+      if (typeof from === "object") {
+        const comparisons = formatComparisonDescription(from);
+        return `Replace ${comparisons.join(" and ")} with ${to}`;
+      }
+      return `Replace ${from} with ${to}`;
+    });
+  }
+};
+
+// packages/roller/src/core/modifiers/explode.ts
+var INFLATION_SIZES = [4, 6, 8, 10, 12, 20, 100];
+function trigger(conditions, max) {
+  return (value) => conditions === undefined ? value === max : anyMatch(conditions, value);
+}
+var on = (conditions) => conditions === undefined ? true : comparison(conditions);
+var explode = {
+  features: ["Explode", "Explode Limit"],
+  types: ["explode", "explodeLimit"],
+  option: (m) => m.type === "explodeLimit" ? "explodeLimit" : "explode",
+  pool: (m, pool, { draw, max, roller }) => {
+    const triggers = trigger(m.conditions, max);
+    const budget = { left: m.type === "explodeLimit" ? m.limit : Number.POSITIVE_INFINITY };
+    const explosions = [];
+    for (const i of Array.from({ length: pool.length }, (_, k) => k)) {
+      const from = pool[i] ?? 0;
+      const rolls = [];
+      const chain = { value: from };
+      while (triggers(chain.value) && rolls.length < EXPLOSION_LIMIT && budget.left > 0) {
+        chain.value = roller.face(draw);
+        rolls.push(Number(chain.value));
+        budget.left -= 1;
+      }
+      if (rolls.length > 0)
+        explosions.push({ from: Number(from), rolls });
+    }
+    for (const e of explosions)
+      pool.push(...e.rolls);
+    return { explosions };
+  },
+  options: ["explode", "explodeLimit"],
+  fromOptions: (key, value) => {
+    if (value === false)
+      return [];
+    if (key === "explodeLimit") {
+      const { limit, on: when } = value;
+      return [
+        {
+          type: "explodeLimit",
+          limit,
+          ...typeof when === "object" ? { conditions: conditionsOf(when) } : {}
+        }
+      ];
+    }
+    return [
+      typeof value === "object" ? { type: "explode", conditions: conditionsOf(value) } : { type: "explode" }
+    ];
+  },
+  toOptions: (m) => m.type === "explodeLimit" ? {
+    limit: m.limit,
+    ...m.conditions === undefined ? {} : { on: comparison(m.conditions) }
+  } : on(m.conditions)
+};
+var explodeOnce = {
+  features: ["Explode Once"],
+  types: ["explodeOnce"],
+  option: () => "explodeOnce",
+  pool: (m, pool, { draw, max, roller }) => {
+    const triggers = trigger(m.conditions, max);
+    const explosions = pool.filter(triggers).map((from) => ({ from: Number(from), rolls: [Number(roller.face(draw))] }));
+    for (const e of explosions)
+      pool.push(...e.rolls);
+    return { explosions };
+  },
+  options: ["explodeOnce"],
+  fromOptions: (_key, value) => value === false ? [] : [
+    typeof value === "object" ? { type: "explodeOnce", conditions: conditionsOf(value) } : { type: "explodeOnce" }
+  ],
+  toOptions: (m) => on(m.conditions)
+};
+var compound = {
+  features: ["Compound", "Penetrate"],
+  types: ["compound", "penetrate"],
+  option: (m) => m.type,
+  pool: (m, pool, { draw, max, roller }) => {
+    const triggers = trigger(m.conditions, max);
+    const limit = m.depth > 0 ? Math.min(m.depth, EXPLOSION_LIMIT) : EXPLOSION_LIMIT;
+    const explosions = [];
+    pool.forEach((face, i) => {
+      if (!triggers(face))
+        return;
+      const rolls = [];
+      const state = { total: Number(face) };
+      for (;; ) {
+        const added = roller.number(draw);
+        rolls.push(added);
+        state.total = exact(state.total + (m.type === "penetrate" ? added - 1 : added), "A die");
+        if (!triggers(added) || rolls.length >= limit)
+          break;
+      }
+      explosions.push({ from: Number(face), rolls, to: state.total });
+      pool[i] = state.total;
+    });
+    return { explosions };
+  },
+  options: ["compound", "penetrate"],
+  fromOptions: (key, value) => {
+    const type = key === "penetrate" ? "penetrate" : "compound";
+    if (value === false)
+      return [];
+    if (typeof value === "number")
+      return [{ type, depth: value }];
+    return [
+      typeof value === "object" ? { type, depth: 0, conditions: conditionsOf(value) } : { type, depth: 0 }
+    ];
+  },
+  toOptions: (m) => m.conditions !== undefined ? comparison(m.conditions) : /\d$/.test(m.text) ? m.depth : true
+};
+function sequenceSizes(sizes, sides) {
+  if (sizes === "inflation")
+    return INFLATION_SIZES.filter((s) => s > sides);
+  if (sizes === "reduction")
+    return INFLATION_SIZES.filter((s) => s < sides).reverse();
+  return sizes;
+}
+var explodeSequence = {
+  features: ["Explode Sequence", "Inflation", "Reduction"],
+  types: ["explodeSequence"],
+  option: () => "explodeSequence",
+  pool: (m, pool, { core, max, roller }) => {
+    const sizes = sequenceSizes(m.sizes, core.type === "faces" ? 0 : core.sides);
+    if (sizes.length === 0)
+      return;
+    const explosions = [];
+    for (const from of pool) {
+      if (from !== max)
+        continue;
+      const rolls = [];
+      for (const step of Array.from({ length: sizes.length + EXPLOSION_LIMIT }, (_, k) => k)) {
+        const size = sizes[Math.min(step, sizes.length - 1)] ?? 1;
+        const value = roller.number({ sides: size });
+        rolls.push(value);
+        if (value !== size)
+          break;
+      }
+      explosions.push({ from: Number(from), rolls });
+    }
+    for (const e of explosions)
+      pool.push(...e.rolls);
+    return { explosions };
+  },
+  options: ["explodeSequence"],
+  fromOptions: (_key, value) => value.length === 0 ? [] : [{ type: "explodeSequence", sizes: [...value] }],
+  toOptions: (m, _current, core) => [
+    ...sequenceSizes(m.sizes, core.type === "faces" ? 0 : core.sides)
+  ]
+};
+var wild = {
+  features: ["Wild Die"],
+  types: ["wild"],
+  option: () => "wildDie",
+  pool: (_m, pool, { draw, max, roller }) => {
+    const last = pool.length - 1;
+    const value = pool[last];
+    if (value === max) {
+      const rolls = [];
+      const state = { total: max };
+      for (;; ) {
+        const added = roller.number(draw);
+        rolls.push(added);
+        state.total = exact(state.total + added, "A die");
+        if (added !== max || rolls.length >= EXPLOSION_LIMIT)
+          break;
+      }
+      pool[last] = state.total;
+      return { explosions: [{ from: max, rolls, to: state.total }] };
+    }
+    if (value === 1) {
+      pool.splice(last, 1);
+      if (pool.length > 0)
+        pool.splice(extreme(pool, "highest"), 1);
+    }
+    return;
+  },
+  options: ["wildDie"],
+  fromOptions: (_key, value) => value === true ? [{ type: "wild" }] : [],
+  toOptions: () => true
+};
+var explodeText = {
+  category: "Generate",
+  notation: (options) => {
+    if (options === true)
+      return "!";
+    if (typeof options === "object") {
+      const parts = formatComparisonNotation(options);
+      if (!parts.length)
+        return "!";
+      return `!{${parts.join(",")}}`;
+    }
+    return;
+  },
+  describe: (options) => {
+    if (!options)
+      return [];
+    if (options === true)
+      return ["Exploding Dice"];
+    if (typeof options === "object") {
+      const conditions = formatComparisonDescription(options);
+      if (conditions.length === 0)
+        return ["Exploding Dice"];
+      return [`Exploding Dice on ${conditions.join(" or ")}`];
+    }
+    return ["Exploding Dice"];
+  }
+};
+var explodeLimitText = {
+  category: "Generate",
+  notation: (options) => {
+    const parts = options.on === undefined ? [] : formatComparisonNotation(options.on);
+    return parts.length === 0 ? `!${options.limit}` : `!${options.limit}{${parts.join(",")}}`;
+  },
+  describe: (options) => {
+    const conditions = options.on === undefined ? [] : formatComparisonDescription(options.on);
+    const dice = options.limit === 1 ? "die" : "dice";
+    return conditions.length === 0 ? [`Exploding Dice, at most ${options.limit} new ${dice}`] : [`Exploding Dice on ${conditions.join(" or ")}, at most ${options.limit} new ${dice}`];
+  }
+};
+var explodeOnceText = {
+  category: "Generate",
+  notation: (options) => {
+    if (options === true)
+      return "!o";
+    if (typeof options === "object") {
+      const parts = formatComparisonNotation(options);
+      return parts.length === 0 ? "!o" : `!o{${parts.join(",")}}`;
+    }
+    return;
+  },
+  describe: (options) => {
+    if (!options)
+      return [];
+    const conditions = typeof options === "object" ? formatComparisonDescription(options) : [];
+    return conditions.length === 0 ? ["Explode each die once"] : [`Explode each die once on ${conditions.join(" or ")}`];
+  }
+};
+var compoundText = {
+  category: "Accumulate",
+  notation: (options) => {
     if (options === true)
       return "!!";
     if (typeof options === "number")
@@ -523,7 +2863,7 @@ var compoundSchema = defineNotationSchema({
     }
     return;
   },
-  toDescription: (options) => {
+  describe: (options) => {
     if (options === true)
       return ["Compounding Dice"];
     if (options === 0)
@@ -538,30 +2878,431 @@ var compoundSchema = defineNotationSchema({
     }
     return [];
   }
-});
-
-// packages/roller/src/notation/definitions/count.ts
-var countPattern = /#\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\}/;
-var countSchema = defineNotationSchema({
-  name: "count",
-  priority: 80,
-  lexemeKey: "#{..}",
-  category: "Reinterpret",
-  pattern: countPattern,
-  parse: (notation) => {
-    const match = countPattern.exec(notation);
-    if (!match)
-      return {};
-    const comparison = parseComparisonNotation(match[1] ?? "");
-    const hasAbove = comparison.greaterThan !== undefined || comparison.greaterThanOrEqual !== undefined;
-    const hasBelow = comparison.lessThan !== undefined || comparison.lessThanOrEqual !== undefined;
-    const result = { ...comparison };
-    if (hasAbove && hasBelow) {
-      result.deduct = true;
+};
+var penetrateText = {
+  category: "Accumulate",
+  notation: (options) => {
+    if (options === true)
+      return "!p";
+    if (typeof options === "number")
+      return `!p${options}`;
+    if (typeof options === "object") {
+      const parts = formatComparisonNotation(options);
+      if (!parts.length)
+        return "!p";
+      return `!p{${parts.join(",")}}`;
     }
-    return { count: result };
+    return;
   },
-  toNotation: (options) => {
+  describe: (options) => {
+    if (options === true)
+      return ["Penetrating Dice"];
+    if (options === 0)
+      return ["Penetrating Dice (unlimited)"];
+    if (typeof options === "number")
+      return [`Penetrating Dice (max ${options} times)`];
+    if (typeof options === "object") {
+      const conditions = formatComparisonDescription(options);
+      if (conditions.length === 0)
+        return ["Penetrating Dice"];
+      return [`Penetrating Dice on ${conditions.join(" or ")}`];
+    }
+    return [];
+  }
+};
+var explodeSequenceText = {
+  category: "Generate",
+  notation: (options) => {
+    if (!Array.isArray(options) || options.length === 0)
+      return;
+    return `!s{${options.join(",")}}`;
+  },
+  describe: (options) => {
+    if (!Array.isArray(options) || options.length === 0)
+      return [];
+    const parts = options.map((s) => `d${s}`);
+    return [`Explode through sequence: ${parts.join(", ")}`];
+  }
+};
+var wildDieText = {
+  category: "Dispatch",
+  notation: (options) => {
+    if (options)
+      return "W";
+    return;
+  },
+  describe: (options) => {
+    if (options)
+      return ["Wild Die (compound on max, penalty on 1)"];
+    return [];
+  }
+};
+
+// packages/roller/src/core/modifiers/filter.ts
+var drop = {
+  features: ["Drop"],
+  types: ["drop", "dropWhere"],
+  option: () => "drop",
+  pool: (m, pool) => {
+    if (m.type === "drop") {
+      removeExtremes(pool, m.end, m.count);
+      return;
+    }
+    const kept = pool.filter((face) => !anyMatch(m.conditions, face));
+    pool.length = 0;
+    pool.push(...kept);
+    return;
+  },
+  options: ["drop"],
+  fromOptions: (_key, value) => {
+    const options = value;
+    const conditions = conditionsOf(options);
+    return [
+      ...conditions.length > 0 ? [{ type: "dropWhere", conditions }] : [],
+      ...options.lowest ? [{ type: "drop", end: "lowest", count: options.lowest }] : [],
+      ...options.highest ? [{ type: "drop", end: "highest", count: options.highest }] : []
+    ];
+  },
+  toOptions: (m, current) => {
+    const options = { ...current };
+    if (m.type === "dropWhere")
+      return comparison(m.conditions, options);
+    options[m.end] = (options[m.end] ?? 0) + m.count;
+    return options;
+  }
+};
+var keep = {
+  features: ["Keep", "Keep Middle"],
+  types: ["keep", "keepMiddle"],
+  option: (m) => m.type === "keepMiddle" ? "drop" : "keep",
+  pool: (m, pool) => {
+    if (m.type === "keep") {
+      removeExtremes(pool, m.end === "highest" ? "lowest" : "highest", pool.length - m.count);
+      return;
+    }
+    removeExtremes(pool, "lowest", m.count);
+    removeExtremes(pool, "highest", m.count);
+    return;
+  },
+  options: ["keep"],
+  fromOptions: (_key, value) => {
+    const options = value;
+    return [
+      ...options.highest === undefined ? [] : [{ type: "keep", end: "highest", count: options.highest }],
+      ...options.lowest === undefined ? [] : [{ type: "keep", end: "lowest", count: options.lowest }]
+    ];
+  },
+  toOptions: (m, current) => {
+    if (m.type === "keepMiddle") {
+      const drop = { ...current };
+      return {
+        ...drop,
+        lowest: (drop.lowest ?? 0) + m.count,
+        highest: (drop.highest ?? 0) + m.count
+      };
+    }
+    const keep = { ...current };
+    keep[m.end] = (keep[m.end] ?? 0) + m.count;
+    return keep;
+  }
+};
+var dropText = {
+  category: "Filter",
+  notation: (options) => {
+    const { highest, lowest, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } = options;
+    const parts = [];
+    const dropList = [];
+    if (greaterThanOrEqual !== undefined)
+      dropList.push(`>=${greaterThanOrEqual}`);
+    if (greaterThan !== undefined)
+      dropList.push(`>${greaterThan}`);
+    if (lessThanOrEqual !== undefined)
+      dropList.push(`<=${lessThanOrEqual}`);
+    if (lessThan !== undefined)
+      dropList.push(`<${lessThan}`);
+    if (exact)
+      exact.forEach((roll) => dropList.push(`${roll}`));
+    if (dropList.length > 0) {
+      parts.push(`D{${dropList.join(",")}}`);
+    }
+    if (lowest) {
+      parts.push(lowest === 1 ? "L" : `L${lowest}`);
+    }
+    if (highest) {
+      parts.push(highest === 1 ? "H" : `H${highest}`);
+    }
+    return parts.length ? parts.join("") : undefined;
+  },
+  describe: (options) => {
+    const { highest, lowest, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } = options;
+    const descriptions = [];
+    if (exact) {
+      descriptions.push(`Drop ${formatHumanList(exact)}`);
+    }
+    if (greaterThanOrEqual !== undefined) {
+      descriptions.push(`Drop greater than or equal to ${greaterThanOrEqual}`);
+    }
+    if (greaterThan !== undefined) {
+      descriptions.push(`Drop greater than ${greaterThan}`);
+    }
+    if (lessThanOrEqual !== undefined) {
+      descriptions.push(`Drop less than or equal to ${lessThanOrEqual}`);
+    }
+    if (lessThan !== undefined) {
+      descriptions.push(`Drop less than ${lessThan}`);
+    }
+    if (lowest) {
+      descriptions.push(lowest > 1 ? `Drop lowest ${lowest}` : "Drop lowest");
+    }
+    if (highest) {
+      descriptions.push(highest > 1 ? `Drop highest ${highest}` : "Drop highest");
+    }
+    return descriptions;
+  }
+};
+var keepText = {
+  category: "Filter",
+  notation: (options) => {
+    const { highest, lowest } = options;
+    const parts = [];
+    if (highest) {
+      parts.push(highest === 1 ? "K" : `K${highest}`);
+    }
+    if (lowest) {
+      parts.push(lowest === 1 ? "kl" : `kl${lowest}`);
+    }
+    return parts.length ? parts.join("") : undefined;
+  },
+  describe: (options) => {
+    const { highest, lowest } = options;
+    const descriptions = [];
+    if (highest) {
+      descriptions.push(highest > 1 ? `Keep highest ${highest}` : "Keep highest");
+    }
+    if (lowest) {
+      descriptions.push(lowest > 1 ? `Keep lowest ${lowest}` : "Keep lowest");
+    }
+    return descriptions;
+  }
+};
+
+// packages/roller/src/core/modifiers/substitute.ts
+var reroll = {
+  features: ["Reroll", "Reroll Once"],
+  types: ["reroll"],
+  option: () => "reroll",
+  pool: (m, pool, { draw, roller }) => {
+    const replacements = [];
+    const rerolled = { dice: 0 };
+    pool.forEach((face, i) => {
+      if (!anyMatch(m.conditions, face))
+        return;
+      if (m.limit !== undefined && rerolled.dice >= m.limit)
+        return;
+      rerolled.dice += 1;
+      const value = { face: roller.face(draw), attempts: 1 };
+      while (!m.once && anyMatch(m.conditions, value.face) && value.attempts < REROLL_LIMIT) {
+        value.face = roller.face(draw);
+        value.attempts += 1;
+      }
+      if (value.face !== face)
+        replacements.push({ from: Number(face), to: Number(value.face) });
+      pool[i] = value.face;
+    });
+    return { replacements };
+  },
+  options: ["reroll"],
+  fromOptions: (_key, value) => {
+    const options = value;
+    return [
+      {
+        type: "reroll",
+        conditions: conditionsOf(options),
+        once: options.once === true,
+        ...options.max === undefined ? {} : { limit: options.max }
+      }
+    ];
+  },
+  toOptions: (m, current) => {
+    const options = comparison(m.conditions, current);
+    if (m.once)
+      options.once = true;
+    if (m.limit !== undefined)
+      options.max = m.limit;
+    return options;
+  }
+};
+var unique = {
+  features: ["Unique"],
+  types: ["unique"],
+  option: () => "unique",
+  pool: (m, pool, { core, max, draw, roller }) => {
+    const faces = core.type === "faces" ? core.faces : undefined;
+    const exempt = faces?.some((f) => m.except.includes(Number(f))) ?? m.except.some((v) => v >= 1 && v <= max);
+    const distinct = faces === undefined ? max : new Set(faces).size;
+    if (!exempt && pool.length > distinct) {
+      throw new RollError(`${pool.length} dice cannot all differ on a die of ${distinct} faces (Section 6.5.3)`);
+    }
+    const replacements = [];
+    pool.forEach((face, i) => {
+      const taken = (value) => !m.except.includes(Number(value)) && pool.slice(0, i).includes(value);
+      if (!taken(face))
+        return;
+      const value = { face, attempts: 0 };
+      while (taken(value.face) && value.attempts < REROLL_LIMIT) {
+        value.face = roller.face(draw);
+        value.attempts += 1;
+      }
+      if (taken(value.face)) {
+        throw new RollError("Unique found no unique value within the reroll limit (Section 6.5.3)");
+      }
+      replacements.push({ from: Number(face), to: Number(value.face) });
+      pool[i] = value.face;
+    });
+    return { replacements };
+  },
+  options: ["unique"],
+  fromOptions: (_key, value) => value === false ? [] : [
+    {
+      type: "unique",
+      except: typeof value === "object" ? [...value.notUnique] : []
+    }
+  ],
+  toOptions: (m) => m.except.length === 0 ? true : { notUnique: [...m.except] }
+};
+var rerollText = {
+  category: "Substitute",
+  notation: (options) => {
+    const parts = formatComparisonNotation(options);
+    if (!parts.length)
+      return;
+    if (options.once && options.max === undefined) {
+      return `ro{${parts.join(",")}}`;
+    }
+    const maxSuffix = options.max ? `${options.max}` : "";
+    return `R{${parts.join(",")}}${maxSuffix}`;
+  },
+  describe: (options) => {
+    const { exact, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, max, once } = options;
+    const rerollList = [];
+    if (exact) {
+      exact.forEach((roll) => rerollList.push(`${roll}`));
+    }
+    const greaterLessList = [];
+    if (greaterThanOrEqual !== undefined) {
+      greaterLessList.push(`greater than or equal to ${greaterThanOrEqual}`);
+    }
+    if (greaterThan !== undefined) {
+      greaterLessList.push(`greater than ${greaterThan}`);
+    }
+    if (lessThanOrEqual !== undefined) {
+      greaterLessList.push(`less than or equal to ${lessThanOrEqual}`);
+    }
+    if (lessThan !== undefined) {
+      greaterLessList.push(`less than ${lessThan}`);
+    }
+    const exactList = formatHumanList(rerollList.map(Number));
+    const greaterLess = greaterLessList.join(" or ");
+    const conditions = [exactList, greaterLess].filter(Boolean).join(", ");
+    if (!conditions)
+      return [];
+    if (once && max === undefined) {
+      return [`Reroll once ${conditions}`];
+    }
+    const maxText = max !== undefined ? ` (up to ${max} dice)` : "";
+    return [`Reroll ${conditions}${maxText}`];
+  }
+};
+var uniqueText = {
+  category: "Substitute",
+  notation: (options) => {
+    if (options === true)
+      return "U";
+    if (typeof options === "object") {
+      return `U{${options.notUnique.join(",")}}`;
+    }
+    return;
+  },
+  describe: (options) => {
+    if (options === true)
+      return ["No Duplicate Rolls"];
+    if (typeof options === "object") {
+      return [`No Duplicates (except ${formatHumanList(options.notUnique)})`];
+    }
+    return [];
+  }
+};
+
+// packages/roller/src/core/modifiers/total.ts
+var count = {
+  features: ["Count", "Count Successes", "Count Failures"],
+  types: ["count"],
+  option: () => "count",
+  total: (m, pool) => {
+    const numbers = pool.map(Number);
+    const upper = m.conditions.filter((c) => c.op === ">" || c.op === ">=");
+    const lower = m.conditions.filter((c) => c.op === "<" || c.op === "<=");
+    if (upper.length > 0 && lower.length > 0) {
+      const failures = numbers.filter((v) => lower.some((c) => matches(c, v))).length;
+      const successes = numbers.filter((v) => !lower.some((c) => matches(c, v)) && m.conditions.some((c) => matches(c, v))).length;
+      return successes - failures;
+    }
+    return numbers.filter((v) => m.conditions.some((c) => matches(c, v))).length;
+  },
+  options: ["count"],
+  fromOptions: (_key, value) => [
+    { type: "count", conditions: conditionsOf(value) }
+  ],
+  toOptions: (m, current) => {
+    const deduct = m.conditions.some((c) => c.op === ">" || c.op === ">=") && m.conditions.some((c) => c.op === "<" || c.op === "<=");
+    const foundry = deduct && /^c[sf]/i.test(m.text);
+    const conditions = foundry ? m.conditions.map((c) => c.op === ">" ? { op: ">=", value: c.value + 1 } : c.op === "<" ? { op: "<=", value: c.value - 1 } : c) : m.conditions;
+    const options = comparison(conditions, current);
+    if (deduct)
+      options.deduct = true;
+    return options;
+  }
+};
+var failures = {
+  features: ["Subtract Failures", "Deduct Failures"],
+  types: ["subtractFailures", "deductFailures"],
+  option: (m) => m.type,
+  total: (m, pool) => pool.map(Number).reduce((sum, v) => sum + (anyMatch(m.conditions, v) ? m.type === "subtractFailures" ? -v : -1 : v), 0),
+  options: ["subtractFailures", "deductFailures"],
+  fromOptions: (key, value) => [
+    {
+      type: key === "deductFailures" ? "deductFailures" : "subtractFailures",
+      conditions: conditionsOf(value)
+    }
+  ],
+  toOptions: (m, current) => comparison(m.conditions, current)
+};
+var margin = {
+  features: ["Margin of Success", "Margin Below"],
+  types: ["margin", "marginBelow"],
+  option: (m) => m.type === "margin" ? "minus" : "marginBelow",
+  total: (m, _pool, total) => m.type === "margin" ? total - m.target : m.target - total,
+  options: ["marginBelow"],
+  fromOptions: (_key, value) => [{ type: "marginBelow", target: value }],
+  toOptions: (m, current) => (typeof current === "number" ? current : 0) + m.target
+};
+var sort = {
+  features: ["Sort"],
+  types: ["sort"],
+  option: () => "sort",
+  total: (m, pool, total) => {
+    pool.sort((a, b) => m.order === "ascending" ? Number(a) - Number(b) : Number(b) - Number(a));
+    return total;
+  },
+  options: ["sort"],
+  fromOptions: (_key, value) => [
+    { type: "sort", order: value === "desc" ? "descending" : "ascending" }
+  ],
+  toOptions: (m) => m.order === "ascending" ? "asc" : "desc"
+};
+var countText = {
+  category: "Reinterpret",
+  notation: (options) => {
     const parts = [];
     if (options.exact?.length) {
       parts.push(...options.exact.map((n) => `=${n}`));
@@ -582,7 +3323,7 @@ var countSchema = defineNotationSchema({
       return;
     return `#{${parts.join(",")}}`;
   },
-  toDescription: (options) => {
+  describe: (options) => {
     const descriptions = [];
     if (options.exact?.length) {
       descriptions.push(`Count dice equal to ${options.exact.join(", ")}`);
@@ -614,2023 +3355,160 @@ var countSchema = defineNotationSchema({
     }
     return descriptions;
   }
-});
-
-// packages/roller/src/notation/definitions/deductFailures.ts
-var deductFailuresPattern = /[Dd][Ff]\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\}/;
-var deductFailuresSchema = defineNotationSchema({
-  name: "deductFailures",
-  priority: 82,
-  lexemeKey: "df{..}",
+};
+var subtractFailuresText = {
   category: "Reinterpret",
-  pattern: deductFailuresPattern,
-  parse: (notation) => {
-    const match = deductFailuresPattern.exec(notation);
-    if (!match?.[1])
-      return {};
-    return { deductFailures: parseComparisonNotation(match[1]) };
-  },
-  toNotation: (options) => `df{${formatComparisonNotation(options).join(",")}}`,
-  toDescription: (options) => [
-    `Count dice showing ${formatComparisonDescription(options).join(" or ")} as -1`
-  ]
-});
-
-// packages/roller/src/notation/definitions/drop.ts
-var dropHighestPattern = /(?<![Kk])[Hh](\d+)?/g;
-var dropLowestPattern = /(?<![Kk])[Ll](\d+)?/g;
-var dropConstraintsPattern = /[Dd]\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\}/;
-var dropSchema = defineNotationSchema({
-  name: "drop",
-  priority: 65,
-  lexemeKey: "drop",
-  category: "Filter",
-  pattern: /((?<![Kk])[Hh](\d+)?|(?<![Kk])[Ll](\d+)?|[Dd]\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\})/,
-  parse: (notation) => {
-    const drop = {};
-    const highestMatches = Array.from(notation.matchAll(dropHighestPattern));
-    if (highestMatches.length > 0) {
-      drop.highest = highestMatches.reduce((sum, match) => {
-        return sum + (match[1] ? Number(match[1]) : 1);
-      }, 0);
-    }
-    const lowestMatches = Array.from(notation.matchAll(dropLowestPattern));
-    if (lowestMatches.length > 0) {
-      drop.lowest = lowestMatches.reduce((sum, match) => {
-        return sum + (match[1] ? Number(match[1]) : 1);
-      }, 0);
-    }
-    const constraintsMatch = dropConstraintsPattern.exec(notation);
-    if (constraintsMatch?.[1]) {
-      const parsed = parseComparisonNotation(constraintsMatch[1]);
-      if (parsed.greaterThan !== undefined)
-        drop.greaterThan = parsed.greaterThan;
-      if (parsed.greaterThanOrEqual !== undefined)
-        drop.greaterThanOrEqual = parsed.greaterThanOrEqual;
-      if (parsed.lessThan !== undefined)
-        drop.lessThan = parsed.lessThan;
-      if (parsed.lessThanOrEqual !== undefined)
-        drop.lessThanOrEqual = parsed.lessThanOrEqual;
-      if (parsed.exact)
-        drop.exact = parsed.exact;
-    }
-    return hasConditions(drop) || drop.highest !== undefined || drop.lowest !== undefined ? { drop } : {};
-  },
-  toNotation: (options) => {
-    const { highest, lowest, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } = options;
-    const parts = [];
-    const dropList = [];
-    if (greaterThanOrEqual !== undefined)
-      dropList.push(`>=${greaterThanOrEqual}`);
-    if (greaterThan !== undefined)
-      dropList.push(`>${greaterThan}`);
-    if (lessThanOrEqual !== undefined)
-      dropList.push(`<=${lessThanOrEqual}`);
-    if (lessThan !== undefined)
-      dropList.push(`<${lessThan}`);
-    if (exact)
-      exact.forEach((roll) => dropList.push(`${roll}`));
-    if (dropList.length > 0) {
-      parts.push(`D{${dropList.join(",")}}`);
-    }
-    if (lowest) {
-      parts.push(lowest === 1 ? "L" : `L${lowest}`);
-    }
-    if (highest) {
-      parts.push(highest === 1 ? "H" : `H${highest}`);
-    }
-    return parts.length ? parts.join("") : undefined;
-  },
-  toDescription: (options) => {
-    const { highest, lowest, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } = options;
-    const descriptions = [];
-    if (exact) {
-      descriptions.push(`Drop ${formatHumanList(exact)}`);
-    }
-    if (greaterThanOrEqual !== undefined) {
-      descriptions.push(`Drop greater than or equal to ${greaterThanOrEqual}`);
-    }
-    if (greaterThan !== undefined) {
-      descriptions.push(`Drop greater than ${greaterThan}`);
-    }
-    if (lessThanOrEqual !== undefined) {
-      descriptions.push(`Drop less than or equal to ${lessThanOrEqual}`);
-    }
-    if (lessThan !== undefined) {
-      descriptions.push(`Drop less than ${lessThan}`);
-    }
-    if (lowest) {
-      descriptions.push(lowest > 1 ? `Drop lowest ${lowest}` : "Drop lowest");
-    }
-    if (highest) {
-      descriptions.push(highest > 1 ? `Drop highest ${highest}` : "Drop highest");
-    }
-    return descriptions;
-  }
-});
-
-// packages/roller/src/notation/definitions/explode.ts
-var explodePattern = /!(?!!|[pPiIoO]|\d|[sS]\{|[rR](?![oO]?\{))(\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\})?/;
-var explodeParsePattern = new RegExp(`(?<!!)${explodePattern.source}`);
-var explodeSchema = defineNotationSchema({
-  name: "explode",
-  priority: 50,
-  lexemeKey: "!",
-  category: "Generate",
-  pattern: explodePattern,
-  parse: (notation) => {
-    const match = explodeParsePattern.exec(notation);
-    if (!match)
-      return {};
-    const conditionBlock = match[2];
-    if (conditionBlock) {
-      const parsed = parseComparisonNotation(conditionBlock);
-      if (hasConditions(parsed)) {
-        return { explode: parsed };
-      }
-    }
-    return { explode: true };
-  },
-  toNotation: (options) => {
-    if (options === true)
-      return "!";
-    if (typeof options === "object") {
-      const parts = formatComparisonNotation(options);
-      if (!parts.length)
-        return "!";
-      return `!{${parts.join(",")}}`;
-    }
-    return;
-  },
-  toDescription: (options) => {
-    if (!options)
-      return [];
-    if (options === true)
-      return ["Exploding Dice"];
-    if (typeof options === "object") {
-      const conditions = formatComparisonDescription(options);
-      if (conditions.length === 0)
-        return ["Exploding Dice"];
-      return [`Exploding Dice on ${conditions.join(" or ")}`];
-    }
-    return ["Exploding Dice"];
-  }
-});
-
-// packages/roller/src/notation/definitions/explodeLimit.ts
-var explodeLimitPattern = /!([1-9]\d*)(\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\})?/;
-var explodeLimitSchema = defineNotationSchema({
-  name: "explodeLimit",
-  priority: 57,
-  lexemeKey: "!N",
-  category: "Generate",
-  pattern: explodeLimitPattern,
-  parse: (notation) => {
-    const match = explodeLimitPattern.exec(notation);
-    if (!match)
-      return {};
-    const limit = Number(match[1]);
-    const conditionBlock = match[3];
-    const on = conditionBlock ? parseComparisonNotation(conditionBlock) : undefined;
-    return {
-      explodeLimit: on !== undefined && hasConditions(on) ? { limit, on } : { limit }
-    };
-  },
-  toNotation: (options) => {
-    const parts = options.on === undefined ? [] : formatComparisonNotation(options.on);
-    return parts.length === 0 ? `!${options.limit}` : `!${options.limit}{${parts.join(",")}}`;
-  },
-  toDescription: (options) => {
-    const conditions = options.on === undefined ? [] : formatComparisonDescription(options.on);
-    const dice = options.limit === 1 ? "die" : "dice";
-    return conditions.length === 0 ? [`Exploding Dice, at most ${options.limit} new ${dice}`] : [`Exploding Dice on ${conditions.join(" or ")}, at most ${options.limit} new ${dice}`];
-  }
-});
-
-// packages/roller/src/notation/definitions/explodeOnce.ts
-var explodeOncePattern = /![Oo](\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\})?/;
-var explodeOnceSchema = defineNotationSchema({
-  name: "explodeOnce",
-  priority: 56,
-  lexemeKey: "!o",
-  category: "Generate",
-  pattern: explodeOncePattern,
-  parse: (notation) => {
-    const match = explodeOncePattern.exec(notation);
-    if (!match)
-      return {};
-    const conditionBlock = match[2];
-    if (conditionBlock) {
-      const parsed = parseComparisonNotation(conditionBlock);
-      if (hasConditions(parsed))
-        return { explodeOnce: parsed };
-    }
-    return { explodeOnce: true };
-  },
-  toNotation: (options) => {
-    if (options === true)
-      return "!o";
-    if (typeof options === "object") {
-      const parts = formatComparisonNotation(options);
-      return parts.length === 0 ? "!o" : `!o{${parts.join(",")}}`;
-    }
-    return;
-  },
-  toDescription: (options) => {
-    if (!options)
-      return [];
-    const conditions = typeof options === "object" ? formatComparisonDescription(options) : [];
-    return conditions.length === 0 ? ["Explode each die once"] : [`Explode each die once on ${conditions.join(" or ")}`];
-  }
-});
-
-// packages/roller/src/notation/definitions/explodeSequence.ts
-var explodeSequencePattern = /![sS]\{[1-9]\d*(?:,[1-9]\d*)*\}/;
-var explodeSequenceSchema = defineNotationSchema({
-  name: "explodeSequence",
-  priority: 53,
-  lexemeKey: "!s",
-  category: "Generate",
-  pattern: /![sS]\{[1-9]\d*(?:,[1-9]\d*)*\}|![iI]|![rR](?![oO]?\{)/,
-  parse: (notation) => {
-    const match = explodeSequencePattern.exec(notation);
-    if (!match)
-      return {};
-    const inner = match[0].slice(3, -1);
-    const sequence = inner.split(",").map(Number);
-    return { explodeSequence: sequence };
-  },
-  toNotation: (options) => {
-    if (!Array.isArray(options) || options.length === 0)
-      return;
-    return `!s{${options.join(",")}}`;
-  },
-  toDescription: (options) => {
-    if (!Array.isArray(options) || options.length === 0)
-      return [];
-    const parts = options.map((s) => `d${s}`);
-    return [`Explode through sequence: ${parts.join(", ")}`];
-  }
-});
-
-// packages/roller/src/notation/definitions/integerDivide.ts
-var integerDividePattern = /\/\/([1-9]\d*)/;
-var integerDivideSchema = defineNotationSchema({
-  name: "integerDivide",
-  priority: 93,
-  lexemeKey: "//",
-  category: "Scale",
-  pattern: integerDividePattern,
-  parse: (notation) => {
-    const match = integerDividePattern.exec(notation);
-    if (!match)
-      return {};
-    return { integerDivide: Number(match[1]) };
-  },
-  toNotation: (options) => {
-    return `//${options}`;
-  },
-  toDescription: (options) => {
-    return [`Integer divide by ${options}`];
-  }
-});
-
-// packages/roller/src/notation/definitions/keep.ts
-var keepMiddlePattern = /[Kk][Mm](\d+)?/;
-var keepHighestPattern = /[Kk][Hh]?(?![LlMm])(\d+)?/;
-var keepLowestPattern = /[Kk][Ll](\d+)?/i;
-var keepSchema = defineNotationSchema({
-  name: "keep",
-  priority: 66,
-  lexemeKey: "K",
-  category: "Filter",
-  pattern: /[Kk]([LlMmHh])?([1-9]\d*)?/,
-  parse: (notation) => {
-    const result = {};
-    const middleMatch = keepMiddlePattern.exec(notation);
-    if (middleMatch) {
-      const count = middleMatch[1] ? Number(middleMatch[1]) : 1;
-      result.drop = { lowest: count, highest: count };
-    }
-    const keep = {};
-    const lowestMatch = keepLowestPattern.exec(notation);
-    if (lowestMatch)
-      keep.lowest = lowestMatch[1] ? Number(lowestMatch[1]) : 1;
-    const highestMatch = keepHighestPattern.exec(notation);
-    if (highestMatch)
-      keep.highest = highestMatch[1] ? Number(highestMatch[1]) : 1;
-    if (lowestMatch || highestMatch)
-      result.keep = keep;
-    return result;
-  },
-  toNotation: (options) => {
-    const { highest, lowest } = options;
-    const parts = [];
-    if (highest) {
-      parts.push(highest === 1 ? "K" : `K${highest}`);
-    }
-    if (lowest) {
-      parts.push(lowest === 1 ? "kl" : `kl${lowest}`);
-    }
-    return parts.length ? parts.join("") : undefined;
-  },
-  toDescription: (options) => {
-    const { highest, lowest } = options;
-    const descriptions = [];
-    if (highest) {
-      descriptions.push(highest > 1 ? `Keep highest ${highest}` : "Keep highest");
-    }
-    if (lowest) {
-      descriptions.push(lowest > 1 ? `Keep lowest ${lowest}` : "Keep lowest");
-    }
-    return descriptions;
-  }
-});
-
-// packages/roller/src/notation/definitions/marginBelow.ts
-var marginBelowPattern = /[Mm][Ss]\{<=?(\d+)\}/;
-var marginBelowSchema = defineNotationSchema({
-  name: "marginBelow",
-  priority: 92,
-  lexemeKey: "ms{<..}",
-  category: "Scale",
-  pattern: marginBelowPattern,
-  parse: (notation) => {
-    const match = marginBelowPattern.exec(notation);
-    if (!match)
-      return {};
-    return { marginBelow: Number(match[1]) };
-  },
-  toNotation: (options) => `ms{<${options}}`,
-  toDescription: (options) => [`Margin below ${options}: ${options} minus the total`]
-});
-
-// packages/roller/src/notation/definitions/arithmetic.ts
-function createArithmeticNotation(config) {
-  const { name, priority, operator, verb } = config;
-  const escapedOperator = operator === "+" ? "\\+" : "-";
-  const pattern = new RegExp(`${escapedOperator}(\\d+)`);
-  const globalPattern = new RegExp(`${escapedOperator}(\\d+)`, "g");
-  return defineNotationSchema({
-    name,
-    priority,
-    lexemeKey: operator,
-    category: "Scale",
-    pattern,
-    parse: (notation) => {
-      const matches = Array.from(notation.matchAll(globalPattern));
-      if (matches.length === 0)
-        return {};
-      const total = matches.reduce((sum, match) => sum + Number(match[1]), 0);
-      const result = {
-        [name]: total
-      };
-      return result;
-    },
-    toNotation: (options) => {
-      if (name === "plus" && options < 0) {
-        return `-${Math.abs(options)}`;
-      }
-      return `${operator}${options}`;
-    },
-    toDescription: (options) => {
-      return [`${verb} ${options}`];
-    }
-  });
-}
-
-// packages/roller/src/notation/definitions/minus.ts
-var minusSchema = createArithmeticNotation({
-  name: "minus",
-  priority: 91,
-  operator: "-",
-  verb: "Subtract"
-});
-
-// packages/roller/src/notation/definitions/modulo.ts
-var moduloPattern = /%([1-9]\d*)/;
-var moduloSchema = defineNotationSchema({
-  name: "modulo",
-  priority: 94,
-  lexemeKey: "%",
-  category: "Scale",
-  pattern: moduloPattern,
-  parse: (notation) => {
-    const match = moduloPattern.exec(notation);
-    if (!match)
-      return {};
-    return { modulo: Number(match[1]) };
-  },
-  toNotation: (options) => {
-    return `%${options}`;
-  },
-  toDescription: (options) => {
-    return [`Modulo ${options}`];
-  }
-});
-
-// packages/roller/src/notation/definitions/multiply.ts
-var multiplyPattern = /(?<!\*)\*(?!\*)(\d+)/;
-var multiplySchema = defineNotationSchema({
-  name: "multiply",
-  priority: 85,
-  lexemeKey: "*",
-  category: "Scale",
-  pattern: multiplyPattern,
-  parse: (notation) => {
-    const match = multiplyPattern.exec(notation);
-    if (!match)
-      return {};
-    return { multiply: Number(match[1]) };
-  },
-  toNotation: (options) => {
-    return `*${options}`;
-  },
-  toDescription: (options) => {
-    return [`Multiply dice by ${options}`];
-  }
-});
-
-// packages/roller/src/notation/definitions/multiplyTotal.ts
-var multiplyTotalPattern = /\*\*(\d+)/;
-var multiplyTotalSchema = defineNotationSchema({
-  name: "multiplyTotal",
-  priority: 100,
-  lexemeKey: "**",
-  category: "Scale",
-  pattern: multiplyTotalPattern,
-  parse: (notation) => {
-    const match = multiplyTotalPattern.exec(notation);
-    if (!match)
-      return {};
-    return { multiplyTotal: Number(match[1]) };
-  },
-  toNotation: (options) => {
-    return `**${options}`;
-  },
-  toDescription: (options) => {
-    return [`Multiply total by ${options}`];
-  }
-});
-
-// packages/roller/src/notation/definitions/penetrate.ts
-var penetratePattern = /!p(\d+)?(\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\})?/i;
-var penetrateSchema = defineNotationSchema({
-  name: "penetrate",
-  priority: 52,
-  lexemeKey: "!p",
-  category: "Accumulate",
-  pattern: penetratePattern,
-  parse: (notation) => {
-    const match = penetratePattern.exec(notation);
-    if (!match)
-      return {};
-    const depth = match[1];
-    const conditionBlock = match[3];
-    if (conditionBlock) {
-      const parsed = parseComparisonNotation(conditionBlock);
-      if (hasConditions(parsed)) {
-        return { penetrate: parsed };
-      }
-    }
-    if (depth !== undefined) {
-      return { penetrate: Number(depth) };
-    }
-    return { penetrate: true };
-  },
-  toNotation: (options) => {
-    if (options === true)
-      return "!p";
-    if (typeof options === "number")
-      return `!p${options}`;
-    if (typeof options === "object") {
-      const parts = formatComparisonNotation(options);
-      if (!parts.length)
-        return "!p";
-      return `!p{${parts.join(",")}}`;
-    }
-    return;
-  },
-  toDescription: (options) => {
-    if (options === true)
-      return ["Penetrating Dice"];
-    if (options === 0)
-      return ["Penetrating Dice (unlimited)"];
-    if (typeof options === "number")
-      return [`Penetrating Dice (max ${options} times)`];
-    if (typeof options === "object") {
-      const conditions = formatComparisonDescription(options);
-      if (conditions.length === 0)
-        return ["Penetrating Dice"];
-      return [`Penetrating Dice on ${conditions.join(" or ")}`];
-    }
-    return [];
-  }
-});
-
-// packages/roller/src/notation/definitions/plus.ts
-var plusSchema = createArithmeticNotation({
-  name: "plus",
-  priority: 90,
-  operator: "+",
-  verb: "Add"
-});
-
-// packages/roller/src/notation/definitions/replace.ts
-var replacePattern = /[Vv]\{((?:>=|<=|>|<)?\d+=\d+(?:,(?:>=|<=|>|<)?\d+=\d+)*)\}/;
-var replaceSchema = defineNotationSchema({
-  name: "replace",
-  priority: 30,
-  lexemeKey: "V{..}",
-  category: "Map",
-  pattern: replacePattern,
-  parse: (notation) => {
-    const match = replacePattern.exec(notation);
-    if (!match)
-      return {};
-    const content = match[1];
-    if (!content)
-      return {};
-    const parts = content.split(",");
-    const replacements = parts.map((part) => {
-      const fromToMatch = /^((?:>=|<=|>|<)?\d+)=(\d+)$/.exec(part);
-      if (!fromToMatch?.[1] || !fromToMatch[2])
-        return { from: 0, to: 0 };
-      const [, fromStr, toStr] = fromToMatch;
-      const from = fromStr.startsWith(">=") ? { greaterThanOrEqual: Number(fromStr.slice(2)) } : fromStr.startsWith("<=") ? { lessThanOrEqual: Number(fromStr.slice(2)) } : fromStr.startsWith(">") ? { greaterThan: Number(fromStr.slice(1)) } : fromStr.startsWith("<") ? { lessThan: Number(fromStr.slice(1)) } : Number(fromStr);
-      return { from, to: Number(toStr) };
-    });
-    return { replace: replacements };
-  },
-  toNotation: (options) => {
-    const rules = Array.isArray(options) ? options : [options];
-    const notations = rules.map(({ from, to }) => {
-      if (typeof from === "object") {
-        const comparisons = formatComparisonNotation(from);
-        return comparisons.map((comp) => `${comp}=${to}`).join(",");
-      }
-      return `${from}=${to}`;
-    });
-    return notations.length ? `V{${notations.join(",")}}` : undefined;
-  },
-  toDescription: (options) => {
-    const rules = Array.isArray(options) ? options : [options];
-    return rules.map(({ from, to }) => {
-      if (typeof from === "object") {
-        const comparisons = formatComparisonDescription(from);
-        return `Replace ${comparisons.join(" and ")} with ${to}`;
-      }
-      return `Replace ${from} with ${to}`;
-    });
-  }
-});
-
-// packages/roller/src/notation/definitions/reroll.ts
-var comparisonGroup = "((?:>=|<=|>|<|=)?\\d+(?:,(?:>=|<=|>|<|=)?\\d+)*)";
-var rerollPattern = new RegExp(`[Rr][Oo]\\{${comparisonGroup}\\}|[Rr]\\{${comparisonGroup}\\}(\\d+)?`, "g");
-var rerollSchema = defineNotationSchema({
-  name: "reroll",
-  priority: 40,
-  lexemeKey: "R{..}",
-  category: "Substitute",
-  pattern: /[Rr](?:[Oo]\{(?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*\}|\{(?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*\}(?:[1-9]\d*)?)/,
-  parse: (notation) => {
-    const matches = Array.from(notation.matchAll(rerollPattern));
-    if (matches.length === 0)
-      return {};
-    const reroll = {};
-    for (const match of matches) {
-      const isRerollOnce = match[1] !== undefined;
-      const conditions = isRerollOnce ? match[1] : match[2];
-      const maxCount = !isRerollOnce && match[3] ? Number(match[3]) : undefined;
-      if (isRerollOnce)
-        reroll.once = true;
-      if (maxCount !== undefined) {
-        reroll.max = maxCount;
-      }
-      if (conditions) {
-        const parsed = parseComparisonNotation(conditions);
-        if (parsed.greaterThan !== undefined)
-          reroll.greaterThan = parsed.greaterThan;
-        if (parsed.greaterThanOrEqual !== undefined)
-          reroll.greaterThanOrEqual = parsed.greaterThanOrEqual;
-        if (parsed.lessThan !== undefined)
-          reroll.lessThan = parsed.lessThan;
-        if (parsed.lessThanOrEqual !== undefined)
-          reroll.lessThanOrEqual = parsed.lessThanOrEqual;
-        if (parsed.exact)
-          reroll.exact = [...reroll.exact ?? [], ...parsed.exact];
-      }
-    }
-    return hasConditions(reroll) || reroll.max !== undefined || reroll.once ? { reroll } : {};
-  },
-  toNotation: (options) => {
-    const parts = formatComparisonNotation(options);
-    if (!parts.length)
-      return;
-    if (options.once && options.max === undefined) {
-      return `ro{${parts.join(",")}}`;
-    }
-    const maxSuffix = options.max ? `${options.max}` : "";
-    return `R{${parts.join(",")}}${maxSuffix}`;
-  },
-  toDescription: (options) => {
-    const { exact, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, max, once } = options;
-    const rerollList = [];
-    if (exact) {
-      exact.forEach((roll) => rerollList.push(`${roll}`));
-    }
-    const greaterLessList = [];
-    if (greaterThanOrEqual !== undefined) {
-      greaterLessList.push(`greater than or equal to ${greaterThanOrEqual}`);
-    }
-    if (greaterThan !== undefined) {
-      greaterLessList.push(`greater than ${greaterThan}`);
-    }
-    if (lessThanOrEqual !== undefined) {
-      greaterLessList.push(`less than or equal to ${lessThanOrEqual}`);
-    }
-    if (lessThan !== undefined) {
-      greaterLessList.push(`less than ${lessThan}`);
-    }
-    const exactList = formatHumanList(rerollList.map(Number));
-    const greaterLess = greaterLessList.join(" or ");
-    const conditions = [exactList, greaterLess].filter(Boolean).join(", ");
-    if (!conditions)
-      return [];
-    if (once && max === undefined) {
-      return [`Reroll once ${conditions}`];
-    }
-    const maxText = max !== undefined ? ` (up to ${max} dice)` : "";
-    return [`Reroll ${conditions}${maxText}`];
-  }
-});
-
-// packages/roller/src/notation/definitions/sort.ts
-var sortPattern = /[Ss]([Aa]|[Dd])(?![{\d])/;
-var sortSchema = defineNotationSchema({
-  name: "sort",
-  priority: 95,
-  lexemeKey: "sort",
-  category: "Order",
-  pattern: sortPattern,
-  parse: (notation) => {
-    const match = sortPattern.exec(notation);
-    if (!match)
-      return {};
-    const direction = match[1];
-    if (direction === "d" || direction === "D") {
-      return { sort: "desc" };
-    }
-    return { sort: "asc" };
-  },
-  toNotation: (options) => {
-    return options === "desc" ? "sd" : "sa";
-  },
-  toDescription: (options) => {
-    return [options === "desc" ? "Sort descending" : "Sort ascending"];
-  }
-});
-
-// packages/roller/src/notation/definitions/subtractFailures.ts
-var subtractFailuresPattern = /[Ss][Ff]\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\}/;
-var subtractFailuresSchema = defineNotationSchema({
-  name: "subtractFailures",
-  priority: 81,
-  lexemeKey: "sf{..}",
-  category: "Reinterpret",
-  pattern: subtractFailuresPattern,
-  parse: (notation) => {
-    const match = subtractFailuresPattern.exec(notation);
-    if (!match?.[1])
-      return {};
-    return { subtractFailures: parseComparisonNotation(match[1]) };
-  },
-  toNotation: (options) => `sf{${formatComparisonNotation(options).join(",")}}`,
-  toDescription: (options) => [
+  notation: (options) => `sf{${formatComparisonNotation(options).join(",")}}`,
+  describe: (options) => [
     `Subtract dice showing ${formatComparisonDescription(options).join(" or ")} from the total`
   ]
-});
-
-// packages/roller/src/notation/definitions/unique.ts
-var uniquePattern = /[Uu](?:\{(\d+(?:,\d+)*)\})?/;
-var uniqueSchema = defineNotationSchema({
-  name: "unique",
-  priority: 60,
-  lexemeKey: "U",
-  category: "Substitute",
-  pattern: uniquePattern,
-  parse: (notation) => {
-    const match = uniquePattern.exec(notation);
-    if (!match)
-      return {};
-    if (!match[1]) {
-      return { unique: true };
-    }
-    const exceptions = match[1].split(",").map(Number).filter((n) => !isNaN(n));
-    return { unique: { notUnique: exceptions } };
+};
+var deductFailuresText = {
+  category: "Reinterpret",
+  notation: (options) => `df{${formatComparisonNotation(options).join(",")}}`,
+  describe: (options) => [
+    `Count dice showing ${formatComparisonDescription(options).join(" or ")} as -1`
+  ]
+};
+var marginBelowText = {
+  category: "Scale",
+  notation: (options) => `ms{<${options}}`,
+  describe: (options) => [`Margin below ${options}: ${options} minus the total`]
+};
+var sortText = {
+  category: "Order",
+  notation: (options) => {
+    return options === "desc" ? "sd" : "sa";
   },
-  toNotation: (options) => {
-    if (options === true)
-      return "U";
-    if (typeof options === "object") {
-      return `U{${options.notUnique.join(",")}}`;
-    }
-    return;
-  },
-  toDescription: (options) => {
-    if (options === true)
-      return ["No Duplicate Rolls"];
-    if (typeof options === "object") {
-      return [`No Duplicates (except ${formatHumanList(options.notUnique)})`];
-    }
-    return [];
+  describe: (options) => {
+    return [options === "desc" ? "Sort descending" : "Sort ascending"];
   }
-});
+};
 
-// packages/roller/src/notation/definitions/wildDie.ts
-var wildDiePattern = /[Ww](?![{])/;
-var wildDieSchema = defineNotationSchema({
-  name: "wildDie",
-  priority: 55,
-  lexemeKey: "W",
-  category: "Dispatch",
-  pattern: wildDiePattern,
-  parse: (notation) => {
-    const match = wildDiePattern.exec(notation);
-    if (!match)
-      return {};
-    return { wildDie: true };
+// packages/roller/src/core/modifiers/arithmetic.ts
+var integerDivideText = {
+  category: "Scale",
+  notation: (options) => {
+    return `//${options}`;
   },
-  toNotation: (options) => {
-    if (options)
-      return "W";
-    return;
-  },
-  toDescription: (options) => {
-    if (options)
-      return ["Wild Die (compound on max, penalty on 1)"];
-    return [];
+  describe: (options) => {
+    return [`Integer divide by ${options}`];
   }
-});
+};
+var moduloText = {
+  category: "Scale",
+  notation: (options) => {
+    return `%${options}`;
+  },
+  describe: (options) => {
+    return [`Modulo ${options}`];
+  }
+};
+var multiplyText = {
+  category: "Scale",
+  notation: (options) => {
+    return `*${options}`;
+  },
+  describe: (options) => {
+    return [`Multiply dice by ${options}`];
+  }
+};
+var multiplyTotalText = {
+  category: "Scale",
+  notation: (options) => {
+    return `**${options}`;
+  },
+  describe: (options) => {
+    return [`Multiply total by ${options}`];
+  }
+};
+var plusText = {
+  category: "Scale",
+  notation: (options) => options < 0 ? `-${Math.abs(options)}` : `+${options}`,
+  describe: (options) => [`Add ${options}`]
+};
+var minusText = {
+  category: "Scale",
+  notation: (options) => `-${options}`,
+  describe: (options) => [`Subtract ${options}`]
+};
 
-// packages/roller/src/notation/definitions/index.ts
-var MODIFIER_SCHEMAS = Object.values({
-  cap: capSchema,
-  compound: compoundSchema,
-  count: countSchema,
-  deductFailures: deductFailuresSchema,
-  drop: dropSchema,
-  explode: explodeSchema,
-  explodeLimit: explodeLimitSchema,
-  explodeOnce: explodeOnceSchema,
-  explodeSequence: explodeSequenceSchema,
-  integerDivide: integerDivideSchema,
-  keep: keepSchema,
-  marginBelow: marginBelowSchema,
-  minus: minusSchema,
-  modulo: moduloSchema,
-  multiply: multiplySchema,
-  multiplyTotal: multiplyTotalSchema,
-  penetrate: penetrateSchema,
-  plus: plusSchema,
-  replace: replaceSchema,
-  reroll: rerollSchema,
-  sort: sortSchema,
-  subtractFailures: subtractFailuresSchema,
-  unique: uniqueSchema,
-  wildDie: wildDieSchema
-}).sort((a, b) => a.priority - b.priority);
-var SCHEMAS_BY_NAME = new Map(MODIFIER_SCHEMAS.map((schema) => [schema.name, schema]));
+// packages/roller/src/core/modifiers/index.ts
+var MODULES = [
+  cap,
+  replace,
+  reroll,
+  unique,
+  explode,
+  explodeOnce,
+  compound,
+  explodeSequence,
+  wild,
+  drop,
+  keep,
+  count,
+  failures,
+  margin,
+  sort
+];
+var BY_TYPE = new Map(MODULES.flatMap((module) => module.types.map((type) => [type, module])));
+function moduleOf(m) {
+  const module = BY_TYPE.get(m.type);
+  if (module === undefined)
+    throw new Error(`No module runs the "${m.type}" modifier`);
+  return module;
+}
+var BY_OPTION = new Map(MODULES.flatMap((module) => module.options.map((key) => [key, module])));
+function moduleOfOption(key) {
+  return BY_OPTION.get(key);
+}
+var TEXT = {
+  cap: capText,
+  replace: replaceText,
+  reroll: rerollText,
+  unique: uniqueText,
+  explode: explodeText,
+  explodeLimit: explodeLimitText,
+  explodeOnce: explodeOnceText,
+  compound: compoundText,
+  penetrate: penetrateText,
+  explodeSequence: explodeSequenceText,
+  wildDie: wildDieText,
+  drop: dropText,
+  keep: keepText,
+  count: countText,
+  subtractFailures: subtractFailuresText,
+  deductFailures: deductFailuresText,
+  marginBelow: marginBelowText,
+  sort: sortText,
+  plus: plusText,
+  minus: minusText,
+  multiply: multiplyText,
+  integerDivide: integerDivideText,
+  modulo: moduloText,
+  multiplyTotal: multiplyTotalText
+};
+
+// packages/roller/src/core/text.ts
 var AFTER_POOL = new Set(["Scale", "Reinterpret", "Order"]);
-function modifiersInOrder(modifiers) {
-  const set = Object.keys(modifiers).flatMap((name) => {
-    const schema = SCHEMAS_BY_NAME.get(name);
-    return schema !== undefined && modifiers[name] !== undefined ? [schema] : [];
+function inOrder(modifiers) {
+  const set = Object.keys(modifiers).flatMap((key) => {
+    const text = TEXT[key];
+    return text !== undefined && modifiers[key] !== undefined ? [{ key, text }] : [];
   });
   return [
-    ...set.filter((schema) => !AFTER_POOL.has(schema.category)),
-    ...set.filter((schema) => AFTER_POOL.has(schema.category))
+    ...set.filter((e) => !AFTER_POOL.has(e.text.category)),
+    ...set.filter((e) => AFTER_POOL.has(e.text.category))
   ];
 }
-
-// packages/roller/src/notation/lexer/specs.ts
-function sticky(pattern) {
-  const flags = pattern.flags.replace(/[gy]/g, "");
-  return new RegExp(pattern.source, `${flags.includes("i") ? flags : `${flags}i`}y`);
-}
-function specOf(schema) {
-  return {
-    key: schema.lexemeKey,
-    category: schema.category,
-    schema,
-    matcher: sticky(schema.pattern)
-  };
-}
-var marginOfSuccess = {
-  key: "ms{..}",
-  category: "Scale",
-  schema: minusSchema,
-  matcher: /[Mm][Ss]\{\d+\}/iy
-};
-var MODIFIER_SPECS = [
-  ...[...MODIFIER_SCHEMAS, countSuccessesSchema, countFailuresSchema].map(specOf),
-  marginOfSuccess
-].sort((a, b) => a.schema.priority - b.schema.priority);
-var POOL_SPECS = [
-  { key: "DDN", kind: "draw", matcher: new RegExp(`(\\d*)${DIE_MARKER_DRAW}`, "iy") },
-  { key: "d%", kind: "percentile", matcher: new RegExp(`(\\d*)${DIE_MARKER_PERCENTILE}`, "iy") },
-  { key: "dc", kind: "coin", matcher: new RegExp(`(\\d*)${DIE_MARKER_COIN}`, "iy") },
-  { key: "dF", kind: "fate", matcher: new RegExp(`(\\d*)${DIE_MARKER_FATE}`, "iy") },
-  { key: "d{...}", kind: "custom", matcher: new RegExp(`(\\d*)${DIE_MARKER_CUSTOM_FACES}`, "iy") },
-  { key: "gN", kind: "geometric", matcher: new RegExp(`(\\d*)${DIE_MARKER_GEOMETRIC}`, "iy") },
-  { key: "zN", kind: "zeroBias", matcher: new RegExp(`(\\d*)${DIE_MARKER_ZERO_BIAS}`, "iy") },
-  { key: "xDN", kind: "standard", matcher: /(\d*)[Dd](\d+)/y }
-];
-
-// packages/roller/src/notation/lexer/scan.ts
-function scanPoolAt(input, pos, isStart) {
-  const first = input[pos];
-  const signed = first === "+" || first === "-";
-  if (!signed && !isStart)
-    return null;
-  const sign = signed ? first : "";
-  const bodyStart = signed ? pos + 1 : pos;
-  for (const spec of POOL_SPECS) {
-    spec.matcher.lastIndex = bodyStart;
-    const m = spec.matcher.exec(input);
-    if (m?.index === bodyStart) {
-      const end = spec.matcher.lastIndex;
-      return { text: input.slice(pos, end), key: spec.key, kind: spec.kind, sign, end };
-    }
-  }
-  return null;
-}
-function scanModifierAt(input, pos) {
-  for (const spec of MODIFIER_SPECS) {
-    spec.matcher.lastIndex = pos;
-    const m = spec.matcher.exec(input);
-    if (m?.index === pos) {
-      return { text: m[0], key: spec.key, category: spec.category, end: spec.matcher.lastIndex };
-    }
-  }
-  return null;
-}
-var REPEAT_MATCHER = /[Xx][1-9]\d*/y;
-function matchAnnotationAt(input, pos, state) {
-  if (input.charCodeAt(pos) !== 91)
-    return null;
-  if (pos >= state.noCloseBracketFrom)
-    return null;
-  const close = input.indexOf("]", pos + 1);
-  if (close === -1) {
-    state.noCloseBracketFrom = pos;
-    return null;
-  }
-  if (close === pos + 1)
-    return null;
-  return input.slice(pos, close + 1);
-}
-function matchAt(matcher, input, pos) {
-  matcher.lastIndex = pos;
-  const m = matcher.exec(input);
-  return m?.index === pos ? m[0] : null;
-}
-function appendUnknown(lexemes, char, cursor) {
-  const last = lexemes[lexemes.length - 1];
-  if (last?.role === "unknown") {
-    lexemes[lexemes.length - 1] = { ...last, text: last.text + char, end: cursor + 1 };
-  } else {
-    lexemes.push({
-      text: char,
-      key: "unknown",
-      category: "unknown",
-      start: cursor,
-      end: cursor + 1,
-      role: "unknown"
-    });
-  }
-}
-var OPERATOR = /\*\*|\*|\/\/|%|\+|-/y;
-var NUMBER = /\d+/y;
-var SPACE = /[ \t\r\n]+/y;
-function lastSignificant(lexemes) {
-  return lexemes.findLast((t) => t.role !== "space");
-}
-function expectsOperand(lexemes) {
-  const last = lastSignificant(lexemes);
-  return last === undefined || last.role === "operator" || last.role === "open" || last.role === "separator";
-}
-function push(lexemes, text, start, role, key, category) {
-  lexemes.push({ text, key, category, start, end: start + text.length, role });
-  return start + text.length;
-}
-function operandFollows(input, pos) {
-  const next = input[pos];
-  return next === "(" || next === "{" || next !== undefined && /[ \t\r\n]/.test(next) || scanPoolAt(input, pos, true) !== null;
-}
-function scanStep(input, cursor, lexemes, annotationState) {
-  const space = matchAt(SPACE, input, cursor);
-  if (space)
-    return push(lexemes, space, cursor, "space", " ", "Special");
-  const operand = expectsOperand(lexemes);
-  const char = input[cursor];
-  if (operand) {
-    const signAfterOperator = lastSignificant(lexemes)?.role === "operator" && /^[+-]$/.test(char ?? "");
-    const pool = signAfterOperator ? null : scanPoolAt(input, cursor, true);
-    if (pool) {
-      lexemes.push({
-        text: pool.text,
-        key: pool.kind === "standard" ? "xDN" : pool.key,
-        category: pool.kind === "standard" ? "Core" : "Special",
-        start: cursor,
-        end: pool.end,
-        role: "pool",
-        poolKind: pool.kind,
-        sign: pool.sign
-      });
-      return pool.end;
-    }
-    if (char === "(")
-      return push(lexemes, char, cursor, "open", "(", "Scale");
-    if (char === "{")
-      return push(lexemes, char, cursor, "open", "{", "Filter");
-    const number = matchAt(NUMBER, input, cursor);
-    if (number)
-      return push(lexemes, number, cursor, "number", "N", "Scale");
-    if (char === "+" || char === "-") {
-      if (signAfterOperator) {
-        appendUnknown(lexemes, char, cursor);
-        return cursor + 1;
-      }
-      return push(lexemes, char, cursor, "operator", char, "Scale");
-    }
-  } else {
-    const nextIsSign = char === "+" || char === "-";
-    const pool = nextIsSign ? scanPoolAt(input, cursor, false) : null;
-    if (pool) {
-      lexemes.push({
-        text: pool.text,
-        key: pool.kind === "standard" ? "xDN" : pool.key,
-        category: pool.kind === "standard" ? "Core" : "Special",
-        start: cursor,
-        end: pool.end,
-        role: "pool",
-        poolKind: pool.kind,
-        sign: pool.sign
-      });
-      return pool.end;
-    }
-    const operator = matchAt(OPERATOR, input, cursor);
-    if (operator && operandFollows(input, cursor + operator.length)) {
-      return push(lexemes, operator, cursor, "operator", operator, "Scale");
-    }
-    if (char === ")")
-      return push(lexemes, char, cursor, "close", ")", "Scale");
-    if (char === "}")
-      return push(lexemes, char, cursor, "close", "}", "Filter");
-    if (char === ",")
-      return push(lexemes, char, cursor, "separator", ",", "Filter");
-  }
-  const mod = scanModifierAt(input, cursor);
-  if (mod) {
-    lexemes.push({
-      text: mod.text,
-      key: mod.key,
-      category: mod.category,
-      start: cursor,
-      end: mod.end,
-      role: "modifier"
-    });
-    return mod.end;
-  }
-  const foundry = scanFoundryAt(input, cursor);
-  if (foundry) {
-    lexemes.push({
-      text: foundry.text,
-      key: foundry.docKey,
-      category: foundry.category,
-      start: cursor,
-      end: foundry.end,
-      role: "modifier",
-      foundry: foundry.form
-    });
-    return foundry.end;
-  }
-  const repeat = matchAt(REPEAT_MATCHER, input, cursor);
-  if (repeat) {
-    lexemes.push({
-      text: repeat,
-      key: "xN",
-      category: "Special",
-      start: cursor,
-      end: cursor + repeat.length,
-      role: "repeat"
-    });
-    return cursor + repeat.length;
-  }
-  const annotation = matchAnnotationAt(input, cursor, annotationState);
-  if (annotation) {
-    lexemes.push({
-      text: annotation,
-      key: "label",
-      category: "Special",
-      start: cursor,
-      end: cursor + annotation.length,
-      role: "annotation"
-    });
-    return cursor + annotation.length;
-  }
-  appendUnknown(lexemes, input[cursor] ?? "", cursor);
-  return cursor + 1;
-}
-function scan(input) {
-  if (input.length === 0)
-    return [];
-  const lexemes = [];
-  const cursor = { pos: 0 };
-  const annotationState = { noCloseBracketFrom: Number.POSITIVE_INFINITY };
-  while (cursor.pos < input.length) {
-    cursor.pos = scanStep(input, cursor.pos, lexemes, annotationState);
-  }
-  return lexemes;
-}
-function lexModifier(text) {
-  const mod = scanModifierAt(text, 0);
-  return mod && mod.end === text.length ? { key: mod.key, category: mod.category } : null;
-}
-
-// packages/roller/src/notation/lexer/expression.ts
-function isArithmetic(lexeme) {
-  return lexeme.role === "modifier" && lexeme.category === "Scale" && !/^ms/i.test(lexeme.text);
-}
-var ARITHMETIC_TEXT = /^(\*\*|\*|\/\/|%|\+|-)(\d+)$/;
-function itemize(lexemes) {
-  const items = [];
-  const dice = [];
-  const state = {
-    die: undefined,
-    group: false
-  };
-  for (const lexeme of lexemes) {
-    const at = lexeme.start;
-    switch (lexeme.role) {
-      case "pool": {
-        if (lexeme.sign === "+" || lexeme.sign === "-") {
-          items.push({ t: "op", op: lexeme.sign, at });
-        }
-        const die = { head: lexeme, bound: [] };
-        items.push({ t: "die", index: dice.length, at });
-        dice.push(die);
-        state.die = die;
-        state.group = false;
-        break;
-      }
-      case "modifier": {
-        const arithmetic = ARITHMETIC_TEXT.exec(lexeme.text);
-        if (isArithmetic(lexeme) && arithmetic) {
-          items.push({ t: "op", op: arithmetic[1], at });
-          items.push({
-            t: "num",
-            value: Number(arithmetic[2]),
-            at: at + (arithmetic[1]?.length ?? 1)
-          });
-          state.die = undefined;
-          state.group = false;
-        } else if (state.die !== undefined) {
-          state.die.bound.push(lexeme);
-        } else if (state.group) {
-          items.push({ t: "gmod", lexeme, at });
-        } else {
-          items.push({ t: "stray", lexeme, at });
-        }
-        break;
-      }
-      case "annotation": {
-        const named = state.die ?? dice.at(-1);
-        if (named === undefined)
-          items.push({ t: "stray", lexeme, at });
-        else
-          named.bound.push(lexeme);
-        break;
-      }
-      case "operator":
-        items.push({ t: "op", op: lexeme.text, at });
-        state.die = undefined;
-        state.group = false;
-        break;
-      case "number":
-        items.push({ t: "num", value: Number(lexeme.text), at });
-        state.die = undefined;
-        state.group = false;
-        break;
-      case "open":
-      case "separator":
-        items.push({ t: lexeme.text, at });
-        state.die = undefined;
-        state.group = false;
-        break;
-      case "close":
-        items.push({ t: lexeme.text, at });
-        state.die = undefined;
-        state.group = lexeme.text === "}";
-        break;
-      default:
-        items.push({ t: "stray", lexeme, at });
-    }
-  }
-  return { items, dice };
-}
-var KEEP_FORM = /^k(h|l)?(\d*)$/i;
-var DROP_FORM = /^(l|h)(\d*)$/i;
-var COUNT_FORM = /^#\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\}$/;
-function conditionMatcher(list) {
-  const tests = list.split(",").map((part) => {
-    const [, op = "=", digits = "0"] = /^(>=|<=|>|<|=)?(\d+)$/.exec(part) ?? [];
-    const n = Number(digits);
-    switch (op) {
-      case ">=":
-        return (v) => v >= n;
-      case "<=":
-        return (v) => v <= n;
-      case ">":
-        return (v) => v > n;
-      case "<":
-        return (v) => v < n;
-      default:
-        return (v) => v === n;
-    }
-  });
-  return (total) => tests.some((test) => test(total));
-}
-function groupModifier(lexeme, members) {
-  const text = lexeme.text;
-  const keep = KEEP_FORM.exec(text);
-  const drop = DROP_FORM.exec(text);
-  const count = COUNT_FORM.exec(text);
-  if (keep) {
-    const n = keep[2] === "" || keep[2] === undefined ? 1 : Number(keep[2]);
-    if (n < 1 || n > members) {
-      return {
-        message: `"${text}" keeps ${n} of a group of ${members}`,
-        position: lexeme.start
-      };
-    }
-    return { kind: "keep", which: keep[1]?.toLowerCase() === "l" ? "lowest" : "highest", count: n };
-  }
-  if (drop) {
-    const n = drop[2] === "" || drop[2] === undefined ? 1 : Number(drop[2]);
-    if (n < 1 || n > members) {
-      return {
-        message: `"${text}" drops ${n} of a group of ${members}`,
-        position: lexeme.start
-      };
-    }
-    return { kind: "drop", which: drop[1]?.toLowerCase() === "h" ? "highest" : "lowest", count: n };
-  }
-  if (count?.[1] !== undefined)
-    return { kind: "count", matches: conditionMatcher(count[1]) };
-  return {
-    message: `A pool group takes only Keep, Drop and Count, not "${text}"`,
-    position: lexeme.start
-  };
-}
-
-class Failure {
-  error;
-  constructor(error) {
-    this.error = error;
-  }
-}
-function parser(items, end) {
-  const cursor = { i: 0 };
-  const peek = () => items[cursor.i];
-  const next = () => items[cursor.i++];
-  const fail = (message, position) => {
-    throw new Failure({ message, position });
-  };
-  const describe = (item) => {
-    if (item === undefined)
-      return "the end";
-    if (item.t === "stray" || item.t === "gmod")
-      return `"${item.lexeme.text}"`;
-    if (item.t === "op")
-      return `"${item.op}"`;
-    if (item.t === "num")
-      return `"${item.value}"`;
-    if (item.t === "die")
-      return "a die";
-    return `"${item.t}"`;
-  };
-  const primary = () => {
-    const item = next();
-    if (item === undefined)
-      return fail('Expected a die, a number or "(" at the end', end);
-    switch (item.t) {
-      case "die":
-        return { type: "die", index: item.index };
-      case "num":
-        return { type: "number", value: item.value };
-      case "(": {
-        if (peek()?.t === ")")
-          return fail("Parentheses hold an expression", item.at);
-        const operand = expression();
-        const close = next();
-        if (close?.t !== ")") {
-          return fail('A "(" has no ")" to close it', close?.at ?? item.at);
-        }
-        return { type: "paren", operand };
-      }
-      case "{": {
-        const members = [expression()];
-        while (peek()?.t === ",") {
-          next();
-          members.push(expression());
-        }
-        const close = next();
-        if (close?.t !== "}")
-          return fail('A "{" has no "}" to close it', close?.at ?? item.at);
-        const modifiers = [];
-        while (peek()?.t === "gmod") {
-          const lexeme = next().lexeme;
-          const modifier = groupModifier(lexeme, members.length);
-          if ("message" in modifier)
-            return fail(modifier.message, modifier.position);
-          if (modifiers.some((m) => m.kind === "count")) {
-            return fail(`"${lexeme.text}" comes after a count, which ends the group`, lexeme.start);
-          }
-          modifiers.push(modifier);
-        }
-        return { type: "group", members, modifiers };
-      }
-      default:
-        return fail(`Expected a die, a number or "(" before ${describe(item)}`, item.at);
-    }
-  };
-  const unary = () => {
-    const item = peek();
-    if (item?.t === "op" && (item.op === "-" || item.op === "+")) {
-      next();
-      const operand = unary();
-      return item.op === "-" ? { type: "negate", operand } : operand;
-    }
-    return primary();
-  };
-  const multiplicative = (operator) => operator?.t === "op" && (operator.op === "*" || operator.op === "//" || operator.op === "%");
-  const term = () => {
-    const state = { left: unary() };
-    while (multiplicative(peek())) {
-      const operator = next();
-      state.left = {
-        type: "binary",
-        op: operator.op,
-        left: state.left,
-        right: unary()
-      };
-    }
-    return state.left;
-  };
-  function expression() {
-    const state = { left: term() };
-    for (;; ) {
-      const operator = peek();
-      if (operator?.t !== "op")
-        break;
-      if (operator.op === "**") {
-        next();
-        const factor = next();
-        if (factor?.t !== "num")
-          return fail('"**" takes a number', operator.at);
-        state.left = { type: "scale", operand: state.left, factor: factor.value };
-        while (multiplicative(peek())) {
-          const op = next();
-          state.left = { type: "binary", op: op.op, left: state.left, right: unary() };
-        }
-      } else if (operator.op === "+" || operator.op === "-") {
-        next();
-        state.left = {
-          type: "binary",
-          op: operator.op,
-          left: state.left,
-          right: term()
-        };
-      } else
-        break;
-    }
-    return state.left;
-  }
-  return {
-    parse: () => {
-      const tree = expression();
-      const rest = peek();
-      if (rest !== undefined) {
-        if (rest.t === "stray" || rest.t === "gmod") {
-          const after = items[cursor.i - 1];
-          const where = after?.t === ")" ? "a parenthesis" : after?.t === "num" ? "a number" : "arithmetic";
-          return fail(`"${rest.lexeme.text}" cannot follow ${where}`, rest.at);
-        }
-        return fail(`Unexpected ${describe(rest)}`, rest.at);
-      }
-      return tree;
-    }
-  };
-}
-function hasDie(node) {
-  switch (node.type) {
-    case "die":
-      return true;
-    case "number":
-      return false;
-    case "negate":
-    case "paren":
-    case "scale":
-      return hasDie(node.operand);
-    case "binary":
-      return hasDie(node.left) || hasDie(node.right);
-    case "group":
-      return node.members.some(hasDie);
-  }
-}
-function zeroDivisor(node) {
-  switch (node.type) {
-    case "binary":
-      return (node.op === "//" || node.op === "%") && node.right.type === "number" && node.right.value === 0 || zeroDivisor(node.left) || zeroDivisor(node.right);
-    case "negate":
-    case "paren":
-    case "scale":
-      return zeroDivisor(node.operand);
-    case "group":
-      return node.members.some(zeroDivisor);
-    default:
-      return false;
-  }
-}
-function buildExpression(lexemes, end) {
-  const { items, dice } = itemize(lexemes);
-  try {
-    const tree = parser(items, end).parse();
-    if (!hasDie(tree))
-      return { message: "A notation needs at least one die", position: 0 };
-    if (zeroDivisor(tree)) {
-      const at = lexemes.find((t) => /^(?:\/\/|%)0+$/.test(t.text))?.start ?? 0;
-      return { message: "A divisor must be a positive integer", position: at };
-    }
-    return { tree, dice };
-  } catch (error) {
-    if (error instanceof Failure)
-      return error.error;
-    throw error;
-  }
-}
-function terms(node, sign, out) {
-  if (node.type === "binary" && (node.op === "+" || node.op === "-")) {
-    return terms(node.left, sign, out) && terms(node.right, node.op === "-" ? -sign : sign, out);
-  }
-  const factors = [];
-  const chain = (n) => {
-    if (n.type === "binary" && (n.op === "*" || n.op === "//" || n.op === "%")) {
-      if (!chain(n.left))
-        return false;
-      factors.push({ op: n.op, node: n.right });
-      return true;
-    }
-    factors.push({ op: undefined, node: n });
-    return true;
-  };
-  const unwrapped = node.type === "negate" ? node.operand : node;
-  const termSign = node.type === "negate" ? -sign : sign;
-  if (!chain(unwrapped))
-    return false;
-  const lead = factors[0];
-  if (lead?.node.type === "negate") {
-    factors[0] = { op: undefined, node: lead.node.operand };
-    out.push({ sign: -termSign, factors });
-    return true;
-  }
-  out.push({ sign: termSign, factors });
-  return true;
-}
-var truncDiv = (a, b) => Math.trunc(a / b);
-function constantValue(term) {
-  const values = term.factors.map((f) => f.node.type === "number" ? f.node.value : undefined);
-  if (values.some((v) => v === undefined))
-    return;
-  return term.factors.reduce((acc, f, i) => {
-    const v = values[i] ?? 0;
-    if (f.op === undefined)
-      return v;
-    return f.op === "*" ? acc * v : f.op === "//" ? truncDiv(acc, v) : acc % v;
-  }, 0);
-}
-function simplify(tree, diceCount) {
-  const root = tree.type === "scale" ? tree.operand : tree;
-  const scale = tree.type === "scale" ? tree.factor : undefined;
-  const list = [];
-  if (!terms(root, 1, list))
-    return;
-  const folded = [];
-  const pending = { constant: 0 };
-  for (const term of list) {
-    const constant = constantValue(term);
-    if (constant !== undefined) {
-      const last = folded.findLast((f) => f.sign === 1);
-      if (last === undefined)
-        pending.constant += term.sign * constant;
-      else
-        last.plus += term.sign * constant;
-      continue;
-    }
-    const dieAt = term.factors.findIndex((f) => f.node.type === "die");
-    const dieNode = term.factors[dieAt]?.node;
-    if (dieNode?.type !== "die")
-      return;
-    const before = term.factors.slice(0, dieAt);
-    const after = term.factors.slice(dieAt + 1);
-    if (before.some((f) => f.node.type !== "number"))
-      return;
-    if (term.factors[dieAt]?.op !== undefined && term.factors[dieAt]?.op !== "*")
-      return;
-    if (before.slice(1).some((f) => f.op !== "*"))
-      return;
-    if (after.some((f) => f.node.type !== "number"))
-      return;
-    const lead = before.reduce((acc, f) => acc * (f.node.type === "number" ? f.node.value : 1), 1);
-    const ops = before.length > 0 ? [{ op: "*", value: lead }] : [];
-    for (const f of after) {
-      const value = f.node.type === "number" ? f.node.value : 0;
-      const prev = ops.at(-1);
-      const op = f.op ?? "*";
-      if (prev !== undefined && prev.op === op && op !== "%")
-        prev.value *= value;
-      else
-        ops.push({ op, value });
-    }
-    if (new Set(ops.map((o) => o.op)).size !== ops.length)
-      return;
-    folded.push({
-      index: dieNode.index,
-      sign: term.sign,
-      ops: ops.map((o) => `${o.op}${o.value}`),
-      plus: 0
-    });
-  }
-  if (folded.length === 0 || folded.length !== diceCount)
-    return;
-  if (pending.constant !== 0) {
-    const added = folded.find((f) => f.sign === 1);
-    if (added === undefined)
-      return;
-    added.plus += pending.constant;
-  }
-  if (scale !== undefined && folded.length !== 1)
-    return;
-  const ordered = folded.every((f, i) => f.index === i);
-  if (!ordered)
-    return;
-  return folded.map((f, i) => ({
-    index: f.index,
-    sign: f.sign === -1 ? "-" : i === 0 ? "" : "+",
-    arithmetic: [
-      ...f.ops,
-      ...f.plus === 0 ? [] : [f.plus > 0 ? `+${f.plus}` : `-${-f.plus}`],
-      ...scale !== undefined ? [`**${scale}`] : []
-    ]
-  }));
-}
-function groupTotal(values, modifiers) {
-  const kept = modifiers.reduce((current, modifier) => {
-    if (modifier.kind === "count")
-      return current;
-    const remove = modifier.kind === "keep" ? Math.max(current.length - modifier.count, 0) : modifier.count;
-    const which = modifier.kind === "keep" ? modifier.which === "highest" ? "lowest" : "highest" : modifier.which;
-    const order = current.map((value, i) => ({ value, i })).sort((a, b) => (which === "lowest" ? a.value - b.value : b.value - a.value) || a.i - b.i);
-    const gone = new Set(order.slice(0, remove).map((o) => o.i));
-    return current.filter((_, i) => !gone.has(i));
-  }, [...values]);
-  const count = modifiers.find((m) => m.kind === "count");
-  return count?.kind === "count" ? kept.filter((v) => count.matches(v)).length : kept.reduce((a, b) => a + b, 0);
-}
-function evaluateExpression(node, dieTotals, divideByZero) {
-  const ev = (n) => evaluateExpression(n, dieTotals, divideByZero);
-  switch (node.type) {
-    case "number":
-      return node.value;
-    case "die":
-      return dieTotals[node.index] ?? 0;
-    case "negate":
-      return -ev(node.operand);
-    case "paren":
-      return ev(node.operand);
-    case "scale":
-      return ev(node.operand) * node.factor;
-    case "group":
-      return groupTotal(node.members.map(ev), node.modifiers);
-    case "binary": {
-      const left = ev(node.left);
-      const right = ev(node.right);
-      switch (node.op) {
-        case "+":
-          return left + right;
-        case "-":
-          return left - right;
-        case "*":
-          return left * right;
-        case "//":
-          if (right === 0)
-            return divideByZero();
-          return truncDiv(left, right);
-        case "%":
-          if (right === 0)
-            return divideByZero();
-          return left % right;
-      }
-    }
-  }
-}
-function dieSigns(tree) {
-  const signs = new Map;
-  const walk = (node, sign) => {
-    switch (node.type) {
-      case "die":
-        signs.set(node.index, sign === undefined ? undefined : sign === 1 ? "+" : "-");
-        return;
-      case "number":
-        return;
-      case "negate":
-        walk(node.operand, sign === undefined ? undefined : -sign);
-        return;
-      case "paren":
-        walk(node.operand, sign);
-        return;
-      case "scale":
-        walk(node.operand, node.factor === 0 ? undefined : sign);
-        return;
-      case "group":
-        for (const member of node.members)
-          walk(member, undefined);
-        return;
-      case "binary": {
-        if (node.op === "+" || node.op === "-") {
-          walk(node.left, sign);
-          walk(node.right, sign === undefined ? undefined : node.op === "-" ? -sign : sign);
-          return;
-        }
-        if (node.op === "*") {
-          const factor = (n) => n.type === "number" ? n.value : n.type === "paren" ? factor(n.operand) : undefined;
-          const right = factor(node.right);
-          const left = factor(node.left);
-          walk(node.left, right !== undefined && right > 0 ? sign : undefined);
-          walk(node.right, left !== undefined && left > 0 ? sign : undefined);
-          return;
-        }
-        walk(node.left, undefined);
-        walk(node.right, undefined);
-      }
-    }
-  };
-  walk(tree, 1);
-  return signs;
-}
-
-// packages/roller/src/notation/text.ts
-function leadingWhitespace(text) {
-  return text.length - text.replace(/^[ \t\r\n]+/, "").length;
-}
-function isWhitespace(code) {
-  return code === 32 || code === 9 || code === 13 || code === 10;
-}
-function trimWhitespace(text) {
-  const start = leadingWhitespace(text);
-  const cursor = { end: text.length };
-  while (cursor.end > start && isWhitespace(text.charCodeAt(cursor.end - 1)))
-    cursor.end -= 1;
-  return text.slice(start, cursor.end);
-}
-function loneSurrogateAt(text) {
-  return text.search(/\p{Cs}/u);
-}
-function disallowedInText(text) {
-  return text.search(/[\p{Cc}\u2028\u2029\p{Cs}\p{Noncharacter_Code_Point}]/u);
-}
-
-// packages/roller/src/notation/lexer/parse.ts
-var MAX_NOTATION_LENGTH = 1000;
-var STRUCTURE = new Set(["operator", "number", "open", "close", "separator"]);
-function strayWhitespace(lexemes) {
-  const operatorLike = (t) => t !== undefined && (STRUCTURE.has(t.role) || isArithmetic(t) || t.role === "pool" && (t.sign === "+" || t.sign === "-"));
-  return lexemes.find((t, i) => {
-    if (t.role !== "space")
-      return false;
-    const before = lexemes[i - 1];
-    const after = lexemes[i + 1];
-    const beforeOk = before !== undefined && ["operator", "open", "separator"].includes(before.role);
-    const afterOk = operatorLike(after) && after?.role !== "number";
-    return !(beforeOk || afterOk);
-  });
-}
-var COUNT_FAMILY_KEYS = new Set(["#{..}", "S{..}", "F{..}", "sf{..}", "df{..}"]);
-var OPTION_KEY_BY_LEXEME_KEY = new Map(MODIFIER_SPECS.map((spec) => [spec.key, spec.schema.name]));
-var KEEP_MIDDLE = /^k(?:h)?m/i;
-var CONDITIONAL_DROP = /^d\{/i;
-var COMMUTES = { minus: "plus" };
-var AFTER_POOL2 = new Set(["Scale", "Reinterpret", "Order"]);
-function afterArithmetic(lexemes) {
-  const arithmetic = isArithmetic;
-  const arithmeticAt = lexemes.findIndex(arithmetic);
-  if (arithmeticAt < 0)
-    return;
-  return lexemes.slice(arithmeticAt + 1).find((t) => t.role === "modifier" && !arithmetic(t));
-}
-function splitRepeat(bound) {
-  const groupsOf = (t) => {
-    const schema = OPTION_KEY_BY_LEXEME_KEY.get(t.key) ?? t.key;
-    const optionKey = t.key === "K" && KEEP_MIDDLE.test(t.text) ? "drop" : schema;
-    return schema === optionKey ? [schema] : [schema, optionKey];
-  };
-  const family = (group) => COMMUTES[group] ?? group;
-  const seen = new Map;
-  for (const t of bound) {
-    if (t.role !== "modifier" || t.category === "Order")
-      continue;
-    const afterPool = AFTER_POOL2.has(t.category);
-    const groups = groupsOf(t);
-    if (groups.some((group) => seen.get(group)?.split))
-      return t;
-    const families = new Set(groups.map(family));
-    for (const [group, entry] of seen) {
-      if (entry.afterPool === afterPool && !families.has(family(group)))
-        entry.split = true;
-    }
-    for (const group of groups) {
-      if (!seen.has(group))
-        seen.set(group, { afterPool, split: false });
-    }
-  }
-  return;
-}
-var SUMMING = /^(?:[+-]\d+|ms\{\d+\}|[LH]\d*)$/i;
-var FLAG = /^(?:!|!!|!p|!i|!r|W|U|sa|sd)$/i;
-function modifierKind(lexeme) {
-  if (lexeme.key === "K")
-    return lexeme.text.replace(/\d+$/, "").toLowerCase().replace(/^kh$/, "k");
-  if (lexeme.key === "drop")
-    return lexeme.text.slice(0, 1).toUpperCase();
-  return lexeme.key;
-}
-var LEADING_QUANTITY = /^\d+/;
-var STANDARD_BODY = /^\d*[Dd]([1-9]\d*)$/;
-var SPECIAL_BODY = /^\d*(?:[Gg]|[Dd][Dd]|[Zz])([1-9]\d*)$/;
-function poolMagnitudeValid(kind, body) {
-  const quantity = LEADING_QUANTITY.exec(body)?.[0];
-  if (quantity !== undefined && !/^[1-9]/.test(quantity))
-    return false;
-  if (kind === "standard")
-    return STANDARD_BODY.test(body);
-  if (kind === "geometric" || kind === "draw" || kind === "zeroBias")
-    return SPECIAL_BODY.test(body);
-  return true;
-}
-function foundryPool(head) {
-  const kind = head?.poolKind ?? "standard";
-  const body = head?.text.replace(/^[+-]/, "") ?? "";
-  const sides = kind === "percentile" ? 100 : kind === "standard" || kind === "draw" ? Number(/(\d+)$/.exec(body)?.[1] ?? Number.NaN) : Number.NaN;
-  return { kind, sides: Number.isNaN(sides) ? undefined : sides };
-}
-function resolveFoundry(lexemes) {
-  const lastNonRepeat = lexemes.findLastIndex((t) => t.role === "pool" || t.role === "modifier");
-  const marked = lexemes.map((t, i) => t.role === "repeat" && i < lastNonRepeat ? {
-    ...t,
-    role: "modifier",
-    key: "!",
-    category: "Generate",
-    foundry: { code: "x", value: Number(t.text.slice(1)) }
-  } : t);
-  if (!marked.some((t) => t.foundry !== undefined))
-    return { lexemes };
-  const groups = marked.reduce((acc, t) => {
-    if (t.role === "pool" || STRUCTURE.has(t.role) || acc.length === 0)
-      acc.push([t]);
-    else
-      acc[acc.length - 1]?.push(t);
-    return acc;
-  }, []);
-  const out = [];
-  for (const group of groups) {
-    const pool = foundryPool(group[0]?.role === "pool" ? group[0] : undefined);
-    const byCode = new Map;
-    for (const t of group) {
-      if (t.foundry === undefined)
-        continue;
-      const same = byCode.get(t.foundry.code);
-      if (same === undefined)
-        byCode.set(t.foundry.code, [t.foundry]);
-      else
-        same.push(t.foundry);
-    }
-    const bounds = group.flatMap((t, i) => t.foundry?.code === "min" || t.foundry?.code === "max" ? [i] : []);
-    const [firstBound, secondBound] = bounds;
-    if (firstBound !== undefined && secondBound !== undefined) {
-      const between = group.slice(firstBound + 1, secondBound).find((t) => t.role === "modifier" && !AFTER_POOL2.has(t.category));
-      if (between) {
-        return {
-          message: `Foundry's min and max make one cap, so "${between.text}" cannot come between them`,
-          position: between.start
-        };
-      }
-    }
-    for (const [index, lexeme] of group.entries()) {
-      const form = lexeme.foundry;
-      if (form === undefined) {
-        out.push(lexeme);
-        continue;
-      }
-      if (index === secondBound && bounds.length === 2)
-        continue;
-      const rewrite = rewriteFoundry(form, pool, (code) => byCode.get(code)?.find((f) => f !== form));
-      if (!rewrite.ok)
-        return { message: rewrite.message, position: lexeme.start };
-      if (rewrite.text === "")
-        continue;
-      const rdn = lexModifier(rewrite.text);
-      if (rdn === null)
-        return { message: `Unexpected "${lexeme.text}"`, position: lexeme.start };
-      out.push({ ...lexeme, text: rewrite.text, key: rdn.key, category: rdn.category });
-    }
-  }
-  return { lexemes: out };
-}
-function dieRanges(lexemes) {
-  return lexemes.flatMap((t, i) => {
-    if (t.role !== "pool")
-      return [];
-    const rest = lexemes.slice(i + 1);
-    const stop = rest.findIndex((u) => u.role === "pool" || STRUCTURE.has(u.role));
-    return [lexemes.slice(i, stop === -1 ? lexemes.length : i + 1 + stop)];
-  });
-}
-function invalid(message, position) {
-  return { valid: false, pools: [], repeats: [], error: { message, position } };
-}
-function buildPool(head, bound) {
-  const label = bound.find((t) => t.role === "annotation")?.text.slice(1, -1);
-  return {
-    kind: head.poolKind ?? "standard",
-    sign: head.sign ?? "",
-    body: head.text.replace(/^[+-]/, ""),
-    modifiers: bound.filter((t) => t.role === "modifier"),
-    ...label !== undefined ? { label } : {}
-  };
-}
-function parseNotation(input) {
-  const surrogate = loneSurrogateAt(input);
-  if (surrogate >= 0) {
-    return invalid("A lone surrogate is not Unicode text", surrogate);
-  }
-  const trimOffset = leadingWhitespace(input);
-  const trimmed = trimWhitespace(input);
-  if (trimmed.length === 0)
-    return invalid("Empty notation", 0);
-  if (trimmed.length > MAX_NOTATION_LENGTH) {
-    return invalid(`Notation exceeds ${MAX_NOTATION_LENGTH} characters`, MAX_NOTATION_LENGTH + trimOffset);
-  }
-  const scanned = scan(trimmed);
-  const unknown = scanned.find((t) => t.role === "unknown");
-  if (unknown)
-    return invalid(`Unexpected "${unknown.text}"`, unknown.start + trimOffset);
-  const badText = scanned.find((t) => (t.role === "annotation" || t.poolKind === "custom") && disallowedInText(t.text) >= 0);
-  if (badText) {
-    const at = disallowedInText(badText.text);
-    return invalid(`${badText.role === "annotation" ? "Annotation" : "Face"} text cannot hold U+${(badText.text.codePointAt(at) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`, badText.start + at + trimOffset);
-  }
-  const space = strayWhitespace(scanned);
-  if (space) {
-    return invalid("Whitespace may surround an operator, a parenthesis or a brace, not come between a die and its modifiers", space.start + trimOffset);
-  }
-  const significant = scanned.filter((t) => t.role !== "space");
-  const late = dieRanges(significant).map((range) => afterArithmetic(range)).find((t) => t !== undefined);
-  if (late) {
-    return invalid(`"${late.text}" comes after arithmetic, which must come last; write it before`, late.start + trimOffset);
-  }
-  const resolved = resolveFoundry(significant);
-  if ("message" in resolved)
-    return invalid(resolved.message, resolved.position + trimOffset);
-  const lexemes = resolved.lexemes;
-  if (lexemes.length === 0)
-    return invalid("No die expression found", 0);
-  const strayRepeat = lexemes.find((t, i) => t.role === "repeat" && lexemes[i + 1] !== undefined && lexemes[i + 1]?.role !== "repeat");
-  if (strayRepeat) {
-    return invalid(`Repeat "${strayRepeat.text}" must be at the end of the notation`, strayRepeat.start + trimOffset);
-  }
-  const tooBig = lexemes.find((t) => (t.role === "modifier" || t.role === "number") && (t.text.match(/\d+/g) ?? []).some((digits) => !Number.isSafeInteger(Number(digits))));
-  if (tooBig) {
-    return invalid(`"${tooBig.text}" holds a number too large to use`, tooBig.start + trimOffset);
-  }
-  const badPool = lexemes.find((t) => t.role === "pool" && !poolMagnitudeValid(t.poolKind ?? "standard", t.text.replace(/^[+-]/, "")));
-  if (badPool)
-    return invalid(`Invalid die "${badPool.text}"`, badPool.start + trimOffset);
-  const maxFace = lexemes.find((t, i) => (t.key === "!s" || t.key === "W" || /^!(?:!?p?|o|N)$/.test(t.key) && !t.text.includes("{")) && ["fate", "zeroBias", "custom", "coin"].includes(lexemes.slice(0, i).reverse().find((u) => u.role === "pool")?.poolKind ?? ""));
-  if (maxFace) {
-    return invalid(`"${maxFace.text}" needs a condition on dF, zN, dc and d{...}`, maxFace.start + trimOffset);
-  }
-  const emptyFace = lexemes.find((t) => t.role === "pool" && t.poolKind === "custom" && (/\{([^}]*)\}/.exec(t.text)?.[1] ?? "").split(",").some((face) => trimWhitespace(face) === ""));
-  if (emptyFace) {
-    return invalid(`"${emptyFace.text}" has an empty face`, emptyFace.start + trimOffset);
-  }
-  const depthAndCondition = lexemes.find((t) => /^!(?:!|p)\d+\{/i.test(t.text));
-  if (depthAndCondition) {
-    return invalid(`"${depthAndCondition.text}" takes a depth or a condition, not both`, depthAndCondition.start + trimOffset);
-  }
-  const zeroSize = lexemes.find((t) => t.key === "!s" && /[{,]0+[,}]/.test(t.text));
-  if (zeroSize) {
-    return invalid(`"${zeroSize.text}" lists a die with no sides`, zeroSize.start + trimOffset);
-  }
-  const built = buildExpression(lexemes.filter((t) => t.role !== "repeat"), trimmed.length);
-  if ("message" in built)
-    return invalid(built.message, built.position + trimOffset);
-  const groups = built.dice;
-  for (const { bound } of groups) {
-    const countFamily = bound.filter((t) => t.role === "modifier" && COUNT_FAMILY_KEYS.has(t.key));
-    if (countFamily.length > 1) {
-      return invalid("Only one Count-family modifier (#{}, S{}, F{}) is permitted", (countFamily[1]?.start ?? 0) + trimOffset);
-    }
-    const countAt = bound.findIndex((t) => COUNT_FAMILY_KEYS.has(t.key));
-    const lostMargin = bound.slice(0, Math.max(countAt, 0)).find((t) => t.category === "Scale");
-    if (lostMargin) {
-      return invalid(`"${lostMargin.text}" comes before a count, which would replace it; write it after`, lostMargin.start + trimOffset);
-    }
-    const byPosition = bound.findIndex((t) => t.key === "drop" && !CONDITIONAL_DROP.test(t.text) || t.key === "K" && KEEP_MIDDLE.test(t.text));
-    const lateCondition = bound.find((t, i) => byPosition >= 0 && i > byPosition && t.key === "drop" && CONDITIONAL_DROP.test(t.text));
-    if (lateCondition) {
-      return invalid(`"${lateCondition.text}" drops by condition after a drop by position; write it first`, lateCondition.start + trimOffset);
-    }
-    const firstFilter = bound.findIndex((t) => t.role === "modifier" && t.category === "Filter");
-    const lateWild = bound.find((t, i) => firstFilter >= 0 && i > firstFilter && t.key === "W");
-    if (lateWild) {
-      return invalid(`"${lateWild.text}" comes after a drop or keep, which could remove the wild die; write it first`, lateWild.start + trimOffset);
-    }
-    const split = splitRepeat(bound);
-    if (split) {
-      return invalid(`"${split.text}" repeats a modifier with another one between them; write its repeats together`, split.start + trimOffset);
-    }
-    const keeps = bound.filter((t) => t.key === "K" && /^k(?:l|h|\d|$)/i.test(t.text));
-    const second = keeps.find((t) => modifierKind(t) !== modifierKind(keeps[0] ?? t));
-    if (second) {
-      return invalid(`"${second.text}" cannot join "${keeps[0]?.text}": keep the highest or the lowest, not both`, second.start + trimOffset);
-    }
-    const annotations = bound.filter((t) => t.role === "annotation");
-    if (annotations.length > 1) {
-      return invalid("A die expression takes one annotation", (annotations[1]?.start ?? 0) + trimOffset);
-    }
-    const repeated = bound.find((t, i) => t.role === "modifier" && !SUMMING.test(t.text) && bound.slice(0, i).some((u) => u.role === "modifier" && modifierKind(u) === modifierKind(t) && !(FLAG.test(t.text) && u.text.toLowerCase() === t.text.toLowerCase())));
-    if (repeated) {
-      return invalid(`"${repeated.text}" repeats a modifier this die expression already has`, repeated.start + trimOffset);
-    }
-  }
-  const repeats = lexemes.filter((t) => t.role === "repeat").map((t) => ({ count: Number(t.text.slice(1)), position: t.start + trimOffset }));
-  const folded = simplify(built.tree, groups.length);
-  if (folded === undefined) {
-    const signs = dieSigns(built.tree);
-    const pools = groups.map(({ head: poolHead, bound }, index) => buildPool({ ...poolHead, sign: signs.get(index) === "-" ? "-" : "" }, bound));
-    const expressionText = significant.filter((t) => t.role !== "repeat").map((t) => t.text).join("");
-    return { valid: true, pools, repeats, expression: built.tree, expressionText };
-  }
-  const pools = folded.map(({ index, sign, arithmetic }) => {
-    const { head: poolHead, bound } = groups[index] ?? { head: lexemes[0], bound: [] };
-    const synthesized = arithmetic.flatMap((text) => {
-      const rdn = lexModifier(text);
-      return rdn === null ? [] : [
-        {
-          text,
-          key: rdn.key,
-          category: rdn.category,
-          start: poolHead?.end ?? 0,
-          end: poolHead?.end ?? 0,
-          role: "modifier"
-        }
-      ];
-    });
-    return buildPool({ ...poolHead, sign }, [...bound, ...synthesized]);
-  });
-  return { valid: true, pools, repeats };
-}
-
-// packages/roller/src/notation/parse/poolToOptions.ts
-var SPECS_BY_KEY = new Map(MODIFIER_SPECS.map((spec) => [spec.key, spec]));
-function readHead(kind, marker) {
-  switch (kind) {
-    case "percentile":
-      return { sides: 100 };
-    case "coin":
-      return { sides: 2 };
-    case "fate":
-      return marker.endsWith("2") ? { sides: 5, fateVariant: 2 } : { sides: 3, fateVariant: 1 };
-    case "custom": {
-      const customFaces = marker.slice(2, -1).split(",").map(trimWhitespace);
-      return { sides: customFaces.length, customFaces };
-    }
-    case "draw":
-      return { sides: Number(marker.slice(2)) };
-    default:
-      return { sides: Number(marker.slice(1)) };
-  }
-}
-function sumCounts(a, b) {
-  return a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0);
-}
-function mergeDrop(a, b) {
-  const merged = { ...a, ...b };
-  const highest = sumCounts(a.highest, b.highest);
-  const lowest = sumCounts(a.lowest, b.lowest);
-  if (highest !== undefined)
-    merged.highest = highest;
-  if (lowest !== undefined)
-    merged.lowest = lowest;
-  return merged;
-}
-function modifiersFromLexemes(lexemes, sides) {
-  const textsBySchema = new Map;
-  for (const lexeme of lexemes) {
-    const spec = SPECS_BY_KEY.get(lexeme.key);
-    if (spec === undefined)
-      continue;
-    const text = lexeme.key === "ms{..}" ? `-${lexeme.text.slice(3, -1)}` : lexeme.text;
-    textsBySchema.set(spec.schema, [...textsBySchema.get(spec.schema) ?? [], text]);
-  }
-  const modifiers = {};
-  for (const [schema, texts] of textsBySchema) {
-    const { drop, ...rest } = schema.parse(texts.join(" "));
-    if (schema.name === "explodeSequence" && rest.explodeSequence === undefined) {
-      modifiers.explodeSequence = [];
-    }
-    const dropFirst = /^k(?:h)?m/i.test(texts[0] ?? "");
-    if (!dropFirst)
-      Object.assign(modifiers, rest);
-    if (drop !== undefined) {
-      modifiers.drop = modifiers.drop === undefined ? drop : mergeDrop(modifiers.drop, drop);
-    }
-    if (dropFirst)
-      Object.assign(modifiers, rest);
-  }
-  if (lexemes.some((t) => /^!i$/i.test(t.text))) {
-    modifiers.explodeSequence = TTRPG_STANDARD_DIE_SET.filter((s) => s > sides);
-  } else if (lexemes.some((t) => /^!r$/i.test(t.text))) {
-    modifiers.explodeSequence = TTRPG_STANDARD_DIE_SET.filter((s) => s < sides).reverse();
-  }
-  return modifiers;
-}
-function poolToOptions(node) {
-  const quantityDigits = /^\d*/.exec(node.body)?.[0] ?? "";
-  const head = readHead(node.kind, node.body.slice(quantityDigits.length));
-  const options = {
-    quantity: quantityDigits === "" ? 1 : Number(quantityDigits),
-    arithmetic: node.sign === "-" ? "subtract" : "add",
-    sides: head.sides
-  };
-  if (node.kind !== "standard")
-    options.dieType = node.kind;
-  if (head.fateVariant !== undefined)
-    options.fateVariant = head.fateVariant;
-  if (head.customFaces !== undefined)
-    options.customFaces = head.customFaces;
-  if (node.label !== undefined)
-    options.label = node.label;
-  if (node.modifiers.length > 0)
-    options.modifiers = modifiersFromLexemes(node.modifiers, head.sides);
-  return options;
-}
-
-// packages/roller/src/notation/parse/notationToOptions.ts
-var MAX_REPEAT_COUNT = 1000;
-var MAX_REPEAT_DEPTH = 10;
-function parsedToOptions(notationString, parsed) {
-  if (!parsed.valid) {
-    throw new NotationParseError(notationString, parsed.error?.message ?? "Invalid notation", undefined, parsed.error ? { position: parsed.error.position } : undefined);
-  }
-  const outermostFirst = [...parsed.repeats].reverse();
-  outermostFirst.forEach(({ count, position }, depth) => {
-    if (depth >= MAX_REPEAT_DEPTH) {
-      throw new NotationParseError(notationString, `repeat nesting depth exceeds maximum of ${MAX_REPEAT_DEPTH}`, undefined, { position });
-    }
-    if (count > MAX_REPEAT_COUNT) {
-      throw new NotationParseError(notationString, `repeat count ${count} exceeds maximum of ${MAX_REPEAT_COUNT}`, undefined, { position, value: count });
-    }
-  });
-  const product = parsed.repeats.reduce((total, { count }) => total * count, 1);
-  if (product > MAX_REPEAT_COUNT) {
-    throw new NotationParseError(notationString, `repeats multiply to ${product}, over the maximum of ${MAX_REPEAT_COUNT}`, undefined, { position: parsed.repeats[0]?.position ?? 0, value: product });
-  }
-  return parsed.repeats.reduce((options, { count }) => Array.from({ length: count }, () => options).flat(), parsed.pools.map(poolToOptions));
-}
-
-// packages/roller/src/notation/transformers/modifiersToStrings.ts
 function modifiersToNotation(modifiers) {
   if (!modifiers)
     return "";
-  const ordered = modifiersInOrder(modifiers);
+  const ordered = inOrder(modifiers);
   const parts = [
-    ...ordered.filter((schema) => schema.category !== "Scale"),
-    ...ordered.filter((schema) => schema.category === "Scale")
-  ].map((schema) => schema.toNotation(modifiers[schema.name])).filter((notation) => typeof notation === "string");
+    ...ordered.filter((e) => e.text.category !== "Scale"),
+    ...ordered.filter((e) => e.text.category === "Scale")
+  ].map((e) => e.text.notation(modifiers[e.key])).filter((notation) => typeof notation === "string");
   return parts.map((part, i) => {
     const next = parts[i + 1] ?? "";
     if (part === "!" && /^(?:!|s\{)/i.test(next))
@@ -2643,18 +3521,16 @@ function modifiersToNotation(modifiers) {
 function modifiersToDescription(modifiers) {
   if (!modifiers)
     return [];
-  return modifiersInOrder(modifiers).flatMap((schema) => schema.toDescription(modifiers[schema.name])).filter((desc) => typeof desc === "string" && desc.length > 0);
+  return inOrder(modifiers).flatMap((e) => e.text.describe(modifiers[e.key])).filter((desc) => desc.length > 0);
 }
 
-// packages/roller/src/notation/transformers/optionsToSidesFaces.ts
+// packages/roller/src/core/describe.ts
 function optionsToSidesFaces({ sides }) {
   if (Array.isArray(sides)) {
     return { sides: sides.length, faces: sides };
   }
   return { sides };
 }
-
-// packages/roller/src/notation/transformers/optionsToDescription.ts
 function geometricDescription(quantity, sides) {
   return `Roll ${quantity}g${sides} (geometric: roll again on each ${sides}, summing all rolls)`;
 }
@@ -2693,8 +3569,6 @@ function optionsToDescription(options) {
     arithmeticDescription
   ].filter(Boolean);
 }
-
-// packages/roller/src/notation/transformers/optionsToNotation.ts
 function formatDie(quantity, sides, { dieType, fateVariant, customFaces }) {
   switch (dieType) {
     case "zeroBias":
@@ -2747,711 +3621,282 @@ function formatNotation(options) {
   const signed = arithmetic === "subtract" ? grouped.additive ? `-(${grouped.text})` : `-${grouped.text}` : grouped.text;
   return `${signed}${annotation}`;
 }
-function checkedNotation(options) {
-  const proposed = formatNotation(options);
-  if (!parseNotation(proposed).valid) {
-    throw new NotationParseError(proposed, "Generated notation is invalid", undefined, {
-      value: options
+// packages/roller/src/core/evaluate.ts
+function initialPool(core, roller) {
+  const draw = drawOf(core);
+  if (core.type === "geometric") {
+    return Array.from({ length: core.quantity }).flatMap(() => {
+      const sequence = [];
+      for (;; ) {
+        const value = roller.number(draw);
+        sequence.push(value);
+        if (value !== core.sides || sequence.length >= EXPLOSION_LIMIT)
+          return sequence;
+      }
     });
   }
-  return proposed;
-}
-
-// packages/roller/src/lib/optionsValidation.ts
-function validateRollOptions(options) {
-  if (typeof options.sides === "number") {
-    validateGreaterThan(options.sides, 0, "sides");
-    validateInteger(options.sides, "sides");
-    validateMaxSides(options.sides);
-  } else if (Array.isArray(options.sides)) {
-    if (options.sides.length === 0) {
-      throw new ValidationError("sides array must not be empty", {
-        path: "sides",
-        value: options.sides
-      });
+  if (core.type === "numbered" && core.draw) {
+    const pool = [];
+    while (pool.length < core.quantity) {
+      for (const value of roller.pass(core.sides, core.quantity - pool.length))
+        pool.push(value);
     }
-    validateMaxSides(options.sides.length);
+    return pool;
   }
-  if (options.quantity !== undefined) {
-    validateGreaterThan(options.quantity, 0, "quantity");
-    validateInteger(options.quantity, "quantity");
-    validateMaxQuantity(options.quantity);
-  }
+  return Array.from({ length: core.quantity }, () => roller.face(draw));
 }
-
-// packages/roller/src/modifiers/cap.ts
-var capModifier = {
-  ...capSchema,
-  apply: (rolls, options) => {
-    const { greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } = options;
-    const newRolls = rolls.map((roll) => {
-      const afterHighCap = greaterThan !== undefined && roll > greaterThan ? greaterThan : greaterThanOrEqual !== undefined && roll >= greaterThanOrEqual ? greaterThanOrEqual : roll;
-      const afterExactCap = (exact ?? []).reduce((v, cap) => v > cap ? cap : v, afterHighCap);
-      const afterLowCap = lessThan !== undefined && afterExactCap < lessThan ? lessThan : lessThanOrEqual !== undefined && afterExactCap <= lessThanOrEqual ? lessThanOrEqual : afterExactCap;
-      return afterLowCap;
-    });
-    const replacements = rolls.flatMap((roll, i) => {
-      const to = newRolls[i];
-      return to !== undefined && to !== roll ? [{ from: roll, to }] : [];
-    });
-    return { rolls: newRolls, replacements };
-  },
-  validate: (_options) => {}
-};
-
-// packages/roller/src/lib/constants.ts
-var MAX_REROLL_ATTEMPTS = 99;
-var DEFAULT_EXPLOSION_DEPTH = 1000;
-
-// packages/roller/src/lib/comparison/matchesComparison.ts
-function matchesComparison(value, { greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact }) {
-  if (exact?.includes(value))
-    return true;
-  if (greaterThan !== undefined && value > greaterThan)
-    return true;
-  if (greaterThanOrEqual !== undefined && value >= greaterThanOrEqual)
-    return true;
-  if (lessThan !== undefined && value < lessThan)
-    return true;
-  if (lessThanOrEqual !== undefined && value <= lessThanOrEqual)
-    return true;
-  return false;
+function runPool(m, pool, core, roller) {
+  const before = [...pool];
+  const step = moduleOf(m).pool?.(m, pool, { core, draw: drawOf(core), max: maxOf(core), roller });
+  return { modifier: m, before, after: [...pool], ...step };
 }
-
-// packages/roller/src/modifiers/shared/conditionMatch.ts
-function buildExplosionTrigger(options) {
-  if (options === true) {
-    return (value, sides) => value === sides;
-  }
-  if (options === false) {
-    return () => false;
-  }
-  return (value, _sides) => matchesComparison(value, options);
+function runTotal(m, pool, total) {
+  const before = [...pool];
+  const next = exact(moduleOf(m).total?.(m, pool, total) ?? total, "A total");
+  return { modifier: m, before, after: [...pool], total: next };
 }
-
-// packages/roller/src/modifiers/shared/explosion.ts
-var ExplosionStrategies = {
-  compound: {
-    accumulate: (current, newRoll) => current + newRoll
-  },
-  penetrate: {
-    accumulate: (current, newRoll) => current + newRoll - 1
+function evaluateDice(node, roller) {
+  const pool = initialPool(node.core, roller);
+  const initial = [...pool];
+  const steps = [];
+  for (const m of node.modifiers) {
+    if (!isTotalPhase(m))
+      steps.push(runPool(m, pool, node.core, roller));
   }
-};
-function resolveExplosionDepth(options) {
-  if (options === false)
-    return 0;
-  if (typeof options === "number" && options > 0)
-    return Math.min(options, DEFAULT_EXPLOSION_DEPTH);
-  return DEFAULT_EXPLOSION_DEPTH;
-}
-function applyAccumulatingExplosion(initial, sides, rollOne, maxDepth, strategy, trigger) {
-  const shouldContinue = trigger ?? strategy.shouldContinue ?? ((roll, max) => roll === max);
-  const rolled = [];
-  const recurse = (total, depth) => {
-    if (depth >= maxDepth)
-      return total;
-    const newRoll = rollOne();
-    rolled.push(newRoll);
-    const newTotal = strategy.accumulate(total, newRoll, depth);
-    if (!shouldContinue(newRoll, sides))
-      return newTotal;
-    return recurse(newTotal, depth + 1);
+  if (pool.some((face) => typeof face === "string"))
+    return { node, initial, steps, pool, total: null };
+  const state = {
+    total: exact(pool.reduce((sum, v) => sum + Number(v), 0), "A total")
   };
-  const to = recurse(initial, 0);
-  return { from: initial, rolls: rolled, to };
+  for (const m of node.modifiers) {
+    if (!isTotalPhase(m))
+      continue;
+    const step = runTotal(m, pool, state.total);
+    steps.push(step);
+    state.total = step.total ?? state.total;
+  }
+  return { node, initial, steps, pool, total: state.total };
 }
-function createAccumulatingExplosionBehavior(strategy) {
-  return (rolls, options, ctx) => {
-    const { rollOne, parameters } = ctx;
-    const { sides } = parameters;
-    const maxDepth = resolveExplosionDepth(options);
-    const trigger = buildExplosionTrigger(typeof options === "number" ? true : options);
-    const explosions = [];
-    const result = rolls.map((roll) => {
-      if (!trigger(roll, sides))
-        return roll;
-      const chain = applyAccumulatingExplosion(roll, sides, rollOne, maxDepth, strategy, trigger);
-      if (chain.rolls.length > 0)
-        explosions.push(chain);
-      return chain.to;
-    });
-    return { rolls: result, explosions };
-  };
+function evaluateGroup(node, roller, dice) {
+  const pool = node.members.map((member) => evaluateExpression(member, roller, dice));
+  const core = { type: "numbered", quantity: pool.length, sides: 0, draw: false };
+  const state = { total: 0, counted: false };
+  for (const m of node.modifiers) {
+    if (m.type === "count") {
+      state.total = runTotal(m, pool, 0).total ?? 0;
+      state.counted = true;
+    } else
+      runPool(m, pool, core, roller);
+  }
+  return state.counted ? state.total : exact(pool.reduce((s, v) => s + Number(v), 0), "A total");
 }
-
-// packages/roller/src/modifiers/compound.ts
-var compoundModifier = {
-  ...compoundSchema,
-  requiresRollFn: true,
-  requiresParameters: true,
-  apply: createAccumulatingExplosionBehavior(ExplosionStrategies.compound)
-};
-
-// packages/roller/src/modifiers/count.ts
-var countModifier = {
-  ...countSchema,
-  mutatesRolls: false,
-  validate: (options) => {
-    if (!options.deduct)
-      return;
-    const { greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } = options;
-    const successes = [
-      ...greaterThan !== undefined ? [greaterThan + 1] : [],
-      ...greaterThanOrEqual !== undefined ? [greaterThanOrEqual] : [],
-      ...exact ?? []
-    ];
-    const failures = [
-      ...lessThan !== undefined ? [lessThan - 1] : [],
-      ...lessThanOrEqual !== undefined ? [lessThanOrEqual] : []
-    ];
-    if (successes.length === 0 || failures.length === 0)
-      return;
-    const threshold = Math.min(...successes);
-    const botchThreshold = Math.max(...failures);
-    if (botchThreshold >= threshold) {
-      throw new ModifierError("count", `botchThreshold (${botchThreshold}) must be less than threshold (${threshold})`, { path: "modifiers.count", value: options });
+function evaluateExpression(e, roller, dice) {
+  switch (e.type) {
+    case "dice": {
+      const outcome = evaluateDice(e, roller);
+      dice.push(outcome);
+      return outcome.total ?? 0;
     }
-  },
-  apply: (rolls, options) => {
-    return {
-      rolls,
-      transformTotal: (_total, currentRolls) => {
-        if (options.deduct) {
-          const aboveOptions = {
-            ...options.greaterThan !== undefined ? { greaterThan: options.greaterThan } : {},
-            ...options.greaterThanOrEqual !== undefined ? { greaterThanOrEqual: options.greaterThanOrEqual } : {},
-            ...options.exact !== undefined ? { exact: options.exact } : {}
-          };
-          const belowOptions = {
-            ...options.lessThan !== undefined ? { lessThan: options.lessThan } : {},
-            ...options.lessThanOrEqual !== undefined ? { lessThanOrEqual: options.lessThanOrEqual } : {}
-          };
-          const aboveCount = currentRolls.filter((r) => matchesComparison(r, aboveOptions)).length;
-          const belowCount = currentRolls.filter((r) => matchesComparison(r, belowOptions)).length;
-          return aboveCount - belowCount;
+    case "number":
+      return e.value;
+    case "unary": {
+      const value = evaluateExpression(e.operand, roller, dice);
+      return e.op === "-" ? -value : value;
+    }
+    case "paren":
+      return evaluateExpression(e.inner, roller, dice);
+    case "multiplyTotal":
+      return exact(evaluateExpression(e.operand, roller, dice) * e.factor, "A total");
+    case "group":
+      return evaluateGroup(e, roller, dice);
+    case "binary": {
+      const left = evaluateExpression(e.left, roller, dice);
+      const right = evaluateExpression(e.right, roller, dice);
+      switch (e.op) {
+        case "+":
+          return exact(left + right, "A total");
+        case "-":
+          return exact(left - right, "A total");
+        case "*":
+          return exact(left * right, "A total");
+        default: {
+          if (right === 0)
+            throw new RollError(`A divisor of ${e.op} evaluated to 0 (Section 9.5)`);
+          const remainder = left % right;
+          return e.op === "%" ? remainder : (left - remainder) / right;
         }
-        return currentRolls.filter((r) => matchesComparison(r, options)).length;
-      }
-    };
-  }
-};
-
-// packages/roller/src/modifiers/deductFailures.ts
-var deductFailuresModifier = {
-  ...deductFailuresSchema,
-  mutatesRolls: false,
-  apply: (rolls, options) => ({
-    rolls,
-    transformTotal: (_total, current) => current.reduce((sum, r) => sum + (matchesComparison(r, options) ? -1 : r), 0)
-  })
-};
-
-// packages/roller/src/modifiers/poolSelection.ts
-function indicesByRank(rolls, count, direction) {
-  const indexed = rolls.map((value, index) => ({ value, index }));
-  if (direction === "lowest") {
-    indexed.sort((a, b) => a.value - b.value);
-  } else {
-    indexed.sort((a, b) => b.value - a.value);
-  }
-  return new Set(indexed.slice(0, count).map((entry) => entry.index));
-}
-
-// packages/roller/src/modifiers/drop.ts
-var dropModifier = {
-  ...dropSchema,
-  apply: (rolls, options) => {
-    const { highest, lowest } = options;
-    const filteredByConditions = rolls.filter((roll) => !matchesComparison(roll, options));
-    if (highest === undefined && lowest === undefined) {
-      return { rolls: filteredByConditions };
-    }
-    const lowestIndices = indicesByRank(filteredByConditions, lowest ?? 0, "lowest");
-    const afterLowest = filteredByConditions.map((roll, index) => ({ roll, index }));
-    const candidates = afterLowest.filter((item) => !lowestIndices.has(item.index));
-    const highestRanks = indicesByRank(candidates.map((item) => item.roll), highest ?? 0, "highest");
-    const highestIndices = new Set(candidates.filter((_, rank) => highestRanks.has(rank)).map((item) => item.index));
-    return {
-      rolls: filteredByConditions.filter((_, index) => !lowestIndices.has(index) && !highestIndices.has(index))
-    };
-  },
-  validate: (options, { quantity }) => {
-    const totalDrop = (options.lowest ?? 0) + (options.highest ?? 0);
-    if (totalDrop >= quantity) {
-      throw new ModifierError("drop", `Cannot drop ${totalDrop} dice from a pool of ${quantity}`, {
-        path: "modifiers.drop",
-        value: options
-      });
-    }
-  }
-};
-
-// packages/roller/src/modifiers/explode.ts
-var explodeModifier = {
-  ...explodeSchema,
-  requiresRollFn: true,
-  requiresParameters: true,
-  apply: (rolls, options, ctx) => {
-    const { rollOne, parameters } = ctx;
-    const trigger = buildExplosionTrigger(options);
-    const { sides } = parameters;
-    const chain = (depth) => {
-      if (depth >= DEFAULT_EXPLOSION_DEPTH)
-        return [];
-      const next = rollOne();
-      return trigger(next, sides) ? [next, ...chain(depth + 1)] : [next];
-    };
-    const explosions = rolls.filter((roll) => trigger(roll, sides)).map((from) => ({ from, rolls: chain(0) }));
-    return { rolls: [...rolls, ...explosions.flatMap((e) => e.rolls)], explosions };
-  }
-};
-
-// packages/roller/src/modifiers/explodeLimit.ts
-var explodeLimitModifier = {
-  ...explodeLimitSchema,
-  requiresRollFn: true,
-  requiresParameters: true,
-  validate: (options) => {
-    if (!Number.isInteger(options.limit) || options.limit < 1) {
-      throw new ModifierError("explodeLimit", "The explosion limit must be a positive integer", {
-        path: "modifiers.explodeLimit.limit",
-        value: options.limit
-      });
-    }
-  },
-  apply: (rolls, options, ctx) => {
-    const { rollOne, parameters } = ctx;
-    const trigger = buildExplosionTrigger(options.on ?? true);
-    const budget = { left: options.limit };
-    const chain = (depth) => {
-      if (budget.left <= 0 || depth >= DEFAULT_EXPLOSION_DEPTH)
-        return [];
-      budget.left -= 1;
-      const next = rollOne();
-      return trigger(next, parameters.sides) ? [next, ...chain(depth + 1)] : [next];
-    };
-    const explosions = rolls.filter((roll) => trigger(roll, parameters.sides)).map((from) => ({ from, rolls: chain(0) })).filter((explosion) => explosion.rolls.length > 0);
-    return { rolls: [...rolls, ...explosions.flatMap((e) => e.rolls)], explosions };
-  }
-};
-
-// packages/roller/src/modifiers/explodeOnce.ts
-var explodeOnceModifier = {
-  ...explodeOnceSchema,
-  requiresRollFn: true,
-  requiresParameters: true,
-  apply: (rolls, options, ctx) => {
-    const { rollOne, parameters } = ctx;
-    const trigger = buildExplosionTrigger(options);
-    const explosions = rolls.filter((roll) => trigger(roll, parameters.sides)).map((from) => ({ from, rolls: [rollOne()] }));
-    return { rolls: [...rolls, ...explosions.flatMap((e) => e.rolls)], explosions };
-  }
-};
-
-// packages/roller/src/lib/random/coreRandom.ts
-function coreRandom(max, rng = Math.random, faces) {
-  return Math.floor(rng(faces === undefined ? { sides: max } : { sides: max, faces }) * max);
-}
-// packages/roller/src/lib/random/coreSpreadRolls.ts
-function coreSpreadRolls(quantity, max, rng) {
-  if (quantity <= 0)
-    return [];
-  return Array.from({ length: quantity }, () => coreRandom(max, rng) + 1);
-}
-// packages/roller/src/modifiers/explodeSequence.ts
-function explodeThroughSequence(sequence, rollOne) {
-  const results = [];
-  const lastSize = sequence[sequence.length - 1];
-  if (lastSize === undefined)
-    return results;
-  const maxIterations = sequence.length + DEFAULT_EXPLOSION_DEPTH;
-  const remaining = [...sequence];
-  for (const _ of Array.from({ length: maxIterations })) {
-    const currentSize = remaining.shift() ?? lastSize;
-    const rolled = rollOne(currentSize);
-    results.push(rolled);
-    if (rolled !== currentSize)
-      break;
-  }
-  return results;
-}
-var explodeSequenceModifier = {
-  ...explodeSequenceSchema,
-  requiresParameters: true,
-  requiresRandomFn: true,
-  apply: (rolls, options, ctx) => {
-    if (!Array.isArray(options) || options.length === 0) {
-      return { rolls };
-    }
-    const { sides } = ctx.parameters;
-    const rng = ctx.randomFn;
-    const rollOneSized = (rollSides) => coreRandom(rollSides, rng) + 1;
-    const explosions = rolls.filter((roll) => roll === sides).map((from) => ({ from, rolls: explodeThroughSequence(options, rollOneSized) }));
-    return { rolls: [...rolls, ...explosions.flatMap((e) => e.rolls)], explosions };
-  }
-};
-
-// packages/roller/src/modifiers/shared/scale.ts
-function createScaleBehavior(op) {
-  return {
-    mutatesRolls: false,
-    apply: (rolls, options) => ({
-      rolls,
-      transformTotal: (total) => op(total, options)
-    })
-  };
-}
-function rejectZeroDivisor(name) {
-  return (options) => {
-    if (options === 0) {
-      throw new ModifierError(name, "Cannot divide by zero", {
-        path: `modifiers.${name}`,
-        value: options
-      });
-    }
-  };
-}
-
-// packages/roller/src/modifiers/integerDivide.ts
-var integerDivideModifier = {
-  ...integerDivideSchema,
-  ...createScaleBehavior((total, value) => Math.trunc(total / value)),
-  validate: rejectZeroDivisor("integerDivide")
-};
-
-// packages/roller/src/modifiers/keep.ts
-var keepModifier = {
-  ...keepSchema,
-  apply: (rolls, options) => {
-    const { highest, lowest } = options;
-    const quantity = rolls.length;
-    if (highest !== undefined) {
-      const toDrop = quantity - highest;
-      if (toDrop <= 0)
-        return { rolls };
-      const indicesToDrop = indicesByRank(rolls, toDrop, "lowest");
-      return { rolls: rolls.filter((_, index) => !indicesToDrop.has(index)) };
-    }
-    if (lowest !== undefined) {
-      const toDrop = quantity - lowest;
-      if (toDrop <= 0)
-        return { rolls };
-      const indicesToDrop = indicesByRank(rolls, toDrop, "highest");
-      return { rolls: rolls.filter((_, index) => !indicesToDrop.has(index)) };
-    }
-    return { rolls };
-  },
-  validate: (options, { quantity }) => {
-    if (options.highest !== undefined && options.lowest !== undefined) {
-      throw new ModifierError("keep", "Cannot keep both the highest and the lowest dice", {
-        path: "modifiers.keep",
-        value: options
-      });
-    }
-    if (options.highest !== undefined) {
-      if (options.highest > quantity || options.highest < 1) {
-        throw new ModifierError("keep", `Cannot keep ${options.highest} highest dice from a pool of ${quantity}`, { path: "modifiers.keep.highest", value: options.highest });
-      }
-    }
-    if (options.lowest !== undefined) {
-      if (options.lowest > quantity || options.lowest < 1) {
-        throw new ModifierError("keep", `Cannot keep ${options.lowest} lowest dice from a pool of ${quantity}`, { path: "modifiers.keep.lowest", value: options.lowest });
       }
     }
   }
-};
-
-// packages/roller/src/modifiers/marginBelow.ts
-var marginBelowModifier = {
-  ...marginBelowSchema,
-  ...createScaleBehavior((total, target) => target - total)
-};
-
-// packages/roller/src/modifiers/minus.ts
-var minusModifier = {
-  ...minusSchema,
-  ...createScaleBehavior((total, value) => total - value)
-};
-
-// packages/roller/src/modifiers/modulo.ts
-var moduloModifier = {
-  ...moduloSchema,
-  ...createScaleBehavior((total, value) => total % value),
-  validate: rejectZeroDivisor("modulo")
-};
-
-// packages/roller/src/modifiers/multiply.ts
-var multiplyModifier = {
-  ...multiplySchema,
-  ...createScaleBehavior((total, value) => total * value)
-};
-
-// packages/roller/src/modifiers/multiplyTotal.ts
-var multiplyTotalModifier = {
-  ...multiplyTotalSchema,
-  ...createScaleBehavior((total, value) => total * value)
-};
-
-// packages/roller/src/modifiers/penetrate.ts
-var penetrateModifier = {
-  ...penetrateSchema,
-  requiresRollFn: true,
-  requiresParameters: true,
-  apply: createAccumulatingExplosionBehavior(ExplosionStrategies.penetrate)
-};
-
-// packages/roller/src/modifiers/plus.ts
-var plusModifier = {
-  ...plusSchema,
-  ...createScaleBehavior((total, value) => total + value)
-};
-// packages/roller/src/lib/comparison/validateComparisonOptions.ts
-function validateComparisonOptions(modifierName, options) {
-  const { greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual } = options;
-  const lower = computeLower(greaterThanOrEqual, greaterThan);
-  const upper = computeUpper(lessThanOrEqual, lessThan);
-  if (lower !== undefined && upper !== undefined && lower > upper) {
-    throw new ModifierError(modifierName, `Impossible comparison: condition requires value >= ${lower} AND <= ${upper}`, { path: `modifiers.${modifierName}`, value: options });
-  }
 }
-function computeLower(gte, gt) {
-  if (gte !== undefined)
-    return gte;
-  if (gt !== undefined)
-    return gt + 1;
-  return;
+function evaluate(parsed, source) {
+  const roller = new Roller(source);
+  return Array.from({ length: parsed.repeat }, () => {
+    const dice = [];
+    const value = evaluateExpression(parsed.expression, roller, dice);
+    const strings = dice.some((d) => d.total === null);
+    return { total: strings ? null : value, dice };
+  });
 }
-function computeUpper(lte, lt) {
-  if (lte !== undefined)
-    return lte;
-  if (lt !== undefined)
-    return lt - 1;
-  return;
-}
-// packages/roller/src/modifiers/replace.ts
-var replaceModifier = {
-  ...replaceSchema,
-  apply: (rolls, options) => {
-    const replaceRules = Array.isArray(options) ? options : [options];
-    const replacements = [];
-    const applyRule = (currentRolls, rule) => {
-      const { from, to } = rule;
-      return currentRolls.map((roll) => {
-        const matches = typeof from === "object" ? matchesComparison(roll, from) : roll === from;
-        if (matches && roll !== to) {
-          replacements.push({ from: roll, to });
-          return to;
+
+// packages/roller/src/core/layout.ts
+function constant(e) {
+  switch (e.type) {
+    case "number":
+      return e.value;
+    case "unary": {
+      const value = constant(e.operand);
+      return value === undefined ? undefined : e.op === "-" ? -value : value;
+    }
+    case "binary": {
+      const left = constant(e.left);
+      const right = constant(e.right);
+      if (left === undefined || right === undefined)
+        return;
+      switch (e.op) {
+        case "+":
+          return left + right;
+        case "-":
+          return left - right;
+        case "*":
+          return left * right;
+        default: {
+          if (right === 0)
+            return;
+          const remainder = left % right;
+          return e.op === "%" ? remainder : (left - remainder) / right;
         }
-        return roll;
-      });
-    };
-    const result = replaceRules.reduce((currentRolls, rule) => applyRule(currentRolls, rule), rolls);
-    return { rolls: result, replacements };
-  },
-  validate: (options) => {
-    const rules = Array.isArray(options) ? options : [options];
-    for (const { from } of rules) {
-      if (typeof from === "object") {
-        validateComparisonOptions("replace", from);
       }
     }
+    default:
+      return;
   }
-};
-
-// packages/roller/src/modifiers/reroll.ts
-function rerollSingle(roll, options, rollOne, attempt = 0) {
-  if (attempt >= (options.once ? 1 : MAX_REROLL_ATTEMPTS)) {
-    return roll;
-  }
-  if (matchesComparison(roll, options)) {
-    return rerollSingle(rollOne(), options, rollOne, attempt + 1);
-  }
-  return roll;
 }
-var rerollModifier = {
-  ...rerollSchema,
-  requiresRollFn: true,
-  apply: (rolls, options, ctx) => {
-    const { rollOne } = ctx;
-    const { max } = options;
-    const result = [];
-    const replacements = [];
-    const rerolled = { count: 0 };
-    for (const roll of rolls) {
-      if (max !== undefined && rerolled.count >= max) {
-        result.push(roll);
-        continue;
-      }
-      if (matchesComparison(roll, options))
-        rerolled.count += 1;
-      const newRoll = rerollSingle(roll, options, rollOne);
-      if (newRoll !== roll) {
-        replacements.push({ from: roll, to: newRoll });
-      }
-      result.push(newRoll);
-    }
-    return { rolls: result, replacements };
-  },
-  validate: (options, { sides, faces }) => {
-    for (const value of options.exact ?? []) {
-      const onDie = faces ? faces.includes(value) : value >= 1 && value <= sides;
-      if (!onDie) {
-        const range = faces ? `{${faces.join(",")}}` : `[1, ${sides}]`;
-        throw new ModifierError("reroll", `Reroll value ${value} is outside valid range ${range}`, {
-          path: "modifiers.reroll.exact",
-          value
-        });
-      }
-    }
-  }
+var SCALES = {
+  "*": "multiply",
+  "//": "integerDivide",
+  "%": "modulo"
 };
-
-// packages/roller/src/modifiers/sort.ts
-var sortModifier = {
-  ...sortSchema,
-  apply: (rolls, options) => {
-    const sorted = [...rolls].sort((a, b) => options === "desc" ? b - a : a - b);
-    return { rolls: sorted };
-  }
-};
-
-// packages/roller/src/modifiers/subtractFailures.ts
-var subtractFailuresModifier = {
-  ...subtractFailuresSchema,
-  mutatesRolls: false,
-  apply: (rolls, options) => ({
-    rolls,
-    transformTotal: (_total, current) => current.reduce((sum, r) => sum + (matchesComparison(r, options) ? -r : r), 0)
-  })
-};
-
-// packages/roller/src/modifiers/unique.ts
-function fitsFaces(options, { sides, quantity, faces }) {
-  const distinct = new Set(faces ?? Array.from({ length: sides }, (_, i) => i + 1));
-  const exempt = typeof options === "object" ? options.notUnique : [];
-  if (exempt.some((value) => distinct.has(value)))
+function scaled(e) {
+  if (e.type === "dice")
+    return { node: e, scales: [] };
+  if (e.type !== "binary")
     return;
-  if (quantity > distinct.size) {
-    const unit = faces === undefined ? "sides" : "distinct faces";
-    throw new ModifierError("unique", `Cannot have ${quantity} unique values with only ${distinct.size} ${unit}`, { path: "modifiers.unique", value: options });
-  }
-}
-var uniqueModifier = {
-  ...uniqueSchema,
-  requiresRollFn: true,
-  requiresParameters: true,
-  apply: (rolls, options, ctx) => {
-    const { rollOne } = ctx;
-    const exceptions = new Set(typeof options === "object" ? options.notUnique : []);
-    if (exceptions.size === 0)
-      fitsFaces(options, { ...ctx.parameters, quantity: rolls.length });
-    const rerollUntilUnique = (value, seen) => {
-      const findUnique = (current, attempts) => {
-        if (exceptions.has(current) || !seen.has(current))
-          return current;
-        if (attempts >= MAX_REROLL_ATTEMPTS) {
-          throw new ModifierError("unique", `Could not find a unique value after ${MAX_REROLL_ATTEMPTS} attempts`);
-        }
-        return findUnique(rollOne(), attempts + 1);
+  const option = SCALES[e.op];
+  if (option === undefined)
+    return;
+  const right = constant(e.right);
+  const left = right === undefined ? undefined : scaled(e.left);
+  if (left !== undefined && right !== undefined) {
+    const last = left.scales.at(-1);
+    if ((option === "multiply" || option === "integerDivide") && last?.option === option) {
+      return {
+        node: left.node,
+        scales: [...left.scales.slice(0, -1), { option, value: last.value * right }]
       };
-      return findUnique(value, 0);
-    };
-    const result = [];
-    const seen = new Set;
-    const replacements = [];
-    for (const value of rolls) {
-      if (exceptions.has(value)) {
-        result.push(value);
-        continue;
-      }
-      if (seen.has(value)) {
-        const newValue = rerollUntilUnique(value, seen);
-        seen.add(newValue);
-        result.push(newValue);
-        replacements.push({ from: value, to: newValue });
-        continue;
-      }
-      seen.add(value);
-      result.push(value);
     }
-    return { rolls: result, replacements };
-  },
-  validate: fitsFaces
-};
-
-// packages/roller/src/modifiers/wildDie.ts
-var wildDieModifier = {
-  ...wildDieSchema,
-  requiresRollFn: true,
-  requiresParameters: true,
-  apply: (rolls, _options, ctx) => {
-    const { rollOne, parameters } = ctx;
-    const { sides } = parameters;
-    if (rolls.length === 0)
-      return { rolls: [] };
-    const wildIndex = rolls.length - 1;
-    const wildValue = rolls[wildIndex];
-    if (wildValue === undefined)
-      return { rolls };
-    if (wildValue === sides) {
-      const result = [...rolls];
-      const chain = applyAccumulatingExplosion(wildValue, sides, rollOne, DEFAULT_EXPLOSION_DEPTH, ExplosionStrategies.compound);
-      result[wildIndex] = chain.to;
-      return { rolls: result, explosions: [chain] };
-    }
-    if (wildValue === 1) {
-      const nonWild = rolls.slice(0, wildIndex);
-      if (nonWild.length === 0) {
-        return { rolls: [] };
-      }
-      const maxNonWild = Math.max(...nonWild);
-      const maxIndex = nonWild.indexOf(maxNonWild);
-      const result = nonWild.filter((_, i) => i !== maxIndex);
-      return { rolls: result };
-    }
-    return { rolls: [...rolls] };
+    if (left.scales.some((scale) => scale.option === option))
+      return;
+    return { node: left.node, scales: [...left.scales, { option, value: right }] };
   }
-};
-
-// packages/roller/src/modifiers/definitions.ts
-var MODIFIERS_BY_NAME = {
-  cap: capModifier,
-  compound: compoundModifier,
-  count: countModifier,
-  deductFailures: deductFailuresModifier,
-  drop: dropModifier,
-  explode: explodeModifier,
-  explodeLimit: explodeLimitModifier,
-  explodeOnce: explodeOnceModifier,
-  explodeSequence: explodeSequenceModifier,
-  integerDivide: integerDivideModifier,
-  keep: keepModifier,
-  marginBelow: marginBelowModifier,
-  minus: minusModifier,
-  modulo: moduloModifier,
-  multiply: multiplyModifier,
-  multiplyTotal: multiplyTotalModifier,
-  penetrate: penetrateModifier,
-  plus: plusModifier,
-  replace: replaceModifier,
-  reroll: rerollModifier,
-  sort: sortModifier,
-  subtractFailures: subtractFailuresModifier,
-  unique: uniqueModifier,
-  wildDie: wildDieModifier
-};
-var RANDSUM_MODIFIERS = Object.freeze(MODIFIER_SCHEMAS.map((schema) => MODIFIERS_BY_NAME[schema.name]));
-
-// packages/roller/src/modifiers/log.ts
-function createArithmeticLog(modifier, options) {
-  return {
-    modifier,
-    options,
-    added: [],
-    removed: []
-  };
+  const factor = e.op === "*" ? constant(e.left) : undefined;
+  const inner = factor === undefined ? undefined : scaled(e.right);
+  return factor === undefined || inner === undefined || inner.scales.length > 0 ? undefined : { node: inner.node, scales: [{ option: "multiply", value: factor }] };
 }
+function terms(e, negative) {
+  const value = constant(e);
+  if (value !== undefined)
+    return [{ kind: "number", value: negative ? -value : value }];
+  if (e.type === "binary" && (e.op === "+" || e.op === "-")) {
+    const left = terms(e.left, negative);
+    const right = terms(e.right, e.op === "-" ? !negative : negative);
+    return left === undefined || right === undefined ? undefined : [...left, ...right];
+  }
+  if (e.type === "unary")
+    return terms(e.operand, e.op === "-" ? !negative : negative);
+  const pool = scaled(e);
+  return pool === undefined ? undefined : [{ kind: "pool", subtract: negative, ...pool }];
+}
+function layout(e) {
+  if (e.type === "multiplyTotal") {
+    const inner = layout(e.operand);
+    const [only] = inner ?? [];
+    if (inner?.length !== 1 || only === undefined)
+      return;
+    if (only.arithmetic.some((step) => step.option === "multiplyTotal"))
+      return;
+    return [
+      {
+        ...only,
+        arithmetic: [...only.arithmetic, { option: "multiplyTotal", value: e.factor }]
+      }
+    ];
+  }
+  const list = terms(e, false);
+  if (list === undefined)
+    return;
+  const pools = list.flatMap((term) => term.kind === "pool" ? [term] : []);
+  const added = new Map;
+  const loose = { value: 0 };
+  list.forEach((term, i) => {
+    if (term.kind === "pool")
+      return;
+    const before = list.slice(0, i).reverse().find((t) => t.kind === "pool" && !t.subtract);
+    const after = list.slice(i + 1).find((t) => t.kind === "pool" && !t.subtract);
+    const host = before ?? after;
+    if (host?.kind === "pool")
+      added.set(host.node, (added.get(host.node) ?? 0) + term.value);
+    else
+      loose.value += term.value;
+  });
+  if (pools.length === 0 || loose.value !== 0)
+    return;
+  return pools.map((pool) => {
+    const sum = added.get(pool.node) ?? 0;
+    const offset = sum > 0 ? [{ option: "plus", value: sum }] : sum < 0 ? [{ option: "minus", value: -sum }] : [];
+    return { node: pool.node, subtract: pool.subtract, arithmetic: [...pool.scales, ...offset] };
+  });
+}
+function applyArithmetic(total, steps) {
+  return steps.reduce((value, step) => {
+    switch (step.option) {
+      case "plus":
+        return value + step.value;
+      case "minus":
+        return value - step.value;
+      case "multiply":
+      case "multiplyTotal":
+        return value * step.value;
+      case "integerDivide": {
+        const remainder = value % step.value;
+        return (value - remainder) / step.value;
+      }
+      default:
+        return value % step.value;
+    }
+  }, total);
+}
+function subtracted(e, negative = false) {
+  switch (e.type) {
+    case "dice":
+      return negative ? new Set([e]) : new Set;
+    case "unary":
+      return subtracted(e.operand, e.op === "-" ? !negative : negative);
+    case "paren":
+      return subtracted(e.inner, negative);
+    case "multiplyTotal":
+      return subtracted(e.operand, negative);
+    case "binary":
+      return e.op === "+" || e.op === "-" ? new Set([
+        ...subtracted(e.left, negative),
+        ...subtracted(e.right, e.op === "-" ? !negative : negative)
+      ]) : new Set;
+    default:
+      return new Set;
+  }
+}
+
+// packages/roller/src/core/log.ts
 function createModifierLog(modifier, options, initialRolls, newRolls, replacements, explosions) {
   const baseLog = { modifier, options };
   if (initialRolls === newRolls) {
@@ -3500,87 +3945,138 @@ function createModifierLog(modifier, options, initialRolls, newRolls, replacemen
   return log;
 }
 
-// packages/roller/src/modifiers/registry.ts
-var MODIFIER_ORDER = Object.freeze(RANDSUM_MODIFIERS.map((m) => m.name));
-function applyModifier(name, options, rolls, ctx) {
-  if (options === undefined) {
-    return { rolls, log: null };
+// packages/roller/src/core/records.ts
+function modifiersOf(node, arithmetic) {
+  const options = {};
+  for (const m of node.modifiers) {
+    const module = moduleOf(m);
+    const key = module.option(m);
+    options[key] = module.toOptions(m, options[key], node.core);
   }
-  const modifier = MODIFIERS_BY_NAME[name];
-  const initialRolls = [...rolls];
-  const applied = modifier.apply(rolls, options, ctx);
-  const log = modifier.mutatesRolls === false ? createArithmeticLog(name, options) : createModifierLog(name, options, initialRolls, applied.rolls, applied.replacements, applied.explosions);
-  return applied.transformTotal ? { rolls: applied.rolls, log, transformTotal: applied.transformTotal } : { rolls: applied.rolls, log };
+  for (const step of arithmetic) {
+    const current = options[step.option];
+    options[step.option] = step.option === "minus" && typeof current === "number" ? current + step.value : step.value;
+  }
+  return options;
 }
-function applyAllModifiers(modifiers, initialRolls, ctx) {
-  const logs = [];
-  const totalTransformers = [];
-  const rolls = modifiersInOrder(modifiers).reduce((currentRolls, { name }) => {
-    const options = modifiers[name];
-    if (options === undefined) {
-      return currentRolls;
-    }
-    const result = applyModifier(name, options, currentRolls, ctx);
-    if (result.log) {
-      logs.push(result.log);
-    }
-    if (result.transformTotal) {
-      totalTransformers.push(result.transformTotal);
-    }
-    return result.rolls;
-  }, [...initialRolls]);
-  return { rolls, logs, totalTransformers };
-}
-function validateModifiers(modifiers, rollContext) {
-  const order = modifiersInOrder(modifiers);
-  const countAt = order.findIndex((schema) => schema.name === "count");
-  const lost = order.slice(0, Math.max(countAt, 0)).find((schema) => schema.category === "Scale");
-  if (lost !== undefined) {
-    throw new ModifierError(lost.name, `"${lost.name}" comes before count, which would replace it`, {
-      path: `modifiers.${lost.name}`
-    });
+function special(node) {
+  const { core } = node;
+  const base = { quantity: core.quantity, arithmetic: "add" };
+  if (core.type === "geometric")
+    return { ...base, sides: core.sides, dieType: "geometric" };
+  if (core.type === "numbered") {
+    return core.draw ? { ...base, sides: core.sides, dieType: "draw" } : undefined;
   }
-  const wildAt = order.findIndex((schema) => schema.name === "wildDie");
-  const filterAt = order.findIndex((schema) => schema.category === "Filter");
-  if (modifiers.wildDie === true && filterAt >= 0 && filterAt < wildAt) {
-    throw new ModifierError("wildDie", '"wildDie" comes after a drop or keep, which could remove it', {
-      path: "modifiers.wildDie"
-    });
-  }
-  const keepAt = order.findIndex((schema) => schema.name === "keep");
-  const dropAt = order.findIndex((schema) => schema.name === "drop");
-  const kept = modifiers.keep?.highest ?? modifiers.keep?.lowest;
-  const dropped = (modifiers.drop?.lowest ?? 0) + (modifiers.drop?.highest ?? 0);
-  if (kept !== undefined && keepAt < dropAt && dropped >= kept) {
-    throw new ModifierError("drop", `Cannot drop ${dropped} of the ${kept} dice kept`, {
-      path: "modifiers.drop",
-      value: modifiers.drop
-    });
-  }
-  const totals = order.filter((schema) => schema.category !== "Order");
-  const plusAt = totals.findIndex((schema) => schema.name === "plus");
-  const minusAt = totals.findIndex((schema) => schema.name === "minus");
-  if ((modifiers.plus ?? 0) < 0 && minusAt >= 0 && Math.abs(plusAt - minusAt) > 1) {
-    throw new ModifierError("plus", "a negative plus and a minus must be next to each other", {
-      path: "modifiers.plus"
-    });
-  }
-  for (const modifier of RANDSUM_MODIFIERS) {
-    const options = modifiers[modifier.name];
-    if (options !== undefined && modifier.validate) {
-      modifier.validate(options, rollContext);
-    }
+  const sides = core.faces.length;
+  switch (core.alias) {
+    case "fate":
+      return { ...base, sides, dieType: "fate", fateVariant: sides === 5 ? 2 : 1 };
+    case "zero-bias":
+      return { ...base, sides, dieType: "zeroBias" };
+    case "coin":
+      return { ...base, sides, dieType: "coin" };
+    default:
+      return { ...base, sides, dieType: "custom", customFaces: core.faces.map(String) };
   }
 }
-
-// packages/roller/src/roll/parseArguments.ts
-var FATE_STANDARD_FACES = [-1, 0, 1];
-var FATE_EXTENDED_FACES = [-2, -1, 0, 1, 2];
-var COIN_FACES = [0, 1];
-function isAllNumeric(values) {
-  return values.every((v) => /^-?\d+$/.test(trimWhitespace(v)));
+function keyFor(position, index) {
+  return `Roll ${position}${index === 0 ? "" : `-${index + 1}`}`;
 }
-var GEOMETRIC_MODIFIERS = new Set([
+function paramsOf(node, arithmetic, subtract, argument, position, index) {
+  const modifiers = modifiersOf(node, arithmetic);
+  const key = keyFor(position, index);
+  const label = node.annotation === undefined ? {} : { label: node.annotation };
+  const sign = subtract ? "subtract" : "add";
+  const die = special(node);
+  const { core } = node;
+  if (die === undefined && core.type === "numbered") {
+    const render = {
+      quantity: core.quantity,
+      sides: core.sides,
+      arithmetic: subtract && index === 0 ? "subtract" : "add",
+      modifiers,
+      ...label
+    };
+    return {
+      sides: core.sides,
+      key,
+      modifiers,
+      quantity: core.quantity,
+      arithmetic: sign,
+      argument,
+      ...label,
+      notation: formatNotation(render),
+      description: optionsToDescription(render)
+    };
+  }
+  const q = core.quantity;
+  const prefix = q > 1 ? String(q) : "";
+  const suffix = modifiersToNotation(modifiers);
+  const described = modifiersToDescription(modifiers);
+  const base = { quantity: q, arithmetic: sign, modifiers, key, argument, ...label };
+  const faces = core.type === "faces" ? core.faces : [];
+  const numeric = faces.every((face) => typeof face === "number");
+  switch (die?.dieType) {
+    case "fate": {
+      const variant = die.fateVariant === 2 ? ".2" : "";
+      return {
+        ...base,
+        sides: faces.length,
+        numericFaces: faces.map(Number),
+        notation: `${q}dF${variant}${suffix}`,
+        description: [`Roll ${q}dF${variant}`, ...described]
+      };
+    }
+    case "zeroBias":
+      return {
+        ...base,
+        sides: faces.length,
+        numericFaces: faces.map(Number),
+        notation: `${prefix}z${faces.length}${suffix}`,
+        description: [`Roll ${q}z${faces.length}`, ...described]
+      };
+    case "coin":
+      return {
+        ...base,
+        sides: 2,
+        numericFaces: faces.map(Number),
+        notation: `${prefix}dc${suffix}`,
+        description: [`Flip ${q} ${q === 1 ? "coin" : "coins"}`, ...described]
+      };
+    case "custom": {
+      const list = faces.join(",");
+      return {
+        ...base,
+        sides: faces.length,
+        ...numeric ? { numericFaces: faces.map(Number) } : { faces: faces.map((f) => f) },
+        notation: `${prefix}d{${list}}${suffix}`,
+        description: [`Roll ${q}d{${list}}`, ...described]
+      };
+    }
+    case "draw":
+      return {
+        ...base,
+        sides: die.sides,
+        draw: true,
+        notation: `${prefix}DD${die.sides}${suffix}`,
+        description: [`Draw ${q} from d${die.sides}`, ...described]
+      };
+    default:
+      return {
+        ...base,
+        sides: die?.sides ?? 0,
+        geometric: true,
+        notation: `${prefix}g${die?.sides ?? 0}${suffix}`,
+        description: [geometricDescription(q, die?.sides ?? 0), ...described]
+      };
+  }
+}
+var TOTAL_KEYS = new Set([
+  "count",
+  "subtractFailures",
+  "deductFailures",
+  "marginBelow",
+  "sort",
   "plus",
   "minus",
   "multiply",
@@ -3588,381 +4084,263 @@ var GEOMETRIC_MODIFIERS = new Set([
   "modulo",
   "multiplyTotal"
 ]);
-function rejectGeometricPoolModifiers(modifiers, notation) {
-  const name = Object.keys(modifiers).find((key) => modifiers[key] !== undefined && !GEOMETRIC_MODIFIERS.has(key));
-  if (name !== undefined) {
-    throw new ModifierError(name, `Pool modifiers are not supported on geometric dice (${notation})`, {
-      path: `modifiers.${name}`,
-      notation
+function logsOf(outcome, modifiers, arithmetic, numbers) {
+  const logs = [];
+  for (const step of outcome.steps) {
+    const key = moduleOf(step.modifier).option(step.modifier);
+    const before = numbers(step.before);
+    const after = numbers(step.after);
+    const last = logs.at(-1);
+    const from = last?.key === key ? last.before : before;
+    const replacements = [
+      ...last?.key === key ? last.log.replacements ?? [] : [],
+      ...step.replacements ?? []
+    ];
+    const explosions = [
+      ...last?.key === key ? last.log.explosions ?? [] : [],
+      ...step.explosions ?? []
+    ];
+    const log = createModifierLog(key, modifiers[key], from, after, replacements, explosions);
+    if (last?.key === key)
+      logs[logs.length - 1] = { key, before: from, after, log };
+    else
+      logs.push({ key, before, after, log });
+  }
+  for (const step of arithmetic) {
+    logs.push({
+      key: step.option,
+      before: [],
+      after: [],
+      log: { modifier: step.option, options: step.value, added: [], removed: [] }
     });
   }
+  const keys = Object.keys(modifiers);
+  const order = [...keys.filter((k) => !TOTAL_KEYS.has(k)), ...keys.filter((k) => TOTAL_KEYS.has(k))];
+  return order.map((key) => logs.find((entry) => entry.key === key)?.log ?? {
+    modifier: key,
+    options: modifiers[key],
+    added: [],
+    removed: []
+  });
 }
-function keyFor(position, index) {
-  return `Roll ${position}${index === 0 ? "" : `-${index + 1}`}`;
-}
-function specialOptionsToParams(options, argument, key) {
-  const { dieType, quantity, arithmetic, sides } = options;
-  if (dieType === undefined || dieType === "standard" || dieType === "percentile")
-    return null;
-  const arg = argument;
-  const q = quantity;
-  const qPrefix = q > 1 ? String(q) : "";
-  const modifiers = options.modifiers ?? {};
-  const suffix = modifiersToNotation(modifiers);
-  const modifierDescription = modifiersToDescription(modifiers);
-  switch (dieType) {
-    case "fate": {
-      const faces = options.fateVariant === 2 ? FATE_EXTENDED_FACES : FATE_STANDARD_FACES;
-      const variant = options.fateVariant === 2 ? ".2" : "";
-      const notation = `${q}dF${variant}${suffix}`;
-      return {
-        quantity: q,
-        sides: faces.length,
-        numericFaces: faces,
-        arithmetic,
-        modifiers,
-        key,
-        argument: arg,
-        notation,
-        description: [`Roll ${q}dF${variant}`, ...modifierDescription]
-      };
-    }
-    case "zeroBias": {
-      const faces = Array.from({ length: sides }, (_, i) => i);
-      const notation = `${qPrefix}z${sides}${suffix}`;
-      return {
-        quantity: q,
-        sides,
-        numericFaces: faces,
-        arithmetic,
-        modifiers,
-        key,
-        argument: arg,
-        notation,
-        description: [`Roll ${q}z${sides}`, ...modifierDescription]
-      };
-    }
-    case "coin": {
-      const notation = `${qPrefix}dc${suffix}`;
-      return {
-        quantity: q,
-        sides: 2,
-        numericFaces: COIN_FACES,
-        arithmetic,
-        modifiers,
-        key,
-        argument: arg,
-        notation,
-        description: [`Flip ${q} ${q === 1 ? "coin" : "coins"}`, ...modifierDescription]
-      };
-    }
-    case "custom": {
-      const rawFaces = options.customFaces ?? [];
-      const facesStr = rawFaces.join(",");
-      const notation = `${qPrefix}d{${facesStr}}${suffix}`;
-      const description = [`Roll ${q}d{${facesStr}}`, ...modifierDescription];
-      if (isAllNumeric(rawFaces)) {
-        return {
-          quantity: q,
-          sides: rawFaces.length,
-          numericFaces: rawFaces.map(Number),
-          arithmetic,
-          modifiers,
-          key,
-          argument: arg,
-          notation,
-          description
-        };
-      }
-      return {
-        quantity: q,
-        sides: rawFaces.length,
-        faces: rawFaces.map((f) => f),
-        arithmetic,
-        modifiers,
-        key,
-        argument: arg,
-        notation,
-        description
-      };
-    }
-    case "draw": {
-      const notation = `${qPrefix}DD${sides}${suffix}`;
-      return {
-        quantity: q,
-        sides,
-        draw: true,
-        arithmetic,
-        modifiers,
-        key,
-        argument: arg,
-        notation,
-        description: [`Draw ${q} from d${sides}`, ...modifierDescription]
-      };
-    }
-    case "geometric": {
-      const notation = `${qPrefix}g${sides}${suffix}`;
-      return {
-        quantity: q,
-        sides,
-        geometric: true,
-        arithmetic,
-        modifiers,
-        key,
-        argument: arg,
-        notation,
-        description: [geometricDescription(q, sides), ...modifierDescription]
-      };
-    }
-    default:
-      return null;
-  }
-}
-function optionsToParams(options, argument, position, index) {
-  const suppliedKey = "key" in options ? options.key : undefined;
-  const key = suppliedKey ?? keyFor(position, index);
-  const special = specialOptionsToParams(options, argument, key);
-  if (special?.geometric === true)
-    rejectGeometricPoolModifiers(special.modifiers, special.notation);
-  validateModifiers(options.modifiers ?? {}, special ? {
-    sides: special.sides,
-    quantity: special.quantity,
-    ...special.numericFaces ? { faces: special.numericFaces } : {}
-  } : { sides: optionsToSidesFaces(options).sides, quantity: options.quantity ?? 1 });
-  return special ?? genericOptionsToParams(options, argument, key, index);
-}
-function genericOptionsToParams(options, argument, key, index) {
-  const {
-    quantity = 1,
-    arithmetic = "add",
-    modifiers = {},
-    label,
-    dieType: _dieType,
-    fateVariant: _fateVariant,
-    customFaces: _customFaces,
-    key: _key,
-    ...restOptions
-  } = options;
-  const renderOptions = index > 0 && arithmetic === "subtract" ? { ...options, arithmetic: "add" } : options;
+function recordOf(params, outcome, arithmetic, customFaces) {
+  const { core } = outcome.node;
+  const stringFaces = core.type === "faces" && params.faces !== undefined;
+  const numbers = (faces) => stringFaces && core.type === "faces" ? faces.map((face) => core.faces.indexOf(face) + 1) : faces.map(Number);
+  const initialRolls = numbers(outcome.initial);
+  const rolls = numbers(outcome.pool);
+  const diceTotal = outcome.total ?? rolls.reduce((sum, v) => sum + v, 0);
+  const total = exact(applyArithmetic(diceTotal, arithmetic), `The total of "${params.notation}"`);
+  const faces = customFaces ?? params.faces;
   return {
-    ...restOptions,
-    ...optionsToSidesFaces(options),
-    key,
-    modifiers,
-    quantity,
-    arithmetic,
-    argument,
-    ...label !== undefined ? { label } : {},
-    notation: typeof argument === "string" ? formatNotation(renderOptions) : checkedNotation(renderOptions),
-    description: optionsToDescription(renderOptions)
-  };
-}
-function nonStringOptions(argument) {
-  if (typeof argument === "number") {
-    const options = { quantity: 1, sides: argument };
-    validateRollOptions(options);
-    return [options];
-  }
-  validateRollOptions(argument);
-  return [argument];
-}
-function notationOptionsToParams(argument, allOptions, position, expression = false) {
-  for (const options of allOptions) {
-    validateMaxQuantity(options.quantity);
-    validateMaxSides(options.sides);
-  }
-  validateTotalRolls(allOptions.map((options) => options.quantity));
-  const params = allOptions.map((options, index) => optionsToParams(options, argument, position, index));
-  validateStringFacesAlone(params, expression || params.some(hasArithmetic));
-  return params;
-}
-function validateStringFacesAlone(params, arithmetic = false) {
-  const stringFaces = params.some((p) => p.faces !== undefined && p.numericFaces === undefined);
-  if ((params.length > 1 || arithmetic) && stringFaces) {
-    throw new ValidationError("Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.");
-  }
-}
-var ARITHMETIC_KEYS = ["plus", "minus", "multiply", "multiplyTotal", "integerDivide", "modulo"];
-function hasArithmetic(params) {
-  const modifiers = params.modifiers;
-  return params.arithmetic === "subtract" || ARITHMETIC_KEYS.some((key) => key in modifiers);
-}
-function planArgument(argument, position) {
-  if (typeof argument !== "string") {
-    return { params: parseArguments(argument, position), evaluations: 1 };
-  }
-  const parsed = parseNotation(argument);
-  if (!parsed.valid) {
-    throw new ValidationError(`"${argument}" is not valid dice notation`, {
-      notation: argument,
-      value: argument
-    });
-  }
-  const params = notationOptionsToParams(argument, parsedToOptions(argument, parsed), position, parsed.expression !== undefined);
-  const evaluations = parsed.repeats.reduce((n, { count }) => n * count, 1);
-  return {
-    params,
-    evaluations,
-    ...parsed.expression !== undefined ? { expression: parsed.expression } : {}
-  };
-}
-function parseArguments(argument, position) {
-  if (typeof argument === "string") {
-    const parsed = parseNotation(argument);
-    if (!parsed.valid) {
-      throw new ValidationError(`"${argument}" is not valid dice notation`, {
-        notation: argument,
-        value: argument
-      });
-    }
-    return notationOptionsToParams(argument, parsedToOptions(argument, parsed), position);
-  }
-  return nonStringOptions(argument).map((options, index) => optionsToParams(options, argument, position, index));
-}
-// packages/roller/src/roll/pipeline.ts
-function shuffledPool(sides, count, rng) {
-  const pool = Array.from({ length: sides }, (_, i) => i + 1);
-  for (const i of Array.from({ length: Math.min(count, sides - 1) }, (_, k) => sides - 1 - k)) {
-    const j = Math.floor(rng() * (i + 1));
-    const temp = pool[i] ?? 0;
-    pool[i] = pool[j] ?? 0;
-    pool[j] = temp;
-  }
-  return pool.slice(sides - count);
-}
-function drawWithoutReplacement(quantity, sides, rng) {
-  const fullBatches = Array.from({ length: Math.floor(quantity / sides) }, () => shuffledPool(sides, sides, rng)).flat();
-  const remainder = quantity % sides;
-  return remainder > 0 ? [...fullBatches, ...shuffledPool(sides, remainder, rng)] : fullBatches;
-}
-function geometricRolls(quantity, sides, rng) {
-  const results = [];
-  for (const _ of Array.from({ length: quantity })) {
-    for (const __ of Array.from({ length: 1000 })) {
-      const value = coreRandom(sides, rng) + 1;
-      results.push(value);
-      if (value !== sides)
-        break;
-    }
-  }
-  return results;
-}
-var CUSTOM_FACES = /d\{/i;
-function listedFaces(params) {
-  return params.faces === undefined && !CUSTOM_FACES.test(params.notation) ? params.numericFaces : undefined;
-}
-function initialRollsFor(params, rng) {
-  const { sides, quantity, draw, geometric, numericFaces } = params;
-  const listed = listedFaces(params);
-  if (draw === true)
-    return drawWithoutReplacement(quantity, sides, rng);
-  if (geometric === true)
-    return geometricRolls(quantity, sides, rng);
-  if (numericFaces !== undefined) {
-    return Array.from({ length: quantity }, () => numericFaces[coreRandom(numericFaces.length, rng, listed)] ?? 0);
-  }
-  return coreSpreadRolls(quantity, sides, rng);
-}
-function modify(params, initialRolls, rng) {
-  const { sides, quantity, modifiers, numericFaces } = params;
-  if (!MODIFIER_ORDER.some((key) => modifiers[key] !== undefined)) {
-    return { rolls: initialRolls, logs: [], totalTransformers: [] };
-  }
-  const listed = listedFaces(params);
-  const rollOne = numericFaces !== undefined ? () => numericFaces[coreRandom(numericFaces.length, rng, listed)] ?? 0 : () => coreRandom(sides, rng) + 1;
-  const ctx = {
-    rollOne,
-    parameters: { sides, quantity },
-    randomFn: rng
-  };
-  return applyAllModifiers(modifiers, initialRolls, ctx);
-}
-function assertExact(value, what, notation) {
-  if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) {
-    throw new RollError(`The ${what} of "${notation}" is too large to represent exactly (beyond ${Number.MAX_SAFE_INTEGER})`);
-  }
-}
-function executeRollPipeline(parameters, rng = Math.random) {
-  const initialRolls = initialRollsFor(parameters, rng);
-  const { rolls, logs, totalTransformers } = modify(parameters, initialRolls, rng);
-  const total = totalTransformers.reduce((current, transform) => transform(current, rolls), rolls.reduce((acc, cur) => acc + cur, 0));
-  const { faces, arithmetic, description, argument, notation, label } = parameters;
-  for (const value of rolls)
-    assertExact(value, "pool", notation);
-  assertExact(total, "total", notation);
-  return {
-    ...faces ? { customResults: initialRolls.map((roll) => faces[roll - 1]) } : {},
-    parameters,
-    argument,
-    notation,
-    description,
-    ...label !== undefined ? { label } : {},
+    ...faces !== undefined ? { customResults: initialRolls.map((p) => faces[p - 1]) } : {},
+    parameters: params,
+    argument: params.argument,
+    notation: params.notation,
+    description: params.description,
+    ...params.label !== undefined ? { label: params.label } : {},
     initialRolls,
-    modifierLogs: logs,
+    modifierLogs: logsOf(outcome, params.modifiers, arithmetic, numbers),
     rolls,
-    appliedTotal: arithmetic === "subtract" ? -total : total,
+    appliedTotal: params.arithmetic === "subtract" ? -total : total,
     total
   };
 }
 
-// packages/roller/src/roll/index.ts
+// packages/roller/src/core/roll.ts
 function isRollConfig(arg) {
   return arg !== null && typeof arg === "object" && "randomFn" in arg && !("sides" in arg) && !("quantity" in arg);
 }
-function boundedRandom(randomFn) {
+function sourceOf(randomFn) {
   const drawn = { count: 0 };
   return (die) => {
     drawn.count += 1;
     if (drawn.count > MAX_TOTAL_ROLLS) {
       throw new RollError(`This roll needs more than ${MAX_TOTAL_ROLLS} die rolls, counting explosions and rerolls`);
     }
-    return randomFn(die);
+    const listed = die.alias === undefined ? undefined : (die.faces ?? []).map(Number);
+    const fraction = randomFn(listed === undefined ? { sides: die.sides } : { sides: die.sides, faces: listed });
+    return Math.floor(fraction * die.sides) + 1;
   };
+}
+var TOTAL_KEYS2 = new Set([
+  "count",
+  "subtractFailures",
+  "deductFailures",
+  "marginBelow"
+]);
+function diceNodes(notation) {
+  const found = [];
+  const walk = (e) => {
+    switch (e.type) {
+      case "dice":
+        found.push(e);
+        return;
+      case "unary":
+      case "multiplyTotal":
+        walk(e.operand);
+        return;
+      case "paren":
+        walk(e.inner);
+        return;
+      case "binary":
+        walk(e.left);
+        walk(e.right);
+        return;
+      case "group":
+        for (const member of e.members)
+          walk(member);
+        return;
+      default:
+        return;
+    }
+  };
+  walk(notation.expression);
+  return found;
+}
+function notationPlan(argument) {
+  const notation = parse(argument);
+  return { argument, notation, pools: layout(notation.expression), dice: diceNodes(notation) };
+}
+function optionsPlan(argument, position) {
+  const options = typeof argument === "number" ? { quantity: 1, sides: argument } : argument;
+  validateRollOptions(options);
+  const { sides, faces } = optionsToSidesFaces(options);
+  const quantity = options.quantity ?? 1;
+  const modifiers = options.modifiers ?? {};
+  const keys = Object.keys(modifiers);
+  const word = faces?.find((face) => typeof face !== "number");
+  if (word !== undefined && keys.length > 0) {
+    throw new ModifierError(keys[0] ?? "modifiers", "A die with string faces takes no modifiers (Section 4.2)", {
+      path: "modifiers"
+    });
+  }
+  const written = [];
+  const arithmetic = [];
+  keys.forEach((key, i) => {
+    const value = modifiers[key];
+    if (value === undefined)
+      return;
+    const module = moduleOfOption(key);
+    if (module === undefined) {
+      const later = keys.slice(i + 1).find((k) => TOTAL_KEYS2.has(k));
+      if (later !== undefined) {
+        throw new ModifierError(key, `"${key}" comes before ${later}, which would replace it`, {
+          path: `modifiers.${key}`
+        });
+      }
+      if ((key === "integerDivide" || key === "modulo") && value === 0) {
+        throw new ModifierError(key, `${key} by 0 has no result (Section 9.5)`, {
+          path: `modifiers.${key}`,
+          value
+        });
+      }
+      arithmetic.push({ option: key, value });
+      return;
+    }
+    if (key === "keep" && Object.values(value).some((count) => count === 0)) {
+      throw new ModifierError(key, "Keep holds at least one die", { path: `modifiers.${key}` });
+    }
+    const text = modifiersToNotation({ [key]: value }) || key;
+    for (const kind of module.fromOptions(key, value)) {
+      written.push({ ...kind, span: { start: 0, end: 0 }, text });
+    }
+  });
+  const core = { type: "numbered", quantity, sides, draw: false };
+  const source = `${quantity}d${sides}`;
+  checkOptions(source, core, written, keys);
+  const node = {
+    type: "dice",
+    core,
+    modifiers: written,
+    span: { start: 0, end: source.length }
+  };
+  const notation = { source, expression: node, repeat: 1 };
+  const params = {
+    ...options,
+    sides,
+    ...faces !== undefined ? { faces } : {},
+    key: options.key ?? `Roll ${position}`,
+    modifiers,
+    quantity,
+    arithmetic: options.arithmetic ?? "add",
+    argument,
+    ...options.label !== undefined ? { label: options.label } : {},
+    notation: formatNotation(options),
+    description: optionsToDescription(options)
+  };
+  return {
+    argument,
+    notation,
+    pools: [{ node, subtract: options.arithmetic === "subtract", arithmetic }],
+    dice: [node],
+    options: { params, ...faces !== undefined ? { faces } : {} }
+  };
+}
+function checkOptions(source, core, modifiers, keys) {
+  try {
+    checkDiceNode(source, core, modifiers);
+  } catch (error) {
+    if (!(error instanceof NotationParseError))
+      throw error;
+    const reason = error.message.replace(/^Invalid notation "[^"]*": /, "");
+    throw new ModifierError(keys.join(", ") || "options", reason, { value: source });
+  }
+}
+function planOf(argument, position) {
+  if (typeof argument === "string")
+    return notationPlan(argument);
+  return optionsPlan(argument, position);
+}
+function outcomeOf(evaluation, node) {
+  const outcome = evaluation.dice.find((d) => d.node === node);
+  if (outcome === undefined)
+    throw new RollError("A die expression was not rolled");
+  return outcome;
+}
+function hasStringFaces(node) {
+  return node.core.type === "faces" && node.core.faces.some((face) => typeof face === "string");
+}
+function rollPlan(plan, position, source) {
+  return evaluate(plan.notation, source).map((evaluation) => {
+    if (plan.options !== undefined) {
+      const [pool] = plan.pools ?? [];
+      const node = plan.dice[0];
+      if (pool === undefined || node === undefined)
+        throw new RollError("An options object rolls no dice");
+      const record = recordOf(plan.options.params, outcomeOf(evaluation, node), pool.arithmetic, plan.options.faces);
+      return { rolls: [record], total: record.appliedTotal };
+    }
+    const minus = plan.pools === undefined ? subtracted(plan.notation.expression) : new Set;
+    const pools = plan.pools ?? plan.dice.map((node) => ({ node, subtract: minus.has(node), arithmetic: [] }));
+    const rolls = pools.map((pool, index) => recordOf(paramsOf(pool.node, pool.arithmetic, pool.subtract, plan.argument, position, index), outcomeOf(evaluation, pool.node), pool.arithmetic));
+    const total = evaluation.total ?? rolls.reduce((sum, r) => sum + r.appliedTotal, 0);
+    return { rolls, total };
+  });
+}
+function assertExact(value, notation) {
+  if (!Number.isSafeInteger(value)) {
+    throw new RollError(`The total of "${notation}" is too large to represent exactly (beyond ${Number.MAX_SAFE_INTEGER})`);
+  }
 }
 function roll(...args) {
   const lastArg = args[args.length - 1];
-  const hasConfig = lastArg !== undefined && isRollConfig(lastArg);
-  const config = hasConfig ? lastArg : undefined;
-  const rollArgs = hasConfig ? args.slice(0, -1) : args;
-  const plans = rollArgs.map((arg, index) => planArgument(arg, index + 1));
-  const parameters = plans.flatMap((plan) => plan.params);
-  validateTotalRolls(parameters.map((parameter) => parameter.quantity));
-  validateStringFacesAlone(parameters);
-  const randomFn = boundedRandom(config?.randomFn ?? Math.random);
-  const rolls = parameters.map((parameter) => executeRollPipeline(parameter, randomFn));
-  const cursor = { at: 0 };
-  const perArgument = plans.map((plan) => {
-    const records = rolls.slice(cursor.at, cursor.at + plan.params.length);
-    cursor.at += plan.params.length;
-    const size = records.length / plan.evaluations;
-    const evaluations = Array.from({ length: plan.evaluations }, (_, i) => {
-      const chunk = records.slice(i * size, (i + 1) * size);
-      const total = plan.expression === undefined ? chunk.reduce((acc, r) => acc + r.appliedTotal, 0) : evaluateExpression(plan.expression, chunk.map((r) => r.total), () => {
-        throw new RollError(`"${String(rollArgs[plans.indexOf(plan)])}" divides by a total of 0`);
-      });
-      return { rolls: chunk, total };
-    });
-    return evaluations;
-  });
-  const total = perArgument.flat().reduce((acc, e) => acc + e.total, 0);
-  assertExact(total, "total", rolls.map((r) => r.notation).join(" "));
-  const values = rolls.flatMap((r) => {
-    if (r.customResults) {
-      return r.customResults;
-    }
-    return r.rolls;
-  });
+  const config = lastArg !== undefined && isRollConfig(lastArg) ? lastArg : undefined;
+  const rollArgs = config === undefined ? args : args.slice(0, -1);
+  const plans = rollArgs.map((arg, index) => planOf(arg, index + 1));
+  validateTotalRolls(plans.flatMap((plan) => plan.dice.map((node) => node.core.quantity * plan.notation.repeat)));
+  if (plans.length > 1 && plans.some((plan) => plan.dice.some(hasStringFaces))) {
+    throw new ValidationError("Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.");
+  }
+  const source = sourceOf(config?.randomFn ?? Math.random);
+  const perArgument = plans.map((plan, index) => rollPlan(plan, index + 1, source));
+  const rolls = perArgument.flatMap((evaluations) => evaluations.flatMap((e) => e.rolls));
+  const total = perArgument.flat().reduce((sum, e) => sum + e.total, 0);
+  assertExact(total, rolls.map((r) => r.notation).join(" "));
+  const values = rolls.flatMap((r) => r.customResults ?? r.rolls);
   const [only] = perArgument;
   const evaluations = perArgument.length === 1 && only !== undefined && only.length > 1 ? only : undefined;
-  for (const evaluation of evaluations ?? []) {
-    assertExact(evaluation.total, "total", evaluation.rolls.map((r) => r.notation).join(" "));
-  }
-  return {
-    rolls,
-    values,
-    total,
-    ...evaluations !== undefined ? { evaluations } : {}
-  };
+  return { rolls, values, total, ...evaluations !== undefined ? { evaluations } : {} };
 }
 export {
   roll

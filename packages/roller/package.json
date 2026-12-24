@@ -105,11 +105,11 @@
   "size-limit": [
     {
       "path": "dist/index.js",
-      "limit": "19.95 KB"
+      "limit": "22 KB"
     },
     {
       "path": "dist/tokenize.js",
-      "limit": "12.85 KB"
+      "limit": "17.5 KB"
     },
     {
       "path": "dist/docs/index.js",
@@ -125,7 +125,7 @@
     },
     {
       "path": "dist/results.js",
-      "limit": "12.95 KB"
+      "limit": "14.5 KB"
     }
   ]
 }

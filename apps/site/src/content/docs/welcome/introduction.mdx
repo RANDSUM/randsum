@@ -143,7 +143,7 @@ All packages ship as ESM with full type declarations. No Node.js built-ins requi
 | Edge functions (Cloudflare, Vercel) | Yes |
 
 <Aside type="tip" title="When does roll() throw?">
-`roll()` throws on invalid input. A string that isn't valid notation throws `ValidationError`, a modifier that can't be satisfied throws `ModifierError`, and notation past a hard limit (such as a repeat count over 1000) throws `NotationParseError`. All of them extend `RandsumError`. Valid notation written in your own source code won't throw. For user-provided strings, validate first with `validateNotation()` or `isDiceNotation()` (available from `@randsum/roller`). See [Error Handling](/roller/error-handling/) for the full pattern.
+`roll()` throws on invalid input. A string that isn't valid notation, for any reason the spec gives (a typo, a modifier that can't apply, a limit), throws `NotationParseError`; an options object with bad values throws `ValidationError`, or `ModifierError` for its modifiers. All of them extend `RandsumError`. Valid notation written in your own source code won't throw. For user-provided strings, validate first with `validateNotation()` or `isDiceNotation()` (available from `@randsum/roller`). See [Error Handling](/roller/error-handling/) for the full pattern.
 </Aside>
 
 ## Where to go next

@@ -119,8 +119,8 @@ Validators for numeric input. Used by the roller engine and game packages. Each 
 | Class | Extends | Code | Thrown when |
 |---|---|---|---|
 | `RandsumError` | `Error` | (varies) | Base class for roller errors |
-| `ValidationError` | `RandsumError` | `VALIDATION_ERROR` | Invalid input: a string that is not notation, zero sides, a negative quantity |
-| `ModifierError` | `RandsumError` | `MODIFIER_ERROR` | Modifier produces invalid state (e.g. dropping all dice) |
+| `ValidationError` | `RandsumError` | `VALIDATION_ERROR` | An options object's invalid values: zero sides, a negative quantity |
+| `ModifierError` | `RandsumError` | `MODIFIER_ERROR` | An options object's modifier cannot apply (e.g. dropping all dice) |
 | `RollError` | `RandsumError` | `ROLL_ERROR` | General roll execution failure |
 | `NotationParseError` | `RandsumError` | `INVALID_NOTATION` | `notation()` or `notationToOptions()` rejects a string, or a repeat (`xN`) exceeds its limit |
 
