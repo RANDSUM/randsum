@@ -1,22 +1,24 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** One claim of the spec. A test backs it by citing its id in brackets in its title (`[6.3#2]`). */
+/**
+ * One claim of the spec. A test backs it by citing its id in brackets in its title
+ * (`[6.3#2]`). The claims live in `@randsum/notation-spec`'s `claims/v<version>.json`,
+ * beside the claim tests that check any implementation through the adapter.
+ */
 export interface ClaimRecord {
   readonly id: string
   readonly text: string
 }
 
 export interface ClaimRegistry {
-  /** The spec file these claims come from, relative to the repo root. */
-  readonly spec: string
   readonly claims: readonly ClaimRecord[]
   /** Ids of claims the spec no longer makes. Never handed out again. */
   readonly retired: readonly string[]
 }
 
 export const ROOT: string = join(import.meta.dir, '../../../../..')
-export const REGISTRY_PATH: string = join(import.meta.dir, 'v0.10.0.json')
+export const REGISTRY_PATH: string = join(ROOT, 'packages/notation-spec/claims/v0.10.0.json')
 
 /** Where a test that backs a claim may live: every test that runs in CI on roller's spec. */
 export const TEST_ROOTS: readonly string[] = [
@@ -26,11 +28,6 @@ export const TEST_ROOTS: readonly string[] = [
 
 export function loadRegistry(): ClaimRegistry {
   return JSON.parse(readFileSync(REGISTRY_PATH, 'utf8')) as ClaimRegistry
-}
-
-/** The section part of a claim id: `6.5.2` of `6.5.2#3`. */
-export function sectionOfId(id: string): string {
-  return id.slice(0, id.lastIndexOf('#'))
 }
 
 const CITATION = /\[((?:\d+(?:\.\d+)*|[A-Z](?:\.\d+)*|[a-z]+)#\d+)\]/g

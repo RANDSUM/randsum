@@ -23,9 +23,36 @@ describe('rdn-conformance', () => {
     expect(code).toBe(0)
   })
 
+  test('then runs the claim tests, and --require-claims gates on them', () => {
+    const { code, out } = run('--require-claims', '--', 'bun', 'examples/randsum-roller/adapter.ts')
+    expect(out).toMatch(/RDN 0\.10\.0 claims: (\d+)\/\1 tested claims pass/)
+    expect(out).toContain('0 failing, 0 skipped')
+    expect(code).toBe(0)
+  })
+
+  test('--no-claims runs the vectors alone', () => {
+    const { code, out } = run('--no-claims', '--', 'bun', 'examples/randsum-roller/adapter.ts')
+    expect(out).not.toContain('claims:')
+    expect(code).toBe(0)
+  })
+
+  test('--require-claims fails an adapter that fails a claim test', () => {
+    const { code, out } = run('--require-claims', '--', 'python3', 'examples/skeleton/adapter.py')
+    expect(out).toContain('Failing claim tests:')
+    expect(code).toBe(1)
+  })
+
+  test('--require-claims with --no-claims is a usage error', () => {
+    expect(run('--require-claims', '--no-claims', '--', 'true').code).toBe(2)
+  })
+
   test('--json prints the report', () => {
     const { code, out } = run('--json', '--', 'bun', 'examples/randsum-roller/adapter.ts')
-    expect(JSON.parse(out)).toMatchObject({ specVersion: '0.10.0', highestLevel: 4 })
+    expect(JSON.parse(out)).toMatchObject({
+      specVersion: '0.10.0',
+      highestLevel: 4,
+      claims: { passed: true }
+    })
     expect(code).toBe(0)
   })
 

@@ -1,33 +1,25 @@
 /**
- * Every claim of the RDN spec is backed by a test that cites the claim's id
- * (Jrvs: a test for every claim, even one a conformance vector also covers).
+ * Every claim of the RDN spec is backed by a roller test that cites the claim's
+ * id (Jrvs: a test for every claim, even one a conformance vector also covers).
  * A claim about behavior is tested against the roller; a claim about the
  * document itself (a definition, a reference, a cross-reference) is tested
  * against the spec text, in s00-document.test.ts.
  *
- * When the spec text changes, run `bun packages/roller/__tests__/spec/claims/sync.ts`
- * and back each new claim it lists.
+ * The claims live in packages/notation-spec/claims/v0.10.0.json, whose own
+ * tests hold it to the spec text. When the spec text changes, run
+ * `bun packages/notation-spec/scripts/claims-sync.ts` and back each new claim
+ * it lists here and with a claim test there.
  */
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { extractClaims } from './claims/extract'
-import { ROOT, citations, loadRegistry, sectionOfId } from './claims/registry'
+import { citations, loadRegistry } from './claims/registry'
 
-const SYNC = 'bun packages/roller/__tests__/spec/claims/sync.ts'
+const SYNC = 'bun packages/notation-spec/scripts/claims-sync.ts'
 
 const registry = loadRegistry()
-const spec = readFileSync(join(ROOT, registry.spec), 'utf8')
 const cited = citations()
 const ids = new Set(registry.claims.map(c => c.id))
 
 describe('RDN spec claim coverage', () => {
-  test('the registry lists the claims the spec makes, in order', () => {
-    const fromSpec = extractClaims(spec).map(c => `${c.section}  ${c.text}`)
-    const fromRegistry = registry.claims.map(c => `${sectionOfId(c.id)}  ${c.text}`)
-    expect(fromRegistry, `The spec text changed: run ${SYNC}`).toEqual(fromSpec)
-  })
-
   test('claim ids are unique', () => {
     expect(ids.size).toBe(registry.claims.length)
   })

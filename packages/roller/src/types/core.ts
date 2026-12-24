@@ -101,10 +101,19 @@ export type RollArgument<T = string> =
   | number
 
 /**
- * Type for custom random number generators.
- * Must return a number in the range [0, 1).
+ * The die a draw is for, which the roller passes to its random source: `sides`,
+ * and on a Fate or zero-bias die its faces in order. The draw picks the face at
+ * `Math.floor(fraction * sides)`, so a source that replays known values (a
+ * conformance adapter, a recorded roll) can map each value to its fraction.
+ * A source that ignores it, such as `Math.random`, is unaffected.
  */
-export type RandomFn = () => number
+export interface RandomDie {
+  readonly sides: number
+  readonly faces?: readonly number[]
+}
+
+/** A source of random numbers in [0, 1). The roller passes the die it draws for. */
+export type RandomFn = (die?: RandomDie) => number
 
 /**
  * Configuration options for roll execution.

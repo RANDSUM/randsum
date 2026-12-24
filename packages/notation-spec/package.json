@@ -1,6 +1,6 @@
 {
   "name": "@randsum/notation-spec",
-  "description": "The RANDSUM Dice Notation (RDN) specification, its conformance vectors, and rdn-conformance, a runner that proves any implementation's conformance level",
+  "description": "The RANDSUM Dice Notation (RDN) specification, its conformance vectors and claim tests, and rdn-conformance, a runner that proves any implementation's conformance level",
   "version": "0.3.2",
   "private": false,
   "author": {
@@ -22,6 +22,7 @@
       "default": "./dist/index.js"
     },
     "./vectors/*.json": "./vectors/*.json",
+    "./claims/*.json": "./claims/*.json",
     "./schema/*.json": "./schema/*.json",
     "./spec/*.md": "./spec/*.md",
     "./package.json": "./package.json"
@@ -34,6 +35,7 @@
     "!dist/**/*.map",
     "spec",
     "vectors",
+    "claims",
     "schema",
     "examples",
     "LICENSE",

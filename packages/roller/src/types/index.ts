@@ -1,4 +1,5 @@
 export type {
+  RandomDie,
   RandomFn,
   RequiredNumericRollParameters,
   RollArgument,

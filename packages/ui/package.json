@@ -456,7 +456,7 @@
     },
     {
       "path": "dist/react/roller.js",
-      "limit": "40.25 KB"
+      "limit": "40.35 KB"
     },
     {
       "path": "dist/react/rolls-by.js",
@@ -488,7 +488,7 @@
     },
     {
       "path": "dist/roller-state.js",
-      "limit": "17.25 KB"
+      "limit": "17.35 KB"
     },
     {
       "path": "dist/roller.js",
@@ -500,7 +500,7 @@
     },
     {
       "path": "dist/scope.js",
-      "limit": "27.6 KB"
+      "limit": "27.7 KB"
     },
     {
       "path": "dist/status-line.js",
@@ -512,7 +512,7 @@
     },
     {
       "path": "dist/table-roller.js",
-      "limit": "25.75 KB"
+      "limit": "25.9 KB"
     },
     {
       "path": "dist/timeline.js",
@@ -556,7 +556,7 @@
     },
     {
       "path": "dist/vue/table-roller.js",
-      "limit": "25.95 KB"
+      "limit": "26 KB"
     },
     {
       "path": "dist/vue/use-roller.js",
@@ -580,7 +580,7 @@
     },
     {
       "path": "dist/vue/scope.js",
-      "limit": "27.75 KB"
+      "limit": "27.85 KB"
     }
   ]
 }

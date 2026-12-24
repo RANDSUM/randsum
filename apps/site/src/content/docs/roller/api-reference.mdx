@@ -174,7 +174,8 @@ Detailed record of a single roll group.
 | `RollArgument<T>` | `RollOptions<T>`, a `number`, or any of the notation types below |
 | `RollOptions<T>` | Options object with `sides`, `quantity`, `arithmetic`, `modifiers`, `key` and `label` |
 | `RollConfig` | `{ randomFn?: RandomFn }`, passed as the last argument to `roll()` |
-| `RandomFn` | `() => number`, returning a number in `[0, 1)` |
+| `RandomFn` | `(die?: RandomDie) => number`, returning a number in `[0, 1)` |
+| `RandomDie` | `{ sides, faces? }`: the die a draw is for, which `roll()` passes to its `RandomFn` (`faces` on a Fate or zero-bias die) |
 | `DiceNotation` | Template literal type for notation strings (`` `${number}d${number}...` ``) |
 | `PercentileDie` | `d%`, with an optional quantity: `2d%` |
 | `FateDieNotation` | Fate dice: `dF`, `4dF`, and the extended `dF.2` |
@@ -226,7 +227,7 @@ These appear inside result objects but are not exported.
 | `@randsum/roller/roll` | `roll()` only | The game packages use this to avoid bundling the full notation toolkit |
 | `@randsum/roller/validate` | `validateNotation()`, `isDiceNotation()`, `notation()`, validation helpers | When you only need input validation without rolling |
 | `@randsum/roller/errors` | `RandsumError`, `ValidationError`, `ModifierError`, `RollError`, `NotationParseError`, `ERROR_CODES` | Error handling only, no roll logic |
-| `@randsum/roller/random` | `createSeededRandom(seed)`, `createQueueRandom(options)` | Deterministic `RandomFn`s for tests and replays: a seeded sequence, or fixed values played back |
+| `@randsum/roller/random` | `createSeededRandom(seed)`, `createQueueRandom(options)`, `createReplayRandom(values)` | Deterministic `RandomFn`s for tests and replays: a seeded sequence, fixed values played back on one die size, or die values played back on whatever die each draw is for |
 | `@randsum/roller/tokenize` | `tokenize()` | Low-level notation tokenization |
 | `@randsum/roller/docs` | `NOTATION_DOCS`, `MODIFIER_DOCS`, `DICE_DOCS` and types `NotationDoc`, `ModifierCategory` | Build-time docs generation, introspection tooling |
 | `@randsum/roller/trace` | `traceRoll()`, `formatAsMath()` and type `RollTraceStep` | Step-by-step roll debugging and math display |

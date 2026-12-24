@@ -6,7 +6,7 @@ import { readdirSync } from 'node:fs'
 // saved-roll announcements.
 const LIMIT = '15 KB'
 const OVERRIDES: Readonly<Record<string, string>> = {
-  daggerheart: '15.3 KB',
+  daggerheart: '15.35 KB',
   salvageunion: '33 KB'
 }
 

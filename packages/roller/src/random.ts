@@ -1,4 +1,4 @@
-import type { RandomFn } from './lib/random'
+import type { RandomDie, RandomFn } from './lib/random'
 
 export type { RandomFn } from './lib/random'
 
@@ -95,5 +95,36 @@ export function createQueueRandom(options: QueueRandomOptions): RandomFn {
     }
     state.index += 1
     return (value - 1) / sides
+  }
+}
+
+/**
+ * Creates a random function that replays die values in the order they are drawn,
+ * whatever die each is for. The roller tells its random source which die it draws
+ * for (`RandomDie`), so each value maps to the right fraction: on a Fate or
+ * zero-bias die a value is one of its faces, and on any other die it counts from 1
+ * (a Custom Faces value is its face's position in the list, from 1).
+ *
+ * Unlike {@link createQueueRandom}, one queue serves notation whose dice differ in
+ * size (`1d20+4dF`, `{1d6,1d8}kh`). A draw dice shuffle asks for no die, so it
+ * cannot be replayed.
+ *
+ * @throws Error when the queue runs out, a value is not a face of its die, or a
+ *   draw names no die
+ */
+export function createReplayRandom(values: readonly number[]): RandomFn {
+  const state = { index: 0 }
+  return (die?: RandomDie): number => {
+    const value = values[state.index]
+    if (value === undefined) {
+      throw new Error(`createReplayRandom: queue exhausted after ${values.length} draw(s)`)
+    }
+    if (die === undefined) throw new Error('createReplayRandom: a draw named no die')
+    state.index += 1
+    const position = die.faces === undefined ? value - 1 : die.faces.indexOf(value)
+    if (position < 0 || position >= die.sides || !Number.isInteger(position)) {
+      throw new Error(`createReplayRandom: ${value} is not a face of a ${die.sides}-sided die`)
+    }
+    return position / die.sides
   }
 }

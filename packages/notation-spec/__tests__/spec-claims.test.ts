@@ -191,6 +191,14 @@ describe('11.3 Conformance vectors', () => {
     expect(vector(31).expectedPool).toEqual(['ice', 'fire'])
   })
 
+  test('[11.3#31] on a Fate or Zero-Bias die a value is the face shown', () => {
+    expect(vector(5).seedRolls).toEqual([-1, 0, 1, 1])
+    expect(vector(5).expectedPool).toEqual([-1, 0, 1, 1])
+    expect(vector(34).seedRolls).toEqual([0])
+    expect(judge(vector(5), evaluate(requestFor(vector(5)))).passed).toBe(true)
+    expect(judge(vector(34), evaluate(requestFor(vector(34)))).passed).toBe(true)
+  })
+
   test('[11.3#9] [11.3#10] [11.3#11] the further-roll fields form one queue in field order', () => {
     const v = vector(55)
     expect(v.explodeRolls).toBeDefined()

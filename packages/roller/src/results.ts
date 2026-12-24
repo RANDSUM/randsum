@@ -131,11 +131,11 @@ export function exceedsLimits(notation: string, limits: NotationLimits): string 
  */
 export function cappedRandom(maxDraws: number, randomFn: RandomFn = Math.random): RandomFn {
   const drawn = { count: 0 }
-  return () => {
+  return die => {
     drawn.count += 1
     if (drawn.count > maxDraws) {
       throw new RollError(`This roll needs more than ${String(maxDraws)} random draws.`)
     }
-    return randomFn()
+    return randomFn(die)
   }
 }

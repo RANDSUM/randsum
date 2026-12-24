@@ -8,6 +8,7 @@ export type {
   GeometricDieNotation,
   FateDieNotation,
   PercentileDie,
+  RandomDie,
   RandomFn,
   RollArgument,
   RollConfig,

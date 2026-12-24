@@ -2190,8 +2190,8 @@ var explodeModifier = {
 };
 
 // packages/roller/src/lib/random/coreRandom.ts
-function coreRandom(max, rng = Math.random) {
-  return Math.floor(rng() * max);
+function coreRandom(max, rng = Math.random, faces) {
+  return Math.floor(rng(faces === undefined ? { sides: max } : { sides: max, faces }) * max);
 }
 // packages/roller/src/lib/random/coreSpreadRolls.ts
 function coreSpreadRolls(quantity, max, rng) {
@@ -2451,6 +2451,16 @@ var sortModifier = {
 };
 
 // packages/roller/src/modifiers/unique.ts
+function fitsFaces(options, { sides, quantity, faces }) {
+  const distinct = new Set(faces ?? Array.from({ length: sides }, (_, i) => i + 1));
+  const exempt = typeof options === "object" ? options.notUnique : [];
+  if (exempt.some((value) => distinct.has(value)))
+    return;
+  if (quantity > distinct.size) {
+    const unit = faces === undefined ? "sides" : "distinct faces";
+    throw new ModifierError("unique", `Cannot have ${quantity} unique values with only ${distinct.size} ${unit}`, { path: "modifiers.unique", value: options });
+  }
+}
 var uniqueModifier = {
   ...uniqueSchema,
   requiresRollFn: true,
@@ -2458,6 +2468,8 @@ var uniqueModifier = {
   apply: (rolls, options, ctx) => {
     const { rollOne } = ctx;
     const exceptions = new Set(typeof options === "object" ? options.notUnique : []);
+    if (exceptions.size === 0)
+      fitsFaces(options, { ...ctx.parameters, quantity: rolls.length });
     const rerollUntilUnique = (value, seen) => {
       const findUnique = (current, attempts) => {
         if (exceptions.has(current) || !seen.has(current))
@@ -2489,16 +2501,7 @@ var uniqueModifier = {
     }
     return { rolls: result, replacements };
   },
-  validate: (options, { sides, quantity, faces }) => {
-    const distinct = new Set(faces ?? Array.from({ length: sides }, (_, i) => i + 1));
-    const exempt = typeof options === "object" ? options.notUnique : [];
-    if (exempt.some((value) => distinct.has(value)))
-      return;
-    if (quantity > distinct.size) {
-      const unit = faces === undefined ? "sides" : "distinct faces";
-      throw new ModifierError("unique", `Cannot have ${quantity} unique values with only ${distinct.size} ${unit}`, { path: "modifiers.unique", value: options });
-    }
-  }
+  validate: fitsFaces
 };
 
 // packages/roller/src/modifiers/wildDie.ts
@@ -2924,14 +2927,19 @@ function geometricRolls(quantity, sides, rng) {
   }
   return results;
 }
+var CUSTOM_FACES = /d\{/i;
+function listedFaces(params) {
+  return params.faces === undefined && !CUSTOM_FACES.test(params.notation) ? params.numericFaces : undefined;
+}
 function initialRollsFor(params, rng) {
   const { sides, quantity, draw, geometric, numericFaces } = params;
+  const listed = listedFaces(params);
   if (draw === true)
     return drawWithoutReplacement(quantity, sides, rng);
   if (geometric === true)
     return geometricRolls(quantity, sides, rng);
   if (numericFaces !== undefined) {
-    return Array.from({ length: quantity }, () => numericFaces[coreRandom(numericFaces.length, rng)] ?? 0);
+    return Array.from({ length: quantity }, () => numericFaces[coreRandom(numericFaces.length, rng, listed)] ?? 0);
   }
   return coreSpreadRolls(quantity, sides, rng);
 }
@@ -2940,7 +2948,8 @@ function modify(params, initialRolls, rng) {
   if (!MODIFIER_ORDER.some((key) => modifiers[key] !== undefined)) {
     return { rolls: initialRolls, logs: [], totalTransformers: [] };
   }
-  const rollOne = numericFaces !== undefined ? () => numericFaces[coreRandom(numericFaces.length, rng)] ?? 0 : () => coreRandom(sides, rng) + 1;
+  const listed = listedFaces(params);
+  const rollOne = numericFaces !== undefined ? () => numericFaces[coreRandom(numericFaces.length, rng, listed)] ?? 0 : () => coreRandom(sides, rng) + 1;
   const ctx = {
     rollOne,
     parameters: { sides, quantity },
@@ -2982,12 +2991,12 @@ function isRollConfig(arg) {
 }
 function boundedRandom(randomFn) {
   const drawn = { count: 0 };
-  return () => {
+  return (die) => {
     drawn.count += 1;
     if (drawn.count > MAX_TOTAL_ROLLS) {
       throw new RollError(`This roll needs more than ${MAX_TOTAL_ROLLS} die rolls, counting explosions and rerolls`);
     }
-    return randomFn();
+    return randomFn(die);
   };
 }
 function roll(...args) {

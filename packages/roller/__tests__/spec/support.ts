@@ -1,6 +1,6 @@
 /**
  * Helpers for the tests that back the spec's claims. Each such test cites the
- * claims it checks in its title, as `[6.5.2#4]`; `claims/v0.10.0.json` lists
+ * claims it checks in its title, as `[6.5.2#4]`; `packages/notation-spec/claims/v0.10.0.json` lists
  * every claim and `coverage.test.ts` fails on any claim nothing backs.
  */
 import { expect } from 'bun:test'

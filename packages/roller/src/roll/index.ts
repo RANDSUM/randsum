@@ -25,14 +25,14 @@ function isRollConfig(arg: unknown): arg is RollConfig {
  */
 function boundedRandom(randomFn: RandomFn): RandomFn {
   const drawn = { count: 0 }
-  return () => {
+  return die => {
     drawn.count += 1
     if (drawn.count > MAX_TOTAL_ROLLS) {
       throw new RollError(
         `This roll needs more than ${MAX_TOTAL_ROLLS} die rolls, counting explosions and rerolls`
       )
     }
-    return randomFn()
+    return randomFn(die)
   }
 }
 

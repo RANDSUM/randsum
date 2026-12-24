@@ -24,6 +24,8 @@ ${SPEC}/llms-full.txt
 - Specification: ${SPEC}/
 - Conformance vectors: ${SPEC}/conformance/v${latest}.json
 - Vectors JSON Schema: ${SPEC}/conformance/conformance.schema.json
+- Claims and claim tests: ${SPEC}/conformance/claims-v${latest}.json
+- Claims JSON Schema: ${SPEC}/conformance/claims.schema.json
 - Conformance levels and badges: ${SPEC}/conformance/
 - Documentation: ${SITE_ORIGIN}
 - GitHub: https://github.com/RANDSUM/notation-spec

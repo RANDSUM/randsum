@@ -1,16 +1,18 @@
 # RANDSUM Dice Notation
 
-The specification of the RANDSUM Dice Notation (RDN), a format for dice rolls in tabletop games (`4d6L`, `1d20+5`, `3d6!{>5}`), with its conformance test vectors and a runner that proves which conformance level an implementation reaches.
+The specification of the RANDSUM Dice Notation (RDN), a format for dice rolls in tabletop games (`4d6L`, `1d20+5`, `3d6!{>5}`), with its conformance test vectors, a claim test for every checkable claim of the text, and a runner that proves which conformance level an implementation reaches.
 
 - **Read it:** https://notation.randsum.dev/
 - **Version:** 0.10.0 (draft community specification)
 - **Vectors:** [`vectors/v0.10.0.json`](vectors/v0.10.0.json), described by [`schema/conformance.schema.json`](schema/conformance.schema.json)
+- **Claims and claim tests:** [`claims/v0.10.0.json`](claims/v0.10.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
 - **Badges:** https://notation.randsum.dev/conformance/
 
 | Path | What it is | Licence |
 | --- | --- | --- |
 | `spec/` | The specification, one Markdown file per version | [CC BY 4.0](spec/LICENSE.md) |
 | `vectors/` | Conformance test vectors, one JSON file per version | [MIT](LICENSE) |
+| `claims/` | Every claim of the specification, and the claim tests that check them, one JSON file per version | [MIT](LICENSE) |
 | `schema/` | JSON Schema for the vectors files | [MIT](LICENSE) |
 | `src/`, `examples/` | The `rdn-conformance` runner and example adapters | [MIT](LICENSE) |
 
@@ -53,6 +55,9 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 | --- | --- |
 | `--level <1-4>` | Exit non-zero unless this level is reached (default 1) |
 | `--vectors <file>` | A vectors file other than the bundled latest |
+| `--claims <file>` | A claims file other than the bundled latest |
+| `--no-claims` | Run the vectors alone |
+| `--require-claims` | Also exit non-zero unless every claim test passes |
 | `--json` | Print the full report as JSON |
 | `--timeout <ms>` | How long to wait for each answer (default 5000) |
 
@@ -81,6 +86,35 @@ The runner starts the adapter command once and talks to it in [JSON Lines](https
 - `error` (a message, with no `pool`, `total` or `results` beside it) means the implementation rejected the notation. It passes an error vector and fails every other.
 - `seeded: false` says the result was rolled without replaying the request's rolls. Custom faces and draw dice depend on how an implementation maps random numbers to faces and shuffles, so for vectors 31, 33 and 51 such a result is checked against the vector's `unseeded` field instead: the right number of dice, every value one of its faces, distinct where it says so, and a total that is the pool's sum, or `null` where the vector has none. On any other vector `seeded: false` relaxes nothing.
 - `id` is optional; when present it must match the request.
+
+### Protocol additions for claim tests
+
+Claim tests (below) use the same requests and responses, with three optional additions. An adapter that knows none of them still passes most claim tests.
+
+- `"random": true` on a request: roll with your own random number generator and replay nothing. Accept tests use it.
+- `"seedSides"` on a request: the die size of each `seedRolls` value, where the notation's dice differ in size (`1d20+2d6`, explode sequences, Inflation, Reduction); `0` means the size of the notation's first die. Ignore it if your adapter can tell the sizes itself.
+- `"draws"` on a response: how many values your implementation drew from its random source, on a result or an error. Claim tests about limits (99 rerolls, 1000 explosions) and about rejecting before rolling check it; without it they are skipped, not failed.
+
+In a claim test's `seedRolls`, the values are one queue in the order the dice are drawn: the initial dice, then each die a modifier rolls, as for a vector's roll fields joined in order.
+
+## Claim tests
+
+The vectors decide your level. The claim tests go further: [`claims/v0.10.0.json`](claims/v0.10.0.json) lists every claim the specification makes (each sentence, table row, example line and grammar rule of its normative text, with an id such as `6.5.2#4`), and says how each is checked:
+
+- `test`: one or more claim tests cite it.
+- `declaration`: only the implementation can state it, such as how evenly it maps random values to faces, or what an API beyond notation does. Its `reason` says what to state.
+- `document`: it describes the document, its files or its references.
+
+Each test cites the claims it checks and is one of four kinds:
+
+| `kind` | Passes when |
+| --- | --- |
+| `roll` | Replaying `rolls` gives each of `expectPool`, `expectTotal`, `expectResults`, `expectPoolSize`, `expectFaces`, `expectDistinct` and `expectDraws` that the test has |
+| `reject` | The notation is rejected, with `rolls` replayed first where the error is found while rolling |
+| `accept` | Rolled at random, the notation gives a result that meets each expectation the test has |
+| `same` | Every notation in `notations`, on the same `rolls`, gives the same answer, or all are rejected |
+
+A roll value is the face shown; on a Custom Faces die (`d{...}`) it is the face's 1-based position in the list, and an entry may be a `[value, sides]` pair where the notation's dice differ in size. The runner prints each claim as passing, failing, skipped, for the implementation to declare, or about the document. To run the tests in your own test framework instead, read the file and apply the same rules; tests have ids from 10001, so they never share an id with a vector.
 
 The runner also has a library API for implementations in JavaScript, which skips the process:
 

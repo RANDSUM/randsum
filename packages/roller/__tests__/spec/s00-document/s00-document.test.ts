@@ -264,6 +264,7 @@ describe('References', () => {
     '[15.2#7] KNUTH',
     '[15.2#8] RANDSUM-ROLLER',
     '[15.2#9] RDN-GUIDE',
+    '[15.2#19] RDN-CLAIMS',
     '[15.2#11] RFC2277',
     '[15.2#12] RFC3552',
     '[15.2#13] RFC4086',
