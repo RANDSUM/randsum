@@ -62,10 +62,25 @@ export function extreme(pool: readonly Face[], end: 'lowest' | 'highest'): numbe
   return state.index
 }
 
+/**
+ * Removes `count` dice from one end, each the earliest on a tie, as `extreme`
+ * picks them one at a time: one stable sort of positions, not a scan per die.
+ */
 export function removeExtremes(pool: Face[], end: 'lowest' | 'highest', count: number): void {
-  for (const _ of Array.from({ length: Math.min(count, pool.length) })) {
-    pool.splice(extreme(pool, end), 1)
-  }
+  const sign = end === 'lowest' ? 1 : -1
+  const gone = new Set(
+    pool
+      .map((face, index) => ({ value: Number(face), index }))
+      .sort((a, b) => sign * (a.value - b.value) || a.index - b.index)
+      .slice(0, Math.min(count, pool.length))
+      .map(entry => entry.index)
+  )
+  const kept = pool.filter((_, index) => !gone.has(index))
+  // Written back by index: spreading a large pool into splice overflows the stack
+  kept.forEach((face, index) => {
+    pool[index] = face
+  })
+  pool.length = kept.length
 }
 
 export function drawOf(core: DieCore): DieDraw {

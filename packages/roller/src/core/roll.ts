@@ -2,6 +2,7 @@
 import { RollError, ValidationError } from '../errors'
 import { MAX_TOTAL_ROLLS, validateTotalRolls } from '../lib/utils/validation'
 import type { RandomFn, RollArgument, RollConfig, RollRecord, RollerRollResult } from '../types'
+import type { RandomDie } from '../types/core'
 import type { DiceNode, Notation } from './ast'
 import { type DiceOutcome, type Evaluation, evaluate } from './evaluate'
 import { type PoolLayout, layout, subtracted } from './layout'
@@ -21,6 +22,9 @@ function isRollConfig(arg: unknown): arg is RollConfig {
  */
 function sourceOf(randomFn: RandomFn, draws: number[]): DiceSource {
   const drawn = { count: 0 }
+  // What the RandomFn is told about each die, made once per die rather than per draw
+  // (a pool draws from one die again and again, so the last one is kept)
+  const last: { die?: object; ask?: { readonly die: RandomDie; readonly listed?: number[] } } = {}
   return die => {
     drawn.count += 1
     if (drawn.count > MAX_TOTAL_ROLLS) {
@@ -28,13 +32,22 @@ function sourceOf(randomFn: RandomFn, draws: number[]): DiceSource {
         `This roll needs more than ${MAX_TOTAL_ROLLS} die rolls, counting explosions and rerolls`
       )
     }
-    const listed = die.alias === undefined ? undefined : (die.faces ?? []).map(Number)
-    const fraction = randomFn(
-      listed === undefined ? { sides: die.sides } : { sides: die.sides, faces: listed }
-    )
-    const position = Math.floor(fraction * die.sides) + 1
+    const known = last.die === die ? last.ask : undefined
+    const ask =
+      known ??
+      ((): { readonly die: RandomDie; readonly listed?: number[] } => {
+        const listed = die.alias === undefined ? undefined : (die.faces ?? []).map(Number)
+        const made =
+          listed === undefined
+            ? { die: Object.freeze({ sides: die.sides }) }
+            : { die: Object.freeze({ sides: die.sides, faces: listed }), listed }
+        last.die = die
+        last.ask = made
+        return made
+      })()
+    const position = Math.floor(randomFn(ask.die) * die.sides) + 1
     // What createReplayRandom takes back: the face a named die shows, else its position.
-    draws.push(listed === undefined ? position : (listed[position - 1] ?? position))
+    draws.push(ask.listed === undefined ? position : (ask.listed[position - 1] ?? position))
     return position
   }
 }
@@ -245,7 +258,8 @@ export function roll<T = string>(
   const total = perArgument.flat().reduce((sum, e) => sum + e.total, 0)
   assertExact(total, rolls.map(r => r.notation).join(' '))
 
-  const values = rolls.flatMap<number | T>(r => r.customResults ?? r.rolls)
+  // concat, not flatMap: it copies a large pool's dice in one go
+  const values = ([] as (number | T)[]).concat(...rolls.map(r => r.customResults ?? r.rolls))
   const [only] = perArgument
   const evaluations =
     perArgument.length === 1 && only !== undefined && only.length > 1 ? only : undefined

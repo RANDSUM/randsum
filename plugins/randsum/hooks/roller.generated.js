@@ -337,9 +337,13 @@ function extreme(pool, end) {
   return state.index;
 }
 function removeExtremes(pool, end, count) {
-  for (const _ of Array.from({ length: Math.min(count, pool.length) })) {
-    pool.splice(extreme(pool, end), 1);
-  }
+  const sign = end === "lowest" ? 1 : -1;
+  const gone = new Set(pool.map((face, index) => ({ value: Number(face), index })).sort((a, b) => sign * (a.value - b.value) || a.index - b.index).slice(0, Math.min(count, pool.length)).map((entry) => entry.index));
+  const kept = pool.filter((_, index) => !gone.has(index));
+  kept.forEach((face, index) => {
+    pool[index] = face;
+  });
+  pool.length = kept.length;
 }
 function drawOf(core) {
   if (core.type === "faces") {
@@ -895,8 +899,10 @@ var drop = {
       return;
     }
     const kept = pool.filter((face) => !anyMatch(m.conditions, face));
-    pool.length = 0;
-    pool.push(...kept);
+    kept.forEach((face, index) => {
+      pool[index] = face;
+    });
+    pool.length = kept.length;
     return;
   },
   toOptions: (m, current) => {
@@ -1148,15 +1154,20 @@ var count = {
   types: ["count"],
   option: () => "count",
   total: (m, pool) => {
-    const numbers = pool.map(Number);
     const upper = m.conditions.filter((c) => c.op === ">" || c.op === ">=");
     const lower = m.conditions.filter((c) => c.op === "<" || c.op === "<=");
-    if (upper.length > 0 && lower.length > 0) {
-      const failures = numbers.filter((v) => lower.some((c) => matches(c, v))).length;
-      const successes = numbers.filter((v) => !lower.some((c) => matches(c, v)) && m.conditions.some((c) => matches(c, v))).length;
-      return successes - failures;
-    }
-    return numbers.filter((v) => m.conditions.some((c) => matches(c, v))).length;
+    const deduct = upper.length > 0 && lower.length > 0;
+    const hit = (conditions, value) => conditions.some((c) => matches(c, value));
+    const worth = new Map;
+    const countOf = (value) => {
+      const known = worth.get(value);
+      if (known !== undefined)
+        return known;
+      const counted = deduct && hit(lower, value) ? -1 : hit(m.conditions, value) ? 1 : 0;
+      worth.set(value, counted);
+      return counted;
+    };
+    return pool.reduce((count, face) => count + countOf(Number(face)), 0);
   },
   toOptions: (m, current) => {
     const deduct = m.conditions.some((c) => c.op === ">" || c.op === ">=") && m.conditions.some((c) => c.op === "<" || c.op === "<=");
@@ -3844,13 +3855,23 @@ function describe(node, arithmetic, subtract, key, index) {
   }
 }
 function without(from, minus) {
-  const left = [...from];
-  for (const value of minus) {
-    const at = left.indexOf(value);
-    if (at !== -1)
-      left.splice(at, 1);
+  const counts = new Map;
+  for (const value of minus)
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  return from.filter((value) => {
+    const left = counts.get(value) ?? 0;
+    if (left === 0)
+      return true;
+    counts.set(value, left - 1);
+    return false;
+  });
+}
+function changes(before, after) {
+  if (before.length === after.length && before.every((value, i) => value === after[i])) {
+    return { removed: [], added: [], unchanged: [...after] };
   }
-  return left;
+  const added = without(after, before);
+  return { removed: without(before, after), added, unchanged: without(after, added) };
 }
 function wording(key, value) {
   const text = TEXT[key];
@@ -3863,16 +3884,14 @@ function modifierStep(step, numbers, node) {
   const module = moduleOf(step.modifier);
   const modifier = module.option(step.modifier);
   const options = module.toOptions(step.modifier, undefined, node.core);
-  const before = numbers(step.before);
   const after = numbers(step.after);
-  const removed = without(before, after);
-  const added = without(after, before);
+  const { removed, added, unchanged } = changes(numbers(step.before), after);
   return {
     kind: "rolls",
     modifier,
     notation: step.modifier.text,
     description: wording(modifier, options).description,
-    unchanged: without(after, added),
+    unchanged,
     removed,
     added,
     ...step.replacements !== undefined && step.replacements.length > 0 ? { replacements: step.replacements } : {},
@@ -3884,7 +3903,7 @@ function recordOf(outcome, arithmetic, subtract, argument, position, index) {
   const { core } = node;
   const { die, notation, description, parameters } = describe(node, arithmetic, subtract, keyFor(position, index), index);
   const words = core.type === "faces" && parameters.faces !== undefined;
-  const numbers = (faces) => words && core.type === "faces" ? faces.map((face) => core.faces.indexOf(face) + 1) : faces.map(Number);
+  const numbers = (faces) => words && core.type === "faces" ? faces.map((face) => core.faces.indexOf(face) + 1) : faces;
   const initialRolls = numbers(outcome.initial);
   const rolls = numbers(outcome.pool);
   const diceTotal = outcome.total ?? rolls.reduce((sum, v) => sum + v, 0);
@@ -3893,7 +3912,7 @@ function recordOf(outcome, arithmetic, subtract, argument, position, index) {
     kind: "rolls",
     notation: die,
     description: description[0] ?? notation,
-    unchanged: initialRolls,
+    unchanged: [...initialRolls],
     removed: [],
     added: []
   };
@@ -3929,15 +3948,22 @@ function isRollConfig(arg) {
 }
 function sourceOf(randomFn, draws) {
   const drawn = { count: 0 };
+  const last = {};
   return (die) => {
     drawn.count += 1;
     if (drawn.count > MAX_TOTAL_ROLLS) {
       throw new RollError(`This roll needs more than ${MAX_TOTAL_ROLLS} die rolls, counting explosions and rerolls`);
     }
-    const listed = die.alias === undefined ? undefined : (die.faces ?? []).map(Number);
-    const fraction = randomFn(listed === undefined ? { sides: die.sides } : { sides: die.sides, faces: listed });
-    const position = Math.floor(fraction * die.sides) + 1;
-    draws.push(listed === undefined ? position : listed[position - 1] ?? position);
+    const known = last.die === die ? last.ask : undefined;
+    const ask = known ?? (() => {
+      const listed = die.alias === undefined ? undefined : (die.faces ?? []).map(Number);
+      const made = listed === undefined ? { die: Object.freeze({ sides: die.sides }) } : { die: Object.freeze({ sides: die.sides, faces: listed }), listed };
+      last.die = die;
+      last.ask = made;
+      return made;
+    })();
+    const position = Math.floor(randomFn(ask.die) * die.sides) + 1;
+    draws.push(ask.listed === undefined ? position : ask.listed[position - 1] ?? position);
     return position;
   };
 }
@@ -4020,7 +4046,7 @@ function roll(...args) {
   const rolls = perArgument.flatMap((evaluations) => evaluations.flatMap((e) => e.rolls));
   const total = perArgument.flat().reduce((sum, e) => sum + e.total, 0);
   assertExact(total, rolls.map((r) => r.notation).join(" "));
-  const values = rolls.flatMap((r) => r.customResults ?? r.rolls);
+  const values = [].concat(...rolls.map((r) => r.customResults ?? r.rolls));
   const [only] = perArgument;
   const evaluations = perArgument.length === 1 && only !== undefined && only.length > 1 ? only : undefined;
   return { rolls, values, total, draws, ...evaluations !== undefined ? { evaluations } : {} };

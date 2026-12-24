@@ -158,12 +158,28 @@ function describe<T>(
 
 /** The values in `from` that `minus` does not account for, as multisets. */
 function without(from: readonly number[], minus: readonly number[]): number[] {
-  const left = [...from]
-  for (const value of minus) {
-    const at = left.indexOf(value)
-    if (at !== -1) left.splice(at, 1)
+  // Counts, not indexOf and splice, so a large pool's diff stays linear
+  const counts = new Map<number, number>()
+  for (const value of minus) counts.set(value, (counts.get(value) ?? 0) + 1)
+  return from.filter(value => {
+    const left = counts.get(value) ?? 0
+    if (left === 0) return true
+    counts.set(value, left - 1)
+    return false
+  })
+}
+
+/** What a step changed: the dice it removed and added, and the dice it left. */
+function changes(
+  before: readonly number[],
+  after: readonly number[]
+): { removed: number[]; added: number[]; unchanged: number[] } {
+  // Most steps on a large pool (counting, a total) change no die: skip the diff
+  if (before.length === after.length && before.every((value, i) => value === after[i])) {
+    return { removed: [], added: [], unchanged: [...after] }
   }
-  return left
+  const added = without(after, before)
+  return { removed: without(before, after), added, unchanged: without(after, added) }
 }
 
 /** A modifier's own notation and words, as its options key writes them. */
@@ -184,17 +200,15 @@ function modifierStep(
   const module = moduleOf(step.modifier)
   const modifier = module.option(step.modifier as never)
   const options = module.toOptions(step.modifier as never, undefined, node.core)
-  const before = numbers(step.before)
   const after = numbers(step.after)
-  const removed = without(before, after)
-  const added = without(after, before)
+  const { removed, added, unchanged } = changes(numbers(step.before), after)
   return {
     kind: 'rolls',
     modifier,
     // The notation as written (`kh3`, `KM`), the words from the modifier's meaning
     notation: step.modifier.text,
     description: wording(modifier, options).description,
-    unchanged: without(after, added),
+    unchanged,
     removed,
     added,
     ...(step.replacements !== undefined && step.replacements.length > 0
@@ -226,10 +240,12 @@ export function recordOf<T>(
   )
   const words = core.type === 'faces' && parameters.faces !== undefined
   // Word faces are recorded by position, the words themselves in `customResults`.
+  // Numbered and numeric-faced dice already hold numbers: the arrays are the
+  // evaluation's own copies, so they are used as they are
   const numbers = (faces: readonly (number | string)[]): number[] =>
     words && core.type === 'faces'
       ? faces.map(face => core.faces.indexOf(face) + 1)
-      : faces.map(Number)
+      : (faces as number[])
   const initialRolls = numbers(outcome.initial)
   const rolls = numbers(outcome.pool)
   const diceTotal = outcome.total ?? rolls.reduce((sum, v) => sum + v, 0)
@@ -238,7 +254,7 @@ export function recordOf<T>(
     kind: 'rolls',
     notation: die,
     description: description[0] ?? notation,
-    unchanged: initialRolls,
+    unchanged: [...initialRolls],
     removed: [],
     added: []
   }

@@ -1,5 +1,6 @@
 // The total phase (Section 6.6): Count, the failure counts, the margins and Sort.
 import type { ComparisonOptions, CountOptions } from '../../notation/types'
+import type { Condition } from '../ast'
 import { anyMatch, matches } from '../roller'
 import { type ModifierModule, comparison } from './types'
 import type { OptionText } from './types'
@@ -10,18 +11,22 @@ export const count: ModifierModule<'count'> = {
   types: ['count'],
   option: () => 'count',
   total: (m, pool) => {
-    const numbers = pool.map(Number)
     const upper = m.conditions.filter(c => c.op === '>' || c.op === '>=')
     const lower = m.conditions.filter(c => c.op === '<' || c.op === '<=')
-    if (upper.length > 0 && lower.length > 0) {
-      // Deduct mode: successes less failures (Section 6.6.2).
-      const failures = numbers.filter(v => lower.some(c => matches(c, v))).length
-      const successes = numbers.filter(
-        v => !lower.some(c => matches(c, v)) && m.conditions.some(c => matches(c, v))
-      ).length
-      return successes - failures
+    const deduct = upper.length > 0 && lower.length > 0
+    const hit = (conditions: readonly Condition[], value: number): boolean =>
+      conditions.some(c => matches(c, value))
+    // What each face counts (Deduct mode: a failure -1, Section 6.6.2), worked
+    // out once per face value, so a large pool is one lookup a die
+    const worth = new Map<number, number>()
+    const countOf = (value: number): number => {
+      const known = worth.get(value)
+      if (known !== undefined) return known
+      const counted = deduct && hit(lower, value) ? -1 : hit(m.conditions, value) ? 1 : 0
+      worth.set(value, counted)
+      return counted
     }
-    return numbers.filter(v => m.conditions.some(c => matches(c, v))).length
+    return pool.reduce<number>((count, face) => count + countOf(Number(face)), 0)
   },
   toOptions: (m, current) => {
     // Foundry's `cs>7` is the options object's `>=8`, and `cf<2` its `<=1`.

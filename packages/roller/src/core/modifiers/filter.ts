@@ -15,8 +15,11 @@ export const drop: ModifierModule<'drop' | 'dropWhere'> = {
       return undefined
     }
     const kept = pool.filter(face => !anyMatch(m.conditions, face))
-    pool.length = 0
-    pool.push(...kept)
+    // Written back by index: spreading a large pool into push overflows the stack
+    kept.forEach((face, index) => {
+      pool[index] = face
+    })
+    pool.length = kept.length
     return undefined
   },
   toOptions: (m, current) => {
