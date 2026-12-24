@@ -349,7 +349,7 @@
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",
     "build": "bun -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && bunup && bun scripts/tag-types.ts && bun scripts/mcp-app-html.ts",
     "test": "bun test --parallel --randomize",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "size": "size-limit",
     "check": "bun run build && bun run typecheck && bun run test"
   },

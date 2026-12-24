@@ -41,7 +41,7 @@
     "test": "bun test --parallel --randomize && bun run --cwd cloudflare test",
     "check:browser": "bun scripts/check-browser.ts",
     "pictures": "bun scripts/pictures.ts",
-    "typecheck": "astro sync && tsc --noEmit --runExternalCode && tsc --noEmit -p cloudflare",
+    "typecheck": "astro sync && bun check --no-script --runExternalCode && bun check --no-script -p cloudflare",
     "check": "bun run build && bun run typecheck && bun run test"
   },
   "devDependencies": {

@@ -22,7 +22,7 @@ There is **no `build` script**: `cf deploy` has Wrangler compile `src/worker/ind
 bun run dev              # cf dev: run the Worker locally
 bun run deploy           # cf deploy (CI runs this once CI is green on main)
 bun run deploy-commands  # write the slash command registry (the deploy job runs it)
-bun run typecheck        # tsc --noEmit
+bun run typecheck        # bun check
 bun run check            # typecheck + test
 ```
 

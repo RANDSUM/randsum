@@ -48,7 +48,7 @@ game's generated `inputs` export (`GAME_INPUTS` in `tools/rollGame.ts`); never h
 bun run dev                    # Run the server from source over stdio
 bun run build                  # bunup → dist/index.js + dist/remote.js (ESM), then chmod +x
 bun run test                   # bun test (calls tool handlers directly)
-bun run typecheck              # tsc --noEmit
+bun run typecheck              # bun check
 bun run check                  # build + typecheck + test
 ```
 

@@ -24,7 +24,7 @@
     "dev": "cf dev",
     "deploy": "cf deploy",
     "test": "bun test --parallel --randomize",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "check": "bun run typecheck && bun run test"
   },
   "devDependencies": {

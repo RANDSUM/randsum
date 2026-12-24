@@ -35,7 +35,7 @@ apps/api/
 bun run dev        # cf dev (build workspace deps first)
 bun run deploy     # cf deploy (CI does this: deploy-cloudflare.yml `api` job)
 bun run test       # bun test
-bun run typecheck  # tsc --noEmit
+bun run typecheck  # bun check
 bun run check      # typecheck + test
 ```
 

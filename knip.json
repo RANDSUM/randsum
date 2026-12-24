@@ -81,7 +81,7 @@
         "src/worker.ts",
         "src/components/rollers/UiDemo.tsx"
       ],
-      "ignoreDependencies": ["@astrojs/ts-content-mapper", "satteri"]
+      "ignoreDependencies": ["@astrojs/ts-content-mapper", "@astrojs/check", "satteri"]
     }
   },
   "ignore": ["**/*.generated.ts", "apps/site/public/app/sw.js", "apps/site/app-public/sw.js"],
