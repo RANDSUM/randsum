@@ -93,6 +93,11 @@ function adapterProcess(
   }
   child.on('error', error => fail(new Error(`could not start the adapter: ${error.message}`)))
   child.on('exit', code => fail(new Error(`the adapter exited (code ${String(code)})`)))
+  // A write after the adapter has closed its input fails with EPIPE on this stream;
+  // without a listener that error would crash the runner before it prints a report.
+  child.stdin.on('error', error =>
+    fail(new Error(`the adapter closed its input: ${error.message}`))
+  )
 
   const nextLine = (): Promise<string> =>
     new Promise((resolve, reject) => {
