@@ -3,9 +3,9 @@
 The specification of the RANDSUM Dice Notation (RDN), a format for dice rolls in tabletop games (`4d6L`, `1d20+5`, `3d6!{>5}`), with its conformance test vectors, a claim test for every checkable claim of the text, and a runner that proves which conformance level an implementation reaches.
 
 - **Read it:** https://notation.randsum.dev/
-- **Version:** 0.10.0 (draft community specification)
-- **Vectors:** [`vectors/v0.10.0.json`](vectors/v0.10.0.json), described by [`schema/conformance.schema.json`](schema/conformance.schema.json)
-- **Claims and claim tests:** [`claims/v0.10.0.json`](claims/v0.10.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
+- **Version:** 0.11.0 (draft community specification)
+- **Vectors:** [`vectors/v0.11.0.json`](vectors/v0.11.0.json), described by [`schema/conformance.schema.json`](schema/conformance.schema.json)
+- **Claims and claim tests:** [`claims/v0.11.0.json`](claims/v0.11.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
 - **Badges:** https://notation.randsum.dev/conformance/
 
 | Path | What it is | Licence |
@@ -30,17 +30,17 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 3. The runner prints each level's result, the failing vectors and why, and the badge for the highest level reached:
 
    ```
-   RDN 0.10.0 conformance: 136/136 vectors pass
+   RDN 0.11.0 conformance: 180/180 vectors pass
 
      Level 1 (Core)           pass   51 vectors
      Level 2 (VTT Baseline)   pass   72 vectors
      Level 3 (Extended)       pass  104 vectors
      Level 4 (Full)           pass  136 vectors
 
-   RDN 0.10.0 Level 4 (Full) conformant.
+   RDN 0.11.0 Level 4 (Full) conformant.
 
    Badge:
-     [![RDN 0.10.0 Level 4: Full](https://notation.randsum.dev/badges/v0.10.0/level-4.svg)](https://notation.randsum.dev/#10-conformance-levels)
+     [![RDN 0.11.0 Level 4: Full](https://notation.randsum.dev/badges/v0.11.0/level-4.svg)](https://notation.randsum.dev/#10-conformance-levels)
    ```
 
    No Node.js? Each [release](https://github.com/RANDSUM/notation-spec/releases) carries a standalone `rdn-conformance` binary for Linux and macOS (x64 and arm64) and Windows (x64), with the vectors built in:
@@ -99,7 +99,7 @@ In a claim test's `seedRolls`, the values are one queue in the order the dice ar
 
 ## Claim tests
 
-The vectors decide your level. The claim tests go further: [`claims/v0.10.0.json`](claims/v0.10.0.json) lists every claim the specification makes (each sentence, table row, example line and grammar rule of its normative text, with an id such as `6.5.2#4`), and says how each is checked:
+The vectors decide your level. The claim tests go further: [`claims/v0.11.0.json`](claims/v0.11.0.json) lists every claim the specification makes (each sentence, table row, example line and grammar rule of its normative text, with an id such as `6.5.2#4`), and says how each is checked:
 
 - `test`: one or more claim tests cite it.
 - `declaration`: only the implementation can state it, such as how evenly it maps random values to faces, or what an API beyond notation does. Its `reason` says what to state.
@@ -120,7 +120,7 @@ The runner also has a library API for implementations in JavaScript, which skips
 
 ```ts
 import { formatReport, runConformance } from '@randsum/notation-spec'
-import vectors from '@randsum/notation-spec/vectors/v0.10.0.json' with { type: 'json' }
+import vectors from '@randsum/notation-spec/vectors/v0.11.0.json' with { type: 'json' }
 
 const report = await runConformance(vectors, request => myAdapter(request))
 console.log(formatReport(report))
@@ -128,7 +128,7 @@ console.log(formatReport(report))
 
 ## Claiming a level
 
-Once a level passes, say so in the form "RDN 0.10.0 Level N (Name) conformant" and show that level's badge, linked to the spec. Every badge, with Markdown and HTML to paste, is at https://notation.randsum.dev/conformance/.
+Once a level passes, say so in the form "RDN 0.11.0 Level N (Name) conformant" and show that level's badge, linked to the spec. Every badge, with Markdown and HTML to paste, is at https://notation.randsum.dev/conformance/.
 
 ## Versions and changes
 

@@ -93,6 +93,9 @@ function docKey(key: string, text: string): string {
     const head = text[0]?.toUpperCase()
     return head === 'D' ? 'D{..}' : head === 'H' ? 'H' : 'L'
   }
+  if (key === 'ms{..}' && /^ms\{?</i.test(text)) return 'ms{<..}'
+  if (key === '(' || key === ')') return '( )'
+  if (key === '{' || key === '}' || key === ',') return '{ , }'
   if (key === '!s') {
     return text[1]?.toLowerCase() === 's' ? '!s{..}' : text.slice(0, 2).toLowerCase()
   }

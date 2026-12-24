@@ -3,6 +3,26 @@ import { scanFoundryAt } from './foundry'
 import type { PoolKind, TokenCategory } from './specs'
 import { MODIFIER_SPECS, POOL_SPECS } from './specs'
 
+/**
+ * What a lexeme is. Beside die expressions (`pool`, `modifier`, `annotation`) and
+ * repeats, RDN 0.11.0 arithmetic has its own lexemes (Section 8.7): an `operator`
+ * that no number follows (`*` in `2*1d6`, `+` in `1d20 + 5`), a `number` where an
+ * operand is expected (`3` in `3+1d6`), parentheses and pool-group braces
+ * (`open`, `close`), the group's `separator` (`,`) and `space` around them.
+ */
+export type LexemeRole =
+  | 'pool'
+  | 'modifier'
+  | 'annotation'
+  | 'repeat'
+  | 'operator'
+  | 'number'
+  | 'open'
+  | 'close'
+  | 'separator'
+  | 'space'
+  | 'unknown'
+
 /** A positioned lexical lexeme. Roles above `unknown` tile the notation string. */
 export interface Lexeme {
   readonly text: string
@@ -10,7 +30,7 @@ export interface Lexeme {
   readonly category: TokenCategory
   readonly start: number
   readonly end: number
-  readonly role: 'pool' | 'modifier' | 'annotation' | 'repeat' | 'unknown'
+  readonly role: LexemeRole
   /** Present when role === 'pool'. */
   readonly poolKind?: PoolKind
   /** Leading arithmetic sign for a pool ('' for the first / unsigned pool). */
@@ -128,16 +148,69 @@ function appendUnknown(lexemes: Lexeme[], char: string, cursor: number): void {
  * recursion) precisely so that pathological input — a very long unmatched run, or
  * a very long valid stream — costs stack space O(1) rather than O(length).
  */
+const OPERATOR = /\*\*|\*|\/\/|%|\+|-/y
+const NUMBER = /\d+/y
+const SPACE = /[ \t\r\n]+/y
+
+/** The last lexeme that is not whitespace. */
+function lastSignificant(lexemes: readonly Lexeme[]): Lexeme | undefined {
+  return lexemes.findLast(t => t.role !== 'space')
+}
+
+/**
+ * Whether the cursor stands where an operand is expected: at the start, or after
+ * an operator, an opening parenthesis or brace, or a group's comma.
+ */
+function expectsOperand(lexemes: readonly Lexeme[]): boolean {
+  const last = lastSignificant(lexemes)
+  return (
+    last === undefined ||
+    last.role === 'operator' ||
+    last.role === 'open' ||
+    last.role === 'separator'
+  )
+}
+
+function push(
+  lexemes: Lexeme[],
+  text: string,
+  start: number,
+  role: LexemeRole,
+  key: string,
+  category: TokenCategory
+): number {
+  lexemes.push({ text, key, category, start, end: start + text.length, role })
+  return start + text.length
+}
+
+/** What may start an operand right after an operator: a die, `(`, `{` or whitespace. */
+function operandFollows(input: string, pos: number): boolean {
+  const next = input[pos]
+  return (
+    next === '(' ||
+    next === '{' ||
+    (next !== undefined && /[ \t\r\n]/.test(next)) ||
+    scanPoolAt(input, pos, true) !== null
+  )
+}
+
 function scanStep(
   input: string,
   cursor: number,
   lexemes: Lexeme[],
   annotationState: AnnotationScanState
 ): number {
-  const isStart = cursor === 0
-  const nextIsSign = input[cursor] === '+' || input[cursor] === '-'
-  if (isStart || nextIsSign) {
-    const pool = scanPoolAt(input, cursor, isStart)
+  const space = matchAt(SPACE, input, cursor)
+  if (space) return push(lexemes, space, cursor, 'space', ' ', 'Special')
+
+  const operand = expectsOperand(lexemes)
+  const char = input[cursor]
+  if (operand) {
+    // An operand: a die (a sign before it only where an expression starts, as
+    // in `-1d6`), a parenthesis, a pool group, a number, or a unary sign.
+    const signAfterOperator =
+      lastSignificant(lexemes)?.role === 'operator' && /^[+-]$/.test(char ?? '')
+    const pool = signAfterOperator ? null : scanPoolAt(input, cursor, true)
     if (pool) {
       lexemes.push({
         text: pool.text,
@@ -151,6 +224,39 @@ function scanStep(
       })
       return pool.end
     }
+    if (char === '(') return push(lexemes, char, cursor, 'open', '(', 'Scale')
+    if (char === '{') return push(lexemes, char, cursor, 'open', '{', 'Filter')
+    const number = matchAt(NUMBER, input, cursor)
+    if (number) return push(lexemes, number, cursor, 'number', 'N', 'Scale')
+    // A unary sign opens an expression; it never follows another operator (RDN 8.7).
+    if ((char === '+' || char === '-') && !signAfterOperator) {
+      return push(lexemes, char, cursor, 'operator', char, 'Scale')
+    }
+  } else {
+    const nextIsSign = char === '+' || char === '-'
+    const pool = nextIsSign ? scanPoolAt(input, cursor, false) : null
+    if (pool) {
+      lexemes.push({
+        text: pool.text,
+        key: pool.kind === 'standard' ? 'xDN' : pool.key,
+        category: pool.kind === 'standard' ? 'Core' : 'Special',
+        start: cursor,
+        end: pool.end,
+        role: 'pool',
+        poolKind: pool.kind,
+        sign: pool.sign
+      })
+      return pool.end
+    }
+    // An operator before a die, a parenthesis, a brace or whitespace stands alone;
+    // one before digits is read below as the arithmetic modifier it spells (`+3`).
+    const operator = matchAt(OPERATOR, input, cursor)
+    if (operator && operandFollows(input, cursor + operator.length)) {
+      return push(lexemes, operator, cursor, 'operator', operator, 'Scale')
+    }
+    if (char === ')') return push(lexemes, char, cursor, 'close', ')', 'Scale')
+    if (char === '}') return push(lexemes, char, cursor, 'close', '}', 'Filter')
+    if (char === ',') return push(lexemes, char, cursor, 'separator', ',', 'Filter')
   }
 
   const mod = scanModifierAt(input, cursor)

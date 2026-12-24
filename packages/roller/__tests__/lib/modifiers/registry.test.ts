@@ -6,8 +6,8 @@ import { ModifierError } from '../../../src/errors'
 import { contextOf } from '../../support/modifierContext'
 
 describe('RANDSUM_MODIFIERS definition contract', () => {
-  test('registers exactly 19 modifiers', () => {
-    expect(RANDSUM_MODIFIERS).toHaveLength(19)
+  test('registers exactly 24 modifiers', () => {
+    expect(RANDSUM_MODIFIERS).toHaveLength(24)
   })
 
   test('every modifier carries both schema and behavior fields', () => {

@@ -34,7 +34,7 @@ describe('9.4 Pool size and numeric range', () => {
     expect(() => roll('10000g1')).toThrow(RollError)
   })
 
-  test('[9.4#2] [9.4#4] [9.4#5] [9.5#3] [9.5#4] [13.1#4] the bound is at most 10,000,000 and is an error, before or during the roll', () => {
+  test('[9.4#2] [9.4#4] [9.4#5] [9.5#11] [9.5#4] [13.1#4] the bound is at most 10,000,000 and is an error, before or during the roll', () => {
     expect(MAX_TOTAL_ROLLS).toBeLessThanOrEqual(10_000_000)
     expectRejected('10000d6x1001')
     expect(() => roll('10000d2!x100', { randomFn: alwaysMax })).toThrow(RollError)
@@ -50,7 +50,7 @@ describe('9.4 Pool size and numeric range', () => {
     expectRejected('1000d6x1000x1001')
   })
 
-  test('[9.4#8] [9.4#9] [13.2#1] [13.2#2] [13.2#3] operands, pool values and totals are exact integers, or an error', () => {
+  test('[9.4#8] [9.4#9] [13.2#4] [13.2#2] [13.2#3] operands, pool values and totals are exact integers, or an error', () => {
     expectRejected('1d6+99999999999999999999')
     expectRejected('1d6*1.5')
     expect(() => roll('1000d1000000**999999999**999999999' as DiceNotation)).toThrow()
@@ -69,7 +69,7 @@ describe('9.5 Error semantics', () => {
     expect(() => roll('4d' as DiceNotation)).toThrow(RandsumError)
   })
 
-  test('[9.5#3] [9.5#4] [6.5.3#8] errors found during evaluation also return no result', () => {
+  test('[9.5#11] [9.5#4] [6.5.3#8] errors found during evaluation also return no result', () => {
     const random = queue(
       6,
       Array.from({ length: 300 }, () => 3)

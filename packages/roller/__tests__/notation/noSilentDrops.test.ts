@@ -6,7 +6,7 @@ import { notationToOptions } from '../../src/notation/parse/notationToOptions'
 // notation. Each of these used to parse with one token's meaning thrown away.
 describe('notation the parser would otherwise drop part of', () => {
   test.each([
-    ['2d6*2*3', 'a second multiply'],
+    ['4d6!o!o', 'a second explode once'],
     ['4d6V{1=6}V{2=6}', 'a second replace'],
     ['2d6C{>5}C{<2}', 'a second cap'],
     ['4d6D{1}D{2}', 'a second conditional drop'],
@@ -16,9 +16,8 @@ describe('notation the parser would otherwise drop part of', () => {
     ['4d6!i!r', 'inflation and reduction together'],
     ['4d6!!3!!2', 'a second compound depth'],
     ['4d6!{1}!{2}', 'a second explode condition'],
-    ['4d6//2//3', 'a second integer divide'],
-    ['4d6%3%2', 'a second modulo'],
-    ['4d6**2**3', 'a second multiply total'],
+    ['4d6!2!3', 'a second explode limit'],
+    ['4d6sf{1}sf{2}', 'a second subtract failures'],
     ['4d6sasd', 'two sort directions'],
     ['4d6KK', 'a second keep'],
     ['4d6U{1}U', 'a second unique'],

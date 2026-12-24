@@ -3,7 +3,7 @@ import { evaluate } from '../examples/randsum-roller/evaluate'
 import { LEVELS } from '../src/levels'
 import { badgeMarkdown, formatReport, judge, requestFor, runConformance } from '../src/runner'
 import type { ConformanceFile, ConformanceVector } from '../src/types'
-import file from '../vectors/v0.10.0.json'
+import file from '../vectors/v0.11.0.json'
 
 const CONFORMANCE_FILE = file as ConformanceFile
 const vector = (id: number): ConformanceVector => {
@@ -65,8 +65,8 @@ describe('judge', () => {
   test('several pools answer as one pool, in notation order', () => {
     const multi = CONFORMANCE_FILE.vectors.find(v => v.notation === '1d20-1d6+3')
     if (multi === undefined) throw new Error('the multi-pool vector is missing')
-    expect(judge(multi, { pool: [10, 1], total: 6 }).passed).toBe(true)
-    expect(judge(multi, { pool: [10], total: 6 }).passed).toBe(false)
+    expect(judge(multi, { pool: [10, 1], total: 12 }).passed).toBe(true)
+    expect(judge(multi, { pool: [10], total: 12 }).passed).toBe(false)
   })
 
   test('a repeated notation answers with every evaluation, each held to its own pool and total', () => {

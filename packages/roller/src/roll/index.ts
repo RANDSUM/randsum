@@ -1,7 +1,8 @@
 import type { RandomFn, RollArgument, RollConfig, RollerRollResult } from '../types'
 import { RollError } from '../errors'
 import { MAX_TOTAL_ROLLS, validateTotalRolls } from '../lib/utils/validation'
-import { parseArguments, validateStringFacesAlone } from './parseArguments'
+import { planArgument, validateStringFacesAlone } from './parseArguments'
+import { evaluateExpression } from '../notation/lexer/expression'
 import { assertExact, executeRollPipeline } from './pipeline'
 
 /**
@@ -132,17 +133,40 @@ export function roll<T = string>(
 
   const rollArgs = (hasConfig ? args.slice(0, -1) : args) as RollArgument<T>[]
 
-  const parameters = rollArgs.flatMap((arg, index) => parseArguments(arg, index + 1))
+  const plans = rollArgs.map((arg, index) => planArgument(arg, index + 1))
+  const parameters = plans.flatMap(plan => plan.params)
   // The dice of every argument, pool and repeat count towards one bound (RDN 9.4).
   validateTotalRolls(parameters.map(parameter => parameter.quantity))
   validateStringFacesAlone(parameters)
   const randomFn = boundedRandom(config?.randomFn ?? Math.random)
   const rolls = parameters.map(parameter => executeRollPipeline(parameter, randomFn))
 
-  const total = rolls.reduce((acc, cur) => {
-    const factor = cur.parameters.arithmetic === 'subtract' ? -1 : 1
-    return acc + cur.total * factor
-  }, 0)
+  // Each argument's records, split into its evaluations, each totalled by its
+  // expression or, without one, as the signed sum of its die expressions.
+  const cursor = { at: 0 }
+  const perArgument = plans.map(plan => {
+    const records = rolls.slice(cursor.at, cursor.at + plan.params.length)
+    cursor.at += plan.params.length
+    const size = records.length / plan.evaluations
+    const evaluations = Array.from({ length: plan.evaluations }, (_, i) => {
+      const chunk = records.slice(i * size, (i + 1) * size)
+      const total =
+        plan.expression === undefined
+          ? chunk.reduce((acc, r) => acc + r.appliedTotal, 0)
+          : evaluateExpression(
+              plan.expression,
+              chunk.map(r => r.total),
+              () => {
+                throw new RollError(
+                  `"${String(rollArgs[plans.indexOf(plan)])}" divides by a total of 0`
+                )
+              }
+            )
+      return { rolls: chunk, total }
+    })
+    return evaluations
+  })
+  const total = perArgument.flat().reduce((acc, e) => acc + e.total, 0)
 
   assertExact(total, 'total', rolls.map(r => r.notation).join(' '))
 
@@ -155,9 +179,17 @@ export function roll<T = string>(
     return r.rolls
   })
 
+  const [only] = perArgument
+  const evaluations =
+    perArgument.length === 1 && only !== undefined && only.length > 1 ? only : undefined
+  for (const evaluation of evaluations ?? []) {
+    assertExact(evaluation.total, 'total', evaluation.rolls.map(r => r.notation).join(' '))
+  }
+
   return {
     rolls,
     values,
-    total
+    total,
+    ...(evaluations !== undefined ? { evaluations } : {})
   }
 }

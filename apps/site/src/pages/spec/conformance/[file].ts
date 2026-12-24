@@ -2,8 +2,10 @@ import type { APIRoute, GetStaticPaths } from 'astro'
 import schema from '@randsum/notation-spec/schema/conformance.schema.json?raw'
 import claimsSchema from '@randsum/notation-spec/schema/claims.schema.json?raw'
 import claims0100 from '@randsum/notation-spec/claims/v0.10.0.json?raw'
+import claims0110 from '@randsum/notation-spec/claims/v0.11.0.json?raw'
 import v090 from '@randsum/notation-spec/vectors/v0.9.0.json?raw'
 import v0100 from '@randsum/notation-spec/vectors/v0.10.0.json?raw'
+import v0110 from '@randsum/notation-spec/vectors/v0.11.0.json?raw'
 
 // notation.randsum.dev/conformance/v<version>.json for each version, claims-v<version>.json
 // (the claims and claim tests) and the schema each names, served
@@ -12,8 +14,10 @@ import v0100 from '@randsum/notation-spec/vectors/v0.10.0.json?raw'
 const FILES: Record<string, string> = {
   'v0.9.0.json': v090,
   'v0.10.0.json': v0100,
+  'v0.11.0.json': v0110,
   'conformance.schema.json': schema,
   'claims-v0.10.0.json': claims0100,
+  'claims-v0.11.0.json': claims0110,
   'claims.schema.json': claimsSchema
 }
 

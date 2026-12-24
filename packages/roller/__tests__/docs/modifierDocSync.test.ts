@@ -5,8 +5,8 @@ import { MODIFIER_DOCS_BY_NAME, MODIFIER_NOTATION_DOCS } from '../../src/docs/mo
 import { MODIFIER_SCHEMAS } from '../../src/notation/definitions'
 
 describe('modifier doc sync', () => {
-  test('RANDSUM_MODIFIERS registers exactly 19 modifiers', () => {
-    expect(RANDSUM_MODIFIERS.length).toBe(19)
+  test('RANDSUM_MODIFIERS registers exactly 24 modifiers', () => {
+    expect(RANDSUM_MODIFIERS.length).toBe(24)
   })
 
   test('RANDSUM_MODIFIERS follows MODIFIER_SCHEMAS, sorted by priority', () => {
@@ -44,7 +44,7 @@ describe('modifier doc sync', () => {
     expect(new Set(allDocKeys).size).toBe(allDocKeys.length)
   })
 
-  test('total doc entry count matches expected (29)', () => {
-    expect(Object.keys(MODIFIER_DOCS).length).toBe(29)
+  test('total doc entry count matches expected (34)', () => {
+    expect(Object.keys(MODIFIER_DOCS).length).toBe(34)
   })
 })

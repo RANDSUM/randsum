@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
-import VECTORS from '../vectors/v0.10.0.json'
+import VECTORS from '../vectors/v0.11.0.json'
 
 const root = new URL('../', import.meta.url).pathname
 const cli = `${root}dist/cli.js`
@@ -18,14 +18,14 @@ describe('rdn-conformance', () => {
 
   test('proves Level 4 for the reference adapter', () => {
     const { code, out } = run('--level', '4', '--', 'bun', 'examples/randsum-roller/adapter.ts')
-    expect(out).toContain('RDN 0.10.0 Level 4 (Full) conformant.')
-    expect(out).toContain('https://notation.randsum.dev/badges/v0.10.0/level-4.svg')
+    expect(out).toContain('RDN 0.11.0 Level 4 (Full) conformant.')
+    expect(out).toContain('https://notation.randsum.dev/badges/v0.11.0/level-4.svg')
     expect(code).toBe(0)
   })
 
   test('then runs the claim tests, and --require-claims gates on them', () => {
     const { code, out } = run('--require-claims', '--', 'bun', 'examples/randsum-roller/adapter.ts')
-    expect(out).toMatch(/RDN 0\.10\.0 claims: (\d+)\/\1 tested claims pass/)
+    expect(out).toMatch(/RDN 0\.11\.0 claims: (\d+)\/\1 tested claims pass/)
     expect(out).toContain('0 failing, 0 skipped')
     expect(code).toBe(0)
   })
@@ -49,7 +49,7 @@ describe('rdn-conformance', () => {
   test('--json prints the report', () => {
     const { code, out } = run('--json', '--', 'bun', 'examples/randsum-roller/adapter.ts')
     expect(JSON.parse(out)).toMatchObject({
-      specVersion: '0.10.0',
+      specVersion: '0.11.0',
       highestLevel: 4,
       claims: { passed: true }
     })
@@ -126,7 +126,7 @@ describe('rdn-conformance (compiled binary)', () => {
       [binary, '--level', '4', '--', 'bun', 'examples/randsum-roller/adapter.ts'],
       { cwd: root }
     )
-    expect(new TextDecoder().decode(proc.stdout)).toContain('RDN 0.10.0 Level 4 (Full) conformant.')
+    expect(new TextDecoder().decode(proc.stdout)).toContain('RDN 0.11.0 Level 4 (Full) conformant.')
     expect(proc.exitCode).toBe(0)
   })
 })

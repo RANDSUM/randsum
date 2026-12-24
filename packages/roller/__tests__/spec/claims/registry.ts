@@ -18,7 +18,7 @@ export interface ClaimRegistry {
 }
 
 export const ROOT: string = join(import.meta.dir, '../../../../..')
-export const REGISTRY_PATH: string = join(ROOT, 'packages/notation-spec/claims/v0.10.0.json')
+export const REGISTRY_PATH: string = join(ROOT, 'packages/notation-spec/claims/v0.11.0.json')
 
 /** Where a test that backs a claim may live: every test that runs in CI on roller's spec. */
 export const TEST_ROOTS: readonly string[] = [

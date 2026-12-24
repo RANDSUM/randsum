@@ -12,7 +12,7 @@ import { claimOutcomes, judgeTest, requestsFor, runClaims } from '../src/claims'
 import type { ClaimTest, ClaimsFile } from '../src/types'
 import schema from '../schema/claims.schema.json'
 import { extractClaims } from '../scripts/claims-extract'
-import file from '../claims/v0.10.0.json'
+import file from '../claims/v0.11.0.json'
 
 const CLAIMS = file as ClaimsFile
 const SYNC = 'bun packages/notation-spec/scripts/claims-sync.ts'
@@ -20,7 +20,7 @@ const sectionOfId = (id: string): string => id.slice(0, id.lastIndexOf('#'))
 const ids = new Set(CLAIMS.claims.map(c => c.id))
 const cited = new Set(CLAIMS.tests.flatMap(t => t.claims))
 
-describe('claims/v0.10.0.json lists every claim of the spec', () => {
+describe('claims/v0.11.0.json lists every claim of the spec', () => {
   test('the claims are the spec text, in order', () => {
     const spec = readFileSync(join(import.meta.dir, '..', CLAIMS.spec), 'utf8')
     const fromSpec = extractClaims(spec).map(c => `${c.section}  ${c.text}`)

@@ -65,6 +65,7 @@ export type ModifierConfig =
   | ReplaceOptions
   | ReplaceOptions[]
   | RerollOptions
+  | ExplodeLimitOptions
   | UniqueOptions
 
 export interface ModifierOptions {
@@ -106,6 +107,22 @@ export interface ModifierOptions {
   multiplyTotal?: number
   /** Explode through a sequence of die sizes */
   explodeSequence?: number[]
+  /** Explode each die once: a new die never explodes */
+  explodeOnce?: boolean | ComparisonOptions
+  /** Explode, chaining, until this many new dice are in the pool */
+  explodeLimit?: ExplodeLimitOptions
+  /** Total the dice, each matching die counting as its negative value */
+  subtractFailures?: ComparisonOptions
+  /** Total the dice, each matching die counting as -1 */
+  deductFailures?: ComparisonOptions
+  /** Margin counted down from a target: the target minus the total */
+  marginBelow?: number
+}
+
+/** Explode Limit (`!N`, `!N{..}`): at most `limit` new dice, on `on` or the highest face. */
+export interface ExplodeLimitOptions {
+  readonly limit: number
+  readonly on?: ComparisonOptions
 }
 
 /**
@@ -114,7 +131,7 @@ export interface ModifierOptions {
  * must survive parsing.
  */
 export type ParsedDieType =
-  'standard' | 'percentile' | 'fate' | 'custom' | 'draw' | 'geometric' | 'zeroBias'
+  'standard' | 'percentile' | 'fate' | 'custom' | 'draw' | 'geometric' | 'zeroBias' | 'coin'
 
 /**
  * The result of parsing a dice notation string.

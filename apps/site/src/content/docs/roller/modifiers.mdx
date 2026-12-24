@@ -1,6 +1,6 @@
 ---
 title: Modifiers
-description: "The TypeScript API for every RANDSUM modifier: drop, keep, reroll, explode, compound, penetrate, cap, unique, count, replace, sort, divide, modulo and multiply."
+description: "The TypeScript API for every RANDSUM modifier: drop, keep, reroll, explode, compound, penetrate, cap, unique, count, failures, replace, sort, divide, modulo and multiply."
 head:
   - tag: script
     attrs:
@@ -25,20 +25,20 @@ Modifiers transform dice results after rolling. They can drop dice, reroll value
 
 ## Application order
 
-Modifiers run left to right, with one rule on top: every modifier that changes the dice (the pool) runs before any modifier that changes the total. Arithmetic (`+`, `-`, `*`, `//`, `%`, `**`) is written last, so `4d6L+2` is valid and `4d6+2L` is an error. `2d6+3*2` adds 3 and then doubles.
+Modifiers run left to right, with one rule on top: every modifier that changes the dice (the pool) runs before any modifier that changes the total. Arithmetic (`+`, `-`, `*`, `//`, `%`) is written last, so `4d6L+2` is valid and `4d6+2L` is an error. Arithmetic follows the usual precedence: `*`, `//` and `%` before `+` and `-`, so `2d6+3*2` adds 6. Parentheses group it, so `(2d6+3)*2` adds 3 and then doubles. `**` multiplies everything written before it, so `2d6+3**2` is also (sum + 3) × 2.
 
 In an options object, the modifiers run in the order of the object's keys, with the same rule. `{ drop: { lowest: 1 }, explode: true }` drops and then explodes.
 
 These kinds of notation are rejected because they would not roll as written:
 
-- Any modifier after arithmetic, as in `4d6+2L` or `5d10+2S{7}`. Arithmetic comes last, as in Foundry VTT: write `4d6L+2` and `5d10S{7}+2`. A new pool, a label or a repeat may still follow it: `1d20+2d6L`, `2d6+3[fire]`, `4d6L+2x6`.
-- A modifier written twice with another modifier between them, as in `4d6!L!` or `2d6+1*2+3`. Repeats merge and run once, at the first, so write them together.
+- Any modifier after arithmetic, as in `4d6+2L` or `5d10+2S{7}`. Arithmetic comes last: write `4d6L+2` and `5d10S{7}+2`. A new pool, a label or a repeat may still follow it: `1d20+2d6L`, `2d6+3[fire]`, `4d6L+2x6`.
+- A modifier written twice with another modifier between them, as in `4d6!L!`. Repeats merge and run once, at the first, so write them together. Arithmetic is not a modifier, and an operator may appear any number of times: `2d6*2*3` multiplies by 6.
 - A drop by condition after a drop by position, as in `4d6HD{>5}`. Drop applies its conditions first, so write `4d6D{>5}H`.
 - A wild die after a drop or keep, as in `5d6LW`: the drop could remove the wild die. Write `5d6WL`.
 - A drop after a keep that leaves no dice, as in `2d20K1H`.
 - A drop by condition, a keep or a keep middle written twice, as in `4d6D{1}D{2}` or `4d6K3K2`: write `4d6D{1,2}`. Drop by position may repeat (`4d6LL` is `4d6L2`), and a keep adds to it.
 - Keep highest and keep lowest together, as in `4d6K2kl`.
-- A modifier that sets one value written twice, as in `2d6*2*3`.
+- A modifier that sets one value written twice, as in `4d6!o!o` or `4d6!2!3`.
 
 | Modifier | Notation | Runs with | Options key |
 |---|---|---|---|
@@ -50,20 +50,25 @@ These kinds of notation are rejected because they would not roll as written:
 | Penetrate | `!p` | pool | `penetrate` |
 | Explode Sequence | `!s{...}`, `!i`, `!r` | pool | `explodeSequence` |
 | Wild Die | `W` | pool | `wildDie` |
+| Explode Once | `!o` | pool | `explodeOnce` |
+| Explode Limit | `!N` | pool | `explodeLimit` |
 | Unique | `U` | pool | `unique` |
 | Drop | `H`, `L`, `D{...}` | pool | `drop` |
 | Keep | `K`, `kl` | pool | `keep` |
 | Count | `#{...}` | total | `count` |
+| Subtract Failures | `sf{...}` | total | `subtractFailures` |
+| Deduct Failures | `df{...}` | total | `deductFailures` |
 | Multiply | `*N` | total | `multiply` |
 | Plus | `+N` | total | `plus` |
 | Minus | `-N` | total | `minus` |
+| Margin Below | `ms{<N}` | total | `marginBelow` |
 | Integer divide | `//N` | total | `integerDivide` |
 | Modulo | `%N` | total | `modulo` |
 | Sort | `sa`/`sd` | total | `sort` |
 | Multiply total | `**N` | total | `multiplyTotal` |
 
 :::note
-`S{...}` (count successes) and `F{...}` (count failures) are sugar parsed onto the `count` modifier. They are not separate `ModifierOptions` keys. `**N` now runs where it is written, like `*N`.
+`S{...}` (count successes) and `F{...}` (count failures) are sugar parsed onto the `count` modifier. They are not separate `ModifierOptions` keys. In an options object, `plus`, `minus`, `multiply`, `integerDivide`, `modulo` and `multiplyTotal` run in the order of their keys; in notation, arithmetic follows precedence.
 :::
 
 ## ModifierOptions interface
@@ -80,13 +85,18 @@ interface ModifierOptions {
   penetrate?: boolean | number | ComparisonOptions
   explodeSequence?: number[]
   wildDie?: boolean
+  explodeOnce?: boolean | ComparisonOptions
+  explodeLimit?: { limit: number; on?: ComparisonOptions }
   unique?: boolean | UniqueOptions
   drop?: DropOptions
   keep?: KeepOptions
   count?: CountOptions
+  subtractFailures?: ComparisonOptions
+  deductFailures?: ComparisonOptions
   multiply?: number
   plus?: number
   minus?: number
+  marginBelow?: number
   integerDivide?: number
   modulo?: number
   sort?: 'asc' | 'desc'
@@ -395,6 +405,48 @@ roll({
 
 When a die shows its maximum value, a new die is rolled and added as a separate result. Each new maximum continues the chain.
 
+## Explode Once
+
+Each die showing its maximum value, or matching the condition, adds one new die, and the new dice never explode. `xo` is the same modifier.
+
+**Options key:** `explodeOnce`
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
+
+roll('6d10!o')      // each 10 adds one d10
+roll('6d10!o{>8}')  // each 9 or 10 adds one d10
+
+roll({ sides: 10, quantity: 6, modifiers: { explodeOnce: true } })
+```
+
+</CodeExample>
+
+<NotationRoller defaultNotation="6d10!o" />
+
+## Explode Limit
+
+Explode as `!` does, chains included, until N new dice have joined the pool. `x5=10` is the same as `!5{=10}`.
+
+**Options key:** `explodeLimit`
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
+
+roll('6d10!2')        // at most 2 new dice
+roll('6d10!5{=10}')   // explode on 10, at most 5 new dice
+
+roll({ sides: 10, quantity: 6, modifiers: { explodeLimit: { limit: 2 } } })
+```
+
+</CodeExample>
+
+<NotationRoller defaultNotation="6d10!2" />
+
 ## Compound
 
 Compounding exploding dice add to the triggering die instead of creating new dice.
@@ -580,7 +632,7 @@ interface UniqueOptions {
 
 ## Multiply
 
-Multiply the total where it is written: `2d6*2+3` doubles and then adds 3, `2d6+3*2` adds 3 and then doubles.
+Multiply by a number, before any `+` or `-`: `2d6*2+3` doubles and then adds 3, and `2d6+3*2` adds 6. Write `(2d6+3)*2` to add 3 and then double.
 
 **Options key:** `multiply`
 
@@ -835,9 +887,69 @@ interface ComparisonOptions {
 
 </CodeExample>
 
+## Subtract Failures
+
+The dice that match the conditions are failures, and each counts as its negative value: the total is the other dice less the failures. `sf` alone takes the lowest face as the failure, and `sf<3` is `sf{<3}`.
+
+**Options key:** `subtractFailures`
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
+
+roll('3d6sf{<3}') // [1, 4, 6] is 4 + 6 - 1 = 9
+
+roll({ sides: 6, quantity: 3, modifiers: { subtractFailures: { lessThan: 3 } } })
+```
+
+</CodeExample>
+
+<NotationRoller defaultNotation="3d6sf{<3}" />
+
+## Deduct Failures
+
+The dice that match the conditions are failures, and each counts as -1 in place of its value. `df` alone takes the lowest face, and `df1` is `df{=1}`.
+
+**Options key:** `deductFailures`
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
+
+roll('4d6df{=1}') // [6, 6, 1, 3] is 6 + 6 - 1 + 3 = 14
+
+roll({ sides: 6, quantity: 4, modifiers: { deductFailures: { exact: [1] } } })
+```
+
+</CodeExample>
+
+<NotationRoller defaultNotation="4d6df{=1}" />
+
+## Margin Below
+
+The total becomes N less the total: how far below a target the roll landed. `ms<15` is `ms{<15}`.
+
+**Options key:** `marginBelow`
+
+<CodeExample>
+
+```ts
+import { roll } from '@randsum/roller'
+
+roll('1d20ms{<15}') // a 10 gives 5
+
+roll({ sides: 20, modifiers: { marginBelow: 15 } })
+```
+
+</CodeExample>
+
+<NotationRoller defaultNotation="1d20ms{<15}" />
+
 ## Total multiply
 
-Multiply the total where it is written, like `*`. Written last, it multiplies the final total. A roll may hold one `*` and one `**`: `2d6*2+3**2` is ((sum × 2) + 3) × 2.
+Multiply everything written before it in its expression: `2d6+3**2` is (sum + 3) × 2, and `2d6*2+3**2` is ((sum × 2) + 3) × 2. Inside parentheses or a pool group, it multiplies what comes before it there.
 
 **Options key:** `multiplyTotal`
 
@@ -866,9 +978,9 @@ roll({
 A roll runs in two passes over the modifiers, each in the order they are written:
 
 1. Roll all dice
-2. Run the modifiers that change the dice (cap, replace, reroll, explode, compound, penetrate, explode sequence, wild die, unique, drop, keep), left to right
-3. Sum the remaining dice, or count them (`#{...}`, `S{...}`, `F{...}`)
-4. Run the modifiers that change the total (`*`, `+`, `-`, `//`, `%`, `**`) and sort, left to right
+2. Run the modifiers that change the dice (cap, replace, reroll, explode, compound, penetrate, explode sequence, wild die, explode once, explode limit, unique, drop, keep), left to right
+3. Sum the remaining dice, or count them (`#{...}`, `S{...}`, `F{...}`, `sf{...}`, `df{...}`), and apply margin below and sort
+4. Evaluate the arithmetic (`*`, `//`, `%` before `+` and `-`, parentheses first, `**` over everything before it)
 
 `4d6K3!*2+3**2` keeps the highest 3, explodes, then doubles the sum, adds 3 and doubles again.
 

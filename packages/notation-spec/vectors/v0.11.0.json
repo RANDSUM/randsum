@@ -1,0 +1,1921 @@
+{
+  "$schema": "https://notation.randsum.dev/conformance/conformance.schema.json",
+  "$id": "https://notation.randsum.dev/conformance/v0.11.0.json",
+  "specVersion": "0.11.0",
+  "conformanceLevels": {
+    "level1_core": [
+      1, 2, 3, 10, 11, 14, 15, 16, 19, 20, 26, 27, 62, 63, 64, 65, 66, 67, 68, 69, 70, 100, 108,
+      123, 137, 139, 140, 144, 145, 148
+    ],
+    "level2_vtt": [
+      1, 2, 3, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 26, 27, 43, 45, 55, 56, 59, 62,
+      63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 100, 108, 119, 120, 123, 137,
+      138, 139, 140, 143, 144, 145, 148
+    ],
+    "level3_extended": [
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27,
+      31, 35, 36, 37, 40, 41, 42, 43, 44, 45, 49, 50, 55, 56, 57, 58, 59, 62, 63, 64, 65, 66, 67,
+      68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90,
+      100, 108, 119, 120, 123, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150,
+      151, 152, 153, 154
+    ],
+    "level4_full": [
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+      27, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 49, 50, 51, 55, 56, 57, 58,
+      59, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83,
+      84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 100, 106, 107, 108, 109, 110, 111,
+      112, 113, 114, 115, 116, 117, 118, 119, 120, 123, 137, 138, 139, 140, 141, 142, 143, 144, 145,
+      146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164,
+      165, 166
+    ],
+    "errorCases": [
+      28, 29, 30, 46, 47, 48, 52, 53, 54, 60, 61, 98, 99, 101, 102, 103, 104, 105, 121, 122, 124,
+      125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 167, 168, 169, 170, 171, 172, 173,
+      174, 175, 176, 177, 178, 179, 180
+    ]
+  },
+  "vectors": [
+    {
+      "id": 1,
+      "notation": "1d20",
+      "category": "dice_expressions",
+      "seedRolls": [14],
+      "expectedPool": [14],
+      "expectedTotal": 14,
+      "section": "4.1",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 2,
+      "notation": "d20",
+      "category": "dice_expressions",
+      "seedRolls": [14],
+      "expectedPool": [14],
+      "expectedTotal": 14,
+      "section": "4.1",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 3,
+      "notation": "3d6",
+      "category": "dice_expressions",
+      "seedRolls": [3, 5, 2],
+      "expectedPool": [3, 5, 2],
+      "expectedTotal": 10,
+      "section": "4.1",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 4,
+      "notation": "d%",
+      "category": "dice_expressions",
+      "seedRolls": [73],
+      "expectedPool": [73],
+      "expectedTotal": 73,
+      "section": "4.5.1",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 5,
+      "notation": "4dF",
+      "category": "dice_expressions",
+      "seedRolls": [-1, 0, 1, 1],
+      "expectedPool": [-1, 0, 1, 1],
+      "expectedTotal": 1,
+      "section": "4.5.2",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 6,
+      "notation": "1dF.2",
+      "category": "dice_expressions",
+      "seedRolls": [-2],
+      "expectedPool": [-2],
+      "expectedTotal": -2,
+      "section": "4.5.2",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 7,
+      "notation": "4d6C{5}",
+      "category": "stage1_modifiers",
+      "seedRolls": [6, 3, 5, 6],
+      "expectedPool": [5, 3, 5, 5],
+      "expectedTotal": 18,
+      "section": "6.4.2",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 8,
+      "notation": "4d6V{1=6,3=5}",
+      "category": "stage1_modifiers",
+      "seedRolls": [1, 3, 4, 1],
+      "expectedPool": [6, 5, 4, 6],
+      "expectedTotal": 21,
+      "section": "6.4.3",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 9,
+      "notation": "4d6R{1}",
+      "category": "stage2_modifiers",
+      "seedRolls": [1, 3, 5, 2],
+      "rerollRolls": [4],
+      "expectedPool": [4, 3, 5, 2],
+      "expectedTotal": 14,
+      "section": "6.5.2",
+      "conformanceLevel": 2
+    },
+    {
+      "id": 10,
+      "notation": "4d6L",
+      "category": "stage2_modifiers",
+      "seedRolls": [3, 5, 2, 6],
+      "expectedPool": [3, 5, 6],
+      "expectedTotal": 14,
+      "section": "6.5.4",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 11,
+      "notation": "4d6H",
+      "category": "stage2_modifiers",
+      "seedRolls": [3, 5, 2, 6],
+      "expectedPool": [3, 5, 2],
+      "expectedTotal": 10,
+      "section": "6.5.4",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 12,
+      "notation": "4d6!",
+      "category": "stage2_modifiers",
+      "seedRolls": [6, 3, 5, 2],
+      "explodeRolls": [4],
+      "expectedPool": [6, 3, 5, 2, 4],
+      "expectedTotal": 20,
+      "section": "6.5.6",
+      "conformanceLevel": 2
+    },
+    {
+      "id": 13,
+      "notation": "4d6!",
+      "category": "stage2_modifiers",
+      "seedRolls": [3, 4, 2, 5],
+      "expectedPool": [3, 4, 2, 5],
+      "expectedTotal": 14,
+      "section": "6.5.6",
+      "conformanceLevel": 2
+    },
+    {
+      "id": 14,
+      "notation": "2d6+5",
+      "category": "stage3_modifiers",
+      "seedRolls": [3, 4],
+      "expectedPool": [3, 4],
+      "expectedTotal": 12,
+      "section": "6.6.4",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 15,
+      "notation": "2d6-3",
+      "category": "stage3_modifiers",
+      "seedRolls": [4, 5],
+      "expectedPool": [4, 5],
+      "expectedTotal": 6,
+      "section": "6.7.4",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 16,
+      "notation": "2d6*3",
+      "category": "stage3_modifiers",
+      "seedRolls": [2, 4],
+      "expectedPool": [2, 4],
+      "expectedTotal": 18,
+      "section": "6.6.3",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 17,
+      "notation": "2d6//3",
+      "category": "stage3_modifiers",
+      "seedRolls": [4, 5],
+      "expectedPool": [4, 5],
+      "expectedTotal": 3,
+      "section": "6.6.5",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 18,
+      "notation": "5d10#{>=7}",
+      "category": "stage3_modifiers",
+      "seedRolls": [8, 3, 10, 7, 2],
+      "expectedPool": [8, 3, 10, 7, 2],
+      "expectedTotal": 3,
+      "section": "6.6.2",
+      "conformanceLevel": 2
+    },
+    {
+      "id": 19,
+      "notation": "4d6K3",
+      "category": "aliases",
+      "seedRolls": [2, 5, 3, 6],
+      "expectedPool": [5, 3, 6],
+      "expectedTotal": 14,
+      "section": "6.7.1",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 20,
+      "notation": "4d6kl",
+      "category": "aliases",
+      "seedRolls": [2, 5, 3, 6],
+      "expectedPool": [2],
+      "expectedTotal": 2,
+      "section": "6.7.1",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 21,
+      "notation": "5d10S{7}",
+      "category": "aliases",
+      "seedRolls": [8, 3, 10, 7, 2],
+      "expectedPool": [8, 3, 10, 7, 2],
+      "expectedTotal": 3,
+      "section": "6.7.7",
+      "conformanceLevel": 2
+    },
+    {
+      "id": 22,
+      "notation": "5d10F{3}",
+      "category": "aliases",
+      "seedRolls": [8, 3, 10, 1, 2],
+      "expectedPool": [8, 3, 10, 1, 2],
+      "expectedTotal": 3,
+      "section": "6.7.8",
+      "conformanceLevel": 2
+    },
+    {
+      "id": 23,
+      "notation": "1d20ms{15}",
+      "category": "aliases",
+      "seedRolls": [18],
+      "expectedPool": [18],
+      "expectedTotal": 3,
+      "section": "6.7.5",
+      "conformanceLevel": 4
+    },
+    {
+      "id": 24,
+      "notation": "4d6sa",
+      "category": "non_modifier_features",
+      "seedRolls": [3, 1, 5, 2],
+      "expectedPool": [1, 2, 3, 5],
+      "expectedTotal": 11,
+      "section": "6.8.1",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 25,
+      "notation": "2d6+3[fire]",
+      "category": "non_modifier_features",
+      "seedRolls": [4, 5],
+      "expectedPool": [4, 5],
+      "expectedTotal": 12,
+      "section": "6.8.2",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 26,
+      "notation": "2D6",
+      "category": "case_insensitivity",
+      "seedRolls": [3, 4],
+      "expectedPool": [3, 4],
+      "expectedTotal": 7,
+      "section": "8.1",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 27,
+      "notation": "4D6l",
+      "category": "case_insensitivity",
+      "seedRolls": [3, 5, 2, 6],
+      "expectedPool": [3, 5, 6],
+      "expectedTotal": 14,
+      "section": "8.1",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 28,
+      "notation": "4d",
+      "category": "error_cases",
+      "section": "9.5",
+      "conformanceLevel": 1,
+      "expectedError": true
+    },
+    {
+      "id": 29,
+      "notation": "d",
+      "category": "error_cases",
+      "section": "9.5",
+      "conformanceLevel": 1,
+      "expectedError": true
+    },
+    {
+      "id": 30,
+      "notation": "d0",
+      "category": "error_cases",
+      "section": "9.5",
+      "conformanceLevel": 1,
+      "expectedError": true
+    },
+    {
+      "id": 31,
+      "notation": "2d{fire,ice,lightning}",
+      "category": "extended_coverage",
+      "seedRolls": [2, 1],
+      "expectedPool": ["ice", "fire"],
+      "expectedTotal": null,
+      "section": "4.2",
+      "conformanceLevel": 3,
+      "note": "Face indices: 1=fire, 2=ice, 3=lightning. Roll values map to face labels.",
+      "unseeded": {
+        "faces": ["fire", "ice", "lightning"]
+      }
+    },
+    {
+      "id": 32,
+      "notation": "g6",
+      "category": "extended_coverage",
+      "seedRolls": [6, 6, 3],
+      "expectedPool": [6, 6, 3],
+      "expectedTotal": 15,
+      "section": "4.3",
+      "conformanceLevel": 4
+    },
+    {
+      "id": 33,
+      "notation": "3DD6",
+      "category": "extended_coverage",
+      "seedRolls": [4, 1, 6],
+      "expectedPool": [4, 1, 6],
+      "expectedTotal": 11,
+      "section": "4.4",
+      "conformanceLevel": 4,
+      "unseeded": {
+        "faces": [1, 2, 3, 4, 5, 6],
+        "distinct": true
+      }
+    },
+    {
+      "id": 34,
+      "notation": "z6",
+      "category": "extended_coverage",
+      "seedRolls": [0],
+      "expectedPool": [0],
+      "expectedTotal": 0,
+      "section": "4.5.3",
+      "conformanceLevel": 4
+    },
+    {
+      "id": 35,
+      "notation": "3d6U",
+      "category": "extended_coverage",
+      "seedRolls": [3, 3, 5],
+      "rerollRolls": [4],
+      "expectedPool": [3, 4, 5],
+      "expectedTotal": 12,
+      "section": "6.5.3",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 36,
+      "notation": "2d6!!",
+      "category": "extended_coverage",
+      "seedRolls": [6, 3],
+      "compoundRolls": [4],
+      "expectedPool": [10, 3],
+      "expectedTotal": 13,
+      "section": "6.5.8",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 37,
+      "notation": "2d6!p",
+      "category": "extended_coverage",
+      "seedRolls": [6, 3],
+      "penetrateRolls": [3],
+      "expectedPool": [8, 3],
+      "expectedTotal": 11,
+      "section": "6.5.9",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 38,
+      "notation": "5d6W",
+      "category": "extended_coverage",
+      "seedRolls": [6, 3, 4, 2, 5],
+      "expectedPool": [6, 3, 4, 2, 5],
+      "expectedTotal": 20,
+      "section": "6.5.10",
+      "conformanceLevel": 4
+    },
+    {
+      "id": 39,
+      "notation": "3d6!s{4,6,8}",
+      "category": "extended_coverage",
+      "seedRolls": [6, 2, 5],
+      "sequenceRolls": [3],
+      "expectedPool": [6, 2, 5, 3],
+      "expectedTotal": 16,
+      "section": "6.5.7",
+      "conformanceLevel": 4
+    },
+    {
+      "id": 40,
+      "notation": "2d6%4",
+      "category": "extended_coverage",
+      "seedRolls": [3, 5],
+      "expectedPool": [3, 5],
+      "expectedTotal": 0,
+      "section": "6.6.6",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 41,
+      "notation": "2d6**2",
+      "category": "extended_coverage",
+      "seedRolls": [3, 4],
+      "expectedPool": [3, 4],
+      "expectedTotal": 14,
+      "section": "6.7.6",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 42,
+      "notation": "4d6C{5}L!+2",
+      "category": "extended_coverage",
+      "seedRolls": [6, 1, 5, 6],
+      "expectedPool": [5, 5, 5],
+      "expectedTotal": 17,
+      "section": "6.9",
+      "conformanceLevel": 3,
+      "note": "Modifiers run as written: the cap gives [5, 1, 5, 5], the 1 is dropped, no 6 is left to explode, then 2 is added."
+    },
+    {
+      "id": 43,
+      "notation": "4d6ro{1}",
+      "category": "extended_coverage",
+      "seedRolls": [1, 3, 5, 4],
+      "rerollRolls": [2],
+      "expectedPool": [2, 3, 5, 4],
+      "expectedTotal": 14,
+      "section": "6.7.3",
+      "conformanceLevel": 2
+    },
+    {
+      "id": 44,
+      "notation": "6d6KM",
+      "category": "extended_coverage",
+      "seedRolls": [1, 4, 3, 5, 2, 6],
+      "expectedPool": [4, 3, 5, 2],
+      "expectedTotal": 14,
+      "section": "6.7.2",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 45,
+      "notation": "5d10#{>=7,<=2}",
+      "category": "extended_coverage",
+      "seedRolls": [8, 1, 10, 7, 2],
+      "expectedPool": [8, 1, 10, 7, 2],
+      "expectedTotal": 1,
+      "section": "6.6.2",
+      "conformanceLevel": 2
+    },
+    {
+      "id": 46,
+      "notation": "0d6",
+      "category": "error_cases",
+      "section": "9.5",
+      "conformanceLevel": 1,
+      "expectedError": true
+    },
+    {
+      "id": 47,
+      "notation": "5d10S{7}F{3}",
+      "category": "error_cases",
+      "section": "6.9",
+      "conformanceLevel": 2,
+      "expectedError": true,
+      "errorDescription": "Multiple Count modifiers are not permitted"
+    },
+    {
+      "id": 48,
+      "notation": "4d6 L",
+      "category": "error_cases",
+      "section": "8.2",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "Whitespace between tokens is not permitted"
+    },
+    {
+      "id": 49,
+      "notation": "4dF+1",
+      "category": "extended_coverage",
+      "seedRolls": [-1, 0, 1, 1],
+      "expectedPool": [-1, 0, 1, 1],
+      "expectedTotal": 2,
+      "section": "4.5.2",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 50,
+      "notation": "d%+5",
+      "category": "extended_coverage",
+      "seedRolls": [73],
+      "expectedPool": [73],
+      "expectedTotal": 78,
+      "section": "4.5.1",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 51,
+      "notation": "3DD6L",
+      "category": "extended_coverage",
+      "seedRolls": [4, 1, 6],
+      "expectedPool": [4, 6],
+      "expectedTotal": 10,
+      "section": "4.4",
+      "conformanceLevel": 4,
+      "unseeded": {
+        "faces": [1, 2, 3, 4, 5, 6],
+        "distinct": true
+      }
+    },
+    {
+      "id": 52,
+      "notation": "2d6//0",
+      "category": "error_cases",
+      "section": "6.6.5",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "The Integer Divide divisor must be a positive integer"
+    },
+    {
+      "id": 53,
+      "notation": "2d6%0",
+      "category": "error_cases",
+      "section": "6.6.6",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "The Modulo divisor must be a positive integer"
+    },
+    {
+      "id": 54,
+      "notation": "4dF!",
+      "category": "error_cases",
+      "section": "4.6",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "A max-face explosion needs a condition on a die without faces 1..N"
+    },
+    {
+      "id": 55,
+      "notation": "4d6!R{1}",
+      "category": "extended_coverage",
+      "seedRolls": [1, 3, 6, 2],
+      "explodeRolls": [5, 4],
+      "expectedPool": [4, 3, 6, 2, 5],
+      "expectedTotal": 20,
+      "section": "8.3",
+      "conformanceLevel": 2,
+      "note": "`!` followed by `R{...}` is Explode then Reroll, not Reduction (`!r` takes no condition block). They run as written: the 6 explodes into a 5, then the 1 is rerolled into a 4. The further rolls are one queue, in the order drawn (11.3)."
+    },
+    {
+      "id": 56,
+      "notation": "3d6!",
+      "category": "stage2_modifiers",
+      "seedRolls": [6, 4, 6],
+      "explodeRolls": [6, 2, 3],
+      "expectedPool": [6, 4, 6, 6, 2, 3],
+      "expectedTotal": 27,
+      "section": "6.5.6",
+      "conformanceLevel": 2,
+      "note": "Explosions chain: the first 6 explodes into a 6, which explodes into a 2; the second 6 explodes into a 3."
+    },
+    {
+      "id": 57,
+      "notation": "2d6!!",
+      "category": "extended_coverage",
+      "seedRolls": [6, 1],
+      "compoundRolls": [6, 6, 2],
+      "expectedPool": [20, 1],
+      "expectedTotal": 21,
+      "section": "6.5.8",
+      "conformanceLevel": 3,
+      "note": "Bare `!!` keeps adding while the added roll is a maximum."
+    },
+    {
+      "id": 58,
+      "notation": "2d6!p",
+      "category": "extended_coverage",
+      "seedRolls": [6, 1],
+      "penetrateRolls": [6, 6, 1],
+      "expectedPool": [16, 1],
+      "expectedTotal": 17,
+      "section": "6.5.9",
+      "conformanceLevel": 3,
+      "note": "Each added roll counts one less, so the final 1 adds nothing; the chain continues on the roll before the subtraction."
+    },
+    {
+      "id": 59,
+      "notation": "4d6ro{1}",
+      "category": "extended_coverage",
+      "seedRolls": [1, 1, 3, 4],
+      "rerollRolls": [1, 2],
+      "expectedPool": [1, 2, 3, 4],
+      "expectedTotal": 10,
+      "section": "6.7.3",
+      "conformanceLevel": 2,
+      "note": "Every matching die is rerolled once, and a reroll that matches again stands."
+    },
+    {
+      "id": 60,
+      "notation": "g6L",
+      "category": "error_cases",
+      "section": "4.3",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "A geometric die takes only Scale modifiers; Drop acts on individual dice"
+    },
+    {
+      "id": 61,
+      "notation": "3g6#{>6}",
+      "category": "error_cases",
+      "section": "4.3",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "A geometric die takes only Scale modifiers; Count reads individual dice"
+    },
+    {
+      "id": 62,
+      "notation": "4d6L",
+      "category": "pool_order",
+      "seedRolls": [6, 1, 3, 2],
+      "expectedPool": [6, 3, 2],
+      "expectedTotal": 11,
+      "section": "6.5.4",
+      "conformanceLevel": 1,
+      "note": "Drop removes a die; the survivors keep their pool order."
+    },
+    {
+      "id": 63,
+      "notation": "3d6L",
+      "category": "pool_order",
+      "seedRolls": [1, 5, 1],
+      "expectedPool": [5, 1],
+      "expectedTotal": 6,
+      "section": "6.5.4",
+      "conformanceLevel": 1,
+      "note": "Two dice tie for lowest: the earlier one is removed."
+    },
+    {
+      "id": 64,
+      "notation": "4d6L2",
+      "category": "pool_order",
+      "seedRolls": [3, 5, 2, 6],
+      "expectedPool": [5, 6],
+      "expectedTotal": 11,
+      "section": "6.5.4",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 65,
+      "notation": "4d6kl2",
+      "category": "pool_order",
+      "seedRolls": [5, 1, 5, 3],
+      "expectedPool": [1, 3],
+      "expectedTotal": 4,
+      "section": "6.7.1",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 66,
+      "notation": "2d6+1d8",
+      "category": "multiple_pools",
+      "seedRolls": [3, 4, 8],
+      "expectedPool": [3, 4, 8],
+      "expectedTotal": 15,
+      "section": "8.7",
+      "conformanceLevel": 1,
+      "note": "seedRolls feed the pools in notation order; expectedPool is the pools one after another."
+    },
+    {
+      "id": 67,
+      "notation": "1d20-1d6+3",
+      "category": "multiple_pools",
+      "seedRolls": [10, 1],
+      "expectedPool": [10, 1],
+      "expectedTotal": 12,
+      "section": "8.7",
+      "conformanceLevel": 1,
+      "note": "Arithmetic follows math precedence across die expressions: 10 - 1 + 3."
+    },
+    {
+      "id": 68,
+      "notation": " 2d6 ",
+      "category": "whitespace",
+      "seedRolls": [3, 4],
+      "expectedPool": [3, 4],
+      "expectedTotal": 7,
+      "section": "8.2",
+      "conformanceLevel": 1,
+      "note": "Leading and trailing whitespace is ignored."
+    },
+    {
+      "id": 69,
+      "notation": "1d6-7",
+      "category": "stage3_modifiers",
+      "seedRolls": [1],
+      "expectedPool": [1],
+      "expectedTotal": -6,
+      "section": "6.7.4",
+      "conformanceLevel": 1,
+      "note": "A total may be negative."
+    },
+    {
+      "id": 70,
+      "notation": "2d6+3*2",
+      "category": "execution_order",
+      "seedRolls": [3, 4],
+      "expectedPool": [3, 4],
+      "expectedTotal": 13,
+      "section": "8.7",
+      "conformanceLevel": 1,
+      "note": "Multiplication binds tighter than addition: 3 + 4 + (3 * 2)."
+    },
+    {
+      "id": 71,
+      "notation": "4d6D{<3}",
+      "category": "stage2_modifiers",
+      "seedRolls": [1, 5, 2, 6],
+      "expectedPool": [5, 6],
+      "expectedTotal": 11,
+      "section": "6.5.4",
+      "conformanceLevel": 2
+    },
+    {
+      "id": 72,
+      "notation": "4d6D{>4,>2}",
+      "category": "conditions",
+      "seedRolls": [1, 2, 5, 6],
+      "expectedPool": [1, 2],
+      "expectedTotal": 3,
+      "section": "5.2",
+      "conformanceLevel": 2,
+      "note": "Conditions in a list are alternatives, so the list matches every die above 2."
+    },
+    {
+      "id": 73,
+      "notation": "3d6!{>4}",
+      "category": "stage2_modifiers",
+      "seedRolls": [5, 2, 3],
+      "explodeRolls": [6, 1],
+      "expectedPool": [5, 2, 3, 6, 1],
+      "expectedTotal": 17,
+      "section": "6.5.6",
+      "conformanceLevel": 2,
+      "note": "The new 6 matches the condition and explodes in turn."
+    },
+    {
+      "id": 74,
+      "notation": "3d6H!",
+      "category": "execution_order",
+      "seedRolls": [6, 2, 3],
+      "expectedPool": [2, 3],
+      "expectedTotal": 5,
+      "section": "6.9",
+      "conformanceLevel": 2,
+      "note": "Modifiers run as written: the 6 is dropped, then nothing is left to explode."
+    },
+    {
+      "id": 75,
+      "notation": "4d6R{<3}1",
+      "category": "stage2_modifiers",
+      "seedRolls": [1, 2, 5, 6],
+      "rerollRolls": [4],
+      "expectedPool": [4, 2, 5, 6],
+      "expectedTotal": 17,
+      "section": "6.5.2",
+      "conformanceLevel": 2,
+      "note": "The limit of one die leaves the 2 as rolled."
+    },
+    {
+      "id": 76,
+      "notation": "4d6R{<2,>5}",
+      "category": "conditions",
+      "seedRolls": [1, 6, 3, 4],
+      "rerollRolls": [3, 2],
+      "expectedPool": [3, 2, 3, 4],
+      "expectedTotal": 12,
+      "section": "5.2",
+      "conformanceLevel": 2,
+      "note": "Reroll low or high: the two conditions are alternatives."
+    },
+    {
+      "id": 77,
+      "notation": "3d6R{1}",
+      "category": "stage2_modifiers",
+      "seedRolls": [1, 1, 3],
+      "rerollRolls": [1, 4, 5],
+      "expectedPool": [4, 5, 3],
+      "expectedTotal": 12,
+      "section": "6.5.1",
+      "conformanceLevel": 2,
+      "note": "The first die takes rolls until it settles (1, then 4) before the second die takes the next."
+    },
+    {
+      "id": 78,
+      "notation": "5d10S{7,2}",
+      "category": "aliases",
+      "seedRolls": [8, 1, 10, 7, 2],
+      "expectedPool": [8, 1, 10, 7, 2],
+      "expectedTotal": 1,
+      "section": "6.7.7",
+      "conformanceLevel": 2,
+      "note": "Three successes at 7 or more, less two failures at 2 or less."
+    },
+    {
+      "id": 79,
+      "notation": "4d6C{>5,<2}",
+      "category": "stage1_modifiers",
+      "seedRolls": [6, 1, 3, 2],
+      "expectedPool": [5, 2, 3, 2],
+      "expectedTotal": 12,
+      "section": "6.4.2",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 80,
+      "notation": "2d6//2",
+      "category": "stage3_modifiers",
+      "seedRolls": [3, 4],
+      "expectedPool": [3, 4],
+      "expectedTotal": 3,
+      "section": "6.6.5",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 81,
+      "notation": "1d6-7//2",
+      "category": "stage3_modifiers",
+      "seedRolls": [1],
+      "expectedPool": [1],
+      "expectedTotal": -2,
+      "section": "8.7",
+      "conformanceLevel": 3,
+      "note": "Integer Divide binds tighter than Minus: 1 - (7 // 2). Vector 141 groups it with parentheses."
+    },
+    {
+      "id": 82,
+      "notation": "1d6-8%3",
+      "category": "stage3_modifiers",
+      "seedRolls": [1],
+      "expectedPool": [1],
+      "expectedTotal": -1,
+      "section": "8.7",
+      "conformanceLevel": 3,
+      "note": "Modulo binds tighter than Minus: 1 - (8 % 3). Vector 142 groups it with parentheses."
+    },
+    {
+      "id": 83,
+      "notation": "2d6**2+3",
+      "category": "execution_order",
+      "seedRolls": [3, 4],
+      "expectedPool": [3, 4],
+      "expectedTotal": 17,
+      "section": "6.9",
+      "conformanceLevel": 3,
+      "note": "Modifiers run as written: (3 + 4) * 2 + 3. Multiply Total and Multiply differ only in name (6.7.6)."
+    },
+    {
+      "id": 84,
+      "notation": "4d6sd",
+      "category": "non_modifier_features",
+      "seedRolls": [3, 1, 5, 2],
+      "expectedPool": [5, 3, 2, 1],
+      "expectedTotal": 11,
+      "section": "6.8.1",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 85,
+      "notation": "2d6!!1",
+      "category": "stage2_modifiers",
+      "seedRolls": [6, 1],
+      "compoundRolls": [6],
+      "expectedPool": [12, 1],
+      "expectedTotal": 13,
+      "section": "6.5.8",
+      "conformanceLevel": 3,
+      "note": "A depth of 1 adds one roll, though that roll is also a 6."
+    },
+    {
+      "id": 86,
+      "notation": "2d6!!",
+      "category": "stage2_modifiers",
+      "seedRolls": [6, 6],
+      "compoundRolls": [6, 2, 3],
+      "expectedPool": [14, 9],
+      "expectedTotal": 23,
+      "section": "6.5.1",
+      "conformanceLevel": 3,
+      "note": "The first die takes rolls until its chain ends (6, then 2) before the second die takes the 3."
+    },
+    {
+      "id": 87,
+      "notation": "3d6U",
+      "category": "stage2_modifiers",
+      "seedRolls": [3, 3, 5],
+      "rerollRolls": [5, 4],
+      "expectedPool": [3, 5, 4],
+      "expectedTotal": 12,
+      "section": "6.5.3",
+      "conformanceLevel": 3,
+      "note": "The second die rerolls into a 5, which no earlier die shows, and keeps it; the third die is then the duplicate and rerolls into a 4."
+    },
+    {
+      "id": 88,
+      "notation": "4d6U{1}",
+      "category": "stage2_modifiers",
+      "seedRolls": [1, 1, 3, 3],
+      "rerollRolls": [2],
+      "expectedPool": [1, 1, 3, 2],
+      "expectedTotal": 7,
+      "section": "6.5.3",
+      "conformanceLevel": 3,
+      "note": "The exempt 1 may repeat."
+    },
+    {
+      "id": 89,
+      "notation": "6d6KM2",
+      "category": "aliases",
+      "seedRolls": [1, 4, 3, 5, 2, 6],
+      "expectedPool": [4, 3],
+      "expectedTotal": 7,
+      "section": "6.7.2",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 90,
+      "notation": "2dF.1",
+      "category": "dice_expressions",
+      "seedRolls": [-1, 1],
+      "expectedPool": [-1, 1],
+      "expectedTotal": 0,
+      "section": "4.5.2",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 91,
+      "notation": "3d6W",
+      "category": "stage2_modifiers",
+      "seedRolls": [3, 4, 6],
+      "compoundRolls": [6, 2],
+      "expectedPool": [3, 4, 14],
+      "expectedTotal": 21,
+      "section": "6.5.10",
+      "conformanceLevel": 4,
+      "note": "The wild die shows its maximum and compounds: 6 + 6 + 2."
+    },
+    {
+      "id": 92,
+      "notation": "3d6W",
+      "category": "stage2_modifiers",
+      "seedRolls": [3, 5, 1],
+      "expectedPool": [3],
+      "expectedTotal": 3,
+      "section": "6.5.10",
+      "conformanceLevel": 4,
+      "note": "The wild die shows 1: it and the highest other die are removed."
+    },
+    {
+      "id": 93,
+      "notation": "2d6!!{>4}",
+      "category": "stage2_modifiers",
+      "seedRolls": [5, 1],
+      "compoundRolls": [6, 2],
+      "expectedPool": [13, 1],
+      "expectedTotal": 14,
+      "section": "6.5.8",
+      "conformanceLevel": 4
+    },
+    {
+      "id": 94,
+      "notation": "2d6!p{>4}",
+      "category": "stage2_modifiers",
+      "seedRolls": [5, 1],
+      "penetrateRolls": [6, 2],
+      "expectedPool": [11, 1],
+      "expectedTotal": 12,
+      "section": "6.5.9",
+      "conformanceLevel": 4
+    },
+    {
+      "id": 95,
+      "notation": "g6ms{3}",
+      "category": "extended_coverage",
+      "seedRolls": [6, 2],
+      "expectedPool": [6, 2],
+      "expectedTotal": 5,
+      "section": "4.3",
+      "conformanceLevel": 4,
+      "note": "Margin of Success is a Scale modifier, so a geometric die takes it."
+    },
+    {
+      "id": 96,
+      "notation": "1d6!i",
+      "category": "aliases",
+      "seedRolls": [6],
+      "sequenceRolls": [8, 3],
+      "expectedPool": [6, 8, 3],
+      "expectedTotal": 17,
+      "section": "6.7.9",
+      "conformanceLevel": 4,
+      "note": "On a d6 the sequence is d8, d10, d12, d20, d100: the d8 shows its maximum, the d10 does not."
+    },
+    {
+      "id": 97,
+      "notation": "1d6!r",
+      "category": "aliases",
+      "seedRolls": [6],
+      "sequenceRolls": [2],
+      "expectedPool": [6, 2],
+      "expectedTotal": 8,
+      "section": "6.7.10",
+      "conformanceLevel": 4,
+      "note": "On a d6 the sequence is the d4."
+    },
+    {
+      "id": 98,
+      "notation": "4d6Q",
+      "category": "error_cases",
+      "section": "9.5",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "Q is not a modifier"
+    },
+    {
+      "id": 99,
+      "notation": "2d6+",
+      "category": "error_cases",
+      "section": "9.5",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "A sign with nothing after it"
+    },
+    {
+      "id": 100,
+      "notation": "2d6*2*3",
+      "category": "arithmetic",
+      "section": "8.7",
+      "conformanceLevel": 1,
+      "seedRolls": [3, 4],
+      "expectedPool": [3, 4],
+      "expectedTotal": 42,
+      "note": "Multiplications chain: 7 * 2 * 3."
+    },
+    {
+      "id": 101,
+      "notation": "4d6K2kl",
+      "category": "error_cases",
+      "section": "6.9",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "Keep highest and Keep lowest cannot be combined"
+    },
+    {
+      "id": 102,
+      "notation": "4d6ro{1}2",
+      "category": "error_cases",
+      "section": "6.7.3",
+      "conformanceLevel": 2,
+      "expectedError": true,
+      "errorDescription": "Reroll Once takes no count"
+    },
+    {
+      "id": 103,
+      "notation": "4d6!!p",
+      "category": "error_cases",
+      "section": "8.3",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "After !! is matched as Compound, the p is not a modifier"
+    },
+    {
+      "id": 104,
+      "notation": "z0",
+      "category": "error_cases",
+      "section": "9.5",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "A die has at least one side"
+    },
+    {
+      "id": 105,
+      "notation": "4d6!s{0}",
+      "category": "error_cases",
+      "section": "6.5.7",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "A sequence size is a positive integer"
+    },
+    {
+      "id": 106,
+      "notation": "4d6Lx2",
+      "category": "repeat",
+      "section": "6.8.3",
+      "conformanceLevel": 4,
+      "seedRolls": [6, 1, 3, 2, 4, 4, 2, 5],
+      "expectedResults": [
+        {
+          "pool": [6, 3, 2],
+          "total": 11
+        },
+        {
+          "pool": [4, 4, 5],
+          "total": 13
+        }
+      ],
+      "note": "Two evaluations, each with its own pool and total; the seed feeds them in order"
+    },
+    {
+      "id": 107,
+      "notation": "2d6+3x3",
+      "category": "repeat",
+      "section": "6.8.3",
+      "conformanceLevel": 4,
+      "seedRolls": [1, 2, 3, 4, 5, 6],
+      "expectedResults": [
+        {
+          "pool": [1, 2],
+          "total": 6
+        },
+        {
+          "pool": [3, 4],
+          "total": 10
+        },
+        {
+          "pool": [5, 6],
+          "total": 14
+        }
+      ],
+      "note": "The modifier belongs to every evaluation: +3 is added three times, once to each total"
+    },
+    {
+      "id": 108,
+      "notation": "2d20kh1",
+      "category": "aliases",
+      "seedRolls": [4, 17],
+      "expectedPool": [17],
+      "expectedTotal": 17,
+      "section": "6.7.1",
+      "conformanceLevel": 1,
+      "note": "KH is Keep highest written out, never Keep then Drop highest: this is advantage."
+    },
+    {
+      "id": 109,
+      "notation": "4d6dh",
+      "category": "alternative_spellings",
+      "seedRolls": [2, 6, 3, 5],
+      "expectedPool": [2, 3, 5],
+      "expectedTotal": 10,
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "note": "Foundry dh is H."
+    },
+    {
+      "id": 110,
+      "notation": "4d10d2",
+      "category": "alternative_spellings",
+      "seedRolls": [7, 1, 9, 2],
+      "expectedPool": [7, 9],
+      "expectedTotal": 16,
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "note": "Foundry d is L: dN drops the lowest N."
+    },
+    {
+      "id": 111,
+      "notation": "1d20r<3",
+      "category": "alternative_spellings",
+      "seedRolls": [2],
+      "rerollRolls": [1],
+      "expectedPool": [1],
+      "expectedTotal": 1,
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "note": "Foundry r is Reroll Once: the new result stands even when it matches again."
+    },
+    {
+      "id": 112,
+      "notation": "5d10x10cs>=8",
+      "category": "alternative_spellings",
+      "seedRolls": [10, 3, 8, 1, 9],
+      "explodeRolls": [4],
+      "expectedPool": [10, 3, 8, 1, 9, 4],
+      "expectedTotal": 3,
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "note": "An xN with modifiers after it cannot be a repeat, so it is Foundry's explode on N; cs>=8 is #{>=8}."
+    },
+    {
+      "id": 113,
+      "notation": "4d10min3",
+      "category": "alternative_spellings",
+      "seedRolls": [1, 2, 7, 10],
+      "expectedPool": [3, 3, 7, 10],
+      "expectedTotal": 23,
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "note": "Foundry minN is C{<N}."
+    },
+    {
+      "id": 114,
+      "notation": "4d6cs6df1",
+      "category": "alternative_spellings",
+      "seedRolls": [6, 6, 1, 3],
+      "expectedPool": [6, 6, 1, 3],
+      "expectedTotal": 1,
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "note": "cs with df is Count Successes with failures deducted, S{6,1}."
+    },
+    {
+      "id": 115,
+      "notation": "6d10xo",
+      "category": "alternative_spellings",
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "seedRolls": [10, 3, 10, 5, 1, 2],
+      "explodeRolls": [10, 4],
+      "expectedPool": [10, 3, 10, 5, 1, 2, 10, 4],
+      "expectedTotal": 45,
+      "note": "xo is Explode Once, !o: each 10 adds one die, and the new 10 does not explode."
+    },
+    {
+      "id": 116,
+      "notation": "6d10x5=10",
+      "category": "alternative_spellings",
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "seedRolls": [10, 3, 4, 5, 6, 2],
+      "explodeRolls": [10, 10, 10, 10, 10],
+      "expectedPool": [10, 3, 4, 5, 6, 2, 10, 10, 10, 10, 10],
+      "expectedTotal": 80,
+      "note": "x5=10 is Explode Limit, !5{=10}: five new dice at most, so the fifth 10 does not explode."
+    },
+    {
+      "id": 117,
+      "notation": "3d6sf<3",
+      "category": "alternative_spellings",
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "seedRolls": [1, 4, 6],
+      "expectedPool": [1, 4, 6],
+      "expectedTotal": 9,
+      "note": "sf<3 is Subtract Failures, sf{<3}: the 1 counts as -1."
+    },
+    {
+      "id": 118,
+      "notation": "4d6df1",
+      "category": "alternative_spellings",
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "seedRolls": [6, 6, 1, 3],
+      "expectedPool": [6, 6, 1, 3],
+      "expectedTotal": 14,
+      "note": "df1 alone is Deduct Failures, df{=1}: the 1 counts as -1 in place of its value."
+    },
+    {
+      "id": 119,
+      "notation": "4d6L!",
+      "category": "execution_order",
+      "seedRolls": [1, 6, 3, 4],
+      "explodeRolls": [2],
+      "expectedPool": [6, 3, 4, 2],
+      "expectedTotal": 15,
+      "section": "6.3",
+      "conformanceLevel": 2,
+      "note": "Modifiers run as written: the 1 is dropped, then the 6 explodes into a 2."
+    },
+    {
+      "id": 120,
+      "notation": "4d6LR{1}",
+      "category": "execution_order",
+      "seedRolls": [1, 1, 4, 5],
+      "rerollRolls": [3],
+      "expectedPool": [3, 4, 5],
+      "expectedTotal": 12,
+      "section": "6.3",
+      "conformanceLevel": 2,
+      "note": "Modifiers run as written: the first 1 is dropped, then the other 1 is rerolled into a 3."
+    },
+    {
+      "id": 121,
+      "notation": "5d10+2S{7}",
+      "category": "error_cases",
+      "section": "6.9",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Arithmetic written before a Count: arithmetic comes last"
+    },
+    {
+      "id": 122,
+      "notation": "4d6!L!",
+      "category": "error_cases",
+      "section": "6.9",
+      "conformanceLevel": 2,
+      "expectedError": true,
+      "errorDescription": "A modifier's repeats are split by another modifier on the pool"
+    },
+    {
+      "id": 123,
+      "notation": "2d6+1*2+3",
+      "category": "arithmetic",
+      "section": "8.7",
+      "conformanceLevel": 1,
+      "seedRolls": [3, 4],
+      "expectedPool": [3, 4],
+      "expectedTotal": 12,
+      "note": "7 + (1 * 2) + 3."
+    },
+    {
+      "id": 124,
+      "notation": "4d6HD{>5}",
+      "category": "error_cases",
+      "section": "6.5.4",
+      "conformanceLevel": 2,
+      "expectedError": true,
+      "errorDescription": "A conditional Drop written after a positional Drop would not run as written"
+    },
+    {
+      "id": 125,
+      "notation": "4d6+2L",
+      "category": "error_cases",
+      "section": "6.9",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "A modifier written after arithmetic: arithmetic comes last"
+    },
+    {
+      "id": 126,
+      "notation": "4d6+2ms{3}",
+      "category": "error_cases",
+      "section": "6.9",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "Margin of Success written after arithmetic: arithmetic comes last"
+    },
+    {
+      "id": 127,
+      "notation": "4d6[a\u0000b]",
+      "category": "error_cases",
+      "section": "8",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Annotation text cannot hold a control character (U+0000)"
+    },
+    {
+      "id": 128,
+      "notation": "4d6[a\nb]",
+      "category": "error_cases",
+      "section": "8.6",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Annotation text cannot hold a line feed"
+    },
+    {
+      "id": 129,
+      "notation": "2d6[a\tb]",
+      "category": "error_cases",
+      "section": "8",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Annotation text cannot hold a tab"
+    },
+    {
+      "id": 130,
+      "notation": "d{a,b}",
+      "category": "error_cases",
+      "section": "8",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "A face cannot hold a C1 control character (U+0085)"
+    },
+    {
+      "id": 131,
+      "notation": "d{a,\tb}",
+      "category": "error_cases",
+      "section": "8.2",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "A tab cannot appear inside a Custom Faces list, even around a face"
+    },
+    {
+      "id": 132,
+      "notation": "2d6[￿]",
+      "category": "error_cases",
+      "section": "8",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Annotation text cannot hold a noncharacter (U+FFFF)"
+    },
+    {
+      "id": 133,
+      "notation": "2d6[a b]",
+      "category": "error_cases",
+      "section": "8",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Annotation text cannot hold U+2028 LINE SEPARATOR"
+    },
+    {
+      "id": 134,
+      "notation": "﻿2d6",
+      "category": "error_cases",
+      "section": "8.2",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "U+FEFF is not whitespace, so it is not trimmed"
+    },
+    {
+      "id": 135,
+      "notation": "4d6L ",
+      "category": "error_cases",
+      "section": "8.2",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "U+00A0 NO-BREAK SPACE is not whitespace, so it is not trimmed"
+    },
+    {
+      "id": 136,
+      "notation": "10000d6x1001",
+      "category": "error_cases",
+      "section": "9.4",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "More than 10,000,000 die rolls, past every conforming bound"
+    },
+    {
+      "id": 137,
+      "notation": "1d8+4*2",
+      "category": "arithmetic",
+      "seedRolls": [5],
+      "expectedPool": [5],
+      "expectedTotal": 13,
+      "section": "8.7",
+      "conformanceLevel": 1,
+      "note": "5 + (4 * 2)."
+    },
+    {
+      "id": 138,
+      "notation": "(1d8+4)*2",
+      "category": "arithmetic",
+      "seedRolls": [5],
+      "expectedPool": [5],
+      "expectedTotal": 18,
+      "section": "8.7",
+      "conformanceLevel": 2
+    },
+    {
+      "id": 139,
+      "notation": "2*1d6",
+      "category": "arithmetic",
+      "seedRolls": [4],
+      "expectedPool": [4],
+      "expectedTotal": 8,
+      "section": "8.7",
+      "conformanceLevel": 1,
+      "note": "A number may come first."
+    },
+    {
+      "id": 140,
+      "notation": "3+1d6",
+      "category": "arithmetic",
+      "seedRolls": [4],
+      "expectedPool": [4],
+      "expectedTotal": 7,
+      "section": "8.7",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 141,
+      "notation": "(1d6-7)//2",
+      "category": "arithmetic",
+      "seedRolls": [1],
+      "expectedPool": [1],
+      "expectedTotal": -3,
+      "section": "6.6.5",
+      "conformanceLevel": 3,
+      "note": "Division truncates toward zero: -6 // 2 is -3 and never -4."
+    },
+    {
+      "id": 142,
+      "notation": "(1d6-8)%3",
+      "category": "arithmetic",
+      "seedRolls": [1],
+      "expectedPool": [1],
+      "expectedTotal": -1,
+      "section": "6.6.6",
+      "conformanceLevel": 3,
+      "note": "The remainder takes the sign of the dividend: -7 % 3 is -1."
+    },
+    {
+      "id": 143,
+      "notation": "-(1d6+2)",
+      "category": "arithmetic",
+      "seedRolls": [4],
+      "expectedPool": [4],
+      "expectedTotal": -6,
+      "section": "8.7",
+      "conformanceLevel": 2
+    },
+    {
+      "id": 144,
+      "notation": "-1d6+2",
+      "category": "arithmetic",
+      "seedRolls": [4],
+      "expectedPool": [4],
+      "expectedTotal": -2,
+      "section": "8.7",
+      "conformanceLevel": 1,
+      "note": "A leading sign negates its die expression alone: -4 + 2."
+    },
+    {
+      "id": 145,
+      "notation": "1d6*1d4",
+      "category": "arithmetic",
+      "seedRolls": [3, 2],
+      "expectedPool": [3, 2],
+      "expectedTotal": 6,
+      "section": "8.7",
+      "conformanceLevel": 1
+    },
+    {
+      "id": 146,
+      "notation": "2d6+3**2",
+      "category": "arithmetic",
+      "seedRolls": [3, 4],
+      "expectedPool": [3, 4],
+      "expectedTotal": 20,
+      "section": "6.7.6",
+      "conformanceLevel": 3,
+      "note": "Multiply Total multiplies everything written before it: (3 + 4 + 3) * 2."
+    },
+    {
+      "id": 147,
+      "notation": "1d20+2d6+3**2",
+      "category": "arithmetic",
+      "seedRolls": [10, 3, 4],
+      "expectedPool": [10, 3, 4],
+      "expectedTotal": 40,
+      "section": "6.7.6",
+      "conformanceLevel": 3,
+      "note": "(10 + 3 + 4 + 3) * 2."
+    },
+    {
+      "id": 148,
+      "notation": "1d20 + 5",
+      "category": "arithmetic",
+      "seedRolls": [10],
+      "expectedPool": [10],
+      "expectedTotal": 15,
+      "section": "8.2",
+      "conformanceLevel": 1,
+      "note": "Whitespace may surround an operator."
+    },
+    {
+      "id": 149,
+      "notation": "{4d6,3d8}kh",
+      "category": "pool_groups",
+      "seedRolls": [1, 2, 3, 4, 5, 6, 7],
+      "expectedPool": [1, 2, 3, 4, 5, 6, 7],
+      "expectedTotal": 18,
+      "section": "8.10",
+      "conformanceLevel": 3,
+      "note": "Members total 10 and 18; the group keeps the higher."
+    },
+    {
+      "id": 150,
+      "notation": "{1d20,1d20}kl+5",
+      "category": "pool_groups",
+      "seedRolls": [15, 7],
+      "expectedPool": [15, 7],
+      "expectedTotal": 12,
+      "section": "8.10",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 151,
+      "notation": "{1d6,1d8,1d10}L",
+      "category": "pool_groups",
+      "seedRolls": [2, 5, 9],
+      "expectedPool": [2, 5, 9],
+      "expectedTotal": 14,
+      "section": "8.10",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 152,
+      "notation": "{3d6,3d6,3d6}#{>=10}",
+      "category": "pool_groups",
+      "seedRolls": [1, 2, 3, 4, 5, 6, 3, 3, 3],
+      "expectedPool": [1, 2, 3, 4, 5, 6, 3, 3, 3],
+      "expectedTotal": 1,
+      "section": "8.10",
+      "conformanceLevel": 3,
+      "note": "Members total 6, 15 and 9; one is at least 10."
+    },
+    {
+      "id": 153,
+      "notation": "{1d6+2,5}K",
+      "category": "pool_groups",
+      "seedRolls": [2],
+      "expectedPool": [2],
+      "expectedTotal": 5,
+      "section": "8.10",
+      "conformanceLevel": 3,
+      "note": "A member may be any arithmetic: 4 and 5."
+    },
+    {
+      "id": 154,
+      "notation": "{1d6, 1d8}kh",
+      "category": "pool_groups",
+      "seedRolls": [3, 7],
+      "expectedPool": [3, 7],
+      "expectedTotal": 7,
+      "section": "8.10",
+      "conformanceLevel": 3
+    },
+    {
+      "id": 155,
+      "notation": "{3d6,3d6,3d6}cs>=10",
+      "category": "alternative_spellings",
+      "seedRolls": [1, 2, 3, 4, 5, 6, 3, 3, 3],
+      "expectedPool": [1, 2, 3, 4, 5, 6, 3, 3, 3],
+      "expectedTotal": 1,
+      "section": "8.9",
+      "conformanceLevel": 4
+    },
+    {
+      "id": 156,
+      "notation": "4dc",
+      "category": "dice_expressions",
+      "seedRolls": [1, 0, 1, 1],
+      "expectedPool": [1, 0, 1, 1],
+      "expectedTotal": 3,
+      "section": "4.5.4",
+      "conformanceLevel": 4,
+      "note": "A coin shows 1 for heads and 0 for tails."
+    },
+    {
+      "id": 157,
+      "notation": "3dcc1",
+      "category": "alternative_spellings",
+      "seedRolls": [1, 0, 1],
+      "expectedPool": [1, 0, 1],
+      "expectedTotal": 2,
+      "section": "4.5.4",
+      "conformanceLevel": 4,
+      "note": "c1 calls heads: #{=1}."
+    },
+    {
+      "id": 158,
+      "notation": "3dcc0",
+      "category": "alternative_spellings",
+      "seedRolls": [1, 0, 0],
+      "expectedPool": [1, 0, 0],
+      "expectedTotal": 2,
+      "section": "4.5.4",
+      "conformanceLevel": 4,
+      "note": "c0 calls tails: #{=0}."
+    },
+    {
+      "id": 159,
+      "notation": "4d6!o",
+      "category": "stage2_modifiers",
+      "seedRolls": [6, 2, 6, 3],
+      "explodeRolls": [6, 1],
+      "expectedPool": [6, 2, 6, 3, 6, 1],
+      "expectedTotal": 24,
+      "section": "6.5.11",
+      "conformanceLevel": 4,
+      "note": "Each 6 adds one die; the new 6 does not explode."
+    },
+    {
+      "id": 160,
+      "notation": "4d6!2",
+      "category": "stage2_modifiers",
+      "seedRolls": [6, 6, 6, 1],
+      "explodeRolls": [6, 6],
+      "expectedPool": [6, 6, 6, 1, 6, 6],
+      "expectedTotal": 31,
+      "section": "6.5.12",
+      "conformanceLevel": 4,
+      "note": "Two new dice at most, in the order drawn: the first 6 explodes into a 6, which explodes into a 6, and no die explodes after that."
+    },
+    {
+      "id": 161,
+      "notation": "3d6sf{<3}",
+      "category": "stage3_modifiers",
+      "seedRolls": [1, 4, 2],
+      "expectedPool": [1, 4, 2],
+      "expectedTotal": 1,
+      "section": "6.6.7",
+      "conformanceLevel": 4,
+      "note": "-1 + 4 - 2."
+    },
+    {
+      "id": 162,
+      "notation": "3d6sf",
+      "category": "alternative_spellings",
+      "seedRolls": [1, 4, 6],
+      "expectedPool": [1, 4, 6],
+      "expectedTotal": 9,
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "note": "With no condition a failure is the face 1."
+    },
+    {
+      "id": 163,
+      "notation": "4d6df{=1}",
+      "category": "stage3_modifiers",
+      "seedRolls": [6, 6, 1, 3],
+      "expectedPool": [6, 6, 1, 3],
+      "expectedTotal": 14,
+      "section": "6.6.8",
+      "conformanceLevel": 4
+    },
+    {
+      "id": 164,
+      "notation": "1d20ms<15",
+      "category": "alternative_spellings",
+      "seedRolls": [10],
+      "expectedPool": [10],
+      "expectedTotal": 5,
+      "section": "8.9",
+      "conformanceLevel": 4,
+      "note": "ms<15 counts down from the target: 15 - 10."
+    },
+    {
+      "id": 165,
+      "notation": "1d20ms{<15}",
+      "category": "stage3_modifiers",
+      "seedRolls": [10],
+      "expectedPool": [10],
+      "expectedTotal": 5,
+      "section": "6.6.9",
+      "conformanceLevel": 4
+    },
+    {
+      "id": 166,
+      "notation": "1d20ms{15}",
+      "category": "stage3_modifiers",
+      "seedRolls": [10],
+      "expectedPool": [10],
+      "expectedTotal": -5,
+      "section": "6.7.5",
+      "conformanceLevel": 4
+    },
+    {
+      "id": 167,
+      "notation": "1d20/2",
+      "category": "error_cases",
+      "section": "8.7",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "RDN has no / : division that can leave a fraction; use //"
+    },
+    {
+      "id": 168,
+      "notation": "(1d6)L",
+      "category": "error_cases",
+      "section": "8.7",
+      "conformanceLevel": 2,
+      "expectedError": true,
+      "errorDescription": "A modifier cannot follow a parenthesized expression"
+    },
+    {
+      "id": 169,
+      "notation": "{1d6,1d8}!",
+      "category": "error_cases",
+      "section": "8.10",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "A pool group takes only Keep, Drop and Count"
+    },
+    {
+      "id": 170,
+      "notation": "(1d6+2",
+      "category": "error_cases",
+      "section": "8.7",
+      "conformanceLevel": 2,
+      "expectedError": true,
+      "errorDescription": "An unclosed parenthesis"
+    },
+    {
+      "id": 171,
+      "notation": "{1d6,1d8}K3",
+      "category": "error_cases",
+      "section": "8.10",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "A group keeps at most as many members as it has"
+    },
+    {
+      "id": 172,
+      "notation": "1d6c1",
+      "category": "error_cases",
+      "section": "4.5.4",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "A call (c) is only for coins"
+    },
+    {
+      "id": 173,
+      "notation": "2*3",
+      "category": "error_cases",
+      "section": "8.7",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "A notation holds at least one die expression"
+    },
+    {
+      "id": 174,
+      "notation": "4d6 L",
+      "category": "error_cases",
+      "section": "8.2",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "Whitespace may surround an operator, never come between a die and its modifiers"
+    },
+    {
+      "id": 175,
+      "notation": "1d20+()",
+      "category": "error_cases",
+      "section": "8.7",
+      "conformanceLevel": 2,
+      "expectedError": true,
+      "errorDescription": "Parentheses hold an expression"
+    },
+    {
+      "id": 176,
+      "notation": "4d6!2!3",
+      "category": "error_cases",
+      "section": "6.9",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "Explode Limit sets one value, so it appears once"
+    },
+    {
+      "id": 177,
+      "notation": "4d6sf{<3}#{>4}",
+      "category": "error_cases",
+      "section": "6.9",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "Subtract Failures is a Count-family modifier, so it cannot join another"
+    },
+    {
+      "id": 178,
+      "notation": "4dF!o",
+      "category": "error_cases",
+      "section": "4.6",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "Explode Once with no condition fires on the highest face, which a Fate die does not define"
+    },
+    {
+      "id": 179,
+      "notation": "{1d6,1d8} kh",
+      "category": "error_cases",
+      "section": "8.2",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Whitespace may not separate a modifier from the pool group it modifies"
+    },
+    {
+      "id": 180,
+      "notation": "2d{a,b}+1",
+      "category": "error_cases",
+      "section": "8.7",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "String faces have no total, so no arithmetic may touch them"
+    }
+  ]
+}

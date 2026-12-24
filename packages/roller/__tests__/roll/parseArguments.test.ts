@@ -468,7 +468,7 @@ describe(parseArguments, () => {
       })
 
       describe('like a complicated dice notation', () => {
-        const argument = `10d20D{<2,>5,2,4}H2LV{1=2,>2=6}C{<2,>18}R{5,2,<6}3U{5}!+2-5+3`
+        const argument = `10d20D{<2,>5,2,4}H2LV{1=2,>2=6}C{<2,>18}R{5,2,<6}3U{5}!+2-5+4`
 
         test('returns a RollParameter matching the notation', () => {
           const [params] = parseArguments(argument, 1)
@@ -494,11 +494,11 @@ describe(parseArguments, () => {
               reroll: { exact: [5, 2], lessThan: 6, max: 3 },
               unique: { notUnique: [5] },
               explode: true,
-              plus: 5,
-              minus: 5
+              // The arithmetic folds into one constant: 2 - 5 + 4.
+              plus: 1
             },
             // As written; Drop's parts render conditions, lowest, highest
-            notation: '10d20D{>5,<2,2,4}LH2V{1=2,>2=6}C{>18,<2}R{5,2,<6}3U{5}!+5-5',
+            notation: '10d20D{>5,<2,2,4}LH2V{1=2,>2=6}C{>18,<2}R{5,2,<6}3U{5}!+1',
             description: [
               'Roll 10 20-sided dice',
               'Drop 2 and 4',
@@ -513,8 +513,7 @@ describe(parseArguments, () => {
               'Reroll 5 and 2, less than 6 (up to 3 dice)',
               'No Duplicates (except 5)',
               'Exploding Dice',
-              'Add 5',
-              'Subtract 5'
+              'Add 1'
             ]
           })
         })

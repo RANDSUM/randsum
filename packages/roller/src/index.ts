@@ -19,6 +19,7 @@ export type { RollRecord, RollerRollResult } from './types/results'
 
 export type {
   ComparisonOptions,
+  ExplodeLimitOptions,
   CountOptions,
   DiceNotation,
   DropOptions,

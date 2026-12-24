@@ -7,7 +7,7 @@ const FIXED: readonly (readonly [string, string])[] = [
   ['4 d 6', '4d6'],
   ['3\td\t8', '3d8'],
   ['4d6 L', '4d6L'],
-  ['2d6 + 3', '2d6+3'],
+  ['2d6 L + 3', '2d6L+3'],
   // A sign with nothing after it
   ['1d20+', '1d20'],
   // A missing d
@@ -32,6 +32,8 @@ const NO_FIX = [
   // Already valid: the spelling is not the problem
   'd6',
   '2d6+3',
+  // Whitespace around an operator is valid (Section 8.2)
+  '2d6 + 3',
   // Foundry VTT spellings read as they do in Foundry (Section 8.9)
   '4d6dl1',
   '4d6r1',

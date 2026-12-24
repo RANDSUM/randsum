@@ -90,4 +90,9 @@ export interface RollerRollResult<T = string> {
   values: (number | T)[]
   /** Combined total of all rolls */
   total: number
+  /**
+   * For one notation with a repeat (`4d6Lx6`): each evaluation's records and
+   * total, in order. Their totals sum to `total`.
+   */
+  evaluations?: { readonly rolls: RollRecord<T>[]; readonly total: number }[]
 }

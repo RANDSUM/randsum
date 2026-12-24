@@ -5,7 +5,7 @@
  * document itself (a definition, a reference, a cross-reference) is tested
  * against the spec text, in s00-document.test.ts.
  *
- * The claims live in packages/notation-spec/claims/v0.10.0.json, whose own
+ * The claims live in packages/notation-spec/claims/v0.11.0.json, whose own
  * tests hold it to the spec text. When the spec text changes, run
  * `bun packages/notation-spec/scripts/claims-sync.ts` and back each new claim
  * it lists here and with a claim test there.

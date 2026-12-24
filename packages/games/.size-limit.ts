@@ -4,9 +4,9 @@ import { readdirSync } from 'node:fs'
 // derives its entries, so a new game is gated without a hand-added entry.
 // salvageunion bakes its remote tables into the bundle; daggerheart carries its
 // saved-roll announcements.
-const LIMIT = '15 KB'
+const LIMIT = '18.8 KB'
 const OVERRIDES: Readonly<Record<string, string>> = {
-  daggerheart: '15.35 KB',
+  daggerheart: '19.2 KB',
   salvageunion: '33 KB'
 }
 

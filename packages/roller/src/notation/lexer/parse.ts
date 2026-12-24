@@ -3,6 +3,8 @@ import type { PoolKind } from './specs'
 import type { FoundryForm, FoundryPool } from './foundry'
 import { rewriteFoundry } from './foundry'
 import { lexModifier, scan } from './scan'
+import type { ExprNode } from './expression'
+import { buildExpression, isArithmetic, simplify } from './expression'
 import { MODIFIER_SPECS } from './specs'
 import { disallowedInText, leadingWhitespace, loneSurrogateAt, trimWhitespace } from '../text'
 
@@ -36,13 +38,47 @@ export interface ParseError {
 
 export interface ParseResult {
   readonly valid: boolean
+  /**
+   * The die expressions, in written order. When `expression` is absent they
+   * carry their own arithmetic and the total is their signed sum; when present
+   * they carry none, and the total is `expression` over their totals.
+   */
   readonly pools: readonly PoolNode[]
+  /** The arithmetic over `pools` that a signed sum cannot express (RDN 8.7, 8.10). */
+  readonly expression?: ExprNode
   /** The trailing repeat run, left to right. */
   readonly repeats: readonly RepeatNode[]
   readonly error?: ParseError
 }
 
-const COUNT_FAMILY_KEYS = new Set(['#{..}', 'S{..}', 'F{..}'])
+/** Lexemes that end a die expression: arithmetic structure (RDN 8.7, 8.10). */
+const STRUCTURE: ReadonlySet<string> = new Set(['operator', 'number', 'open', 'close', 'separator'])
+
+/**
+ * Whitespace may surround an operator, a parenthesis, a brace or a group's comma,
+ * and nowhere else between tokens (RDN 8.2): `1d20 + 5` and `{1d6, 1d8}` are
+ * valid, `4d6 L` is not. An arithmetic modifier (`+5`) or a signed die (`+2d6`)
+ * counts as an operator.
+ */
+function strayWhitespace(lexemes: readonly Lexeme[]): Lexeme | undefined {
+  const operatorLike = (t: Lexeme | undefined): boolean =>
+    t !== undefined &&
+    (STRUCTURE.has(t.role) ||
+      isArithmetic(t) ||
+      (t.role === 'pool' && (t.sign === '+' || t.sign === '-')))
+  return lexemes.find((t, i) => {
+    if (t.role !== 'space') return false
+    const before = lexemes[i - 1]
+    const after = lexemes[i + 1]
+    // After a `)` or `}` only an operator, closer or comma may follow a space:
+    // a modifier is written against what it modifies (`{1d6,1d8} kh` is an error).
+    const beforeOk = before !== undefined && ['operator', 'open', 'separator'].includes(before.role)
+    const afterOk = operatorLike(after) && after?.role !== 'number'
+    return !(beforeOk || afterOk)
+  })
+}
+
+const COUNT_FAMILY_KEYS = new Set(['#{..}', 'S{..}', 'F{..}', 'sf{..}', 'df{..}'])
 
 // The options key each lexeme fills. Keep Middle (`Km`) writes a Drop; other
 // Keeps fill their own `keep`.
@@ -64,8 +100,7 @@ function afterArithmetic(lexemes: readonly Lexeme[]): Lexeme | undefined {
   // Margin of Success is a Scale modifier, but Foundry reads it as one of the
   // term's modifiers (`4d6ms10kh3`), so it may come anywhere among them, and
   // like them not after arithmetic.
-  const arithmetic = (t: Lexeme): boolean =>
-    t.role === 'modifier' && t.category === 'Scale' && !/^ms/i.test(t.text)
+  const arithmetic = isArithmetic
   const arithmeticAt = lexemes.findIndex(arithmetic)
   if (arithmeticAt < 0) return undefined
   return lexemes.slice(arithmeticAt + 1).find(t => t.role === 'modifier' && !arithmetic(t))
@@ -183,7 +218,7 @@ function resolveFoundry(
   // One pass: split into pools, so each Foundry form sees its own pool's die and
   // the other Foundry forms beside it.
   const groups = marked.reduce<Lexeme[][]>((acc, t) => {
-    if (t.role === 'pool' || acc.length === 0) acc.push([t])
+    if (t.role === 'pool' || STRUCTURE.has(t.role) || acc.length === 0) acc.push([t])
     else acc[acc.length - 1]?.push(t)
     return acc
   }, [])
@@ -231,6 +266,20 @@ function resolveFoundry(
     }
   }
   return { lexemes: out }
+}
+
+/**
+ * Each die expression's lexemes: a pool and what follows it up to the next pool
+ * or arithmetic structure. Its arithmetic modifiers (`+2`) stay in, for the
+ * arithmetic-last rule.
+ */
+function dieRanges(lexemes: readonly Lexeme[]): readonly (readonly Lexeme[])[] {
+  return lexemes.flatMap((t, i) => {
+    if (t.role !== 'pool') return []
+    const rest = lexemes.slice(i + 1)
+    const stop = rest.findIndex(u => u.role === 'pool' || STRUCTURE.has(u.role))
+    return [lexemes.slice(i, stop === -1 ? lexemes.length : i + 1 + stop)]
+  })
 }
 
 function invalid(message: string, position: number): ParseResult {
@@ -297,11 +346,20 @@ export function parseNotation(input: string): ParseResult {
     )
   }
 
-  // Arithmetic comes last in each pool. Checked before the Foundry rewrite too,
-  // which folds a `df` into its pool's count and leaves no lexeme where it was.
-  const poolStarts = scanned.flatMap((t, i) => (t.role === 'pool' ? [i] : []))
-  const late = poolStarts
-    .map((at, n) => afterArithmetic(scanned.slice(at, poolStarts[n + 1])))
+  const space = strayWhitespace(scanned)
+  if (space) {
+    return invalid(
+      'Whitespace may surround an operator, a parenthesis or a brace, not come between a die and its modifiers',
+      space.start + trimOffset
+    )
+  }
+  const significant = scanned.filter(t => t.role !== 'space')
+
+  // Arithmetic comes last in each die expression. Checked before the Foundry
+  // rewrite too, which folds a `df` into its pool's count and leaves no lexeme
+  // where it was.
+  const late = dieRanges(significant)
+    .map(range => afterArithmetic(range))
     .find(t => t !== undefined)
   if (late) {
     return invalid(
@@ -312,16 +370,11 @@ export function parseNotation(input: string): ParseResult {
 
   // Foundry VTT spellings become the RDN modifiers they mean (Section 8.9), so
   // every rule below sees RDN alone.
-  const resolved = resolveFoundry(scanned)
+  const resolved = resolveFoundry(significant)
   if ('message' in resolved) return invalid(resolved.message, resolved.position + trimOffset)
   const lexemes = resolved.lexemes
 
-  // A die expression must begin with a pool.
-  const head = lexemes[0]
-  if (!head) return invalid('No die expression found', 0)
-  if (head.role !== 'pool') {
-    return invalid(`Expected a die before "${head.text}"`, head.start + trimOffset)
-  }
+  if (lexemes.length === 0) return invalid('No die expression found', 0)
 
   // A repeat operator (xN) repeats everything to its left, so it may only appear
   // in a trailing run. resolveFoundry has read any `xN` with a pool or modifier
@@ -341,7 +394,7 @@ export function parseNotation(input: string): ParseResult {
   // a long enough digit run becomes Infinity.
   const tooBig = lexemes.find(
     t =>
-      t.role === 'modifier' &&
+      (t.role === 'modifier' || t.role === 'number') &&
       (t.text.match(/\d+/g) ?? []).some(digits => !Number.isSafeInteger(Number(digits)))
   )
   if (tooBig) {
@@ -356,12 +409,14 @@ export function parseNotation(input: string): ParseResult {
   )
   if (badPool) return invalid(`Invalid die "${badPool.text}"`, badPool.start + trimOffset)
 
-  // Unbraced `!` / `!!` / `!p`, `!s` and W fire on the maximum face, which dF, zN
+  // Unbraced `!` / `!!` / `!p` / `!o` / `!N`, `!s` and W fire on the maximum face, which dF, zN
   // and d{...} dice do not define. A braced `!{>0}` names its own trigger.
   const maxFace = lexemes.find(
     (t, i) =>
-      (t.key === '!s' || t.key === 'W' || (/^!!?p?$/.test(t.key) && !t.text.includes('{'))) &&
-      ['fate', 'zeroBias', 'custom'].includes(
+      (t.key === '!s' ||
+        t.key === 'W' ||
+        (/^!(?:!?p?|o|N)$/.test(t.key) && !t.text.includes('{'))) &&
+      ['fate', 'zeroBias', 'custom', 'coin'].includes(
         lexemes
           .slice(0, i)
           .reverse()
@@ -370,7 +425,7 @@ export function parseNotation(input: string): ParseResult {
   )
   if (maxFace) {
     return invalid(
-      `"${maxFace.text}" needs a condition on dF, zN and d{...}`,
+      `"${maxFace.text}" needs a condition on dF, zN, dc and d{...}`,
       maxFace.start + trimOffset
     )
   }
@@ -401,16 +456,15 @@ export function parseNotation(input: string): ParseResult {
     return invalid(`"${zeroSize.text}" lists a die with no sides`, zeroSize.start + trimOffset)
   }
 
-  // Group lexemes into pools: each pool lexeme owns the following modifier /
-  // annotation lexemes until the next pool lexeme. The trailing `xN` run (the only
-  // position `xN` is accepted) is returned separately; notationToOptions applies
-  // it to the whole expression.
-  const groups = lexemes.flatMap((tok, i) => {
-    if (tok.role !== 'pool') return []
-    const nextOffset = lexemes.slice(i + 1).findIndex(t => t.role === 'pool')
-    const end = nextOffset === -1 ? lexemes.length : i + 1 + nextOffset
-    return [{ head: tok, bound: lexemes.slice(i + 1, end) }]
-  })
+  // The arithmetic over the die expressions (RDN 8.7, 8.10). The trailing `xN`
+  // run (the only position `xN` is accepted) is returned separately;
+  // notationToOptions applies it to the whole expression.
+  const built = buildExpression(
+    lexemes.filter(t => t.role !== 'repeat'),
+    trimmed.length
+  )
+  if ('message' in built) return invalid(built.message, built.position + trimOffset)
+  const groups = built.dice
 
   // Within one pool a modifier that sets a value may appear once (RDN §8.3):
   // a second `*3`, `V{..}` or `sd` would otherwise be dropped without a word.
@@ -433,13 +487,6 @@ export function parseNotation(input: string): ParseResult {
       return invalid(
         `"${lostMargin.text}" comes before a count, which would replace it; write it after`,
         lostMargin.start + trimOffset
-      )
-    }
-    const lateModifier = afterArithmetic(bound)
-    if (lateModifier) {
-      return invalid(
-        `"${lateModifier.text}" comes after arithmetic, which must come last; write it before`,
-        lateModifier.start + trimOffset
       )
     }
     // Drop applies its conditions before its positions (RDN 6.5.4), so a drop by
@@ -512,10 +559,37 @@ export function parseNotation(input: string): ParseResult {
     }
   }
 
-  const pools = groups.map(({ head: poolHead, bound }) => buildPool(poolHead, bound))
   const repeats = lexemes
     .filter(t => t.role === 'repeat')
     .map(t => ({ count: Number(t.text.slice(1)), position: t.start + trimOffset }))
 
+  // A sum of die expressions folds back into die expressions that carry their
+  // own arithmetic; anything else keeps the tree.
+  const folded = simplify(built.tree, groups.length)
+  if (folded === undefined) {
+    const pools = groups.map(({ head: poolHead, bound }) =>
+      buildPool({ ...poolHead, sign: '' }, bound)
+    )
+    return { valid: true, pools, repeats, expression: built.tree }
+  }
+  const pools = folded.map(({ index, sign, arithmetic }) => {
+    const { head: poolHead, bound } = groups[index] ?? { head: lexemes[0], bound: [] }
+    const synthesized = arithmetic.flatMap((text): Lexeme[] => {
+      const rdn = lexModifier(text)
+      return rdn === null
+        ? []
+        : [
+            {
+              text,
+              key: rdn.key,
+              category: rdn.category,
+              start: poolHead?.end ?? 0,
+              end: poolHead?.end ?? 0,
+              role: 'modifier'
+            }
+          ]
+    })
+    return buildPool({ ...(poolHead as Lexeme), sign }, [...bound, ...synthesized])
+  })
   return { valid: true, pools, repeats }
 }

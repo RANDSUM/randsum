@@ -33,10 +33,11 @@ function draws(notation: string, values: readonly number[]): number {
 
 describe('6 Execution pipeline', () => {
   test('[6#1] [6.1#1] modifiers run as Section 6 specifies, in three stages and two phases', () => {
-    // Pool phase in written order (drop, then explode), then the total phase (+2, then *2).
-    const { pool, total } = rolled('4d6L!+2*2', [1, 6, 3, 4, 2])
+    // Pool phase in written order (drop, then explode), then the total phase
+    // (Count), then arithmetic by precedence (+ 2 * 2).
+    const { pool, total } = rolled('4d6L!#{>3}+2*2', [1, 6, 3, 4, 2])
     expect(pool).toEqual([6, 3, 4, 2])
-    expect(total).toBe((15 + 2) * 2)
+    expect(total).toBe(2 + 4)
   })
 })
 
@@ -107,8 +108,9 @@ describe('6.2 Two channels', () => {
     expect(total).toBe(pool.reduce<number>((sum, v) => sum + Number(v), 0))
   })
 
-  test('[6.2#7] the total is the final pool summed, then each Stage 3 modifier in written order', () => {
-    expect(rolled('2d6+3*2', [3, 4]).total).toBe((7 + 3) * 2)
+  test('[6.2#8] [6.2#9] the total is the final pool summed, then each Stage 3 modifier in written order, then arithmetic', () => {
+    expect(rolled('4d6#{>3}ms{3}', [5, 4, 1, 2]).total).toBe(-1)
+    expect(rolled('2d6+3*2', [3, 4]).total).toBe(7 + 3 * 2)
     expect(rolled('2d6*2+3', [3, 4]).total).toBe(7 * 2 + 3)
   })
 })
@@ -138,11 +140,11 @@ describe('6.3 Execution order', () => {
     expect(rolled('3d6HC{<3}', [1, 6, 4]).pool).toEqual([3, 4])
   })
 
-  test('[6.3#5] 2d6+3*2 adds 3, then doubles', () => {
-    expect(rolled('2d6+3*2', [3, 4]).total).toBe(20)
+  test('[6.3#11] arithmetic follows precedence: 2d6+3*2 is sum + 6', () => {
+    expect(rolled('2d6+3*2', [3, 4]).total).toBe(13)
   })
 
-  test('[6.3#6] 2d6*2+3 doubles, then adds 3', () => {
+  test('[6.3#11] 2d6*2+3 doubles, then adds 3', () => {
     expect(rolled('2d6*2+3', [3, 4]).total).toBe(17)
   })
 

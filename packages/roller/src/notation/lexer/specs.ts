@@ -14,6 +14,7 @@
 // (poolToOptions).
 
 import {
+  DIE_MARKER_COIN,
   DIE_MARKER_CUSTOM_FACES,
   DIE_MARKER_DRAW,
   DIE_MARKER_FATE,
@@ -33,7 +34,7 @@ export type TokenCategory = ModifierCategory | 'unknown'
 
 /** The die-type of a pool head. `standard` covers NdS; the rest are special dice. */
 export type PoolKind =
-  'standard' | 'percentile' | 'fate' | 'custom' | 'draw' | 'geometric' | 'zeroBias'
+  'standard' | 'percentile' | 'fate' | 'custom' | 'draw' | 'geometric' | 'zeroBias' | 'coin'
 
 /** The schema fields the lexer and the options builder read. */
 type ModifierSchema = Pick<NotationSchema, 'name' | 'pattern' | 'parse' | 'priority'>
@@ -101,6 +102,7 @@ interface PoolSpec {
 export const POOL_SPECS: readonly PoolSpec[] = [
   { key: 'DDN', kind: 'draw', matcher: new RegExp(`(\\d*)${DIE_MARKER_DRAW}`, 'iy') },
   { key: 'd%', kind: 'percentile', matcher: new RegExp(`(\\d*)${DIE_MARKER_PERCENTILE}`, 'iy') },
+  { key: 'dc', kind: 'coin', matcher: new RegExp(`(\\d*)${DIE_MARKER_COIN}`, 'iy') },
   { key: 'dF', kind: 'fate', matcher: new RegExp(`(\\d*)${DIE_MARKER_FATE}`, 'iy') },
   { key: 'd{...}', kind: 'custom', matcher: new RegExp(`(\\d*)${DIE_MARKER_CUSTOM_FACES}`, 'iy') },
   { key: 'gN', kind: 'geometric', matcher: new RegExp(`(\\d*)${DIE_MARKER_GEOMETRIC}`, 'iy') },

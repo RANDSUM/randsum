@@ -158,9 +158,9 @@ describe('NOTATION_DOCS', () => {
     }
   })
 
-  test('total count equals MODIFIER_DOCS + DICE_DOCS + the repeat and annotation docs', () => {
+  test('total count equals MODIFIER_DOCS + DICE_DOCS + the repeat, annotation, parentheses and pool group docs', () => {
     expect(Object.keys(NOTATION_DOCS).length).toBe(
-      Object.keys(MODIFIER_DOCS).length + Object.keys(DICE_DOCS).length + 2
+      Object.keys(MODIFIER_DOCS).length + Object.keys(DICE_DOCS).length + 4
     )
     expect(NOTATION_DOCS['xN']?.title).toBe('Repeat')
     expect(NOTATION_DOCS['label']?.title).toBe('Annotation')

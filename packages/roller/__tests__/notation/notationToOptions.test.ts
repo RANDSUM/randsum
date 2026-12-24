@@ -69,8 +69,8 @@ describe('notationToOptions', () => {
 
       expect(result?.quantity).toBe(1)
       expect(result?.sides).toBe(20)
-      expect(result?.modifiers?.plus).toBe(6) // 5 + 1
-      expect(result?.modifiers?.minus).toBe(2)
+      // The arithmetic folds into one constant: 5 - 2 + 1.
+      expect(result?.modifiers).toEqual({ plus: 4 })
     })
 
     test('parses large arithmetic values', () => {
@@ -78,8 +78,7 @@ describe('notationToOptions', () => {
 
       expect(result?.quantity).toBe(1)
       expect(result?.sides).toBe(6)
-      expect(result?.modifiers?.plus).toBe(100)
-      expect(result?.modifiers?.minus).toBe(50)
+      expect(result?.modifiers).toEqual({ plus: 50 })
     })
   })
 
@@ -358,8 +357,7 @@ describe('notationToOptions', () => {
       expect(result?.modifiers?.unique).toBe(true)
       expect(result?.modifiers?.explode).toBe(true)
       expect(result?.modifiers?.cap?.greaterThan).toBe(7)
-      expect(result?.modifiers?.plus).toBe(5)
-      expect(result?.modifiers?.minus).toBe(2)
+      expect(result?.modifiers?.plus).toBe(3)
     })
   })
 
@@ -475,25 +473,18 @@ describe('notationToOptions', () => {
   })
 
   describe('repeated and overlapping tokens', () => {
-    test.each([
-      '4d6!L!',
-      '4d6!V{1=2}!',
-      '4d6L!L',
-      '2d6+1*2+3',
-      '2d6-1*2-3',
-      '6d6K4!Km',
-      '6d6Km!K4'
-    ])('%s is rejected: a repeat split by another modifier would not run as written', notation => {
-      expect(() => notationToOptions(notation)).toThrow(/write its repeats together/)
-    })
+    test.each(['4d6!L!', '4d6!V{1=2}!', '4d6L!L', '6d6K4!Km', '6d6Km!K4'])(
+      '%s is rejected: a repeat split by another modifier would not run as written',
+      notation => {
+        expect(() => notationToOptions(notation)).toThrow(/write its repeats together/)
+      }
+    )
 
     test.each([
       '4d6+2L',
       '4d6+2L+2',
       '5d10+2S{7}',
       '4d6+1sa',
-      '1d20+5x2+1d6',
-      '5d10cs>=7*2df<2',
       '4d10dl1min3+2max8',
       '4d6+2ms{3}',
       '4d6+2ms5'
@@ -543,10 +534,19 @@ describe('notationToOptions', () => {
       expect(Object.keys(result?.modifiers ?? {})).toEqual(['drop', 'explode', 'keep'])
     })
 
-    test('2d6+1-2+3 merges the plus: adding and subtracting commute', () => {
+    test('2d6+1-2+3 folds the arithmetic into one constant', () => {
       const [result] = notationToOptions('2d6+1-2+3')
 
-      expect(result?.modifiers).toEqual({ plus: 4, minus: 2 })
+      expect(result?.modifiers).toEqual({ plus: 2 })
+    })
+
+    test('2d6+1*2+3 follows precedence, and 2d6*2*3 multiplies by 6', () => {
+      expect(notationToOptions('2d6+1*2+3')[0]?.modifiers).toEqual({ plus: 5 })
+      expect(notationToOptions('2d6*2*3')[0]?.modifiers).toEqual({ multiply: 6 })
+    })
+
+    test.each(['1d20+5x2+1d6', '5d10cs>=7*2df<2'])('%s is rejected', notation => {
+      expect(() => notationToOptions(notation)).toThrow()
     })
 
     test('keep-middle and drop-lowest combine in either order', () => {

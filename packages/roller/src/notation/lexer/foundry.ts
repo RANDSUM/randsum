@@ -7,8 +7,6 @@
 // for display, and `resolveFoundry` rewrites it into the RDN modifier it means
 // once its pool is known. Everything past the lexer sees only RDN.
 //
-// Forms Foundry has and RDN does not (`xo`, `x2=10`, `sf`, a `ms` under a target)
-// are recognized only to be rejected with a message naming them.
 
 import type { ModifierCategory } from './specs'
 
@@ -30,12 +28,15 @@ export type FoundryCode =
   | 'xo'
   | 'xN'
   | 'sf'
+  | 'c'
 
 /** A Foundry modifier as written: its code and its optional condition or count. */
 export interface FoundryForm {
   readonly code: FoundryCode
   readonly op?: string
   readonly value?: number
+  /** `xN=M`'s N: how many new dice at most. */
+  readonly limit?: number
 }
 
 interface FoundrySpec {
@@ -68,15 +69,18 @@ const FOUNDRY_SPECS: readonly FoundrySpec[] = [
   spec('d', 'Filter', 'L', '()d(\\d+)?(?!\\{)'),
   spec('rr', 'Substitute', 'R{..}', `rr(?:${CMP})?`),
   spec('r', 'Substitute', 'ro{..}', `r(?:${CMP})?`),
-  spec('xo', 'Generate', '!', `xo(?:${CMP})?`),
-  spec('xN', 'Generate', '!', '()x\\d+(?:>=|<=|>|<|=)(\\d+)'),
+  spec('xo', 'Generate', '!o', `xo(?:${CMP})?`),
+  // `x5=10`: the limit, then the condition (read from the text below).
+  spec('xN', 'Generate', '!N', 'x\\d+(>=|<=|>|<|=)(\\d+)'),
   // A bare `x` straight before a digit is the RDN repeat (`4d6x6`), never this.
   spec('x', 'Generate', '!', 'x(?:(>=|<=|>|<|=)(\\d+)|(?!\\d))'),
   spec('min', 'Clamp', 'C{..}', '()min(\\d+)'),
   spec('max', 'Clamp', 'C{..}', '()max(\\d+)'),
   spec('cs', 'Reinterpret', '#{..}', `cs(?:${CMP})?`),
   spec('cf', 'Reinterpret', '#{..}', `cf(?:${CMP})?`),
-  spec('sf', 'Reinterpret', '#{..}', `sf(?:${CMP})?`),
+  spec('sf', 'Reinterpret', 'sf{..}', `sf(?:${CMP})?`),
+  // A coin's call: `c1` counts heads, `c0` tails. After `cs` and `cf`.
+  spec('c', 'Reinterpret', '#{..}', '()c(\\d+)?'),
   spec('ms', 'Scale', 'ms{..}', `ms${CMP}`),
   spec('even', 'Reinterpret', '#{..}', '()even()'),
   spec('odd', 'Reinterpret', '#{..}', '()odd()')
@@ -98,12 +102,14 @@ export function scanFoundryAt(input: string, pos: number): FoundryMatch | null {
     if (m?.index !== pos) continue
     const op = m[1] || undefined
     const value = m[2] === undefined || m[2] === '' ? undefined : Number(m[2])
+    const limit = code === 'xN' ? /^x(\d+)/i.exec(m[0])?.[1] : undefined
     return {
       text: m[0],
       form: {
         code,
         ...(op !== undefined ? { op } : {}),
-        ...(value !== undefined ? { value } : {})
+        ...(value !== undefined ? { value } : {}),
+        ...(limit !== undefined ? { limit: Number(limit) } : {})
       },
       category,
       docKey,
@@ -122,12 +128,6 @@ export interface FoundryPool {
 
 export type FoundryRewrite =
   { readonly ok: true; readonly text: string } | { readonly ok: false; readonly message: string }
-
-const NOT_IN_RDN: Partial<Record<FoundryCode, string>> = {
-  xo: 'explodes each die once',
-  xN: 'caps how many dice explode',
-  sf: 'subtracts failed dice from the total'
-}
 
 function condition(form: FoundryForm): string {
   return `${form.op ?? ''}${form.value ?? ''}`
@@ -173,16 +173,15 @@ export function rewriteFoundry(
 ): FoundryRewrite {
   const fail = (message: string): FoundryRewrite => ({ ok: false, message })
   const ok = (text: string): FoundryRewrite => ({ ok: true, text })
-  const unsupported = NOT_IN_RDN[form.code]
-  if (unsupported !== undefined) {
-    return fail(`Foundry's "${form.code}" ${unsupported}, which RANDSUM does not support`)
-  }
   // The forms folded into another (`min` with `max`, `df` into `cs`) would hide
   // a second copy from the once-per-pool rule, so it is checked here.
   if (['min', 'max', 'df'].includes(form.code) && sibling(form.code) !== undefined) {
     return fail(`Foundry's "${form.code}" appears twice in this die expression`)
   }
   const deduct = form.code === 'cs' ? sibling('df') : undefined
+  // A target taken from the die: its lowest face, on a numbered die.
+  const lowest = (): string | undefined =>
+    form.value !== undefined ? condition(form) : pool.sides === undefined ? undefined : '=1'
 
   switch (form.code) {
     case 'd':
@@ -210,6 +209,22 @@ export function rewriteFoundry(
       }
       return ok(form.value === undefined ? '!' : `!{${form.op ?? '='}${form.value}}`)
     }
+    case 'xo':
+      if (form.value === undefined && pool.sides === undefined) {
+        return fail(`Foundry's "xo" needs a target on this die`)
+      }
+      return ok(form.value === undefined ? '!o' : `!o{${form.op ?? '='}${form.value}}`)
+    case 'xN':
+      return ok(`!${form.limit ?? 1}{${form.op ?? '='}${form.value ?? 0}}`)
+    case 'sf': {
+      const target = lowest()
+      return target === undefined
+        ? fail(`Foundry's "sf" needs a target on this die`)
+        : ok(`sf{${target}}`)
+    }
+    case 'c':
+      if (pool.kind !== 'coin') return fail('A call ("c") is only for coins ("dc")')
+      return ok(`#{=${form.value ?? 1}}`)
     case 'min':
     case 'max': {
       // A pool with both is one Cap; the parser writes it where the first of them is.
@@ -222,12 +237,10 @@ export function rewriteFoundry(
       return ok(`C{${bounds.join(',')}}`)
     }
     case 'ms':
-      if (form.op === '<' || form.op === '<=') {
-        return fail(
-          `Foundry's "ms${form.op}" counts down from the target, which RANDSUM does not support`
-        )
-      }
-      return ok(`ms{${form.value ?? 0}}`)
+      // Below a target, the margin counts down from it: the target minus the total.
+      return ok(
+        form.op === '<' || form.op === '<=' ? `ms{<${form.value ?? 0}}` : `ms{${form.value ?? 0}}`
+      )
     case 'cs': {
       if (deduct !== undefined) {
         const success = successThreshold(form, pool.sides)
@@ -247,11 +260,15 @@ export function rewriteFoundry(
         return fail('Foundry\'s "cf" needs a target on this die')
       }
       return ok(`#{${form.value === undefined ? '=1' : condition(form)}}`)
-    case 'df':
-      // Folded into its `cs` above; alone it has no successes to deduct from.
-      return sibling('cs') !== undefined
-        ? ok('')
-        : fail('Foundry\'s "df" deducts failures from "cs", which it needs beside it')
+    case 'df': {
+      // Beside a `cs` it is folded into the count above; alone, each failure
+      // counts as -1 in place of its value.
+      if (sibling('cs') !== undefined) return ok('')
+      const target = lowest()
+      return target === undefined
+        ? fail(`Foundry's "df" needs a target on this die`)
+        : ok(`df{${target}}`)
+    }
     case 'even':
     case 'odd':
       if (pool.sides === undefined || pool.sides > MAX_PARITY_SIDES) {

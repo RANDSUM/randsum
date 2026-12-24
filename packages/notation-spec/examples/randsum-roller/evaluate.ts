@@ -23,12 +23,6 @@ function queueOf(request: VectorRequest): number[] {
   ]
 }
 
-/** How many evaluations the notation's trailing repeats ask for (`4d6x2x3` is six). */
-function repeatCount(notation: string): number {
-  const repeats = /(?<!ma)(?:x[1-9]\d*)+$/i.exec(notation)?.[0] ?? ''
-  return [...repeats.matchAll(/x(\d+)/gi)].reduce((n, [, count = '1']) => n * Number(count), 1)
-}
-
 /** Counts the values `random` hands out, for the response's `draws`. */
 function counted(random: RandomFn): { readonly fn: RandomFn; readonly draws: () => number } {
   const state = { n: 0 }
@@ -68,7 +62,6 @@ export function evaluate(request: VectorRequest): AdapterResponse {
 
 function rollWith(request: VectorRequest, random: RandomFn, seeded: boolean): AdapterResponse {
   const { id } = request
-  const notation = request.notation.trim()
   const source = counted(random)
   const unseeded = seeded ? {} : { seeded: false }
   try {
@@ -81,16 +74,11 @@ function rollWith(request: VectorRequest, random: RandomFn, seeded: boolean): Ad
       return { id, pool: custom, total: null, ...unseeded, draws }
     }
     // A repeated notation answers with each evaluation's pool and total.
-    const repeats = repeatCount(notation)
-    if (repeats > 1) {
-      const perEvaluation = result.rolls.length / repeats
-      const results = Array.from({ length: repeats }, (_, i) => {
-        const records = result.rolls.slice(i * perEvaluation, (i + 1) * perEvaluation)
-        return {
-          pool: records.flatMap(pooled => pooled.rolls),
-          total: records.reduce((sum, pooled) => sum + pooled.appliedTotal, 0)
-        }
-      })
+    if (result.evaluations !== undefined) {
+      const results = result.evaluations.map(evaluation => ({
+        pool: evaluation.rolls.flatMap(pooled => pooled.rolls),
+        total: evaluation.total
+      }))
       return { id, results, ...unseeded, draws }
     }
     // Several pools answer as one: their dice one after another, in notation order.

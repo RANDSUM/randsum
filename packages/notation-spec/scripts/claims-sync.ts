@@ -17,7 +17,7 @@ import type { Claim, ClaimsFile } from '../src/types'
 import { extractClaims } from './claims-extract'
 
 const ROOT = join(import.meta.dir, '..')
-const PATH = join(ROOT, 'claims/v0.10.0.json')
+const PATH = join(ROOT, 'claims/v0.11.0.json')
 
 const sectionOfId = (id: string): string => id.slice(0, id.lastIndexOf('#'))
 

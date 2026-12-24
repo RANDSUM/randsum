@@ -25,6 +25,8 @@ function formatDie(
   switch (dieType) {
     case 'zeroBias':
       return `${quantity}z${sides}`
+    case 'coin':
+      return `${quantity}dc`
     case 'geometric':
       return `${quantity}g${sides}`
     case 'draw':

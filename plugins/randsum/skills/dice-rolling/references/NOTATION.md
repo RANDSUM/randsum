@@ -23,6 +23,11 @@
   - [Integer Division](#integer-division-n)
   - [Modulo](#modulo-n)
   - [Count Failures](#count-failures-fn)
+  - [Explode Once and Explode Limit](#explode-once-and-explode-limit-o-n)
+  - [Subtract and Deduct Failures](#subtract-and-deduct-failures-sf-df)
+  - [Margin Below](#margin-below-msn)
+  - [Coins](#coins-dc)
+  - [Pool Groups](#pool-groups-)
   - [Wild Die](#wild-die-w)
   - [Annotations/Labels](#annotationslabels-text)
   - [Repeat Operator](#repeat-operator-xn)
@@ -105,7 +110,14 @@ roll({
   quantity: 4,
   modifiers: { minus: 1 }
 })
+
+roll("1d8+4*2") // * before +: the roll plus 8
+roll("(1d8+4)*2") // Parentheses group: (roll + 4) * 2
+roll("2*1d6") // A number may come first
+roll("1d20 + 5") // Spaces may surround an operator
 ```
+
+Arithmetic follows the usual precedence: `*`, `//` and `%` before `+` and `-`, equal precedence left to right. A notation needs at least one die, `/` is an error (use `//`), and two operators can't be adjacent (`1d6+(-2)`, not `1d6+-2`).
 
 ### Cap Modifiers
 
@@ -466,7 +478,7 @@ roll({
 })
 ```
 
-**How it works:** The multiplier is applied to the total after every dice modifier (drop, keep, explode, etc.), in the order written among the total modifiers: `2d6*2+3` doubles then adds, `2d6+3*2` adds then doubles.
+**How it works:** The multiplier is applied after every dice modifier (drop, keep, explode, etc.), and before any `+` or `-`: `2d6*2+3` doubles then adds 3, `2d6+3*2` adds 6.
 
 **Example:** `2d6*2+3` rolls [4, 5] = 9. Multiplied by 2 = 18. Plus 3 = 21.
 
@@ -499,15 +511,15 @@ roll({
 })
 ```
 
-**How it works:** `**` is `*` under another name: it multiplies the total where it is written. Write it last to multiply the complete final result.
+**How it works:** `**` multiplies everything written before it (inside parentheses or a pool group, everything before it there), and the roll continues from the product.
 
 **Example:** `2d6+3**2` rolls [4, 5] = 9. Plus 3 = 12. Multiplied by 2 = 24.
 
 **Use cases:** Final multipliers like area effect multipliers, critical hit total multipliers, or system-wide bonuses that apply to the entire result.
 
-**Difference from `*`:** none in when it runs; both run where written. A roll may hold one of each:
+**Difference from `*`:** `*` binds tighter than `+`; `**` takes everything before it:
 
-- `2d6*2+3` = (9 × 2) + 3 = 21
+- `2d6+3*2` = 9 + 6 = 15
 - `2d6+3**2` = (9 + 3) × 2 = 24
 - `2d6*2+3**2` = ((9 × 2) + 3) × 2 = 42
 
@@ -587,6 +599,46 @@ roll({
 })
 ```
 
+### Explode Once and Explode Limit (!o, !N)
+
+```typescript
+roll("6d10!o") // Each 10 adds one d10; the new dice never explode
+roll("6d10!o{>8}") // Each 9 or 10 adds one d10
+roll("6d10!2") // Explode on 10, chains included, at most 2 new dice
+roll("6d10!5{=10}") // Same as Foundry's x5=10
+```
+
+### Subtract and Deduct Failures (sf{}, df{})
+
+```typescript
+roll("3d6sf{<3}") // Dice under 3 count as their negative: [1, 4, 6] = 9
+roll("4d6df{=1}") // Each 1 counts as -1: [6, 6, 1, 3] = 14
+roll("3d6sf") // sf alone: 1s are the failures (df alone too)
+```
+
+### Margin Below (ms{<N})
+
+```typescript
+roll("1d20ms{<15}") // 15 less the roll: a 10 gives 5
+```
+
+### Coins (dc)
+
+```typescript
+roll("4dc") // Four coins: tails 0, heads 1, total = heads
+roll("3dcc1") // Count heads (c0 counts tails)
+```
+
+### Pool Groups ({...})
+
+```typescript
+roll("{4d6,3d8}K") // Keep the higher of two totals
+roll("{1d20,1d20}kl+5") // Keep the lower, add 5
+roll("{3d6,3d6,3d6}#{>=10}") // Count the totals of 10 or more
+```
+
+A pool group takes keep, drop by position and count after its closing brace, and nothing else; a member's own modifiers go inside: `{4d6L,3d8!}K`.
+
 ### Wild Die (W)
 
 D6 System wild die (West End Games). Last die is "wild":
@@ -645,7 +697,7 @@ roll("4d6Lx6") // Six ability score rolls
 
 **Important Notes:**
 
-- Total modifiers run as written: `2d6*2+3` = (sum × 2) + 3, and `2d6+3*2` = (sum + 3) × 2
+- Arithmetic follows precedence: `2d6*2+3` = (sum × 2) + 3, and `2d6+3*2` = sum + 6
 - You can use both multipliers together: `2d6*2+3**2` = ((sum × 2) + 3) × 2
 - Write explode before drop to let an exploded die be dropped: `4d6!L` explodes first, then drops the lowest of everything rolled; `4d6L!` drops first, then explodes
 - `4d6C{>4}L` caps every die before the lowest is dropped
