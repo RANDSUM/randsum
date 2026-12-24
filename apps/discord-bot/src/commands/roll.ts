@@ -178,8 +178,8 @@ function buildRollView(context: CommandContext): RollView {
   // "Pool 3 of 6" honest — a reader never sees a gap in the numbering.
   // The workings go first when nothing fits with them: the dice come before them
   const counts = Array.from({ length: capped.length }, (_, index) => capped.length - index)
-  const fitted = [true, false]
-    .flatMap(shown => counts.map(count => render(count, undefined, shown)))
+  const fitted = counts
+    .flatMap(count => [true, false].map(shown => render(count, undefined, shown)))
     .find(view => measureView(view) <= MAX_CHARACTERS)
 
   if (fitted !== undefined) return fitted

@@ -13,12 +13,14 @@ export interface RollRecord {
   readonly rolls: readonly number[]
   readonly total: number
   readonly appliedTotal: number
+  readonly steps: readonly { readonly kind: 'rolls' | 'arithmetic' }[]
   readonly label?: string
 }
 
 /** A node of a roll's expression as it ran: the slice of RollExpression the mod reads. */
 export interface RollExpression {
   readonly kind: 'dice' | 'number' | 'negate' | 'parenthesis' | 'operation' | 'multiplyTotal' | 'group'
+  readonly operator?: '+' | '-' | '*' | '//' | '%'
   readonly notation: string
   readonly value: number | null
   readonly operand?: RollExpression

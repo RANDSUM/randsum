@@ -78,6 +78,7 @@ describe('workings', () => {
     const lines = workings(roll('(1d8+4)*2'))
     expect(lines).toHaveLength(2)
     expect(lines[1]).toMatch(/^\(1d8\+4\)\*2 = \d+$/)
+    expect(workings(roll('1d2*1d2'))).toHaveLength(1)
     expect(workings(roll('{1d8,1d8}K'))[0]).toMatch(
       /^\{1d8,1d8\}K \[\d+, \d+\] keeps \[\d+\] = \d+$/
     )

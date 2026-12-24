@@ -304,6 +304,23 @@ describe('workings', () => {
     ])
   })
 
+  test('dice times dice show their product, even when it equals their sum', () => {
+    const result = rolled('1d2*1d2', [2, 2], 2)
+    expect(workings(result.rolls, result.expressions)).toEqual([
+      { notation: '1d2*1d2', label: 'Multiply by 1d2', value: 4 }
+    ])
+  })
+
+  test('arithmetic the records cannot hold as steps shows, whatever the totals', () => {
+    const result = rolled('1d6*2//3*2', [2], 6)
+    expect(result.rolls[0]?.steps.some(s => s.kind === 'arithmetic')).toBe(false)
+    expect(workings(result.rolls, result.expressions).map(r => r.notation)).toEqual([
+      '1d6*2',
+      '1d6*2//3',
+      '1d6*2//3*2'
+    ])
+  })
+
   test('a pool group shows its members, the dropped one removed', () => {
     const result = rolled('{1d8,1d8}K', [3, 7])
     const [group] = workings(result.rolls, result.expressions)

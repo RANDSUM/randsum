@@ -34,12 +34,31 @@ const list = (values: readonly unknown[]): string => values.join(', ')
  * [16] = 16`). None for a plain sum, whose pools already add up to the total.
  */
 export function workings(result: RollResult): readonly string[] {
-  const recorded = result.rolls.reduce((sum, r) => sum + r.appliedTotal, 0)
-  const grouped = (e: RollExpression): boolean =>
+  const children = (e: RollExpression): readonly RollExpression[] =>
+    [e.operand, e.left, e.right, ...(e.members ?? [])].flatMap(c => (c === undefined ? [] : [c]))
+  const dice = (e: RollExpression): boolean => e.kind === 'dice' || children(e).some(dice)
+  // Parentheses, pool groups and dice times dice: no record can show them
+  const structured = (e: RollExpression): boolean =>
     e.kind === 'group' ||
     e.kind === 'parenthesis' ||
-    [e.operand, e.left, e.right, ...(e.members ?? [])].some(c => c !== undefined && grouped(c))
-  if (recorded === result.total && !result.expressions.some(grouped)) return []
+    (e.kind === 'operation' &&
+      e.operator !== '+' &&
+      e.operator !== '-' &&
+      e.left !== undefined &&
+      e.right !== undefined &&
+      dice(e.left) &&
+      dice(e.right)) ||
+    children(e).some(structured)
+  // A number, a product or a division, which records hold as steps only when all of it fits them
+  const arithmetic = (e: RollExpression): boolean =>
+    e.kind === 'multiplyTotal' ||
+    (e.kind === 'operation' &&
+      ((e.operator !== '+' && e.operator !== '-') ||
+        e.left?.kind === 'number' ||
+        e.right?.kind === 'number')) ||
+    children(e).some(arithmetic)
+  const stepped = result.rolls.some(r => r.steps.some(s => s.kind === 'arithmetic'))
+  if (!result.expressions.some(e => structured(e) || (!stepped && arithmetic(e)))) return []
   const lines: string[] = []
   const walk = (e: RollExpression): void => {
     for (const child of [e.operand, e.left, e.right, ...(e.members ?? [])]) {

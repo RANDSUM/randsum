@@ -3899,11 +3899,19 @@ function wording(key, value) {
 }
 function originsOf(modifier, before, after) {
   if (modifier.type === "sort") {
-    const used = new Set;
+    const queues = new Map;
+    before.forEach((value, i) => {
+      const queue = queues.get(value);
+      if (queue === undefined)
+        queues.set(value, [i]);
+      else
+        queue.push(i);
+    });
+    const next = new Map;
     return after.map((value) => {
-      const at = before.findIndex((v, i) => v === value && !used.has(i));
-      used.add(at);
-      return at;
+      const k = next.get(value) ?? 0;
+      next.set(value, k + 1);
+      return queues.get(value)?.[k] ?? null;
     });
   }
   if (modifier.type === "wild" && after.length < before.length) {

@@ -305,6 +305,27 @@ function survivors(e: RollExpression & { readonly kind: 'group' }): boolean[] {
 }
 
 /**
+ * Whether a tree has arithmetic beyond signing its die expressions: a number,
+ * a product, a division or a `**`. A roll whose records hold their arithmetic
+ * as steps (`4d6L+3`) shows it there; one whose records hold only dice does not.
+ */
+function arithmetic(e: RollExpression): boolean {
+  switch (e.kind) {
+    case 'dice':
+    case 'number':
+      return false
+    case 'negate':
+      return e.operand.kind !== 'dice' && arithmetic(e.operand)
+    case 'operation':
+      if (e.operator !== '+' && e.operator !== '-') return true
+      if (e.left.kind === 'number' || e.right.kind === 'number') return true
+      return arithmetic(e.left) || arithmetic(e.right)
+    default:
+      return true
+  }
+}
+
+/**
  * The workings of a roll, or none when its records already show how they
  * reach the total (a sum of die expressions, each with its own `+3` or `*2`).
  */
@@ -312,9 +333,10 @@ export function workings(
   records: readonly RollRecord[],
   expressions: readonly RollExpression[]
 ): readonly WorkingRow[] {
-  const recorded = records.reduce((sum, r) => sum + r.appliedTotal, 0)
-  const total = expressions.reduce((sum, e) => sum + (e.value ?? 0), 0)
-  if (!expressions.some(structured) && recorded === total) return []
+  // Records hold a roll's arithmetic as steps only when all of it fits them
+  const stepped = records.some(r => r.steps.some(s => s.kind === 'arithmetic'))
+  const needed = expressions.some(e => structured(e) || (!stepped && arithmetic(e)))
+  if (!needed) return []
   const rows: WorkingRow[] = []
   const walk = (e: RollExpression): void => {
     switch (e.kind) {
