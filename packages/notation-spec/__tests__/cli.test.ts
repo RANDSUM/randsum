@@ -13,7 +13,7 @@ describe('rdn-conformance', () => {
 
   const run = (...args: string[]): { code: number; out: string } => {
     const proc = Bun.spawnSync(['node', cli, ...args], { cwd: root })
-    return { code: proc.exitCode, out: new TextDecoder().decode(proc.stdout) }
+    return { code: proc.exitCode ?? -1, out: new TextDecoder().decode(proc.stdout) }
   }
 
   test('proves Level 4 for the reference adapter', () => {
