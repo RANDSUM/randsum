@@ -2062,8 +2062,8 @@
       "text": "So a modifier's repeats MUST NOT have a different modifier of the same phase between them, and implementations MUST reject such notation: `4d6!L!`, `4d6L!L` and `2d6+1*2+3` are errors, because running them in written order would differ from running them merged."
     },
     {
-      "id": "6.9#22",
-      "text": "Plus, Minus and Margin of Success commute, so one MAY come between another's repeats: `2d6+1-2+3` adds 4 and subtracts 2."
+      "id": "6.9#23",
+      "text": "Plus and Minus commute, so one MAY come between the other's repeats: `2d6+1-2+3` adds 4 and subtracts 2."
     },
     {
       "id": "8#1",
@@ -4038,5 +4038,5 @@
       "text": ";; DIGIT is the core rule of RFC 5234, Appendix B.1 (%x30-39)."
     }
   ],
-  "retired": []
+  "retired": ["6.9#22"]
 }

@@ -123,8 +123,12 @@ describe('6.9 Modifier composition rules', () => {
     expectSameRoll('4d6LL+3', '4d6L2+3', [3, 5, 2, 6])
   })
 
-  test('[6.9#22] Plus, Minus and Margin of Success commute: 2d6+1-2+3 adds 4 and subtracts 2', () => {
+  test('[6.9#23] Plus and Minus commute: 2d6+1-2+3 adds 4 and subtracts 2', () => {
     expect(rolled('2d6+1-2+3', [3, 4]).total).toBe(9)
     expectAccepted('2d6-1+2-1')
+  })
+
+  test('[6.9#23] Margin of Success cannot come between Plus repeats, since it cannot follow arithmetic', () => {
+    expectRejected('2d6+1ms{3}+2')
   })
 })
