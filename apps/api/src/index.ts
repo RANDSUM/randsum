@@ -65,7 +65,7 @@ const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true })
  * rejects ill-formed UTF-8 rather than repairing it (spec Section 8), and
  * `request.text()` would repair it with U+FFFD.
  */
-async function strictText(request: Request): Promise<string | undefined> {
+async function strictText(request: { arrayBuffer(): Promise<ArrayBuffer> }): Promise<string | undefined> {
   try {
     return STRICT_UTF8.decode(await request.arrayBuffer())
   } catch {
