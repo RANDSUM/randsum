@@ -60,14 +60,22 @@ export function lanesOr(
 /**
  * How a roll's pools reach its total, as a code block, where the lanes alone
  * cannot show it: `(1d8+4)*2`, a pool group's Keep, `1d6*1d6`. Empty when the
- * pools already show it. A dropped pool group member is in brackets.
+ * pools already show it, or when the block would be longer than `maxLength`
+ * (default 1500 characters): each row repeats the notation it works out, so
+ * deeply nested notation grows fast, and a block cut short would leave its
+ * fence open. A dropped pool group member is in brackets.
  */
-export function renderWorkings(result: {
-  readonly rolls: readonly RollRecord[]
-  /** `roll()` always has them; a result built by hand may not */
-  readonly expressions?: readonly RollExpression[]
-}): readonly string[] {
+export function renderWorkings(
+  result: {
+    readonly rolls: readonly RollRecord[]
+    /** `roll()` always has them; a result built by hand may not */
+    readonly expressions?: readonly RollExpression[]
+  },
+  options?: { readonly maxLength?: number }
+): readonly string[] {
   const lines = workingsText(result.rolls, result.expressions ?? [])
+  if (lines === undefined) return []
   // An annotation is typed text: a backtick in it must not close the block
-  return lines === undefined ? [] : ['```', ...lines.map(l => l.replaceAll('`', 'ˋ')), '```']
+  const block = ['```', ...lines.map(l => l.replaceAll('`', 'ˋ')), '```']
+  return block.join('\n').length > (options?.maxLength ?? 1500) ? [] : block
 }
