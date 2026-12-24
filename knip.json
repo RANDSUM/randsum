@@ -13,9 +13,11 @@
         "src/tokenize.ts",
         "src/validate.ts",
         "src/trace/index.ts",
-        "src/docs/index.ts"
+        "src/docs/index.ts",
+        "conformance/adapter.ts",
+        "scripts/gen-lexicon.ts"
       ],
-      "project": ["src/**/*.ts", "!src/**/*.test.ts"]
+      "project": ["src/**/*.ts", "conformance/**/*.ts", "scripts/**/*.ts", "!src/**/*.test.ts"]
     },
     "packages/games": {
       "entry": [

@@ -56,6 +56,15 @@ The RDN spec, its conformance vectors, its claims and the `rdn-conformance` runn
 
 `__tests__/spec/` backs every claim of the spec with a test (Jrvs: every claim, even one a vector covers). The claims are listed in the package's `claims/v0.11.0.json`, one per sentence, table row, example line or ABNF rule of the normative text, each with an id such as `6.5.2#4`; a test cites the ids it checks in brackets in its title (`[6.5.2#4]`), and `coverage.test.ts` fails on a claim no test cites and on a citation of a claim the spec no longer makes. The spec changes in its own repository; when roller moves to a release of the package that adds claims, back each new one here. Tests of Sections 10 and 11.3 are in `__tests__/spec/s10-conformance-levels/conformance-claims.test.ts`.
 
+## The new core (`src/core/`)
+
+The next major version's engine, built from the RDN conformance suite rather than from the current code, and not yet exported. `roll()` still runs on the current engine until the switch.
+
+- `lexer.ts` reads every token, operand and overlap rule from `lexicon.generated.ts`, the lexicon that `@randsum/notation-spec` publishes (the Rust port generates its lexer from the same file). Regenerate it with `bun scripts/gen-lexicon.ts <path to lexicon/v<version>.json>`; never edit it by hand.
+- `parser.ts` builds one expression tree (`ast.ts`) with spans, rewriting alternative spellings to RDN modifiers; `check.ts` holds every rule the grammar cannot carry, each message citing its section.
+- `evaluate.ts` runs the tree against a `DiceSource`, which answers which face a die shows (a position from 1 to its sides), so a roll replays exactly from a list of faces.
+- `conformance/respond.ts` answers the conformance runner's requests, `conformance/adapter.ts` wraps it in the stdio protocol, and `__tests__/core/conformance.test.ts` requires every vector at Level 4 and every claim test to pass.
+
 ## Commands
 
 ```bash
