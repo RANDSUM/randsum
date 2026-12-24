@@ -69,11 +69,11 @@ const PAIRS = SAMPLES.flatMap(a => SAMPLES.map(b => [a, b] as const)).filter(pai
   lexesApart(pair)
 )
 
-// Two tokens of one schema with another token between them. Only a modifier on
-// the other side of the pool may come between repeats (`4d6+2L+2`): `4d6!L!` is
-// rejected, since it would not roll left to right as written.
+// Two tokens of one schema with another token between them. Only a modifier that
+// commutes with them may come between repeats (`4d6+2-1+2`): `4d6!L!` would not
+// roll left to right as written, and `4d6+2L+2` puts a modifier after arithmetic.
 const SEPARATED = SAMPLES.flatMap(a =>
-  ['L', 'U', 'V{1=2}'].map(separator => [a, separator, a] as const)
+  ['L', 'U', 'V{1=2}', '-1'].map(separator => [a, separator, a] as const)
 ).filter(triple => lexesApart(triple))
 
 describe('modifier token combinations', () => {
@@ -81,7 +81,8 @@ describe('modifier token combinations', () => {
     expect(PAIRS.some(([a, b]) => a === b)).toBe(true)
     expect(PAIRS).toContainEqual(['Km', 'L'])
     expect(PAIRS.length).toBeGreaterThan(400)
-    expect(SEPARATED).toContainEqual(['+2', 'L', '+2'])
+    expect(SEPARATED).toContainEqual(['+2', '-1', '+2'])
+    expect(SEPARATED).not.toContainEqual(['+2', 'L', '+2'])
     expect(SEPARATED).not.toContainEqual(['!', 'L', '!'])
   })
 

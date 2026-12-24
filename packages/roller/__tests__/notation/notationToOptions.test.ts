@@ -487,10 +487,37 @@ describe('notationToOptions', () => {
       expect(() => notationToOptions(notation)).toThrow(/write its repeats together/)
     })
 
-    test('4d6+2L+2 merges the plus: Drop runs before any total modifier anyway', () => {
-      const [result] = notationToOptions('4d6+2L+2')
+    test.each([
+      '4d6+2L',
+      '4d6+2L+2',
+      '5d10+2S{7}',
+      '4d6+1sa',
+      '1d20+5x2+1d6',
+      '5d10cs>=7*2df<2',
+      '4d10dl1min3+2max8'
+    ])('%s is rejected: arithmetic comes last', notation => {
+      expect(() => notationToOptions(notation)).toThrow(/comes after arithmetic/)
+    })
 
-      expect(result?.modifiers).toEqual({ plus: 4, drop: { lowest: 1 } })
+    test.each(['4d6ms{5}#{>3}', '5d10ms3cs>=8'])(
+      '%s is rejected: the count would replace the margin',
+      notation => {
+        expect(() => notationToOptions(notation)).toThrow(/comes before a count/)
+      }
+    )
+
+    test('arithmetic last, a new pool, a label and a repeat are all fine', () => {
+      for (const notation of [
+        '4d6L+2',
+        '5d10S{7}+2',
+        '1d20+2d6L',
+        '2d6+3[fire]',
+        '4d6L+2x6',
+        '4d6ms10kh3',
+        '4d6ms{10}L'
+      ]) {
+        expect(() => notationToOptions(notation)).not.toThrow()
+      }
     })
 
     test.each(['4d6HD{>5}', '4d6LD{1}', '5d6KmD{1}'])(
@@ -518,12 +545,6 @@ describe('notationToOptions', () => {
       const [result] = notationToOptions('2d6+1-2+3')
 
       expect(result?.modifiers).toEqual({ plus: 4, minus: 2 })
-    })
-
-    test('4d6+1sa+2 merges the plus: a sort splits nothing', () => {
-      const [result] = notationToOptions('4d6+1sa+2')
-
-      expect(result?.modifiers?.plus).toBe(3)
     })
 
     test('keep-middle and drop-lowest combine in either order', () => {

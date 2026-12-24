@@ -54,7 +54,7 @@ describe('notation edits', () => {
   test('each key lands where it rolls as written', () => {
     expect(toggleModifier('4d6L', 'D{1}')).toBe('4d6D{1}L')
     expect(toggleModifier('4d6H!', 'D{1}')).toBe('4d6D{1}H!')
-    expect(toggleModifier('4d6*2D{1}', 'S{5}')).toBe('4d6S{5}*2D{1}')
+    expect(toggleModifier('4d6D{1}*2', 'S{5}')).toBe('4d6D{1}S{5}*2')
     expect(toggleModifier('4d6L+1*2', 'L')).toBe('4d6+1*2')
     expect(toggleModifier('4d6U+1x6', 'U')).toBe('4d6+1x6')
     expect(toggleModifier('4d6+1x6', 'L')).toBe('4d6L+1x6')
@@ -115,7 +115,7 @@ describe('notation edits', () => {
     expect(toggleModifier('4d6!r{1}', '!')).toBe('4d6r{1}')
     expect(adjustConstant('4d6Lx6', 1)).toBe('4d6L+1x6')
     expect(adjustConstant('4d6L+1x6', -1)).toBe('4d6Lx6')
-    for (const built of ['4d6D{1}L', '4d6S{5}*2D{1}', '4d6+1*2', '4d6L+1x6', '4d6K1L']) {
+    for (const built of ['4d6D{1}L', '4d6D{1}S{5}*2', '4d6+1*2', '4d6L+1x6', '4d6K1L']) {
       expect(isDiceNotation(built)).toBe(true)
     }
   })

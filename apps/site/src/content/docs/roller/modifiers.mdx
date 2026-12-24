@@ -25,13 +25,13 @@ Modifiers transform dice results after rolling. They can drop dice, reroll value
 
 ## Application order
 
-Modifiers run left to right, with one rule on top: every modifier that changes the dice (the pool) runs before any modifier that changes the total. So `4d6+2L` and `4d6L+2` are the same roll, and `2d6+3*2` adds 3 and then doubles.
+Modifiers run left to right, with one rule on top: every modifier that changes the dice (the pool) runs before any modifier that changes the total. Arithmetic (`+`, `-`, `*`, `//`, `%`, `**`) is written last, so `4d6L+2` is valid and `4d6+2L` is an error. `2d6+3*2` adds 3 and then doubles.
 
 In an options object, the modifiers run in the order of the object's keys, with the same rule. `{ drop: { lowest: 1 }, explode: true }` drops and then explodes.
 
 These kinds of notation are rejected because they would not roll as written:
 
-- A total modifier before a count, as in `5d10+2S{7}`: the count replaces the total, so the `+2` would be lost. Write it after: `5d10S{7}+2`.
+- Any modifier after arithmetic, as in `4d6+2L` or `5d10+2S{7}`. Arithmetic comes last, as in Foundry VTT: write `4d6L+2` and `5d10S{7}+2`. A new pool, a label or a repeat may still follow it: `1d20+2d6L`, `2d6+3[fire]`, `4d6L+2x6`.
 - A modifier written twice with another modifier between them, as in `4d6!L!` or `2d6+1*2+3`. Repeats merge and run once, at the first, so write them together.
 - A drop by condition after a drop by position, as in `4d6HD{>5}`. Drop applies its conditions first, so write `4d6D{>5}H`.
 - A wild die after a drop or keep, as in `5d6LW`: the drop could remove the wild die. Write `5d6WL`.

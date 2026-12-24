@@ -133,7 +133,8 @@ import {
 
 Modifiers run in the order they are written, except that every modifier on the
 dice runs before any modifier on the total: `4d6L!` drops and then explodes,
-`4d6!L` explodes and then drops, and `4d6+2L` is `4d6L+2`. An options object's
+`4d6!L` explodes and then drops. Arithmetic is written last: `4d6L+2`,
+not `4d6+2L`. An options object's
 modifiers run in its key order, with the same rule. See the
 [RANDSUM Dice Notation Specification](https://notation.randsum.dev/) for the
 complete reference, taxonomy, conformance levels, and modifier pipeline.

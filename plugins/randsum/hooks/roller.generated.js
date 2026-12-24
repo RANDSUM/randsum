@@ -1420,6 +1420,13 @@ var KEEP_MIDDLE = /^k(?:h)?m/i;
 var CONDITIONAL_DROP = /^d\{/i;
 var COMMUTES = { minus: "plus" };
 var AFTER_POOL2 = new Set(["Scale", "Reinterpret", "Order"]);
+function afterArithmetic(lexemes) {
+  const arithmetic = (t) => t.role === "modifier" && t.category === "Scale" && !/^ms/i.test(t.text);
+  const arithmeticAt = lexemes.findIndex(arithmetic);
+  if (arithmeticAt < 0)
+    return;
+  return lexemes.slice(arithmeticAt + 1).find((t) => t.role === "modifier" && t.category !== "Scale");
+}
 function splitRepeat(bound) {
   const groupsOf = (t) => {
     const schema = OPTION_KEY_BY_LEXEME_KEY.get(t.key) ?? t.key;
@@ -1563,6 +1570,11 @@ function parseNotation(input) {
   const unknown = scanned.find((t) => t.role === "unknown");
   if (unknown)
     return invalid(`Unexpected "${unknown.text}"`, unknown.start + trimOffset);
+  const poolStarts = scanned.flatMap((t, i) => t.role === "pool" ? [i] : []);
+  const late = poolStarts.map((at, n) => afterArithmetic(scanned.slice(at, poolStarts[n + 1]))).find((t) => t !== undefined);
+  if (late) {
+    return invalid(`"${late.text}" comes after arithmetic, which must come last; write it before`, late.start + trimOffset);
+  }
   const resolved = resolveFoundry(scanned);
   if ("message" in resolved)
     return invalid(resolved.message, resolved.position + trimOffset);
@@ -1613,9 +1625,13 @@ function parseNotation(input) {
       return invalid("Only one Count-family modifier (#{}, S{}, F{}) is permitted", (countFamily[1]?.start ?? 0) + trimOffset);
     }
     const countAt = bound.findIndex((t) => COUNT_FAMILY_KEYS.has(t.key));
-    const lostScale = bound.slice(0, Math.max(countAt, 0)).find((t) => t.category === "Scale");
-    if (lostScale) {
-      return invalid(`"${lostScale.text}" comes before a count, which would replace it; write it after`, lostScale.start + trimOffset);
+    const lostMargin = bound.slice(0, Math.max(countAt, 0)).find((t) => t.category === "Scale");
+    if (lostMargin) {
+      return invalid(`"${lostMargin.text}" comes before a count, which would replace it; write it after`, lostMargin.start + trimOffset);
+    }
+    const lateModifier = afterArithmetic(bound);
+    if (lateModifier) {
+      return invalid(`"${lateModifier.text}" comes after arithmetic, which must come last; write it before`, lateModifier.start + trimOffset);
     }
     const byPosition = bound.findIndex((t) => t.key === "drop" && !CONDITIONAL_DROP.test(t.text) || t.key === "K" && KEEP_MIDDLE.test(t.text));
     const lateCondition = bound.find((t, i) => byPosition >= 0 && i > byPosition && t.key === "drop" && CONDITIONAL_DROP.test(t.text));
@@ -1760,7 +1776,11 @@ function parsedToOptions(notationString, parsed) {
 function modifiersToNotation(modifiers) {
   if (!modifiers)
     return "";
-  const parts = modifiersInOrder(modifiers).map((schema) => schema.toNotation(modifiers[schema.name])).filter((notation) => typeof notation === "string");
+  const ordered = modifiersInOrder(modifiers);
+  const parts = [
+    ...ordered.filter((schema) => schema.category !== "Scale"),
+    ...ordered.filter((schema) => schema.category === "Scale")
+  ].map((schema) => schema.toNotation(modifiers[schema.name])).filter((notation) => typeof notation === "string");
   return parts.map((part, i) => {
     const next = parts[i + 1] ?? "";
     if (part === "!" && /^(?:!|s\{)/i.test(next))
