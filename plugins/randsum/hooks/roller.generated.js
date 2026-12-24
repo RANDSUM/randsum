@@ -2713,14 +2713,33 @@ function formatDie(quantity, sides, { dieType, fateVariant, customFaces }) {
       return `${quantity}d${sides}`;
   }
 }
+function trailingArithmetic(text) {
+  const ops = [];
+  const isDigit = (c) => c !== undefined && c >= "0" && c <= "9";
+  const scan = { end: text.length };
+  for (;; ) {
+    const digitsEnd = scan.end;
+    const at = { i: digitsEnd };
+    while (at.i > 0 && isDigit(text[at.i - 1]))
+      at.i--;
+    if (at.i === digitsEnd || at.i === 0)
+      break;
+    const prev = text[at.i - 1];
+    const before = text[at.i - 2];
+    const width = prev === "*" ? before === "*" ? 2 : 1 : prev === "/" && before === "/" ? 2 : prev === "%" || prev === "+" || prev === "-" ? 1 : 0;
+    if (width === 0)
+      break;
+    ops.push(text.slice(at.i - width, digitsEnd));
+    scan.end = at.i - width;
+  }
+  return { body: text.slice(0, scan.end), ops: ops.reverse() };
+}
 function formatNotation(options) {
   const { modifiers, quantity = 1, arithmetic, label } = options;
   const { sides } = optionsToSidesFaces(options);
   const annotation = label === undefined ? "" : `[${label}]`;
   const text = `${formatDie(quantity, sides, options)}${modifiersToNotation(modifiers)}`;
-  const parts = /^(.*?)((?:(?:\*\*|\*|\/\/|%|\+|-)\d+)*)$/.exec(text);
-  const body = parts?.[1] ?? text;
-  const ops = [...(parts?.[2] ?? "").matchAll(/(\*\*|\*|\/\/|%|\+|-)(\d+)/g)].map((m) => m[0]);
+  const { body, ops } = trailingArithmetic(text);
   const grouped = ops.reduce((acc, op) => {
     const multiplicative = /^(?:\*(?!\*)|\/\/|%)/.test(op);
     return multiplicative && acc.additive ? { text: `(${acc.text})${op}`, additive: false } : { text: acc.text + op, additive: acc.additive || /^[+-]/.test(op) };
