@@ -110,16 +110,20 @@ class Roller {
     return Number(this.face(die))
   }
 
-  /** A shuffled pass of 1..sides, for draw dice (Section 4.4): Fisher-Yates. */
-  shuffle(sides: number): number[] {
-    const deck = Array.from({ length: sides }, (_, i) => i + 1)
-    for (const i of Array.from({ length: sides - 1 }, (_, k) => sides - 1 - k)) {
-      const j = this.number({ sides: i + 1 }) - 1
-      const a = deck[i] ?? 0
-      deck[i] = deck[j] ?? 0
-      deck[j] = a
-    }
-    return deck
+  /**
+   * The first `count` values of a shuffled pass of 1..sides, for draw dice
+   * (Section 4.4): Fisher-Yates, run only as far as the values drawn, so a pass
+   * costs one draw per die however many sides it has.
+   */
+  pass(sides: number, count: number): number[] {
+    const swapped = new Map<number, number>()
+    const at = (i: number): number => swapped.get(i) ?? i + 1
+    return Array.from({ length: Math.min(count, sides) }, (_, i) => {
+      const j = i + this.number({ sides: sides - i }) - 1
+      const value = at(j)
+      swapped.set(j, at(i))
+      return value
+    })
   }
 }
 
@@ -136,7 +140,11 @@ function drawOf(core: DieCore): DieDraw {
 
 /** The highest face, which the unconditioned explosions trigger on (Section 4.6). */
 function maxOf(core: DieCore): number {
-  return core.type === 'faces' ? Math.max(...core.faces.map(Number)) : core.sides
+  if (core.type !== 'faces') return core.sides
+  return core.faces.reduce<number>(
+    (max, face) => Math.max(max, Number(face)),
+    Number.NEGATIVE_INFINITY
+  )
 }
 
 function initialPool(core: DieCore, roller: Roller): Face[] {
@@ -154,8 +162,10 @@ function initialPool(core: DieCore, roller: Roller): Face[] {
   }
   if (core.type === 'numbered' && core.draw) {
     const pool: number[] = []
-    while (pool.length < core.quantity) pool.push(...roller.shuffle(core.sides))
-    return pool.slice(0, core.quantity)
+    while (pool.length < core.quantity) {
+      for (const value of roller.pass(core.sides, core.quantity - pool.length)) pool.push(value)
+    }
+    return pool
   }
   return Array.from({ length: core.quantity }, () => roller.face(draw))
 }
@@ -312,7 +322,8 @@ function poolModifier(m: Modifier, pool: Face[], core: DieCore, roller: Roller):
       return
     case 'dropWhere': {
       const kept = pool.filter(face => !anyMatch(m.conditions, face))
-      pool.splice(0, pool.length, ...kept)
+      pool.length = 0
+      for (const face of kept) pool.push(face)
       return
     }
     case 'keep':
