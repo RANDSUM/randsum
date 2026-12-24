@@ -14,6 +14,8 @@ Published (`@randsum/notation-spec`, public) home of the RANDSUM Dice Notation s
 
 ## Tests
 
+Every claim of the spec text needs a test that cites it: after editing `spec/`, run `bun packages/roller/__tests__/spec/claims/sync.ts` from the repo root and back each new claim (`packages/roller/__tests__/spec/coverage.test.ts` fails until you do; `packages/roller/AGENTS.md` has the details). `__tests__/spec-claims.test.ts` holds the tests for Sections 10 and 11.3.
+
 `__tests__/runner.test.ts` runs every vector through the reference adapter and requires Level 4, which is the spec's claim for `@randsum/roller` (Section 11.5); a roller change that breaks a vector fails here. `__tests__/cli.test.ts` runs the built bin with `node` against both adapters, so it needs `bun run build` first (it builds if `dist/cli.js` is missing).
 
 ## Mirror
