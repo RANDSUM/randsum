@@ -60,7 +60,7 @@ The RDN spec, its conformance vectors, its claims and the `rdn-conformance` runn
 
 The next major version's engine, built from the RDN conformance suite rather than from the current code, and not yet exported. `roll()` still runs on the current engine until the switch.
 
-- `lexer.ts` reads every token, operand and overlap rule from `lexicon.generated.ts`, the lexicon that `@randsum/notation-spec` publishes (the Rust port generates its lexer from the same file). Regenerate it with `bun scripts/gen-lexicon.ts <path to lexicon/v<version>.json>`; never edit it by hand.
+- `lexer.ts` reads every token, operand and overlap rule from `lexicon.generated.ts`, the lexicon that `@randsum/notation-spec` publishes (the Rust port generates its lexer from the same file). Regenerate it with `bun scripts/gen-lexicon.ts` (from the installed package, which carries the lexicon from 0.5.0 on, or from a path given), and compare with `--check`; never edit it by hand.
 - `parser.ts` builds one expression tree (`ast.ts`) with spans, rewriting alternative spellings to RDN modifiers; `check.ts` holds every rule the grammar cannot carry, each message citing its section.
 - `evaluate.ts` runs the tree against a `DiceSource`, which answers which face a die shows (a position from 1 to its sides), so a roll replays exactly from a list of faces.
 - `conformance/respond.ts` answers the conformance runner's requests, `conformance/adapter.ts` wraps it in the stdio protocol, and `__tests__/core/conformance.test.ts` requires every vector at Level 4 and every claim test to pass.

@@ -8,9 +8,21 @@ import { resolve } from 'node:path'
 
 const args = process.argv.slice(2)
 const check = args.includes('--check')
-const source =
-  args.find(a => !a.startsWith('--')) ??
-  Bun.resolveSync('@randsum/notation-spec/lexicon/v0.11.0.json', import.meta.dir)
+const SPECIFIER = '@randsum/notation-spec/lexicon/v0.11.0.json'
+
+function published(): string {
+  try {
+    return Bun.resolveSync(SPECIFIER, import.meta.dir)
+  } catch {
+    console.error(
+      `${SPECIFIER} is not installed: the lexicon ships from @randsum/notation-spec 0.5.0. ` +
+        'Bump the devDependency, or pass the path of a lexicon file.'
+    )
+    process.exit(1)
+  }
+}
+
+const source = args.find(a => !a.startsWith('--')) ?? published()
 const target = resolve(import.meta.dir, '../src/core/lexicon.generated.ts')
 
 const lexicon: unknown = await Bun.file(source).json()
