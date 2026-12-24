@@ -6,11 +6,11 @@ RANDSUM ships as scoped packages under `@randsum/*`. Only the versions below rec
 
 | Package                  | Supported version | Notes                                               |
 | ------------------------ | ----------------- | --------------------------------------------------- |
-| `@randsum/roller`        | 8.x               | Core dice engine. Version-linked with games         |
-| `@randsum/games`         | 8.x               | Game interpretations. Version-linked with roller    |
-| `@randsum/mcp`           | 5.x               | MCP server; bundles roller, games and ui            |
-| `@randsum/ui`            | 0.x               | Roller Web Components                               |
-| `@randsum/discord`       | 0.x               | Discord bot kit                                     |
+| `@randsum/roller`        | 9.x               | Core dice engine. Version-linked with games         |
+| `@randsum/games`         | 9.x               | Game interpretations. Version-linked with roller    |
+| `@randsum/mcp`           | 9.x               | MCP server; bundles roller, games and ui            |
+| `@randsum/ui`            | 9.x               | Roller Web Components                               |
+| `@randsum/discord`       | 9.x               | Discord bot kit                                     |
 | `@randsum/notation-spec` | 0.x               | Notation spec, conformance vectors and runner       |
 
 Security patches land on the latest minor of each supported major; older minors are not backported.
