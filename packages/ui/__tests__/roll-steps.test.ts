@@ -252,6 +252,14 @@ describe('lanes follow each die exactly', () => {
   })
 })
 
+describe('a penetrating die that rolls a 1', () => {
+  test('still shows its chain, though its value did not change', () => {
+    const t = timeline(record('1d6!p' as DiceNotation, 6, [6, 1]))
+    expect(t.lanes[0]?.nodes.at(-1)).toMatchObject({ kind: 'changed', was: 6, chain: [6, 1] })
+    expect(t.changed).toBe(true)
+  })
+})
+
 describe('a record from an older roller', () => {
   test('without pools and origins, its dice still pair up by value', () => {
     const current = record('4d6L' as DiceNotation, 6, [3, 1, 4, 2])

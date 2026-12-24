@@ -203,15 +203,18 @@ export function timeline(record: RollRecord): Timeline {
       const lane = at === null || at === undefined ? undefined : before[at]
       if (at !== null && at !== undefined && lane !== undefined) {
         kept.add(at)
-        if (lane.value !== value) {
-          const k = compounds.findIndex(c => c.from === lane.value && c.to === value)
-          const chain = k === -1 ? undefined : compounds.splice(k, 1)[0]
+        // Compounding chains come in pool order, one per die that set one off; a
+        // penetrating 6 that rolls a 1 stays 6, so a chain is matched, not a change
+        const next = compounds[0]
+        const chain = next !== undefined && next.from === lane.value && next.to === value
+        if (chain) compounds.shift()
+        if (chain || lane.value !== value) {
           lane.nodes.push({
             row,
             value,
             kind: 'changed',
             was: lane.value,
-            ...(chain === undefined ? {} : { chain: [chain.from, ...chain.rolls] })
+            ...(chain ? { chain: [next.from, ...next.rolls] } : {})
           })
           lane.value = value
         }
