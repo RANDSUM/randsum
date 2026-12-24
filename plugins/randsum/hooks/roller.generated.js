@@ -1459,10 +1459,13 @@ function lexModifier(text) {
 function leadingWhitespace(text) {
   return text.length - text.replace(/^[ \t\r\n]+/, "").length;
 }
+function isWhitespace(code) {
+  return code === 32 || code === 9 || code === 13 || code === 10;
+}
 function trimWhitespace(text) {
   const start = leadingWhitespace(text);
-  const end = text.length - leadingWhitespace([...text.slice(start)].reverse().join(""));
-  return text.slice(start, end);
+  const scan = (end) => end > start && isWhitespace(text.charCodeAt(end - 1)) ? scan(end - 1) : end;
+  return text.slice(start, scan(text.length));
 }
 function loneSurrogateAt(text) {
   return text.search(/\p{Cs}/u);

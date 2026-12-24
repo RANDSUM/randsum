@@ -12,12 +12,18 @@ export function leadingWhitespace(text: string): number {
   return text.length - text.replace(/^[ \t\r\n]+/, '').length
 }
 
+/** Whether the UTF-16 code unit is RDN whitespace: space, tab, CR or LF (Section 8.2). */
+function isWhitespace(code: number): boolean {
+  return code === 0x20 || code === 0x09 || code === 0x0d || code === 0x0a
+}
+
 /** `text` without the RDN whitespace (Section 8.2) at either end. */
 export function trimWhitespace(text: string): string {
   const start = leadingWhitespace(text)
-  // Reversed, so the trailing run is a leading one: `[ \t\r\n]+$` backtracks.
-  const end = text.length - leadingWhitespace([...text.slice(start)].reverse().join(''))
-  return text.slice(start, end)
+  // Scan back by code unit: no copy of the input, however long it is.
+  const scan = (end: number): number =>
+    end > start && isWhitespace(text.charCodeAt(end - 1)) ? scan(end - 1) : end
+  return text.slice(start, scan(text.length))
 }
 
 /**

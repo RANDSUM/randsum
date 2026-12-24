@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
+import VECTORS from '../vectors/v0.10.0.json'
 
 const root = new URL('../', import.meta.url).pathname
 const cli = `${root}dist/cli.js`
@@ -52,6 +53,25 @@ describe('rdn-conformance', () => {
     const { code, out } = run('--timeout', '2000', '--', 'python3', '-c', adapter)
     expect(out).toContain('0/')
     expect(code).toBe(1)
+  })
+
+  test('a raw U+2028 in a response does not split the line, under Bun too', () => {
+    // JSON allows U+2028 unescaped; Bun's readline would end a line there.
+    const adapter = [
+      'import sys, json',
+      'for line in sys.stdin:',
+      '    r = json.loads(line)',
+      '    print(json.dumps({"id": r["id"], "error": "bad: " + r["notation"] + "\\u2028"}, ensure_ascii=False), flush=True)'
+    ].join('\n')
+    const proc = Bun.spawnSync(['bun', cli, '--json', '--', 'python3', '-c', adapter], {
+      cwd: root
+    })
+    const report = JSON.parse(new TextDecoder().decode(proc.stdout)) as {
+      outcomes: { id: number; passed: boolean }[]
+    }
+    // Every answer is an error, so exactly the error vectors pass, 133 included.
+    const errorIds = new Set(VECTORS.vectors.filter(v => v.expectedError === true).map(v => v.id))
+    expect(report.outcomes.filter(o => o.passed).map(o => o.id)).toEqual([...errorIds])
   })
 
   test('no adapter command is a usage error', () => {

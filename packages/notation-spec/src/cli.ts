@@ -11,7 +11,6 @@
  */
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { createInterface } from 'node:readline'
 import { LEVELS } from './levels'
 import {
   type AdapterResponse,
@@ -80,7 +79,6 @@ function adapterProcess(
   const [bin, ...args] = command
   if (bin === undefined) usage('Give the adapter command after --')
   const child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'inherit'] })
-  const lines = createInterface({ input: child.stdout })
   const waiting: ((line: string | Error) => void)[] = []
   const buffered: string[] = []
   const exited: { error?: Error } = {}
@@ -90,8 +88,17 @@ function adapterProcess(
     if (next !== undefined) next(line)
     else if (typeof line === 'string') buffered.push(line)
   }
-  lines.on('line', line => {
-    if (line.trim() !== '') deliver(line)
+  // Lines end at LF (JSON Lines), never at U+2028 or U+2029, which JSON allows raw
+  // and which some line readers, Bun's readline among them, treat as line ends.
+  const pending = { text: '' }
+  child.stdout.setEncoding('utf8')
+  child.stdout.on('data', (chunk: string) => {
+    const parts = (pending.text + chunk).split('\n')
+    pending.text = parts.pop() ?? ''
+    for (const part of parts) {
+      const line = part.endsWith('\r') ? part.slice(0, -1) : part
+      if (line.trim() !== '') deliver(line)
+    }
   })
   const fail = (error: Error): void => {
     exited.error = error
