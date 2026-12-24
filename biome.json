@@ -145,10 +145,6 @@
       ]
     },
     {
-      "includes": ["packages/roller/src/notation/**/*.ts", "packages/roller/src/tokenize.ts"],
-      "plugins": ["./biome-plugins/no-tokenize-modifier-import.grit"]
-    },
-    {
       "includes": [
         "scripts/**/*.ts",
         "**/*.bench.ts",

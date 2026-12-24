@@ -1,158 +1,73 @@
 ---
 name: add-modifier
-description: Add a new modifier to @randsum/roller (schema in notation/definitions, behavior in modifiers, docs in docs/modifierDocData.ts)
+description: Add a new modifier to RDN and @randsum/roller, spec first (spec, lexicon and tests in RANDSUM/notation-spec, then the roller's module in src/core/modifiers)
 disable-model-invocation: true
 ---
 
-# Add a Modifier to @randsum/roller
+# Add a Modifier, spec first
 
-A modifier is split across two files on purpose:
+A modifier is defined once, in the RDN spec, and every roller (this TypeScript one, the Rust port in RANDSUM/randsum-rs) catches up to it. The spec repository, github.com/RANDSUM/notation-spec, holds the rules, the lexicon (the notation's tokens as data) and the conformance suite; roller reads all three from the `@randsum/notation-spec` package. So adding a modifier takes two pull requests: one there, then one here.
 
-- `packages/roller/src/notation/definitions/<name>.ts` exports `<name>Schema` (pattern, parse, format, description, priority). It is added to `MODIFIER_SCHEMAS` in `packages/roller/src/notation/definitions/index.ts`.
-- `packages/roller/src/modifiers/<name>.ts` exports `<name>Modifier`, which spreads `<name>Schema` and adds the dice-pool behavior. It is added to `MODIFIERS_BY_NAME` in `packages/roller/src/modifiers/definitions.ts`.
+## Precondition: ask if missing
 
-The tokenize path parses with the schemas, so it must never pull in behavior code. See `docs/adr/ADR-007-modifier-co-location.md` (status: amended, audit-1011) and the "Modifier system" section of `packages/roller/AGENTS.md`.
+1. **Name**: the feature's name in the spec (`Explode Once`) and its options key in camel case (`explodeOnce`).
+2. **Notation**: its spelling and operand (`!o`, `!o{>5}`).
+3. **Semantics**: what it does to the pool or the total, and its stage and channel.
+4. **Fit**: the spec asks any addition to be mechanical, game-agnostic, to have precedent in other dice tools and to combine with other modifiers. A modifier that only renames or combines existing ones (an alias or macro) needs little roller code.
 
-## Precondition — ask if missing
+## 1. In RANDSUM/notation-spec
 
-Confirm all of the following before writing code. If any are missing, ask:
+Follow that repository's `AGENTS.md`. In outline:
 
-1. **Name** — camelCase; it becomes the key on `ModifierOptions` and the export prefix (e.g. `plus`, `explodeSequence`)
-2. **Notation pattern** — the regex / surface syntax (e.g. `+N`, `C{...}`, `!s{4,6,8}`)
-3. **Semantics** — exactly what the modifier does to the dice pool or total
-4. **Category** — a `ModifierCategory` from `packages/roller/src/notation/schema.ts`: `Clamp | Map | Filter | Substitute | Generate | Accumulate | Scale | Reinterpret | Dispatch | Order`
+1. Write the rules and the ABNF in a new spec version (`spec/v<version>.md`).
+2. Add the feature to the lexicon (`lexicon/v<version>.json`): its record in `features` (status, stage, verb, channel, priority) and its token in `tokens` (rule, literals, operand, level, section, and the overlap fields `after`, `notBefore`, `rejectBefore` where it shares a spelling).
+3. Add conformance vectors and a claim test for every checkable claim.
+4. Release the package to npm.
 
-## Classify
+## 2. In this repository
 
-Use the spec's derivation status (Primitive / Alias / Macro — https://notation.randsum.dev/, source in github.com/RANDSUM/notation-spec):
+1. **Take the release.** Raise `@randsum/notation-spec` in `packages/roller/package.json` (and in `apps/site` for the rendered spec), `bun install`, then regenerate the lexer's data: `bun packages/roller/scripts/gen-lexicon.ts`. `bun run --filter @randsum/roller lexicon:check` fails until `src/core/lexicon.generated.ts` matches the package. The lexer reads every token from that file, so the new spelling lexes with no lexer change.
+2. **Parse it.** Add the AST variant to `ModifierKind` in `packages/roller/src/core/ast.ts`, and in `packages/roller/src/core/parser.ts` map the lexicon rule (`case 'mod-<rule>'`, and any `alt-` spelling) onto it. Rules the grammar cannot carry (a value out of the die's range, a modifier the die type cannot take, what may not combine) go in `packages/roller/src/core/check.ts`, each message citing its spec section.
+3. **Add the option.** Add `<key>?: <Options>` to `ModifierOptions` in `packages/roller/src/notation/types.ts`.
+4. **Write the module.** A module in `packages/roller/src/core/modifiers/` (the family file it belongs to, such as `explode.ts` or `filter.ts`) implements the feature end to end. Its `ModifierModule` (`modifiers/types.ts`) has:
+   - `features`: the lexicon feature names it implements, and `types`: the AST types it runs.
+   - `pool(m, pool, ctx)` or `total(m, pool, total)`: the behavior. Draw dice only through `ctx.roller`. Return the trace detail (`replacements`, `explosions`) a step shows.
+   - `option`, `options`, `fromOptions` and `toOptions`: its options-object form, both ways.
+   - A `<key>Text: OptionText` beside it: the category (the feature's verb), its notation and its description, in plain words.
 
-- **Primitive** — irreducible behavior. Gets its own `apply`.
-- **Alias** — same behavior as an existing primitive at a different priority or with a trivial transform. Reuse an existing behavior factory instead of duplicating logic: `createScaleBehavior` (`modifiers/shared/scale.ts`) or `createAccumulatingExplosionBehavior` (`modifiers/shared/explosion.ts`). `minus` and `multiplyTotal` are both `createScaleBehavior` with a different operation.
-- **Macro** — conditional dispatch at runtime (only `wildDie` today). Do not add a new macro without a design discussion.
-
-## Pick a priority
-
-Execution order is each schema's `priority` field (lower runs earlier). `MODIFIER_SCHEMAS` sorts by it, and the lexer's token specs, notation rendering and `RANDSUM_MODIFIERS` all derive their order from that one list — there is no hand-ordered list to edit. Current slots (`grep -n 'priority:' packages/roller/src/notation/definitions/*.ts` to re-check):
-
-| Priority | Modifiers                                                                    |
-| -------- | ---------------------------------------------------------------------------- |
-| 10–30    | cap (10), replace (30)                                                       |
-| 40–66    | reroll (40), explode (50), compound (51), penetrate (52), explodeSequence (53), wildDie (55), unique (60), drop (65), keep (66) |
-| 80       | count                                                                        |
-| 85–94    | multiply (85), plus (90), minus (91), integerDivide (93), modulo (94)        |
-| 95       | sort                                                                         |
-| 100      | multiplyTotal                                                                |
-
-Choose an unused value in the right phase.
-
-## 1. Add the option
-
-Add `<name>?: <TOptions>` to `ModifierOptions` in `packages/roller/src/notation/types.ts` (and any new options type next to it). A schema's `name` is typed `keyof ModifierOptions`, so nothing below typechecks until this exists.
-
-## 2. Create the schema
-
-Path: `packages/roller/src/notation/definitions/<name>.ts`. Read `notation/definitions/plus.ts` (built on the shared `createArithmeticNotation`) or `notation/definitions/drop.ts` (conditions, multiple surfaces) first. Skeleton:
-
-```ts
-import type { <TOptions> } from '../types'
-import { type NotationSchema, defineNotationSchema } from '../schema'
-
-export const <name>Schema: NotationSchema<<TOptions>> = defineNotationSchema<<TOptions>>({
-  name: '<name>',
-  priority: <n>,
-  lexemeKey: '<lexeme key>', // stable lexer lexeme key, e.g. 'C{..}', 'drop', '+'
-  category: '<Category>',
-  pattern: /.../, // no 'g' flag
-  parse: notation => {
-    /* return { <name>: options } or {} */
-  },
-  toNotation: options => {
-    /* string | undefined */
-  },
-  toDescription: options => {
-    /* string[] */
-  }
-})
-```
-
-Then add `<name>: <name>Schema` to the record in `packages/roller/src/notation/definitions/index.ts`. The record is `satisfies Record<keyof ModifierOptions, NotationSchema>`, so a missing entry is a type error.
-
-## 3. Create the behavior
-
-Path: `packages/roller/src/modifiers/<name>.ts`. Read `modifiers/plus.ts` (scale factory) or `modifiers/drop.ts` (custom `apply`) first. Skeleton:
-
-```ts
-import type { <TOptions> } from '../notation/types'
-import { <name>Schema } from '../notation/definitions/<name>'
-import type { ModifierDefinition } from './schema'
-
-export const <name>Modifier: ModifierDefinition<<TOptions>> = {
-  ...<name>Schema,
-  apply: (rolls, options, ctx) => ({ rolls: /* transformed, never mutate input */ })
-  // validate?: (options, rollContext) => { throw new ModifierError(...) }
-  // requiresRollFn / requiresParameters / requiresRandomFn / mutatesRolls: see modifiers/schema.ts
-}
-```
-
-Then edit `packages/roller/src/modifiers/definitions.ts`: add `import { <name>Modifier } from './<name>'` alphabetically and `<name>: <name>Modifier` to `MODIFIERS_BY_NAME`. It is typed `Record<keyof ModifierOptions, ModifierDefinition>`, so a missing entry is a type error. `RANDSUM_MODIFIERS` is derived from it — do not edit it.
-
-## 4. Add the docs
-
-Static docs are pure data in `packages/roller/src/docs/modifierDocData.ts`, never on the schema. Add a `<name>Docs: readonly NotationDoc[]` group (one entry per notation surface; the first entry's `category` must equal the schema's) and insert it in `MODIFIER_DOCS_BY_NAME` at its priority position. Then update the hard-coded counts in `packages/roller/__tests__/docs/modifierDocSync.test.ts` (modifier count and doc entry count); that test also checks the order and categories.
-
-## Tokenize-isolation invariant (ADR-007)
-
-`notation/definitions/<name>.ts` must not import anything from `src/modifiers/**` or the roll pipeline, and must not carry a `docs` array. Enforcement:
-
-- Biome GritQL rule `biome-plugins/no-tokenize-modifier-import.grit` (runs in `bun run lint`) rejects importing a `*Modifier` symbol into tokenize-reachable files.
-- `bun run --filter @randsum/roller size` — if `dist/tokenize.js` exceeds its budget in `packages/roller/package.json`, behavior or doc data has leaked. Trace the import graph from `packages/roller/src/tokenize.ts`.
+   Register the module in `MODULES` and the text in `TEXT` in `packages/roller/src/core/modifiers/index.ts`. `TEXT` covers every `ModifierOptions` key, so a missing entry is a type error. An arithmetic operator instead goes in `ARITHMETIC` in `modifiers/arithmetic.ts`.
+5. **Docs data.** Add its group to `packages/roller/src/docs/modifierDocData.ts` and to `MODIFIER_DOCS_BY_NAME` at its priority position. `__tests__/docs/modifierDocSync.test.ts` checks the order, the category against `TEXT`, and the counts.
+6. **Tokens for display.** If the docs key differs from the rule's, add the rule to `KEYS` in `packages/roller/src/core/tokenize.ts`, and its key to `TOKEN_MODIFIERS` in `packages/ui/src/internal/ink.ts` so the input colours it.
 
 ## Tests
 
-Tests live under `packages/roller/__tests__/` — there is no per-modifier folder. Choose by scope:
+The conformance suite is the test of behavior: `bun run --filter @randsum/roller conformance` runs every vector and claim test of the release, and the new ones fail until the module is right. Besides it:
 
-- **Parse / round-trip** — `__tests__/notation/parseModifiers.allSchemas.test.ts`, `schemas.test.ts`, `notationToOptions.test.ts`.
-- **Runtime behavior** — `__tests__/roll/modifiers.extended.test.ts` (isolated) and `modifiers.interaction.test.ts` (with other modifiers).
-- **Edge cases & validation errors** — `__tests__/roll/edgeCases.test.ts`.
-- **Property-based** — if there is a clean invariant (e.g. "result is in [min,max]"), add a `.property.test.ts` using `fast-check`.
-- **Tokenize** — `__tests__/notation/tokenize.test.ts` for a new token surface.
-- **Execution order** — `__tests__/spec/s06-execution-pipeline/`.
+- `packages/roller/__tests__/core/modules.test.ts` fails while a lexicon feature has no module, or a module names a feature the lexicon lacks.
+- `packages/roller/__tests__/spec/` backs every claim of the spec with a test citing its id (`[6.5.2#4]`); `coverage.test.ts` fails on a new claim nothing cites. After raising the package, cite each new claim.
+- `packages/roller/__tests__/core/surface.test.ts` holds corner cases of the public functions (options objects, tokens, validation) that no vector reaches.
 
-Minimum bar: notation → options, options → notation (round-trip), one behavior test with a seeded RNG (`createSeededRandom(42)` from `packages/roller/test-utils/src/seededRandom.ts`), and a validation failure case if `validate` is defined.
+## Public docs and release
 
-## Spec and public docs
-
-- Document the notation in the spec, in its own repository github.com/RANDSUM/notation-spec (served at https://notation.randsum.dev/): taxonomy table, priority table, syntax section, with conformance vectors and claim tests. That repository's `AGENTS.md` says how; it releases `@randsum/notation-spec`, and roller's `conformance` script checks roller against it once roller's devDependency is raised to that release.
-- Update `llms.txt` at the repo root if the public notation surface materially changes.
-- Update `plugins/randsum/skills/dice-rolling/references/NOTATION.md` and the quick reference in `plugins/randsum/skills/dice-rolling/SKILL.md`.
-- Run `bun run plugin:roller` so the plugin's `/roll` bundle picks up the modifier.
+- Update `llms.txt` at the repo root if the public notation surface changes, and `plugins/randsum/skills/dice-rolling/references/NOTATION.md` with the quick reference in `plugins/randsum/skills/dice-rolling/SKILL.md`.
+- Run `bun run plugin:roller` so the plugin's `/roll` bundle picks up the modifier, and bump the plugin's version.
 - Write a changeset by hand (`.changeset/<short-name>.md`; Releases in the root `AGENTS.md` shows the format) releasing `@randsum/roller`, `@randsum/games` and `@randsum/mcp`.
 
-## Verification (in order)
-
-Stop on any failure:
+## Verification
 
 ```bash
-bun run --filter @randsum/roller typecheck
-bun run lint                                # Biome, whole repo
-bun run --filter @randsum/roller test
-bun run --filter @randsum/roller size       # tokenize-isolation gate
-bun run --filter @randsum/games gen:check   # codegen drift sanity
-```
-
-Then the full monorepo gate before committing:
-
-```bash
-bun run check
+bun run --filter @randsum/roller check      # build, typecheck, tests, conformance, lexicon
+bun run --filter @randsum/roller size
+bun run lint
+bun run check                               # the whole repo, before pushing
 ```
 
 ## Common traps
 
-- **`size` fails on `dist/tokenize.js`** — the schema is pulling in behavior or docs. Keep behavior in `modifiers/<name>.ts` and docs in `packages/roller/src/docs/modifierDocData.ts`.
-- **`modifierDocSync.test.ts` fails** — the docs group is missing, out of priority order, its first entry's category differs from the schema's, or the hard-coded counts were not bumped.
-- **`gen:check` drift after touching modifier types** — run `bun run --filter @randsum/games gen` and commit the regenerated files.
-- **`exactOptionalPropertyTypes`** — when copying options into a result object, assign conditionally (`if (x !== undefined) out.x = x`) rather than spreading `undefined`. See `notation/definitions/drop.ts`.
-- **`noUncheckedIndexedAccess`** — regex match groups may be undefined; narrow with `if (match?.[1])`.
+- **`lexicon:check` fails**: `src/core/lexicon.generated.ts` is stale; regenerate it, never edit it.
+- **`size` grows**: the tokenize entry carries every module's text, so a large table or doc data in a module shows there. Doc data stays in `src/docs/modifierDocData.ts`.
+- **`exactOptionalPropertyTypes`**: assign optional fields conditionally rather than spreading `undefined`.
+- **`noUncheckedIndexedAccess`**: index access may be `undefined`; narrow it.
 
 ## Commit
 

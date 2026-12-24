@@ -26,7 +26,8 @@ Architecture Decision Records for RANDSUM. Each ADR captures a single decision, 
 | #                                                   | Title                                                          | Status   |
 | --------------------------------------------------- | -------------------------------------------------------------- | -------- |
 | [006](./ADR-006-notation-scope-boundary.md)         | Notation scope boundary — single roll expressions only         | Accepted |
-| [007](./ADR-007-modifier-co-location.md)            | Modifier co-location into `src/modifiers/`                     | Accepted (amended) |
+| [007](./ADR-007-modifier-co-location.md)            | Modifier co-location into `src/modifiers/`                     | Superseded by ADR-020 |
+| [020](./ADR-020-spec-first-roller-core.md)          | A spec-first roller core                                       | Accepted |
 | [014](./ADR-014-modifier-category-taxonomy.md)      | Modifier category taxonomy and pipeline model                  | Accepted |
 
 ### Publishing and Build
@@ -63,7 +64,7 @@ Architecture Decision Records for RANDSUM. Each ADR captures a single decision, 
 Consult these ADRs before starting the related kind of task.
 
 - **Adding a new game package** — check [ADR-001](./ADR-001-unified-games-package.md) (single `@randsum/games` with subpath exports) and [ADR-002](./ADR-002-code-generation-from-json-specs.md) (never hand-write — extend the JSON schema and regenerate).
-- **Extending dice notation or adding a new modifier** — check [ADR-006](./ADR-006-notation-scope-boundary.md) (no multi-expression composition) and [ADR-014](./ADR-014-modifier-category-taxonomy.md) (pipeline model, category taxonomy). For modifier file layout and the tokenize-isolation invariant, [ADR-007](./ADR-007-modifier-co-location.md).
+- **Extending dice notation or adding a new modifier** — check [ADR-006](./ADR-006-notation-scope-boundary.md) (no multi-expression composition) and [ADR-014](./ADR-014-modifier-category-taxonomy.md) (pipeline model, category taxonomy). For the spec-first engine and modifier modules, [ADR-020](./ADR-020-spec-first-roller-core.md).
 - **Changing `roll()` input types** — [ADR-004](./ADR-004-literal-types-over-branded-types.md) established literal-type API. Branded types are rejected.
 - **Modifying the roller public API surface** — [ADR-009](./ADR-009-public-api-surface-reduction.md) limits the public symbols. Consult before adding exports.
 - **Adding CJS support or a `require` conditional export** — rejected by [ADR-008](./ADR-008-esm-only-package-output.md).

@@ -4,12 +4,11 @@ import type { NotationDoc } from './modifierDocs'
  * Static documentation for every modifier notation surface.
  *
  * This is **pure data** — no schema logic, no dice-pool behavior, no roll engine.
- * It is the single source the `./docs` subpath derives from. Keeping it separate
- * from the `notation/definitions` schemas is deliberate: the tokenize/validate/
- * parse path imports those schemas, and co-locating this heavy doc data on them
- * would leak it into `dist/tokenize.js`.
+ * It is the single source the `./docs` subpath derives from. Keeping it out of
+ * the modifier modules (`src/core/modifiers/`) is deliberate: the tokenize path
+ * imports their text, and this heavy doc data would come with it.
  *
- * Docs are grouped per modifier (mirroring RANDSUM_MODIFIERS). Most modifiers own
+ * Docs are grouped per modifier options key. Most modifiers own
  * a single surface; a few own several (`drop` → L/H/D{..}, `keep` → K/KL/KM,
  * `reroll` → R{..}/ro{..}, `explodeSequence` → !s{..}/!i/!r), and `count` owns
  * the whole count family (`#{..}`, `S{..}`, `F{..}`, `ms{..}`).
@@ -964,9 +963,9 @@ export const multiplyTotalDocs: readonly NotationDoc[] = [
 ]
 
 /**
- * Modifier name → its doc surface(s), keyed by the schema `name` and listed in
- * MODIFIER_SCHEMAS priority order (a test holds the two in step; importing the
- * schemas here would pull them into the docs bundle). A doc group's first entry
+ * Modifier options key → its doc surface(s), listed in the spec's priority
+ * order (`__tests__/docs/modifierDocSync.test.ts` holds it to the lexicon's
+ * priorities and each module's category). A doc group's first entry
  * is the modifier's primary surface (its category classifies the modifier).
  */
 export const MODIFIER_DOCS_BY_NAME: Readonly<Record<string, readonly NotationDoc[]>> = {
@@ -996,6 +995,6 @@ export const MODIFIER_DOCS_BY_NAME: Readonly<Record<string, readonly NotationDoc
   multiplyTotal: multiplyTotalDocs
 }
 
-/** All modifier docs, in MODIFIER_SCHEMAS priority order. */
+/** All modifier docs, in the spec's priority order. */
 export const MODIFIER_NOTATION_DOCS: readonly NotationDoc[] =
   Object.values(MODIFIER_DOCS_BY_NAME).flat()

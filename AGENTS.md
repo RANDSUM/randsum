@@ -32,7 +32,7 @@ bun run check                            # Repo gates, per-package build + typec
 bun run fix:all                          # Auto-fix lint + format issues (Biome)
 
 bun run --filter @randsum/roller test    # One package
-bun test packages/roller/__tests__/roll/roll.test.ts   # One test file
+bun test packages/roller/__tests__/core/surface.test.ts   # One test file
 bun run --filter @randsum/roller size    # Bundle size (size-limit); `bun run size` runs all
 bun run site:dev                         # Astro dev server (localhost:4321)
 bun run                                  # List every root script
@@ -89,7 +89,7 @@ Never run `npm publish` or `bun publish` yourself: npm would ship the literal `w
 ## Key Patterns
 
 - **Code-generated games**: each game is a `.randsum.json` spec compiled by `packages/games/codegen.ts` into `packages/games/src/<game>.generated.ts`. Edit the spec, then `bun run --filter @randsum/games gen`; never edit generated files.
-- **Modifier registry**: `MODIFIER_SCHEMAS` in `packages/roller/src/notation/definitions/index.ts` is the single source of truth for which modifiers exist. Modifiers run in the order written (an options object's key order), pool modifiers before total ones (RDN 0.10.0, Section 6.3). Each modifier is split into a schema (`src/notation/definitions/<mod>.ts`) and a behavior (`src/modifiers/<mod>.ts`). See `packages/roller/AGENTS.md`.
+- **Spec-first modifiers**: a modifier is defined in the RDN spec first (github.com/RANDSUM/notation-spec: rules, lexicon, conformance tests), then implemented here as one module in `packages/roller/src/core/modifiers/` (behavior, roll-record step, notation and description). Roller's lexer reads its tokens from the spec's lexicon. Modifiers run in the order written (an options object's key order), pool modifiers before total ones (RDN Section 6.3). See `packages/roller/AGENTS.md` and the `add-modifier` skill.
 - **Notation spec**: https://notation.randsum.dev/ is the formal specification (taxonomy, pipeline, conformance, syntax). It lives in its own repository, github.com/RANDSUM/notation-spec, with its conformance vectors, claims and the `rdn-conformance` runner; spec changes are made and released there as `@randsum/notation-spec`. This repo reads the published package: the site renders it, and roller's `conformance` script runs the runner against roller (`packages/roller/__tests__/spec/adapter/`).
 
 ```typescript
@@ -123,7 +123,7 @@ A failing step prints its own fix (`fail_text` in `lefthook.yml`). Do not `--no-
 - **Fresh tree**: `@randsum/*` resolve to `dist/`, so run `bun run build` before typecheck or tests; TS2307 or `Cannot find module '@randsum/roller'` means it has not run.
 - **Biome**: the common failures are the `no-let` plugin, `useImportType`, the `as unknown as T` plugin, and the site's design-token plugins (`no-raw-color`, `no-raw-type`, `no-raw-shape`, `no-uppercase-labels`, `no-decorative-gradient`), which reject raw design values outside `apps/site/src/styles/theme.css` (see `apps/site/AGENTS.md`).
 - **Types**: `isolatedDeclarations` wants explicit return types; `exactOptionalPropertyTypes` rejects assigning `undefined` to an optional property whose type lacks `| undefined`; `noUncheckedIndexedAccess` makes index access return `T | undefined`.
-- **Bundle size**: usually a heavy import leaked into an entry. For roller's `dist/tokenize.js`, see `packages/roller/AGENTS.md`.
+- **Bundle size**: usually a heavy import leaked into an entry. Roller's `dist/tokenize.js` carries the parser and every module's text, but no doc data.
 - **Codegen**: `bun run --filter @randsum/games gen:check` fails when a spec and its generated file disagree; regenerate with `gen`.
 
 ## Agent Docs
