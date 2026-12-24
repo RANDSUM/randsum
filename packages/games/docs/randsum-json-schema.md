@@ -784,6 +784,10 @@ and `effects` beside `result` (type `GameRollAnnouncement<'fear' | 'hope' | 'str
 - `${total}` in a headline is the roll's total.
 - Codegen requires an entry for every result the roll returns, and no others,
   so `announce` needs a roll whose results are a fixed set of names.
+- The subpath also exports `announce(saved, input?)` (`announce<Key>` for a named
+  roll): given a roll's stored `total` and `result`, and the target and
+  `effectsOff` inputs, it returns the same `headline`, `success`, `margin` and
+  `effects`, so an app can show a saved roll again. `roll()` calls it.
 
 ### 7.6 Conditional extra die (Daggerheart advantage/disadvantage)
 

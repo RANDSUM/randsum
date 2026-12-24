@@ -24,7 +24,13 @@ import {
   quoteString,
   toPascalCase
 } from './emitHelpers'
-import { announceTsType, emitAnnounceLines, validateAnnounce } from './emitAnnounce'
+import {
+  announceFunctionName,
+  announceTakesInput,
+  announceTsType,
+  emitAnnounceFunction,
+  validateAnnounce
+} from './emitAnnounce'
 import { buildDiceOptionsCode } from './emitModifiers'
 import { generateOutcomeLines, resultMappingLeafExpr, resultMappingLeafTsType } from './emitOutcome'
 
@@ -436,14 +442,18 @@ export function generateRollParts(
     parts.push(...body)
   } else {
     // The body returns the plain result from several places; run it as a closure
-    // and announce what it returned.
+    // and announce what it returned, as a saved roll is announced.
     parts.push(`  const base = ((): ${baseType} => {`)
     parts.push(...body.map(line => `  ${line}`))
     parts.push(`  })()`)
-    parts.push(...emitAnnounceLines(announce, optional))
+    const announceArgs = announceTakesInput(announce) ? 'base, input' : 'base'
+    parts.push(`  return { ...base, ...${announceFunctionName(key)}(${announceArgs}) }`)
   }
   parts.push(`}`)
   parts.push(``)
+  if (announce !== undefined) {
+    parts.push(...emitAnnounceFunction(announce, rollDef, key, prefixedResultName, specName))
+  }
 
   return parts
 }

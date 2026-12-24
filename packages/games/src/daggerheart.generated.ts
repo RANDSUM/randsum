@@ -40,7 +40,7 @@ export function roll(
     if (input?.modifier !== undefined) {
       validateFinite(input?.modifier, 'Daggerheart modifier')
       validateInteger(input?.modifier, 'Daggerheart modifier')
-      validateRange(input?.modifier, -30, 30, 'Daggerheart modifier')
+      validateRange(input?.modifier, -100, 100, 'Daggerheart modifier')
     }
     if (
       input?.rollingWith !== undefined &&
@@ -117,6 +117,47 @@ export function roll(
     if (hopeTotal > fearTotal) return { total, result: 'hope', rolls, details }
     return { total, result: 'fear', rolls, details }
   })()
+  return { ...base, ...announce(base, input) }
+}
+
+/** Announces a Daggerheart roll made earlier from its stored `total` and `result`: the headline, success, margin and effects `roll()` returned with it. */
+export function announce(
+  base: { readonly total: number; readonly result: DaggerheartRollResult },
+  input?: { difficulty?: number; reaction?: boolean }
+): GameRollAnnouncement<'fear' | 'hope' | 'stress'> {
+  if (
+    typeof base !== 'object' ||
+    base === null ||
+    typeof base.total !== 'number' ||
+    !Number.isFinite(base.total)
+  )
+    throw new SchemaError(
+      "Daggerheart announce() takes a roll's total and result, received: " + String(base),
+      'INVALID_INPUT_TYPE'
+    )
+  if (input !== undefined && (typeof input !== 'object' || input === null))
+    throw new SchemaError(
+      'Daggerheart announce() takes an input object, received: ' + String(input),
+      'INVALID_INPUT_TYPE'
+    )
+  if (input?.difficulty !== undefined) {
+    validateFinite(input?.difficulty, 'The Difficulty the total must meet; sets success and margin')
+    validateInteger(
+      input?.difficulty,
+      'The Difficulty the total must meet; sets success and margin'
+    )
+    validateRange(
+      input?.difficulty,
+      1,
+      100,
+      'The Difficulty the total must meet; sets success and margin'
+    )
+  }
+  if (input?.reaction !== undefined && typeof input.reaction !== 'boolean')
+    throw new SchemaError(
+      'Daggerheart reaction must be true or false, received: ' + String(input.reaction),
+      'INVALID_INPUT_TYPE'
+    )
   const target = input?.difficulty
   const met = target === undefined ? undefined : base.total >= target
   const margin = target === undefined ? undefined : base.total - target
@@ -125,7 +166,6 @@ export function roll(
     case 'critical_hope': {
       const success = met === undefined ? undefined : true
       return {
-        ...base,
         headline: `Critical Success!`,
         success,
         margin,
@@ -135,7 +175,6 @@ export function roll(
     case 'hope': {
       const success = met
       return {
-        ...base,
         headline:
           success === true
             ? `Success with Hope`
@@ -150,7 +189,6 @@ export function roll(
     case 'fear': {
       const success = met
       return {
-        ...base,
         headline:
           success === true
             ? `Success with Fear`
@@ -162,11 +200,16 @@ export function roll(
         effects: effectsOff ? {} : { fear: 1 }
       }
     }
+    default:
+      throw new SchemaError(
+        'Daggerheart announce() received an unknown result: ' + String(base.result as unknown),
+        'INVALID_INPUT_TYPE'
+      )
   }
 }
 
 export const inputs = {
-  modifier: { type: 'integer', minimum: -30, maximum: 30, default: 0 },
+  modifier: { type: 'integer', minimum: -100, maximum: 100, default: 0 },
   amplifyHope: { type: 'boolean', default: false },
   amplifyFear: { type: 'boolean', default: false },
   rollingWith: { type: 'string', enum: ['Advantage', 'Disadvantage'], optional: true },

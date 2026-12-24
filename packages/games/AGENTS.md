@@ -47,7 +47,7 @@ Build output: `dist/<shortcode>.generated.js` + `.d.ts` per game. With `--check`
 
 Codegen never touches the network, and running `gen` twice in a row leaves the tree clean.
 
-Generated files import from `@randsum/roller/roll` and `@randsum/roller/validate`. Each exports a typed `roll()` function, a game-specific result type (e.g. `BladesRollResult`), the `SchemaError` value, an `inputs` const holding the spec's `roll.inputs` declarations verbatim (the bot and MCP read ranges and enums from it), and re-exports the types `GameRollResult`, `RollRecord`, `SchemaErrorCode`. A `remoteTableLookup` game (salvageunion) ships no table data: its `roll()` takes `{ ...inputs, tables }`, and it also exports `TABLES_URL`, `loadTables(fetchImpl?)`, `tableNames()` and the `RemoteTable` / `TablesFetch` types.
+Generated files import from `@randsum/roller/roll` and `@randsum/roller/validate`. Each exports a typed `roll()` function, a game-specific result type (e.g. `BladesRollResult`), the `SchemaError` value, an `inputs` const holding the spec's `roll.inputs` declarations verbatim (the bot and MCP read ranges and enums from it), and re-exports the types `GameRollResult`, `RollRecord`, `SchemaErrorCode`. A roll with an `announce` block also exports `announce()` (`announce<Key>` for a named roll), which announces a saved roll from its `total` and `result`; `roll()` calls it. A `remoteTableLookup` game (salvageunion) ships no table data: its `roll()` takes `{ ...inputs, tables }`, and it also exports `TABLES_URL`, `loadTables(fetchImpl?)`, `tableNames()` and the `RemoteTable` / `TablesFetch` types.
 
 ## Adding a New Game
 

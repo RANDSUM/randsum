@@ -174,7 +174,7 @@ A Daggerheart-style mechanic: roll Hope (d12) vs Fear (d12), compare highest to 
 
   "roll": {
     "inputs": {
-      "modifier": { "type": "integer", "minimum": -30, "maximum": 30, "default": 0 },
+      "modifier": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
       "amplifyHope": { "type": "boolean", "default": false },
       "amplifyFear": { "type": "boolean", "default": false },
       "rollingWith": {
