@@ -484,7 +484,7 @@
     },
     {
       "path": "dist/roll-steps.js",
-      "limit": "22.7 KB"
+      "limit": "22.9 KB"
     },
     {
       "path": "dist/roller-state.js",
@@ -572,11 +572,11 @@
     },
     {
       "path": "dist/vue/game-card.js",
-      "limit": "23.75 KB"
+      "limit": "23.95 KB"
     },
     {
       "path": "dist/react/scope.js",
-      "limit": "27.45 KB"
+      "limit": "27.65 KB"
     },
     {
       "path": "dist/vue/scope.js",

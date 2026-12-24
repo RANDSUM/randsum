@@ -494,7 +494,9 @@ describe('notationToOptions', () => {
       '4d6+1sa',
       '1d20+5x2+1d6',
       '5d10cs>=7*2df<2',
-      '4d10dl1min3+2max8'
+      '4d10dl1min3+2max8',
+      '4d6+2ms{3}',
+      '4d6+2ms5'
     ])('%s is rejected: arithmetic comes last', notation => {
       expect(() => notationToOptions(notation)).toThrow(/comes after arithmetic/)
     })
