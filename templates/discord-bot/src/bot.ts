@@ -19,10 +19,10 @@ import { notation as toNotation } from '@randsum/roller/validate'
 /** The line at the bottom of every reply. */
 export const FOOTER = 'Dice by RANDSUM'
 
-// What fits in one Discord message: seven pools come to 37 of its 40
-// components. The draw cap stops exploding and rerolled
-// dice from running away.
-const LIMITS = { maxTotalDice: 100, maxPools: 7, maxSides: 10_000 } as const
+// What fits in one Discord message: seven containers come to 37 of its 40
+// components, so six pools and the workings' container. The draw cap stops
+// exploding and rerolled dice from running away.
+const LIMITS = { maxTotalDice: 100, maxPools: 6, maxSides: 10_000 } as const
 const MAX_DRAWS = 1000
 
 const rollCommand: Command = {
