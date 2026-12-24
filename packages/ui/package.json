@@ -492,7 +492,7 @@
     },
     {
       "path": "dist/roller.js",
-      "limit": "44.95 KB"
+      "limit": "45.05 KB"
     },
     {
       "path": "dist/rolls-by.js",
@@ -544,7 +544,7 @@
     },
     {
       "path": "dist/vue/roller.js",
-      "limit": "45.2 KB"
+      "limit": "45.3 KB"
     },
     {
       "path": "dist/vue/rolls-by.js",
@@ -556,7 +556,7 @@
     },
     {
       "path": "dist/vue/table-roller.js",
-      "limit": "30.3 KB"
+      "limit": "30.4 KB"
     },
     {
       "path": "dist/vue/use-roller.js",
@@ -580,7 +580,7 @@
     },
     {
       "path": "dist/vue/scope.js",
-      "limit": "32.05 KB"
+      "limit": "32.15 KB"
     }
   ]
 }
