@@ -1,7 +1,7 @@
 import type { RandomFn, RollArgument, RollConfig, RollerRollResult } from '../types'
-import { RollError, ValidationError } from '../errors'
+import { RollError } from '../errors'
 import { MAX_TOTAL_ROLLS, validateTotalRolls } from '../lib/utils/validation'
-import { parseArguments } from './parseArguments'
+import { parseArguments, validateStringFacesAlone } from './parseArguments'
 import { assertExact, executeRollPipeline } from './pipeline'
 
 /**
@@ -135,25 +135,9 @@ export function roll<T = string>(
   const parameters = rollArgs.flatMap((arg, index) => parseArguments(arg, index + 1))
   // The dice of every argument, pool and repeat count towards one bound (RDN 9.4).
   validateTotalRolls(parameters.map(parameter => parameter.quantity))
+  validateStringFacesAlone(parameters)
   const randomFn = boundedRandom(config?.randomFn ?? Math.random)
   const rolls = parameters.map(parameter => executeRollPipeline(parameter, randomFn))
-
-  // A custom-faced pool (string faces, e.g. d{H,T}) has no numeric contribution.
-  // Summing it alongside numeric pools would silently produce a total that is
-  // indistinguishable from a genuine zero, so reject the mix outright.
-  const hasStringFaces =
-    rolls.length > 1 &&
-    rolls.some(
-      r =>
-        r.customResults !== undefined &&
-        r.parameters.faces !== undefined &&
-        r.parameters.numericFaces === undefined
-    )
-  if (hasStringFaces) {
-    throw new ValidationError(
-      'Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.'
-    )
-  }
 
   const total = rolls.reduce((acc, cur) => {
     const factor = cur.parameters.arithmetic === 'subtract' ? -1 : 1

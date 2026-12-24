@@ -2871,7 +2871,15 @@ function notationOptionsToParams(argument, allOptions, position) {
     validateMaxSides(options.sides);
   }
   validateTotalRolls(allOptions.map((options) => options.quantity));
-  return allOptions.map((options, index) => optionsToParams(options, argument, position, index));
+  const params = allOptions.map((options, index) => optionsToParams(options, argument, position, index));
+  validateStringFacesAlone(params);
+  return params;
+}
+function validateStringFacesAlone(params) {
+  const stringFaces = params.some((p) => p.faces !== undefined && p.numericFaces === undefined);
+  if (params.length > 1 && stringFaces) {
+    throw new ValidationError("Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.");
+  }
 }
 function parseArguments(argument, position) {
   if (typeof argument === "string") {
@@ -2987,12 +2995,9 @@ function roll(...args) {
   const rollArgs = hasConfig ? args.slice(0, -1) : args;
   const parameters = rollArgs.flatMap((arg, index) => parseArguments(arg, index + 1));
   validateTotalRolls(parameters.map((parameter) => parameter.quantity));
+  validateStringFacesAlone(parameters);
   const randomFn = boundedRandom(config?.randomFn ?? Math.random);
   const rolls = parameters.map((parameter) => executeRollPipeline(parameter, randomFn));
-  const hasStringFaces = rolls.length > 1 && rolls.some((r) => r.customResults !== undefined && r.parameters.faces !== undefined && r.parameters.numericFaces === undefined);
-  if (hasStringFaces) {
-    throw new ValidationError("Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.");
-  }
   const total = rolls.reduce((acc, cur) => {
     const factor = cur.parameters.arithmetic === "subtract" ? -1 : 1;
     return acc + cur.total * factor;

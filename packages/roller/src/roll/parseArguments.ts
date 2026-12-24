@@ -285,9 +285,25 @@ export function notationOptionsToParams<T>(
     validateMaxSides(options.sides)
   }
   validateTotalRolls(allOptions.map(options => options.quantity))
-  return allOptions.map((options, index) =>
+  const params = allOptions.map((options, index) =>
     optionsToParams<T>(options, argument as RollArgument<T>, position, index)
   )
+  validateStringFacesAlone(params)
+  return params
+}
+
+/**
+ * Reject string faces (`d{H,T}`) beside any other pool, a repeat included: such a
+ * pool has no numeric total, so a summed result would read as a genuine zero.
+ * Checked before rolling, so `validateNotation` reports what `roll()` refuses.
+ */
+export function validateStringFacesAlone<T>(params: readonly RollParams<T>[]): void {
+  const stringFaces = params.some(p => p.faces !== undefined && p.numericFaces === undefined)
+  if (params.length > 1 && stringFaces) {
+    throw new ValidationError(
+      'Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.'
+    )
+  }
 }
 
 /**
