@@ -86,7 +86,7 @@ Releases are automated via [changesets](https://github.com/changesets/changesets
 
 **`workspace:~` warning:** never run a bare `npm publish` from a package directory. npm ships the literal `workspace:~` string, which consumers cannot resolve. Publishing always goes through `scripts/publish.ts`.
 
-**Local fallback (rare):** `bun scripts/publish.ts --otp=<CODE>` (the npm account has 2FA set to `auth-and-writes`), optionally with `--dry-run`. Local runs omit `--provenance`. Publish order is fixed in the script: `@randsum/roller` → `@randsum/games` → `@randsum/mcp` → `@randsum/ui` → `@randsum/discord` → `@randsum/notation-spec`.
+**Local fallback (rare):** `bun scripts/publish.ts --otp=<CODE>` (the npm account has 2FA set to `auth-and-writes`), optionally with `--dry-run`. Local runs omit `--provenance`. Publish order is fixed in the script: `@randsum/roller` → `@randsum/games` → `@randsum/mcp` → `@randsum/ui` → `@randsum/discord`. `@randsum/notation-spec` is released from its own repository, github.com/RANDSUM/notation-spec.
 
 ### Versioning
 

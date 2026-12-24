@@ -1,21 +1,26 @@
 /**
  * Tests for the spec's claims about conformance (Section 10) and the vectors
- * (Section 11.3). Each title cites the claim ids it checks; the claim registry
- * and the coverage test that reads these citations live in
- * packages/roller/__tests__/spec/.
+ * (Section 11.3), checked against @randsum/notation-spec's published vectors,
+ * runner and schema with roller's own adapter. Each title cites the claim ids it
+ * checks; ../coverage.test.ts reads the citations.
  */
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { evaluate } from '../examples/randsum-roller/evaluate'
-import { LEVELS, levelsOf } from '../src/levels'
-import { badgeMarkdown, judge, requestFor, runConformance } from '../src/runner'
-import type { ConformanceFile, ConformanceVector } from '../src/types'
-import schema from '../schema/conformance.schema.json'
-import file from '../vectors/v0.11.0.json'
+import type { ConformanceFile, ConformanceVector } from '@randsum/notation-spec'
+import {
+  LEVELS,
+  badgeMarkdown,
+  judge,
+  levelsOf,
+  requestFor,
+  runConformance
+} from '@randsum/notation-spec'
+import schema from '@randsum/notation-spec/schema/conformance.schema.json'
+import file from '@randsum/notation-spec/vectors/v0.11.0.json'
+import { evaluate } from '../adapter/evaluate'
+import { specText } from '../claims/registry'
 
 const FILE = file as ConformanceFile
-const SPEC = readFileSync(join(import.meta.dir, '../spec/v0.11.0.md'), 'utf8')
+const SPEC = specText('v0.11.0')
 const vector = (id: number): ConformanceVector => {
   const found = FILE.vectors.find(v => v.id === id)
   if (found === undefined) throw new Error(`no vector ${id}`)

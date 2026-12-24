@@ -54,7 +54,7 @@
         "@astrojs/react": "7.1.10",
         "@astrojs/starlight": "0.43.3",
         "@randsum/games": "workspace:~",
-        "@randsum/notation-spec": "workspace:~",
+        "@randsum/notation-spec": "0.4.0",
         "@randsum/roller": "workspace:~",
         "@randsum/ui": "workspace:~",
         "@stackblitz/sdk": "~1.11.1",
@@ -91,7 +91,7 @@
     },
     "packages/discord": {
       "name": "@randsum/discord",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "dependencies": {
         "@discordjs/builders": "1.15.0",
         "@randsum/roller": "workspace:~",
@@ -104,7 +104,7 @@
     },
     "packages/games": {
       "name": "@randsum/games",
-      "version": "7.1.1",
+      "version": "8.0.0",
       "dependencies": {
         "@randsum/roller": "workspace:~",
       },
@@ -115,7 +115,7 @@
     },
     "packages/mcp": {
       "name": "@randsum/mcp",
-      "version": "4.0.2",
+      "version": "5.0.0",
       "bin": {
         "randsum-mcp": "dist/index.js",
       },
@@ -129,26 +129,17 @@
         "@randsum/ui": "workspace:~",
       },
     },
-    "packages/notation-spec": {
-      "name": "@randsum/notation-spec",
-      "version": "0.3.2",
-      "bin": {
-        "rdn-conformance": "dist/cli.js",
-      },
-      "devDependencies": {
-        "@randsum/roller": "workspace:~",
-      },
-    },
     "packages/roller": {
       "name": "@randsum/roller",
-      "version": "7.1.1",
+      "version": "8.0.0",
       "devDependencies": {
+        "@randsum/notation-spec": "0.4.0",
         "fast-check": "catalog:",
       },
     },
     "packages/ui": {
       "name": "@randsum/ui",
-      "version": "0.9.2",
+      "version": "0.9.3",
       "dependencies": {
         "@randsum/games": "workspace:~",
         "@randsum/roller": "workspace:~",
@@ -773,7 +764,7 @@
 
     "@randsum/mcp": ["@randsum/mcp@workspace:packages/mcp"],
 
-    "@randsum/notation-spec": ["@randsum/notation-spec@workspace:packages/notation-spec"],
+    "@randsum/notation-spec": ["@randsum/notation-spec@0.4.0", "", { "bin": { "rdn-conformance": "dist/cli.js" } }, "sha512-BLVByURfkUXsPk51o7+3msHECBsvBLLNe87fJAJQyP8z2RoseN8TvpTFI0HjyeudAAm89jTFRWx2X7WbxxeNZA=="],
 
     "@randsum/roller": ["@randsum/roller@workspace:packages/roller"],
 

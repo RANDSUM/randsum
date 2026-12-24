@@ -14,7 +14,7 @@ It documents how each surface is hosted, deployed, rolled back, and recovered.
 | Roller app         | `apps/site` (`--mode app`, static)              | **Cloudflare**      | green CI on `main`       | app.randsum.dev       |
 | REST API + MCP     | `apps/api`                                      | **Cloudflare**      | green CI on `main`       | api.randsum.dev       |
 | Discord bot        | `apps/discord-bot`                              | **Cloudflare**      | green CI on `main`       | bot.randsum.dev       |
-| npm packages       | `packages/roller`, `games`, `mcp`, `ui`, `discord`, `notation-spec` | npm registry | changesets on merge | npmjs.com/org/randsum |
+| npm packages       | `packages/roller`, `games`, `mcp`, `ui`, `discord` | npm registry | changesets on merge | npmjs.com/org/randsum |
 
 DNS and registration for `randsum.dev` are both on Cloudflare (nameservers
 `davina`/`rajeev`.ns.cloudflare.com), and every Cloudflare surface above
@@ -75,8 +75,7 @@ also writes the notation spec (`dist-notation/`) and the Roller app
   last successful deploy, so a cancelled or failed deploy has its changes
   carried by the next one. To roll back on purpose, use the rollback commands
   below.
-- Workflow credentials (`CLOUDFLARE_API_TOKEN`, `DISCORD_TOKEN`,
-  `NOTATION_SPEC_PUSH_TOKEN`) live in the `randsum` 1Password
+- Workflow credentials (`CLOUDFLARE_API_TOKEN`, `DISCORD_TOKEN`) live in the `randsum` 1Password
   Environment. GitHub holds only the org secret `OP_SERVICE_ACCOUNT_TOKEN` (the
   `randsum-ci` service account, read-only on that Environment) and the org
   variable `OP_ENVIRONMENT_ID`; `.github/actions/op-env` loads the values into a
@@ -395,7 +394,6 @@ names and recovery details stay in 1Password, never in this public repo.
 | Credential | Make a new one | Prove it | Then |
 | --- | --- | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard → My Profile → API Tokens, with the same permissions as the current token | Re-run one surface's job in the latest **Deploy (Cloudflare)** run | Delete the old token |
-| `NOTATION_SPEC_PUSH_TOKEN` | GitHub → Settings → Developer settings → Fine-grained tokens: `RANDSUM/notation-spec` only, Contents read and write | `gh workflow run sync-notation-spec.yml --ref main` | Revoke the old token. It expires, so note the date in 1Password |
 | `OP_SERVICE_ACCOUNT_TOKEN` | 1Password → Developer → Service accounts: rotate `randsum-ci`, read-only on this Environment | Update the GitHub organization secret, then re-run a deploy job | Let the old token expire |
 | `DISCORD_TOKEN` | See [Token rotation](#token-rotation-discord_token): a reset revokes the old one at once | Re-run the `commands` job | Nothing |
 
@@ -403,7 +401,7 @@ npm needs no token: packages publish through Trusted Publishing.
 
 ---
 
-## npm packages (roller, games, mcp, ui, discord, notation-spec)
+## npm packages (roller, games, mcp, ui, discord)
 
 Publishing is automated by changesets and npm Trusted Publishing. The flow, the local
 fallback and the `workspace:~` rule are in the Releases section of `CONTRIBUTING.md`.

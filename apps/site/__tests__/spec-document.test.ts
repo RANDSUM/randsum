@@ -10,7 +10,7 @@ import { specHtml } from '../src/spec/specHtml'
 const siteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const theme = fs.readFileSync(path.join(siteDir, 'src/styles/theme.css'), 'utf-8')
 const spec = fs.readFileSync(
-  path.join(siteDir, '../../packages/notation-spec/spec/v0.11.0.md'),
+  fileURLToPath(import.meta.resolve('@randsum/notation-spec/spec/v0.11.0.md')),
   'utf-8'
 )
 

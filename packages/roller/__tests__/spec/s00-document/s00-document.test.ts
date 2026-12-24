@@ -6,19 +6,15 @@
  * points to exists, a reference it lists is cited.
  */
 import { describe, expect, spyOn, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { roll } from '../../../src/roll'
 import type { DiceNotation } from '../../../src'
 import { createSeededRandom } from '../../../src/random'
 import { RANDSUM_MODIFIERS } from '../../../src/modifiers'
 import { isDiceNotation } from '../../../src/validate'
+import { specText } from '../claims/registry'
 import { expectAccepted, expectRejected, expectSameRoll, rolled, rolledAtRandom } from '../support'
 
-const SPEC = readFileSync(
-  join(import.meta.dir, '../../../../notation-spec/spec/v0.11.0.md'),
-  'utf8'
-)
+const SPEC = specText('v0.11.0')
 const FRONT = /^---\n([\s\S]*?)\n---/.exec(SPEC)?.[1] ?? ''
 const VERSION = /^version: (.+)$/m.exec(FRONT)?.[1] ?? ''
 const BODY = SPEC.slice(SPEC.indexOf('## Abstract'))
@@ -73,9 +69,7 @@ describe('Abstract and status', () => {
     expect(VERSION).toBe('0.11.0')
     expect(SPEC).toContain(`**This version:** https://notation.randsum.dev/v/${VERSION}/`)
     expect(SPEC).toContain('**Latest version:** https://notation.randsum.dev/')
-    expect(
-      readFileSync(join(import.meta.dir, '../../../../notation-spec/spec/v0.9.0.md'), 'utf8')
-    ).toMatch(/version: 0\.9\.0/)
+    expect(specText('v0.9.0')).toMatch(/version: 0\.9\.0/)
   })
 
   test('[status#4] [status#5] [status#6] a draft community specification, not on the Standards Track', () => {

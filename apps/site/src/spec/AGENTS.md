@@ -20,8 +20,9 @@ imported only by `SpecLayout`, since its resets are global to the page.
   `apps/site/src/spec/urls.ts`. Never write `/spec/` into a spec page's links, and never a
   bare `/` for a site page: neither exists on the spec's host.
   `apps/site/__tests__/spec-build.test.ts` checks the built output.
-- Versions live in `packages/notation-spec/spec/` (the `specs` collection's glob
-  loader reads that directory; the package is the spec's source of truth). `v0.9.0.md`
+- Versions come from the `@randsum/notation-spec` package's `spec/` (the `specs`
+  collection's glob loader reads it from `node_modules`; the spec's source of truth is
+  github.com/RANDSUM/notation-spec, so a spec change lands here by raising the version). `v0.9.0.md`
   has ID `0.9.0` and is served at `/v/0.9.0/`; `/` renders the latest
   inline, not as a redirect (ADR-016). Both name `https://notation.randsum.dev/` as
   canonical, only `/` opts into the Pagefind index, and the spec host's
@@ -47,6 +48,6 @@ imported only by `SpecLayout`, since its resets are global to the page.
   `--sl-color-*` names; `spec.css` maps them onto the spec's tokens.
 - The theme script shares Starlight's `starlight-theme` key, but localStorage is
   per host, so the spec's host keeps its own choice.
-- Conformance vectors: `packages/notation-spec/vectors/v0.9.0.json` is the
+- Conformance vectors: the package's `vectors/v<version>.json` are the
   source of truth. `apps/site/src/pages/spec/conformance/[file].ts` serves it verbatim at
   `/conformance/v0.9.0.json`, with its schema at `/conformance/conformance.schema.json`.

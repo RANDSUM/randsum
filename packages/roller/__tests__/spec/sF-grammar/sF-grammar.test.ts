@@ -3,14 +3,10 @@
  * rule derives (accepted) and notations it does not (rejected).
  */
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { specText } from '../claims/registry'
 import { expectAccepted, expectRejected, expectSameRoll, rolled } from '../support'
 
-const SPEC = readFileSync(
-  join(import.meta.dir, '../../../../notation-spec/spec/v0.11.0.md'),
-  'utf8'
-)
+const SPEC = specText('v0.11.0')
 const ABNF = SPEC.slice(SPEC.indexOf('```abnf'), SPEC.indexOf('```', SPEC.indexOf('```abnf') + 3))
 
 /** [claims, notations the rule derives, notations it does not]. */

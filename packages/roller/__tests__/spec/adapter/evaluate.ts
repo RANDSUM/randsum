@@ -1,10 +1,11 @@
-// The reference adapter's logic: answer one RDN conformance request with
-// @randsum/roller, replaying the request's die values through createReplayRandom.
-// adapter.ts wraps it in the stdio protocol; the package's tests call it directly.
-import { type DiceNotation, roll } from '@randsum/roller'
-import type { RandomFn } from '@randsum/roller'
-import { createReplayRandom } from '@randsum/roller/random'
-import type { AdapterResponse, VectorRequest } from '../../src/runner'
+// Roller's RDN conformance adapter: answer one conformance request with roll(),
+// replaying the request's die values through createReplayRandom. adapter.ts wraps
+// it in the stdio protocol for `rdn-conformance` (from @randsum/notation-spec,
+// the spec's own repository); the spec tests call it directly.
+import type { AdapterResponse, VectorRequest } from '@randsum/notation-spec'
+import type { DiceNotation, RandomFn } from '../../../src'
+import { createReplayRandom } from '../../../src/random'
+import { roll } from '../../../src/roll'
 
 /**
  * The request's die values as one queue, in the order they are drawn (spec
