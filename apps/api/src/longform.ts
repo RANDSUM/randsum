@@ -1,5 +1,7 @@
-import { notationToOptions, optionsToNotation } from '@randsum/roller'
+import { optionsToNotation, validateNotation } from '@randsum/roller'
 import type { RollOptions } from '@randsum/roller'
+
+const ARITHMETIC = ['plus', 'minus', 'multiply', 'integerDivide', 'modulo', 'multiplyTotal']
 
 /**
  * The long form of a roll: `roll()`'s options object (`sides`, `quantity`,
@@ -86,9 +88,14 @@ export function longformToNotation(
 
   try {
     const notation = optionsToNotation(options)
-    const kept = new Set(
-      notationToOptions(notation).flatMap(parsed => Object.keys(parsed.modifiers ?? {}))
-    )
+    const validated = validateNotation(notation)
+    if (!validated.valid) return { error: `Invalid long-form roll: ${validated.error.message}` }
+    // Arithmetic that runs in key order is written with parentheses (`(1d6+3)*2`),
+    // which the dice's own options leave out: it was kept in the expression.
+    const kept = new Set([
+      ...validated.options.flatMap(parsed => Object.keys(parsed.modifiers ?? {})),
+      ...(validated.expression !== undefined ? ARITHMETIC : [])
+    ])
     const lost = asked.find(name => !kept.has(name))
     if (lost !== undefined) return { error: `Unknown or unusable modifier "${lost}".` }
     return { notation }

@@ -118,6 +118,13 @@ describe('long form', () => {
       status: 400,
       body: { error: 'Unknown or unusable modifier "bogus".' }
     })
+    expect(
+      (await get('/v1/validate', { sides: '6', 'modifiers.plus': '3', 'modifiers.multiply': '2' }))
+        .body
+    ).toMatchObject({ notation: '(1d6+3)*2', valid: true })
+    expect(
+      (await get('/v1/roll', { sides: '6', 'modifiers.plus': '3', 'modifiers.bogus': '2' })).status
+    ).toBe(400)
     expect((await get('/v1/roll', { quantity: '4' })).status).toBe(400)
     expect((await get('/v1/roll', { sides: 'banana' })).status).toBe(400)
     expect((await get('/v1/roll', { notation: '1d6', sides: '6' })).status).toBe(400)

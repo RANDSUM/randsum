@@ -2001,6 +2001,12 @@ function terms(node, sign, out) {
   const termSign = node.type === "negate" ? -sign : sign;
   if (!chain(unwrapped))
     return false;
+  const lead = factors[0];
+  if (lead?.node.type === "negate") {
+    factors[0] = { op: undefined, node: lead.node.operand };
+    out.push({ sign: -termSign, factors });
+    return true;
+  }
   out.push({ sign: termSign, factors });
   return true;
 }
@@ -2072,9 +2078,10 @@ function simplify(tree, diceCount) {
     return;
   if (pending.constant !== 0) {
     const added = folded.find((f) => f.sign === 1);
-    if (added === undefined)
+    const host = added ?? folded[0];
+    if (host === undefined)
       return;
-    added.plus += pending.constant;
+    host.plus += pending.constant * host.sign;
   }
   if (scale !== undefined && folded.length !== 1)
     return;

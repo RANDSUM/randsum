@@ -438,6 +438,13 @@ function terms(node: ExprNode, sign: 1 | -1, out: Term[]): boolean {
   const unwrapped = node.type === 'negate' ? node.operand : node
   const termSign = node.type === 'negate' ? (-sign as 1 | -1) : sign
   if (!chain(unwrapped)) return false
+  // A sign on the first factor negates the whole product (`-1d6*2`).
+  const lead = factors[0]
+  if (lead?.node.type === 'negate') {
+    factors[0] = { op: undefined, node: lead.node.operand }
+    out.push({ sign: -termSign as 1 | -1, factors })
+    return true
+  }
   out.push({ sign: termSign, factors })
   return true
 }
@@ -479,8 +486,7 @@ export function simplify(tree: ExprNode, diceCount: number): readonly FoldedDie[
     const constant = constantValue(term)
     if (constant !== undefined) {
       // A number joins the nearest added die expression before it, or the first
-      // one after it. Never a subtracted one: `-1d6-2` reads as -x-2, so a
-      // subtracted pool's own `+N` could not be written back as notation.
+      // one after it, so the record of a subtracted pool keeps plain notation.
       const last = folded.findLast(f => f.sign === 1)
       if (last === undefined) pending.constant += term.sign * constant
       else last.plus += term.sign * constant
@@ -517,10 +523,12 @@ export function simplify(tree: ExprNode, diceCount: number): readonly FoldedDie[
   }
   if (folded.length === 0 || folded.length !== diceCount) return undefined
   if (pending.constant !== 0) {
+    // With every die subtracted the numbers join the first one, inside its sign:
+    // `-1d4+2` is the pool -(1d4-2), which its notation writes with parentheses.
     const added = folded.find(f => f.sign === 1)
-    // With every die subtracted the numbers have no die to join: keep the tree.
-    if (added === undefined) return undefined
-    added.plus += pending.constant
+    const host = added ?? folded[0]
+    if (host === undefined) return undefined
+    host.plus += pending.constant * host.sign
   }
   if (scale !== undefined && folded.length !== 1) return undefined
   // The order the die expressions were written in.

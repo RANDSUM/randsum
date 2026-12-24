@@ -96,8 +96,8 @@ export type GeometricDieNotation = `${'g' | 'G'}${number}` | `${number}${'g' | '
  * `validateNotation` or `roll()` decides whether the rest is valid.
  */
 export type ExpressionNotation =
-  | `(${string}`
-  | `{${string}`
+  | `${'' | '+' | '-'}(${string}`
+  | `${'' | '+' | '-'}{${string}`
   | `${number}${'*' | '+' | '-' | '%' | '//'}${string}`
   | `${number | ''}${'d' | 'D'}${number}${'+' | '-' | '*' | '%' | '//'}${'(' | '{'}${string}`
 

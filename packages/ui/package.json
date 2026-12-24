@@ -356,7 +356,7 @@
   "size-limit": [
     {
       "path": "dist/check.js",
-      "limit": "19.15 KB"
+      "limit": "19.2 KB"
     },
     {
       "path": "dist/game-roll.js",
@@ -376,7 +376,7 @@
     },
     {
       "path": "dist/mcp-app.js",
-      "limit": "29.25 KB"
+      "limit": "29.3 KB"
     },
     {
       "path": "dist/native/key-pad.js",
@@ -392,7 +392,7 @@
     },
     {
       "path": "dist/native/readout.js",
-      "limit": "19 KB"
+      "limit": "19.05 KB"
     },
     {
       "path": "dist/native/roll-button.js",
@@ -400,7 +400,7 @@
     },
     {
       "path": "dist/native/roll-steps.js",
-      "limit": "18.2 KB"
+      "limit": "18.25 KB"
     },
     {
       "path": "dist/native/roller.js",
@@ -452,11 +452,11 @@
     },
     {
       "path": "dist/react/roll-steps.js",
-      "limit": "26.65 KB"
+      "limit": "26.7 KB"
     },
     {
       "path": "dist/react/roller.js",
-      "limit": "45.25 KB"
+      "limit": "45.35 KB"
     },
     {
       "path": "dist/react/rolls-by.js",
@@ -468,7 +468,7 @@
     },
     {
       "path": "dist/react/table-roller.js",
-      "limit": "30.25 KB"
+      "limit": "30.4 KB"
     },
     {
       "path": "dist/react/use-roller.js",
@@ -484,7 +484,7 @@
     },
     {
       "path": "dist/roll-steps.js",
-      "limit": "26.4 KB"
+      "limit": "26.5 KB"
     },
     {
       "path": "dist/roller-state.js",
@@ -516,7 +516,7 @@
     },
     {
       "path": "dist/timeline.js",
-      "limit": "14.5 KB"
+      "limit": "14.55 KB"
     },
     {
       "path": "dist/vue/key-pad.js",
@@ -532,7 +532,7 @@
     },
     {
       "path": "dist/vue/readout.js",
-      "limit": "27.15 KB"
+      "limit": "27.2 KB"
     },
     {
       "path": "dist/vue/roll-button.js",
@@ -560,7 +560,7 @@
     },
     {
       "path": "dist/vue/use-roller.js",
-      "limit": "21.6 KB"
+      "limit": "21.65 KB"
     },
     {
       "path": "dist/game-card.js",
@@ -568,15 +568,15 @@
     },
     {
       "path": "dist/react/game-card.js",
-      "limit": "27.55 KB"
+      "limit": "27.6 KB"
     },
     {
       "path": "dist/vue/game-card.js",
-      "limit": "27.4 KB"
+      "limit": "27.45 KB"
     },
     {
       "path": "dist/react/scope.js",
-      "limit": "32.15 KB"
+      "limit": "32.25 KB"
     },
     {
       "path": "dist/vue/scope.js",
