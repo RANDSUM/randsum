@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "@discordjs/builders": "1.15.0",
-    "@randsum/discord": "^0.4.3",
-    "@randsum/games": "^7.1.1",
-    "@randsum/roller": "^7.1.1"
+    "@randsum/discord": "^0.4.4",
+    "@randsum/games": "^8.0.0",
+    "@randsum/roller": "^8.0.0"
   },
   "devDependencies": {
     "@types/bun": "^1.3.0",
