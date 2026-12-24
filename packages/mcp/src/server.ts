@@ -3,7 +3,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { AVAILABLE_GAMES } from '@randsum/games'
 import type { GameShortcode } from '@randsum/games'
 import type { InputDeclaration } from '@randsum/games/schema'
-import type { RollRecord } from '@randsum/roller'
+import type { RollExpression, RollRecord } from '@randsum/roller'
 import { RandsumError } from '@randsum/roller/errors'
 import viewHtml from '@randsum/ui/mcp-app-page'
 import { z } from 'zod'
@@ -17,6 +17,8 @@ import { validateNotationInput } from './tools/validate'
 interface Produced {
   readonly value: Record<string, unknown>
   readonly records?: readonly RollRecord[]
+  /** How the records reach the total, for the view's workings */
+  readonly expressions?: readonly RollExpression[]
 }
 
 /**
@@ -45,11 +47,15 @@ async function toResultAsync(produce: () => Promise<Produced>): Promise<CallTool
   }
 }
 
-function success({ value, records }: Produced): CallToolResult {
+function success({ value, records, expressions }: Produced): CallToolResult {
+  const meta = {
+    ...(records === undefined ? {} : { [RECORDS_META_KEY]: records }),
+    ...(expressions === undefined ? {} : { [EXPRESSIONS_META_KEY]: expressions })
+  }
   return {
     content: [{ type: 'text', text: JSON.stringify(value) }],
     structuredContent: value,
-    ...(records === undefined ? {} : { _meta: { [RECORDS_META_KEY]: records } })
+    ...(Object.keys(meta).length === 0 ? {} : { _meta: meta })
   }
 }
 
@@ -200,6 +206,9 @@ const VIEW_MIME_TYPE = 'text/html;profile=mcp-app'
 /** The `_meta` key the view reads each roll's records from (matches @randsum/ui). */
 const RECORDS_META_KEY = 'randsum/records'
 
+/** The `_meta` key the view reads a roll's expressions from (matches @randsum/ui). */
+const EXPRESSIONS_META_KEY = 'randsum/expressions'
+
 /**
  * Points a tool at the view. `ui.resourceUri` is the spec's key;
  * `ui/resourceUri` is the flat key hosts from before the spec still read.
@@ -276,8 +285,8 @@ export function createServer(): McpServer {
     },
     input =>
       toResult(() => {
-        const { result, records } = rollNotationWithRecords(input)
-        return { value: { ...result }, records }
+        const { result, records, expressions } = rollNotationWithRecords(input)
+        return { value: { ...result }, records, expressions }
       })
   )
 

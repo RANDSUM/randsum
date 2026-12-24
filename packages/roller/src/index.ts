@@ -16,7 +16,14 @@ export type {
   ZeroBiasNotation
 } from './types/core'
 
-export type { RollParams, RollRecord, RollStep, RollerRollResult } from './types/results'
+export type {
+  RollExpression,
+  RollOperator,
+  RollParams,
+  RollRecord,
+  RollStep,
+  RollerRollResult
+} from './types/results'
 export type { ExplosionChain } from './types/modifiers'
 
 export type {

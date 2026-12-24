@@ -8,7 +8,7 @@
 // Dice always come from the server; the page never rolls on its own.
 import { css, html, LitElement, nothing } from 'lit'
 import type { CSSResultGroup, PropertyDeclarations, TemplateResult } from 'lit'
-import type { RollRecord } from '@randsum/roller'
+import type { RollExpression, RollRecord } from '@randsum/roller'
 import type { NotationCheck, RollResult } from './check'
 import { define, freshShadowRoot } from './internal/element'
 import { gameRollResult } from './internal/game-result'
@@ -23,6 +23,9 @@ export type { RollResult } from './check'
 /** Where the server puts each roll's records, for this view only. */
 export const RECORDS_META_KEY = 'randsum/records'
 
+/** Where the server puts a roll's expressions, which show how its records reach the total. */
+export const EXPRESSIONS_META_KEY = 'randsum/expressions'
+
 type Fields = Readonly<Record<string, unknown>>
 
 function isFields(value: unknown): value is Fields {
@@ -33,6 +36,13 @@ function isRecordList(value: unknown): value is readonly RollRecord[] {
   return (
     Array.isArray(value) &&
     value.every(item => isFields(item) && Array.isArray(item['initialRolls']))
+  )
+}
+
+function isExpressionList(value: unknown): value is readonly RollExpression[] {
+  return (
+    Array.isArray(value) &&
+    value.every(item => isFields(item) && typeof item['kind'] === 'string' && 'value' in item)
   )
 }
 
@@ -68,9 +78,11 @@ export function toRollResult(result: ToolResult): RollResult | null {
       ...(isFields(announcement['effects']) ? { effects: numbersOf(announcement['effects']) } : {})
     })
   }
+  const expressions = result._meta?.[EXPRESSIONS_META_KEY]
   return {
     total: data['total'],
     records: shown,
+    ...(isExpressionList(expressions) ? { expressions } : {}),
     notation: typeof data['notation'] === 'string' ? data['notation'] : '',
     description: typeof data['description'] === 'string' ? data['description'] : ''
   }

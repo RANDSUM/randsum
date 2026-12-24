@@ -426,6 +426,22 @@
   gap: 0.5rem;
 }
 
+/* How the pools reach the total, below them: one row per operation or pool
+   group, its notation, then its value */
+.rsui-workings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--_border);
+}
+
+.rsui-working-value {
+  color: var(--_ink);
+  font-weight: var(--_weight-semibold);
+  white-space: nowrap;
+}
+
 .rsui-pool-heading {
   display: flex;
   justify-content: space-between;

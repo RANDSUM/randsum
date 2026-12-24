@@ -1,6 +1,7 @@
 import type { Register } from 'claude-code'
 
 import { roll } from './roller.generated.js'
+import type { RollExpression, RollResult } from './roller.generated.js'
 
 /**
  * The randsum plugin's mod: `/roll <notation>` rolls with the real RANDSUM
@@ -27,6 +28,36 @@ export function parseArgs(args: string): readonly string[] {
 
 const list = (values: readonly unknown[]): string => values.join(', ')
 
+/**
+ * How the pools reach the total, where they cannot say it themselves: one
+ * line per operation or pool group (`(1d8+4)*2 = 20`, `{4d6,3d8}K [16, 13] keeps
+ * [16] = 16`). None for a plain sum, whose pools already add up to the total.
+ */
+export function workings(result: RollResult): readonly string[] {
+  const recorded = result.rolls.reduce((sum, r) => sum + r.appliedTotal, 0)
+  const grouped = (e: RollExpression): boolean =>
+    e.kind === 'group' ||
+    e.kind === 'parenthesis' ||
+    [e.operand, e.left, e.right, ...(e.members ?? [])].some(c => c !== undefined && grouped(c))
+  if (recorded === result.total && !result.expressions.some(grouped)) return []
+  const lines: string[] = []
+  const walk = (e: RollExpression): void => {
+    for (const child of [e.operand, e.left, e.right, ...(e.members ?? [])]) {
+      if (child !== undefined) walk(child)
+    }
+    if (e.kind === 'group') {
+      const initial = e.initial ?? []
+      const kept = e.steps?.at(-1)?.pool ?? initial
+      const keeps = kept.length === initial.length ? '' : ` keeps [${list(kept)}]`
+      lines.push(`${e.notation} [${list(initial)}]${keeps} = ${e.value}`)
+    } else if (e.kind === 'operation' || e.kind === 'negate' || e.kind === 'multiplyTotal') {
+      lines.push(`${e.notation} = ${e.value}`)
+    }
+  }
+  for (const e of result.expressions) walk(e)
+  return lines
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -50,6 +81,7 @@ export const register: Register = on => {
           ? `${record.notation} ${kept} from [${list(record.initialRolls)}]`
           : `${record.notation} ${kept}`
       })
+      groups.push(...workings(result))
       const line = `${asked} = ${result.total}`
       $.ui.status(`Last roll: ${line}`)
       return {

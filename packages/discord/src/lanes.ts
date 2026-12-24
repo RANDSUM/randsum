@@ -26,8 +26,8 @@
  * removed die's line is dashed (`╎`) down to the step that took it and it is
  * missing from Result; an explosion's dice are joined by plain arrows.
  */
-import type { RollRecord } from '@randsum/roller'
-import { lanesText } from '@randsum/ui/lanes-text'
+import type { RollExpression, RollRecord } from '@randsum/roller'
+import { lanesText, workingsText } from '@randsum/ui/lanes-text'
 import { timeline } from '@randsum/ui/timeline'
 
 /**
@@ -55,4 +55,18 @@ export function lanesOr(
   const [only, ...rest] = result.rolls
   if (only === undefined || rest.length > 0 || !timeline(only).changed) return fallback
   return renderLanes(only) ?? fallback
+}
+
+/**
+ * How a roll's pools reach its total, as a code block, where the lanes alone
+ * cannot show it: `(1d8+4)*2`, a pool group's Keep, `1d6*1d6`. Empty when the
+ * pools already show it. A dropped pool group member is in brackets.
+ */
+export function renderWorkings(result: {
+  readonly rolls: readonly RollRecord[]
+  /** `roll()` always has them; a result built by hand may not */
+  readonly expressions?: readonly RollExpression[]
+}): readonly string[] {
+  const lines = workingsText(result.rolls, result.expressions ?? [])
+  return lines === undefined ? [] : ['```', ...lines, '```']
 }

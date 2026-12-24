@@ -3,7 +3,8 @@ import { roll } from '@randsum/roller'
 import type { DiceNotation, RollRecord } from '@randsum/roller'
 import { render } from 'lit'
 import { rollSteps } from '../src/internal/parts/roll-steps'
-import { timeline } from '../src/internal/steps'
+import { timeline, workings } from '../src/internal/steps'
+import { workingsText } from '../src/lanes-text'
 
 /** A randomFn that rolls these faces, in order, on dice of `sides` */
 function faces(sides: number, values: readonly number[]): () => number {
@@ -236,4 +237,60 @@ test('a plain pool in a multi-pool roll is one framed row', () => {
   render(rollSteps([record('1d20', 20, [12]), record('1d6', 6, [4])]), host)
   const marks = [...host.querySelectorAll('.rsui-step')].map(s => s.getAttribute('data-step'))
   expect(marks).toEqual(['initial', 'initial'])
+})
+
+describe('lanes follow each die exactly', () => {
+  test('of two tied dice, the earlier one is the one dropped', () => {
+    const t = timeline(record('3d6L' as DiceNotation, 6, [1, 3, 1]))
+    expect(t.lanes.map(l => l.final)).toEqual([undefined, 3, 1])
+  })
+
+  test('a rerolled die changes in its own lane, beside a die with the same value', () => {
+    const t = timeline(record('3d6R{1}' as DiceNotation, 6, [1, 4, 1, 5, 6]))
+    expect(t.lanes.map(l => l.final)).toEqual([5, 4, 6])
+    expect(t.lanes[2]?.nodes.at(-1)).toMatchObject({ kind: 'changed', was: 1 })
+  })
+})
+
+describe('workings', () => {
+  const rolled = (notation: string, values: readonly number[], sides = 8) =>
+    roll(notation as DiceNotation, { randomFn: faces(sides, values) })
+
+  test('a plain sum needs none: its pools show how they add up', () => {
+    const result = rolled('4d6L+3', [1, 2, 3, 4], 6)
+    expect(workings(result.rolls, result.expressions)).toEqual([])
+  })
+
+  test('parentheses show each operation and its value', () => {
+    const result = rolled('(1d8+4)*2', [1])
+    expect(workings(result.rolls, result.expressions)).toEqual([
+      { notation: '1d8+4', label: 'Add 4', value: 5 },
+      { notation: '(1d8+4)*2', label: 'Multiply by 2', value: 10 }
+    ])
+  })
+
+  test('a pool group shows its members, the dropped one removed', () => {
+    const result = rolled('{1d8,1d8}K', [3, 7])
+    const [group] = workings(result.rolls, result.expressions)
+    expect(group?.members).toEqual([
+      { value: 3, kept: false },
+      { value: 7, kept: true }
+    ])
+    expect(group?.value).toBe(7)
+  })
+
+  test('the steps draw a workings row under the pools', () => {
+    const result = rolled('(1d8+4)*2', [1])
+    const host = document.createElement('div')
+    render(rollSteps(result.rolls, 'lanes', result.expressions), host)
+    const rows = [...host.querySelectorAll('.rsui-workings .rsui-step')].map(r =>
+      r.textContent?.replace(/\s+/g, ' ').trim()
+    )
+    expect(rows).toEqual(['1d8+4 = 5', '(1d8+4)*2 = 10'])
+  })
+
+  test('as text, a dropped group member is in brackets', () => {
+    const result = rolled('{1d8,1d8}K', [3, 7])
+    expect(workingsText(result.rolls, result.expressions)).toEqual(['{1d8,1d8}K  [3] 7  = 7'])
+  })
 })

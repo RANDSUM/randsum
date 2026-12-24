@@ -6,6 +6,7 @@ import {
   gameCommand,
   renderLanes,
   renderTrace,
+  renderWorkings,
   rollContainer
 } from '@randsum/discord'
 import type { Command } from '@randsum/discord'
@@ -43,11 +44,17 @@ const rollCommand: Command = {
     if (problem !== undefined) throw new RollError(problem)
     const result = roll(valid, { randomFn: cappedRandom(MAX_DRAWS) })
     const rerollId = encodeReroll('roll', { notation, hidden })
+    // How the pools reach the total, where they cannot show it themselves
+    const workings = renderWorkings(result)
+    const last = result.rolls.length - 1
     return result.rolls.map((record, index) =>
       rollContainer({
         accent: 0x5865f2,
         headline: `${record.notation}  = ${record.total}`,
-        body: renderLanes(record) ?? renderTrace(record),
+        body: [
+          ...(renderLanes(record) ?? renderTrace(record)),
+          ...(index === last ? workings : [])
+        ],
         footer: FOOTER,
         // One button rerolls the whole roll, and Discord refuses two with one id
         rerollId: index === 0 ? rerollId : undefined

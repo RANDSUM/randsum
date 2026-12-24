@@ -1,6 +1,6 @@
 // The steps of a roll worth showing, shared by the elements and the native
 // components. Not a public entry.
-import type { RollRecord, RollStep } from '@randsum/roller'
+import type { RollExpression, RollRecord, RollStep } from '@randsum/roller'
 import { MODIFIER_INKS } from './ink'
 import type { StepInk } from './ink'
 
@@ -92,24 +92,15 @@ interface Building {
   chained: boolean
 }
 
-/** Takes one of each of `values` out of `pool`, where it has one. */
-function without(pool: readonly number[], values: readonly number[]): number[] {
-  const left = [...pool]
-  for (const value of values) {
-    const at = left.indexOf(value)
-    if (at !== -1) left.splice(at, 1)
-  }
-  return left
-}
-
 /**
- * Follows each die through a roll's steps. The roller logs which values a
- * step removed and added, not which die, so dice pair up by value: two dice
- * showing the same number look the same, whichever one moved.
+ * Follows each die through a roll's steps. Each step records where every die
+ * of its pool was before it (`origins`), so a die keeps its lane exactly, even
+ * beside dice that show the same number.
  */
 export function timeline(record: RollRecord): Timeline {
   const lanes: Building[] = []
   const rows: TimelineRow[] = []
+  const state: { current: Building[] } = { current: [] }
   record.steps.forEach((step, row) => {
     const { modifier, notation, description: label } = step
     const ink = MODIFIER_INKS[modifier ?? ''] ?? 'plain'
@@ -119,70 +110,72 @@ export function timeline(record: RollRecord): Timeline {
     }
     rows.push({ notation, label, ink, modifier })
     if (row === 0) {
-      for (const value of step.unchanged) {
-        lanes.push({ nodes: [{ row, value, kind: 'rolled' }], value, alive: true, chained: false })
-      }
+      state.current = step.pool.map(value => {
+        const lane: Building = {
+          nodes: [{ row, value, kind: 'rolled' }],
+          value,
+          alive: true,
+          chained: false
+        }
+        lanes.push(lane)
+        return lane
+      })
       return
     }
-    const used = new Set<Building>()
-    const pick = (value: number): Building | undefined => {
-      const lane = lanes.find(l => l.alive && l.value === value && !used.has(l))
-      if (lane !== undefined) used.add(lane)
-      return lane
-    }
+    const before = state.current
     const born = (value: number, after: Building | undefined, chained: boolean): Building => {
       const lane: Building = { nodes: [{ row, value, kind: 'born' }], value, alive: true, chained }
       lanes.splice(after === undefined ? lanes.length : lanes.indexOf(after) + 1, 0, lane)
-      used.add(lane)
       return lane
     }
-    const change = (lane: Building, value: number, chain?: readonly number[]): void => {
-      lane.nodes.push({
-        row,
+    // An explosion's dice join the pool at its end, chain after chain, in the
+    // order of the dice that set them off; each is drawn beside its trigger
+    const chains = (step.explosions ?? []).filter(c => c.to === undefined)
+    const queue: { trigger: Building | undefined; first: boolean }[] = []
+    chains.reduce((from, c) => {
+      const at = before.findIndex((lane, i) => i >= from && lane.value === c.from)
+      const trigger = at === -1 ? undefined : before[at]
+      trigger?.nodes.push({ row, value: c.from, kind: 'trigger', exploded: c.rolls })
+      c.rolls.forEach((_, k) => queue.push({ trigger, first: k === 0 }))
+      return at === -1 ? from : at + 1
+    }, 0)
+    const compounds = (step.explosions ?? []).filter(c => c.to !== undefined)
+    const kept = new Set<number>()
+    const last: { lane: Building | undefined } = { lane: undefined }
+    state.current = step.pool.map((value, i) => {
+      const at = step.origins[i]
+      const lane = at === null || at === undefined ? undefined : before[at]
+      if (at !== null && at !== undefined && lane !== undefined) {
+        kept.add(at)
+        if (lane.value !== value) {
+          const k = compounds.findIndex(c => c.from === lane.value && c.to === value)
+          const chain = k === -1 ? undefined : compounds.splice(k, 1)[0]
+          lane.nodes.push({
+            row,
+            value,
+            kind: 'changed',
+            was: lane.value,
+            ...(chain === undefined ? {} : { chain: [chain.from, ...chain.rolls] })
+          })
+          lane.value = value
+        }
+        return lane
+      }
+      const source = queue.shift()
+      const after = source?.first === false ? last.lane : source?.trigger
+      const added = born(
         value,
-        kind: 'changed',
-        was: lane.value,
-        ...(chain === undefined ? {} : { chain })
-      })
-      lane.value = value
-    }
-    const replacements = step.replacements ?? []
-    const chains = step.explosions ?? []
-    const removed = without(step.removed, [
-      ...replacements.map(r => r.from),
-      ...chains.filter(c => c.to !== undefined).map(c => c.from)
-    ])
-    const added = without(step.added, [
-      ...replacements.map(r => r.to),
-      ...chains.flatMap(c => (c.to === undefined ? c.rolls : [c.to]))
-    ])
-    for (const r of replacements) {
-      const lane = pick(r.from)
-      if (lane === undefined) born(r.to, undefined, false)
-      else change(lane, r.to)
-    }
-    for (const c of chains) {
-      const lane = pick(c.from)
-      if (c.to !== undefined) {
-        if (lane === undefined) born(c.to, undefined, false)
-        else change(lane, c.to, [c.from, ...c.rolls])
-        continue
-      }
-      if (lane !== undefined) {
-        lane.nodes.push({ row, value: c.from, kind: 'trigger', exploded: c.rolls })
-      }
-      c.rolls.reduce<Building | undefined>(
-        (prev, value) => born(value, prev, prev !== undefined),
-        lane
+        after,
+        source !== undefined && (source.trigger !== undefined || !source.first)
       )
-    }
-    for (const value of removed) {
-      const lane = pick(value)
-      if (lane === undefined) continue
-      lane.nodes.push({ row, value, kind: 'removed' })
+      last.lane = added
+      return added
+    })
+    before.forEach((lane, i) => {
+      if (kept.has(i)) return
+      lane.nodes.push({ row, value: lane.value, kind: 'removed' })
       lane.alive = false
-    }
-    for (const value of added) born(value, undefined, false)
+    })
   })
   return {
     rows,
@@ -197,4 +190,104 @@ export function timeline(record: RollRecord): Timeline {
       rows.some(r => r.math !== undefined),
     total: record.total
   }
+}
+
+/**
+ * A line of a roll's workings: how the die expressions' totals combine, where
+ * the records alone cannot show it (parentheses, pool groups, dice times dice).
+ */
+export interface WorkingRow {
+  /** The part of the notation this line works out: `(1d8+4)*2`, `{4d6,3d8}K` */
+  readonly notation: string
+  /** What it does, in words */
+  readonly label: string
+  readonly value: number | null
+  /** On a pool group: its members' values, and whether each still counts */
+  readonly members?: readonly { readonly value: number; readonly kept: boolean }[]
+}
+
+function hasDice(e: RollExpression): boolean {
+  switch (e.kind) {
+    case 'dice':
+      return true
+    case 'number':
+      return false
+    case 'operation':
+      return hasDice(e.left) || hasDice(e.right)
+    case 'group':
+      return true
+    default:
+      return hasDice(e.operand)
+  }
+}
+
+/** Whether a tree is more than a signed sum of die expressions, each with its own arithmetic. */
+function structured(e: RollExpression): boolean {
+  switch (e.kind) {
+    case 'dice':
+    case 'number':
+      return false
+    case 'group':
+    case 'parenthesis':
+      return true
+    case 'operation':
+      if (e.operator !== '+' && e.operator !== '-' && hasDice(e.left) && hasDice(e.right))
+        return true
+      return structured(e.left) || structured(e.right)
+    default:
+      return structured(e.operand)
+  }
+}
+
+/** Which of a group's members its steps left: each step says where each survivor was. */
+function survivors(e: RollExpression & { readonly kind: 'group' }): boolean[] {
+  const positions = e.steps.reduce<(number | null)[]>(
+    (at, step) => step.origins.map(o => (o === null ? null : (at[o] ?? null))),
+    e.initial.map((_, i) => i)
+  )
+  return e.initial.map((_, i) => positions.includes(i))
+}
+
+/**
+ * The workings of a roll, or none when its records already show how they
+ * reach the total (a sum of die expressions, each with its own `+3` or `*2`).
+ */
+export function workings(
+  records: readonly RollRecord[],
+  expressions: readonly RollExpression[]
+): readonly WorkingRow[] {
+  const recorded = records.reduce((sum, r) => sum + r.appliedTotal, 0)
+  const total = expressions.reduce((sum, e) => sum + (e.value ?? 0), 0)
+  if (!expressions.some(structured) && recorded === total) return []
+  const rows: WorkingRow[] = []
+  const walk = (e: RollExpression): void => {
+    switch (e.kind) {
+      case 'dice':
+      case 'number':
+        return
+      case 'parenthesis':
+        walk(e.operand)
+        return
+      case 'operation':
+        walk(e.left)
+        walk(e.right)
+        break
+      case 'group': {
+        for (const m of e.members) walk(m)
+        const kept = survivors(e)
+        rows.push({
+          notation: e.notation,
+          label: [e.description ?? '', ...e.steps.map(s => s.description)].join(', '),
+          value: e.value,
+          members: e.initial.map((value, i) => ({ value, kept: kept[i] ?? false }))
+        })
+        return
+      }
+      default:
+        walk(e.operand)
+    }
+    rows.push({ notation: e.notation, label: e.description ?? e.notation, value: e.value })
+  }
+  for (const expression of expressions) walk(expression)
+  return rows
 }

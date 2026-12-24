@@ -54,7 +54,7 @@ export {
   rollContainer,
   TEXT_DISPLAY_LIMIT
 } from './view'
-export { lanesOr, renderLanes } from './lanes'
+export { lanesOr, renderLanes, renderWorkings } from './lanes'
 export { specRange, withSpecChoices, withSpecRange } from './spec'
 export type {
   GameCommand,

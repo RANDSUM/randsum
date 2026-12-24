@@ -4,9 +4,17 @@
 import type { ModifierOptions, ParsedNotationOptions, RollOptions } from '../notation/types'
 import { formatNotation, geometricDescription, optionsToDescription } from './describe'
 import { modifiersToDescription, modifiersToNotation } from './text'
-import type { DiceNotation, RollArgument, RollParams, RollRecord, RollStep } from '../types'
-import type { DiceNode } from './ast'
-import type { DiceOutcome, ModifierStep } from './evaluate'
+import type {
+  DiceNotation,
+  RollArgument,
+  RollExpression,
+  RollOperator,
+  RollParams,
+  RollRecord,
+  RollStep
+} from '../types'
+import type { DiceNode, DieCore, Modifier } from './ast'
+import type { DiceOutcome, Evaluated, ModifierStep } from './evaluate'
 import { type ArithmeticStep, applyArithmetic } from './layout'
 import { TEXT, moduleOf } from './modifiers'
 import type { OptionKey, OptionText } from './modifiers/types'
@@ -191,23 +199,62 @@ function wording(key: OptionKey, value: unknown): { notation: string; descriptio
   }
 }
 
+/**
+ * Where each die after a step was before it: its position in the pool the step
+ * saw, or null for a die the step added. Modifiers change dice in place, add
+ * dice at the end, remove dice (the earliest of tied dice first, Section 6.5.4)
+ * or, for Sort, reorder them, so the positions follow from the two pools.
+ */
+export function originsOf(
+  modifier: Modifier,
+  before: readonly number[],
+  after: readonly number[]
+): (number | null)[] {
+  if (modifier.type === 'sort') {
+    // A stable sort: equal values keep their order
+    const used = new Set<number>()
+    return after.map(value => {
+      const at = before.findIndex((v, i) => v === value && !used.has(i))
+      used.add(at)
+      return at
+    })
+  }
+  if (after.length < before.length) {
+    // The dice left, matched from the end, so the earliest tied die is the one removed
+    const origins: (number | null)[] = Array.from({ length: after.length }, () => null)
+    const state = { at: before.length - 1 }
+    after.reduceRight<undefined>((_, value, j) => {
+      while (state.at >= 0 && before[state.at] !== value) state.at -= 1
+      origins[j] = state.at
+      state.at -= 1
+      return undefined
+    }, undefined)
+    return origins
+  }
+  return after.map((_, i) => (i < before.length ? i : null))
+}
+
 /** One modifier's step: the dice it removed, the dice it added and the rest. */
 function modifierStep(
   step: ModifierStep,
   numbers: (faces: readonly (number | string)[]) => number[],
-  node: DiceNode
-): RollStep {
+  core: DieCore
+): RollStep & { readonly kind: 'rolls' } {
   const module = moduleOf(step.modifier)
   const modifier = module.option(step.modifier as never)
-  const options = module.toOptions(step.modifier as never, undefined, node.core)
+  const options = module.toOptions(step.modifier as never, undefined, core)
+  const before = numbers(step.before)
   const after = numbers(step.after)
-  const { removed, added, unchanged } = changes(numbers(step.before), after)
+  const { removed, added, unchanged } = changes(before, after)
+  const margin = step.modifier.type === 'margin'
   return {
     kind: 'rolls',
     modifier,
     // The notation as written (`kh3`, `KM`), the words from the modifier's meaning
     notation: step.modifier.text,
-    description: wording(modifier, options).description,
+    description: margin
+      ? `Margin of success: subtract ${String(options)}`
+      : wording(modifier, options).description,
     unchanged,
     removed,
     added,
@@ -216,8 +263,100 @@ function modifierStep(
       : {}),
     ...(step.explosions !== undefined && step.explosions.length > 0
       ? { explosions: step.explosions }
-      : {})
+      : {}),
+    pool: after,
+    origins: originsOf(step.modifier, before, after),
+    ...(step.total !== undefined && step.modifier.type !== 'sort' ? { total: step.total } : {})
   }
+}
+
+const OPERATIONS: Readonly<Record<RollOperator, (right: string) => string>> = {
+  '+': right => `Add ${right}`,
+  '-': right => `Subtract ${right}`,
+  '*': right => `Multiply by ${right}`,
+  '//': right => `Integer divide by ${right}`,
+  '%': right => `Modulo ${right}`
+}
+
+/** A group's core, for its modifiers' object form: a pool of member totals. */
+const GROUP_CORE: DieCore = { type: 'numbered', quantity: 0, sides: 0, draw: false }
+
+/**
+ * A roll's expression as it ran, from the evaluated tree: `keyOf` names the
+ * record of each die expression.
+ */
+export function expressionOf(
+  tree: Evaluated,
+  source: string,
+  keyOf: (node: DiceNode) => string
+): RollExpression {
+  const text = (span: { readonly start: number; readonly end: number }): string =>
+    source.slice(span.start, span.end).trim()
+  const walk = (e: Evaluated): RollExpression => {
+    switch (e.type) {
+      case 'dice':
+        return {
+          kind: 'dice',
+          key: keyOf(e.outcome.node),
+          notation: text(e.outcome.node.span),
+          value: e.value
+        }
+      case 'number':
+        return { kind: 'number', notation: text(e.node.span), value: e.value }
+      case 'unary': {
+        const operand = walk(e.operand)
+        const notation = text(e.node.span)
+        return e.node.type === 'unary' && e.node.op === '-'
+          ? { kind: 'negate', operand, notation, description: 'Negate', value: e.value }
+          : { ...operand, notation }
+      }
+      case 'paren':
+        return {
+          kind: 'parenthesis',
+          operand: walk(e.operand),
+          notation: text(e.node.span),
+          value: e.value
+        }
+      case 'multiplyTotal': {
+        const factor = e.node.type === 'multiplyTotal' ? e.node.factor : 1
+        return {
+          kind: 'multiplyTotal',
+          factor,
+          operand: walk(e.operand),
+          notation: text(e.node.span),
+          description: wording('multiplyTotal', factor).description,
+          value: e.value
+        }
+      }
+      case 'binary': {
+        const left = walk(e.left)
+        const right = walk(e.right)
+        return {
+          kind: 'operation',
+          operator: e.node.op,
+          left,
+          right,
+          notation: text(e.node.span),
+          description: OPERATIONS[e.node.op](right.notation),
+          value: e.value
+        }
+      }
+      case 'group': {
+        const { node, initial, steps } = e.outcome
+        const numbers = (faces: readonly (number | string)[]): number[] => faces.map(Number)
+        return {
+          kind: 'group',
+          members: e.members.map(walk),
+          initial: [...initial],
+          steps: steps.map(step => modifierStep(step, numbers, GROUP_CORE)),
+          notation: text(node.span),
+          description: `Pool group of ${e.members.length}`,
+          value: e.value
+        }
+      }
+    }
+  }
+  return walk(tree)
 }
 
 /** A die expression's roll record. */
@@ -256,11 +395,13 @@ export function recordOf<T>(
     description: description[0] ?? notation,
     unchanged: [...initialRolls],
     removed: [],
-    added: []
+    added: [],
+    pool: [...initialRolls],
+    origins: initialRolls.map(() => null)
   }
   const steps: RollStep[] = [
     first,
-    ...outcome.steps.map(step => modifierStep(step, numbers, node)),
+    ...outcome.steps.map(step => modifierStep(step, numbers, core)),
     ...arithmetic.map(
       (step): RollStep => ({
         kind: 'arithmetic',

@@ -75,7 +75,12 @@ export function Readout({
       actions
     ),
     words === undefined
-      ? h(RollSteps, { records: result.records, layout, style: stale ? styles.stale : undefined })
+      ? h(RollSteps, {
+          records: result.records,
+          ...(result.expressions === undefined ? {} : { expressions: result.expressions }),
+          layout,
+          style: stale ? styles.stale : undefined
+        })
       : null
   )
 }

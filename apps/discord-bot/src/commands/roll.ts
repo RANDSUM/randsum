@@ -13,7 +13,7 @@ import {
   renderTrace,
   rollContainer
 } from './lib/index.js'
-import { renderLanes } from './lib/index.js'
+import { renderLanes, renderWorkings } from './lib/index.js'
 import type { CommandContext } from './lib/index.js'
 import type { RollRecord } from '@randsum/roller'
 import type { Command, RollView } from '../types.js'
@@ -110,6 +110,8 @@ function buildRollView(context: CommandContext): RollView {
   const result = roll(validNotation, { randomFn: cappedRandom(MAX_DRAWS) })
 
   const multiple = result.rolls.length > 1
+  // How the pools reach the total, where they cannot show it themselves
+  const workings = renderWorkings(result)
   const capped = result.rolls.slice(0, MAX_POOLS)
   const notationEcho = truncateInline(notationString, NOTATION_ECHO_LIMIT)
 
@@ -141,7 +143,7 @@ function buildRollView(context: CommandContext): RollView {
               NOTATION_ECHO_LIMIT
             ),
         ...(description.length > 0 ? { consequence: description } : {}),
-        body: renderBody(record),
+        body: multiple ? renderBody(record) : [...renderBody(record), ...workings],
         derivation: multiple ? `Pool ${index + 1} of ${result.rolls.length}` : notationEcho,
         ...(index === 0 && rerollId !== undefined ? { rerollId } : {}),
         ...(bodyBudget !== undefined ? { bodyBudget } : {})
@@ -156,6 +158,7 @@ function buildRollView(context: CommandContext): RollView {
       rollContainer({
         accent: BRAND,
         headline: `= ${result.total}`,
+        ...(workings.length > 0 ? { body: workings } : {}),
         ...(omitted > 0
           ? { consequence: `${omitted} further pool${omitted === 1 ? '' : 's'} not shown.` }
           : {}),

@@ -1,13 +1,20 @@
 // roll(): notation and numbers, run on the RDN core.
 import { RollError, ValidationError } from '../errors'
 import { MAX_TOTAL_ROLLS, validateTotalRolls } from '../lib/utils/validation'
-import type { RandomFn, RollArgument, RollConfig, RollRecord, RollerRollResult } from '../types'
+import type {
+  RandomFn,
+  RollArgument,
+  RollConfig,
+  RollExpression,
+  RollRecord,
+  RollerRollResult
+} from '../types'
 import type { RandomDie } from '../types/core'
 import type { DiceNode, Notation } from './ast'
 import { type DiceOutcome, type Evaluation, evaluate } from './evaluate'
 import { type PoolLayout, layout, subtracted } from './layout'
 import { parse } from './parser'
-import { recordOf } from './records'
+import { expressionOf, recordOf } from './records'
 import type { DiceSource } from './roller'
 
 function isRollConfig(arg: unknown): arg is RollConfig {
@@ -122,7 +129,7 @@ function rollPlan<T>(
   plan: Plan<T>,
   position: number,
   source: DiceSource
-): { rolls: RollRecord<T>[]; total: number }[] {
+): { rolls: RollRecord<T>[]; expression: RollExpression; total: number }[] {
   return evaluate(plan.notation, source).map(evaluation => {
     const minus = plan.pools === undefined ? subtracted(plan.notation.expression) : new Set()
     const pools: readonly PoolLayout[] =
@@ -137,8 +144,16 @@ function rollPlan<T>(
         index
       )
     )
+    const keys = new Map(
+      pools.map((pool, index) => [pool.node, rolls[index]?.parameters.key ?? ''])
+    )
+    const expression = expressionOf(
+      evaluation.tree,
+      plan.notation.source,
+      node => keys.get(node) ?? ''
+    )
     const total = evaluation.total ?? rolls.reduce((sum, r) => sum + r.appliedTotal, 0)
-    return { rolls, total }
+    return { rolls, expression, total }
   })
 }
 
@@ -263,5 +278,13 @@ export function roll<T = string>(
   const [only] = perArgument
   const evaluations =
     perArgument.length === 1 && only !== undefined && only.length > 1 ? only : undefined
-  return { rolls, values, total, draws, ...(evaluations !== undefined ? { evaluations } : {}) }
+  const expressions = perArgument.flatMap(evaluations => evaluations.map(e => e.expression))
+  return {
+    rolls,
+    values,
+    total,
+    draws,
+    expressions,
+    ...(evaluations !== undefined ? { evaluations } : {})
+  }
 }

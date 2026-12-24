@@ -12,13 +12,30 @@ export interface RollRecord {
   readonly initialRolls: readonly number[]
   readonly rolls: readonly number[]
   readonly total: number
+  readonly appliedTotal: number
   readonly label?: string
+}
+
+/** A node of a roll's expression as it ran: the slice of RollExpression the mod reads. */
+export interface RollExpression {
+  readonly kind: 'dice' | 'number' | 'negate' | 'parenthesis' | 'operation' | 'multiplyTotal' | 'group'
+  readonly notation: string
+  readonly value: number | null
+  readonly operand?: RollExpression
+  readonly left?: RollExpression
+  readonly right?: RollExpression
+  readonly members?: readonly RollExpression[]
+  /** On a group: its members' values */
+  readonly initial?: readonly number[]
+  /** On a group: each step's pool, the last being the members that count */
+  readonly steps?: readonly { readonly pool: readonly number[] }[]
 }
 
 export interface RollResult {
   readonly rolls: readonly RollRecord[]
   readonly values: readonly (number | string)[]
   readonly total: number
+  readonly expressions: readonly RollExpression[]
 }
 
 export declare function roll(...args: readonly (string | number | RollConfig)[]): RollResult
