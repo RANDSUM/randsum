@@ -252,6 +252,24 @@ describe('lanes follow each die exactly', () => {
   })
 })
 
+describe('a record from an older roller', () => {
+  test('without pools and origins, its dice still pair up by value', () => {
+    const current = record('4d6L' as DiceNotation, 6, [3, 1, 4, 2])
+    // As it would arrive from storage, written before steps held their pools
+    const older: RollRecord = JSON.parse(
+      JSON.stringify({
+        ...current,
+        steps: current.steps.map(step => {
+          if (step.kind !== 'rolls') return step
+          const { pool: _pool, origins: _origins, ...rest } = step
+          return rest
+        })
+      })
+    )
+    expect(timeline(older).lanes.map(l => l.final)).toEqual([3, undefined, 4, 2])
+  })
+})
+
 describe('workings', () => {
   const rolled = (notation: string, values: readonly number[], sides = 8) =>
     roll(notation as DiceNotation, { randomFn: faces(sides, values) })

@@ -197,7 +197,8 @@ export interface RollerRollResult<T = string> {
   /**
    * How the total was reached: each argument's expression as it ran, in order
    * (one per evaluation of a repeated notation). A die expression in it names
-   * its record in `rolls` by key.
+   * its record in `rolls` by key; a repeat's later evaluations have keys of
+   * their own (`Roll 1 (2)`).
    */
   expressions: RollExpression[]
   /**

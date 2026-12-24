@@ -223,6 +223,18 @@ describe('roll records are complete', () => {
     })
   })
 
+  test('a repeat names the dice of each evaluation by keys of their own', () => {
+    const result = roll('(1d8+4)*2x3', { randomFn: createSeededRandom(4) })
+    const keys = result.rolls.map(r => r.parameters.key)
+    expect(keys).toEqual(['Roll 1', 'Roll 1 (2)', 'Roll 1 (3)'])
+    for (const expression of result.expressions) checkExpression(expression, result.rolls)
+  })
+
+  test('a wild 1 removes itself and the highest die, whatever their values', () => {
+    const [record] = replay('3d6W', [1, 4, 1]).rolls
+    expect(record?.steps[1]).toMatchObject({ pool: [1], origins: [0] })
+  })
+
   test('each argument has its expression', () => {
     const result = roll('1d6', '2d8+1', { randomFn: createSeededRandom(3) })
     expect(result.expressions.map(e => e.notation)).toEqual(['1d6', '2d8+1'])

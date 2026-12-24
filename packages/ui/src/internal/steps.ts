@@ -93,6 +93,35 @@ interface Building {
 }
 
 /**
+ * A step's pool and where each die came from. A record from a roller before
+ * these were recorded has only the values it removed and added, so its dice
+ * pair up by value and the added ones go at the end.
+ */
+function placed(
+  step: RollStep & { readonly kind: 'rolls' },
+  before: readonly number[]
+): { readonly pool: readonly number[]; readonly origins: readonly (number | null)[] } {
+  const recorded: Partial<Pick<typeof step, 'pool' | 'origins'>> = step
+  if (recorded.pool !== undefined && recorded.origins !== undefined) {
+    return { pool: recorded.pool, origins: recorded.origins }
+  }
+  if (before.length === 0) {
+    return { pool: step.unchanged, origins: step.unchanged.map(() => null) }
+  }
+  const gone = [...step.removed]
+  const kept = before.flatMap((value, i) => {
+    const at = gone.indexOf(value)
+    if (at === -1) return [i]
+    gone.splice(at, 1)
+    return []
+  })
+  return {
+    pool: [...kept.map(i => before[i] ?? 0), ...step.added],
+    origins: [...kept, ...step.added.map(() => null)]
+  }
+}
+
+/**
  * Follows each die through a roll's steps. Each step records where every die
  * of its pool was before it (`origins`), so a die keeps its lane exactly, even
  * beside dice that show the same number.
@@ -110,7 +139,7 @@ export function timeline(record: RollRecord): Timeline {
     }
     rows.push({ notation, label, ink, modifier })
     if (row === 0) {
-      state.current = step.pool.map(value => {
+      state.current = placed(step, []).pool.map(value => {
         const lane: Building = {
           nodes: [{ row, value, kind: 'rolled' }],
           value,
@@ -123,6 +152,10 @@ export function timeline(record: RollRecord): Timeline {
       return
     }
     const before = state.current
+    const { pool, origins } = placed(
+      step,
+      before.map(lane => lane.value)
+    )
     const born = (value: number, after: Building | undefined, chained: boolean): Building => {
       const lane: Building = { nodes: [{ row, value, kind: 'born' }], value, alive: true, chained }
       lanes.splice(after === undefined ? lanes.length : lanes.indexOf(after) + 1, 0, lane)
@@ -142,8 +175,8 @@ export function timeline(record: RollRecord): Timeline {
     const compounds = (step.explosions ?? []).filter(c => c.to !== undefined)
     const kept = new Set<number>()
     const last: { lane: Building | undefined } = { lane: undefined }
-    state.current = step.pool.map((value, i) => {
-      const at = step.origins[i]
+    state.current = pool.map((value, i) => {
+      const at = origins[i]
       const lane = at === null || at === undefined ? undefined : before[at]
       if (at !== null && at !== undefined && lane !== undefined) {
         kept.add(at)

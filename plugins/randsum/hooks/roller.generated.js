@@ -3786,8 +3786,9 @@ function special(node) {
       return { ...base, sides, dieType: "custom", customFaces: core.faces.map(String) };
   }
 }
-function keyFor(position, index) {
-  return `Roll ${position}${index === 0 ? "" : `-${index + 1}`}`;
+function keyFor(position, index, evaluation) {
+  const repeat = evaluation === 0 ? "" : ` (${evaluation + 1})`;
+  return `Roll ${position}${index === 0 ? "" : `-${index + 1}`}${repeat}`;
 }
 function describe(node, arithmetic, subtract, key, index) {
   const modifiers = modifiersOf(node, arithmetic);
@@ -3905,6 +3906,11 @@ function originsOf(modifier, before, after) {
       return at;
     });
   }
+  if (modifier.type === "wild" && after.length < before.length) {
+    const rest = before.slice(0, -1);
+    const highest = rest.reduce((best, v, i) => v > (rest[best] ?? -Infinity) ? i : best, 0);
+    return rest.flatMap((_, i) => i === highest ? [] : [i]);
+  }
   if (after.length < before.length) {
     const origins = Array.from({ length: after.length }, () => null);
     const state = { at: before.length - 1 };
@@ -4016,10 +4022,10 @@ function expressionOf(tree, source, keyOf) {
   };
   return walk(tree);
 }
-function recordOf(outcome, arithmetic, subtract, argument, position, index) {
+function recordOf(outcome, arithmetic, subtract, argument, position, index, evaluation = 0) {
   const { node } = outcome;
   const { core } = node;
-  const { die, notation, description, parameters } = describe(node, arithmetic, subtract, keyFor(position, index), index);
+  const { die, notation, description, parameters } = describe(node, arithmetic, subtract, keyFor(position, index, evaluation), index);
   const words = core.type === "faces" && parameters.faces !== undefined;
   const numbers = (faces) => words && core.type === "faces" ? faces.map((face) => core.faces.indexOf(face) + 1) : faces;
   const initialRolls = numbers(outcome.initial);
@@ -4138,10 +4144,10 @@ function hasStringFaces(node) {
   return node.core.type === "faces" && node.core.faces.some((face) => typeof face === "string");
 }
 function rollPlan(plan, position, source) {
-  return evaluate(plan.notation, source).map((evaluation) => {
+  return evaluate(plan.notation, source).map((evaluation, count) => {
     const minus = plan.pools === undefined ? subtracted(plan.notation.expression) : new Set;
     const pools = plan.pools ?? plan.dice.map((node) => ({ node, subtract: minus.has(node), arithmetic: [] }));
-    const rolls = pools.map((pool, index) => recordOf(outcomeOf(evaluation, pool.node), pool.arithmetic, pool.subtract, plan.argument, position, index));
+    const rolls = pools.map((pool, index) => recordOf(outcomeOf(evaluation, pool.node), pool.arithmetic, pool.subtract, plan.argument, position, index, count));
     const keys = new Map(pools.map((pool, index) => [pool.node, rolls[index]?.parameters.key ?? ""]));
     const expression = expressionOf(evaluation.tree, plan.notation.source, (node) => keys.get(node) ?? "");
     const total = evaluation.total ?? rolls.reduce((sum, r) => sum + r.appliedTotal, 0);

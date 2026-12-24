@@ -130,7 +130,7 @@ function rollPlan<T>(
   position: number,
   source: DiceSource
 ): { rolls: RollRecord<T>[]; expression: RollExpression; total: number }[] {
-  return evaluate(plan.notation, source).map(evaluation => {
+  return evaluate(plan.notation, source).map((evaluation, count) => {
     const minus = plan.pools === undefined ? subtracted(plan.notation.expression) : new Set()
     const pools: readonly PoolLayout[] =
       plan.pools ?? plan.dice.map(node => ({ node, subtract: minus.has(node), arithmetic: [] }))
@@ -141,7 +141,8 @@ function rollPlan<T>(
         pool.subtract,
         plan.argument,
         position,
-        index
+        index,
+        count
       )
     )
     const keys = new Map(

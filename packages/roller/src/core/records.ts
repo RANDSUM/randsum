@@ -61,8 +61,10 @@ export function special(node: DiceNode): ParsedNotationOptions | undefined {
   }
 }
 
-function keyFor(position: number, index: number): string {
-  return `Roll ${position}${index === 0 ? '' : `-${index + 1}`}`
+/** `Roll 1`, `Roll 1-2`; a repeat's later evaluations add their number: `Roll 1 (2)`. */
+function keyFor(position: number, index: number, evaluation: number): string {
+  const repeat = evaluation === 0 ? '' : ` (${evaluation + 1})`
+  return `Roll ${position}${index === 0 ? '' : `-${index + 1}`}${repeat}`
 }
 
 /** What a record says about its die expression besides its dice: notation, words and parameters. */
@@ -219,6 +221,12 @@ export function originsOf(
       return at
     })
   }
+  if (modifier.type === 'wild' && after.length < before.length) {
+    // A wild 1 removes itself, the last die, then the highest of the rest (the earliest on a tie)
+    const rest = before.slice(0, -1)
+    const highest = rest.reduce((best, v, i) => (v > (rest[best] ?? -Infinity) ? i : best), 0)
+    return rest.flatMap((_, i) => (i === highest ? [] : [i]))
+  }
   if (after.length < before.length) {
     // The dice left, matched from the end, so the earliest tied die is the one removed
     const origins: (number | null)[] = Array.from({ length: after.length }, () => null)
@@ -366,7 +374,8 @@ export function recordOf<T>(
   subtract: boolean,
   argument: RollArgument<T>,
   position: number,
-  index: number
+  index: number,
+  evaluation = 0
 ): RollRecord<T> {
   const { node } = outcome
   const { core } = node
@@ -374,7 +383,7 @@ export function recordOf<T>(
     node,
     arithmetic,
     subtract,
-    keyFor(position, index),
+    keyFor(position, index, evaluation),
     index
   )
   const words = core.type === 'faces' && parameters.faces !== undefined

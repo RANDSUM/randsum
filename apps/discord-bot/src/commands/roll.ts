@@ -120,7 +120,13 @@ function buildRollView(context: CommandContext): RollView {
   const hidden = context.options.getBoolean('hidden') ?? false
   const rerollId = encodeReroll('roll', { notation: notationString, hidden })
 
-  const render = (count: number, bodyBudget?: number): RollView => {
+  // An over-long single pool is clamped to a budget, which would cut its
+  // workings off mid-block: past the budget they are left out
+  const render = (
+    count: number,
+    bodyBudget?: number,
+    shown = bodyBudget === undefined
+  ): RollView => {
     const pools = capped.slice(0, count)
 
     const containers = pools.map((record, index) => {
@@ -143,7 +149,7 @@ function buildRollView(context: CommandContext): RollView {
               NOTATION_ECHO_LIMIT
             ),
         ...(description.length > 0 ? { consequence: description } : {}),
-        body: multiple ? renderBody(record) : [...renderBody(record), ...workings],
+        body: multiple || !shown ? renderBody(record) : [...renderBody(record), ...workings],
         derivation: multiple ? `Pool ${index + 1} of ${result.rolls.length}` : notationEcho,
         ...(index === 0 && rerollId !== undefined ? { rerollId } : {}),
         ...(bodyBudget !== undefined ? { bodyBudget } : {})
@@ -179,7 +185,7 @@ function buildRollView(context: CommandContext): RollView {
   // A single pool is never dropped: one over-long pool is still the answer to
   // what the user asked. The only lever left is its body, so give it whatever
   // the headline, consequence and derivation are not already using.
-  const single = render(1)
+  const single = render(1, undefined, false)
   const first = capped[0]
   const bodyLength = first === undefined ? 0 : renderBody(first).join('\n').length
   const overhead = measureView(single) - Math.min(bodyLength, TEXT_DISPLAY_LIMIT)
