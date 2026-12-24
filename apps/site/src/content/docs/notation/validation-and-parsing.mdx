@@ -52,6 +52,12 @@ import { validateNotation } from '@randsum/roller'
 const valid = validateNotation('4d6L')
 // { valid: true, notation: ['4d6L'], options: [{ quantity: 4, sides: 6, ... }], description: [...], error: null }
 
+// When the dice combine in a way their sum cannot say (parentheses, a pool group,
+// only subtracted dice), `expression` holds the whole notation. `notation`,
+// `options` and `description` then cover the dice alone: roll `expression`.
+const grouped = validateNotation('(1d8 + 4) * 2')
+// { valid: true, notation: ['1d8'], expression: '(1d8+4)*2', ... }
+
 const invalid = validateNotation('4dX')
 // { valid: false, argument: '4dX', error: { message: 'Invalid dice notation: "4dX"', argument: '4dX', position: 0 } }
 ```
@@ -86,7 +92,10 @@ import { validateNotation, suggestNotationFix } from '@randsum/roller'
 
 function validateUserInput(input: string) {
   const result = validateNotation(input)
-  if (result.valid) return { ok: true, notation: result.notation }
+  if (result.valid) {
+    // Each entry rolls as one argument: roll(...notation)
+    return { ok: true, notation: result.expression !== undefined ? [result.expression] : result.notation }
+  }
 
   const suggestion = suggestNotationFix(input)
   return {

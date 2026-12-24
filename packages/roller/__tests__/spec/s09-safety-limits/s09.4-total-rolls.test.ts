@@ -42,7 +42,9 @@ describe('S09.4 — total die rolls', () => {
     expect(roll('1000d6x100').rolls).toHaveLength(100)
   })
 
+  // It draws a million values before the bound stops it: about 3s locally,
+  // more on a shared CI runner, so it gets more than the default 5s.
   test('a custom random source is counted too', () => {
     expect(() => roll('10000d2!{>=1}x100', { randomFn: () => 0.99 })).toThrow(RollError)
-  })
+  }, 30_000)
 })

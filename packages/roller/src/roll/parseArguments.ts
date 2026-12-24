@@ -17,10 +17,12 @@ import { validateMaxQuantity, validateMaxSides, validateTotalRolls } from '../li
 import { ModifierError, ValidationError } from '../errors'
 import type { DiceNotation } from '../types'
 import type { RollArgument, RollOptions, RollParams } from '../types'
+import type { ExprNode } from '../notation/lexer/expression'
 import { trimWhitespace } from '../notation/text'
 
 const FATE_STANDARD_FACES = [-1, 0, 1]
 const FATE_EXTENDED_FACES = [-2, -1, 0, 1, 2]
+const COIN_FACES = [0, 1]
 
 function isAllNumeric(values: readonly string[]): boolean {
   return values.every(v => /^-?\d+$/.test(trimWhitespace(v)))
@@ -112,6 +114,21 @@ function specialOptionsToParams<T>(
         argument: arg,
         notation,
         description: [`Roll ${q}z${sides}`, ...modifierDescription]
+      }
+    }
+    case 'coin': {
+      // Tails shows 0 and heads 1, so a coin's total counts its heads (RDN 4.5.4).
+      const notation = `${qPrefix}dc${suffix}` as DiceNotation
+      return {
+        quantity: q,
+        sides: 2,
+        numericFaces: COIN_FACES,
+        arithmetic,
+        modifiers,
+        key,
+        argument: arg,
+        notation,
+        description: [`Flip ${q} ${q === 1 ? 'coin' : 'coins'}`, ...modifierDescription]
       }
     }
     case 'custom': {
@@ -278,7 +295,8 @@ function nonStringOptions<T>(argument: Exclude<RollArgument<T>, string>): RollOp
 export function notationOptionsToParams<T>(
   argument: string,
   allOptions: readonly ParsedNotationOptions[],
-  position: number
+  position: number,
+  expression = false
 ): RollParams<T>[] {
   for (const options of allOptions) {
     validateMaxQuantity(options.quantity)
@@ -288,21 +306,68 @@ export function notationOptionsToParams<T>(
   const params = allOptions.map((options, index) =>
     optionsToParams<T>(options, argument as RollArgument<T>, position, index)
   )
-  validateStringFacesAlone(params)
+  // String faces have no total, so no arithmetic may touch them either (RDN 8.7).
+  validateStringFacesAlone(params, expression || params.some(hasArithmetic))
   return params
 }
 
 /**
- * Reject string faces (`d{H,T}`) beside any other pool, a repeat included: such a
+ * Reject string faces (`d{H,T}`) beside any other pool, a repeat or arithmetic included: such a
  * pool has no numeric total, so a summed result would read as a genuine zero.
  * Checked before rolling, so `validateNotation` reports what `roll()` refuses.
  */
-export function validateStringFacesAlone<T>(params: readonly RollParams<T>[]): void {
+export function validateStringFacesAlone<T>(
+  params: readonly RollParams<T>[],
+  arithmetic = false
+): void {
   const stringFaces = params.some(p => p.faces !== undefined && p.numericFaces === undefined)
-  if (params.length > 1 && stringFaces) {
+  if ((params.length > 1 || arithmetic) && stringFaces) {
     throw new ValidationError(
       'Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.'
     )
+  }
+}
+
+const ARITHMETIC_KEYS = ['plus', 'minus', 'multiply', 'multiplyTotal', 'integerDivide', 'modulo']
+
+function hasArithmetic<T>(params: RollParams<T>): boolean {
+  const modifiers: object = params.modifiers
+  return params.arithmetic === 'subtract' || ARITHMETIC_KEYS.some(key => key in modifiers)
+}
+
+/**
+ * A roll argument resolved for rolling: its die expressions, how many times its
+ * notation repeats, and for arithmetic a signed sum cannot express, the
+ * expression that totals each evaluation (RDN 8.7, 8.10).
+ */
+export interface ArgumentPlan<T> {
+  readonly params: RollParams<T>[]
+  readonly evaluations: number
+  readonly expression?: ExprNode
+}
+
+export function planArgument<T>(argument: RollArgument<T>, position: number): ArgumentPlan<T> {
+  if (typeof argument !== 'string') {
+    return { params: parseArguments(argument, position), evaluations: 1 }
+  }
+  const parsed = parseNotation(argument)
+  if (!parsed.valid) {
+    throw new ValidationError(`"${argument}" is not valid dice notation`, {
+      notation: argument,
+      value: argument
+    })
+  }
+  const params = notationOptionsToParams<T>(
+    argument,
+    parsedToOptions(argument, parsed),
+    position,
+    parsed.expression !== undefined
+  )
+  const evaluations = parsed.repeats.reduce((n, { count }) => n * count, 1)
+  return {
+    params,
+    evaluations,
+    ...(parsed.expression !== undefined ? { expression: parsed.expression } : {})
   }
 }
 

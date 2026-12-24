@@ -54,6 +54,29 @@ const syntaxDocs: readonly NotationDoc[] = [
     examples: [{ description: 'Six ability scores', notation: '4d6Lx6' }]
   },
   {
+    key: '( )',
+    category: 'Special',
+    color: '#a3a3aa',
+    colorLight: '#63636a',
+    title: 'Parentheses',
+    description: 'Group arithmetic so it is evaluated first.',
+    displayBase: '( )',
+    forms: [{ notation: '(1d8+4)*2', note: 'Add 4 to the roll, then double it' }],
+    examples: [{ description: 'Double a roll plus 4', notation: '(1d8+4)*2' }]
+  },
+  {
+    key: '{ , }',
+    category: 'Special',
+    color: '#a3a3aa',
+    colorLight: '#63636a',
+    title: 'Pool Group',
+    description:
+      'Roll several expressions and treat each total as one value, so Keep, Drop and Count act on whole rolls.',
+    displayBase: '{ , }',
+    forms: [{ notation: '{4d6,3d8}K', note: 'Keep the higher of two totals' }],
+    examples: [{ description: 'Keep the better of 4d6 and 3d8', notation: '{4d6,3d8}K' }]
+  },
+  {
     key: 'label',
     category: 'Special',
     color: '#a3a3aa',

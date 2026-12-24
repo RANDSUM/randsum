@@ -388,7 +388,7 @@ describe('isDiceNotation — comprehensive', () => {
   })
 
   describe('invalid — whitespace within notation', () => {
-    test.each([['2d8 + 3'], ['4d6L + 2'], ['3d6 ! + 5']])(
+    test.each([['2d8 3'], ['4d6 L'], ['3d6 ! + 5']])(
       'isDiceNotation("%s") returns false',
       notation => {
         expect(isDiceNotation(notation)).toBe(false)

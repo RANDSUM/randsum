@@ -3,11 +3,15 @@ import type { ModifierOptions } from '../types'
 import { capSchema } from './cap'
 import { compoundSchema } from './compound'
 import { countSchema } from './count'
+import { deductFailuresSchema } from './deductFailures'
 import { dropSchema } from './drop'
 import { explodeSchema } from './explode'
+import { explodeLimitSchema } from './explodeLimit'
+import { explodeOnceSchema } from './explodeOnce'
 import { explodeSequenceSchema } from './explodeSequence'
 import { integerDivideSchema } from './integerDivide'
 import { keepSchema } from './keep'
+import { marginBelowSchema } from './marginBelow'
 import { minusSchema } from './minus'
 import { moduloSchema } from './modulo'
 import { multiplySchema } from './multiply'
@@ -17,6 +21,7 @@ import { plusSchema } from './plus'
 import { replaceSchema } from './replace'
 import { rerollSchema } from './reroll'
 import { sortSchema } from './sort'
+import { subtractFailuresSchema } from './subtractFailures'
 import { uniqueSchema } from './unique'
 import { wildDieSchema } from './wildDie'
 
@@ -34,11 +39,15 @@ export const MODIFIER_SCHEMAS: readonly NotationSchema[] = Object.values({
   cap: capSchema,
   compound: compoundSchema,
   count: countSchema,
+  deductFailures: deductFailuresSchema,
   drop: dropSchema,
   explode: explodeSchema,
+  explodeLimit: explodeLimitSchema,
+  explodeOnce: explodeOnceSchema,
   explodeSequence: explodeSequenceSchema,
   integerDivide: integerDivideSchema,
   keep: keepSchema,
+  marginBelow: marginBelowSchema,
   minus: minusSchema,
   modulo: moduloSchema,
   multiply: multiplySchema,
@@ -48,6 +57,7 @@ export const MODIFIER_SCHEMAS: readonly NotationSchema[] = Object.values({
   replace: replaceSchema,
   reroll: rerollSchema,
   sort: sortSchema,
+  subtractFailures: subtractFailuresSchema,
   unique: uniqueSchema,
   wildDie: wildDieSchema
 } satisfies Record<keyof ModifierOptions, NotationSchema>).sort((a, b) => a.priority - b.priority)

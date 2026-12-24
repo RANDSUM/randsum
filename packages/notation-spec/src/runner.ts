@@ -16,6 +16,13 @@ export interface VectorRequest {
   readonly compoundRolls?: readonly number[]
   readonly penetrateRolls?: readonly number[]
   readonly sequenceRolls?: readonly number[]
+  /**
+   * Claim tests only: the size of the die each `seedRolls` value is drawn on, where
+   * the notation's dice differ in size. Adapters that do not need it may ignore it.
+   */
+  readonly seedSides?: readonly number[]
+  /** Claim tests only: roll with the implementation's own random source, replaying nothing. */
+  readonly random?: true
 }
 
 /**
@@ -34,6 +41,8 @@ export interface AdapterResponse {
   }[]
   readonly error?: string
   readonly seeded?: boolean
+  /** Optional: how many values the implementation drew from its random source. */
+  readonly draws?: number
 }
 
 /** Evaluates one vector. The CLI's version talks to an adapter process over stdio. */

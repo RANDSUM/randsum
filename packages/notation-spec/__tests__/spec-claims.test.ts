@@ -12,10 +12,10 @@ import { LEVELS, levelsOf } from '../src/levels'
 import { badgeMarkdown, judge, requestFor, runConformance } from '../src/runner'
 import type { ConformanceFile, ConformanceVector } from '../src/types'
 import schema from '../schema/conformance.schema.json'
-import file from '../vectors/v0.10.0.json'
+import file from '../vectors/v0.11.0.json'
 
 const FILE = file as ConformanceFile
-const SPEC = readFileSync(join(import.meta.dir, '../spec/v0.10.0.md'), 'utf8')
+const SPEC = readFileSync(join(import.meta.dir, '../spec/v0.11.0.md'), 'utf8')
 const vector = (id: number): ConformanceVector => {
   const found = FILE.vectors.find(v => v.id === id)
   if (found === undefined) throw new Error(`no vector ${id}`)
@@ -26,9 +26,10 @@ const vector = (id: number): ConformanceVector => {
 const FEATURES: readonly (readonly [string, RegExp, readonly string[], number])[] = [
   ['[10.1#4] Standard dice', /^\d*d\d+$/i, ['4.1'], 1],
   ['[10.1#5] Additional die expressions', /\dd\d+[+-]\d*d\d+/i, ['8.7'], 1],
-  ['[10.1#6] Plus', /^\d+d6\+\d$/i, ['6.6.4'], 1],
-  ['[10.1#7] Minus', /^\d+d6-\d$/i, ['6.7.4'], 1],
-  ['[10.1#8] Multiply', /^2d6\*3$/, ['6.6.3'], 1],
+  ['[10.1#47] Plus', /^\d+d6\+\d$/i, ['6.6.4'], 1],
+  ['[10.1#48] Minus', /^\d+d6-\d$/i, ['6.7.4'], 1],
+  ['[10.1#49] Multiply', /^2d6\*3$/, ['6.6.3'], 1],
+  ['[10.1#50] Arithmetic precedence, numbers first', /^[^(]*\d\*|^\d+\*/, ['8.7'], 1],
   ['[10.1#9] Drop lowest / highest', /^\d+d6[LH]\d*$/i, ['6.5.4'], 1],
   ['[10.1#10] Keep highest / lowest', /K|kl|kh/i, ['6.7.1'], 1],
   ['[10.1#11] Case insensitivity, whitespace', /./, ['8.1', '8.2'], 1],
@@ -42,6 +43,7 @@ const FEATURES: readonly (readonly [string, RegExp, readonly string[], number])[
   ['[10.1#19] Count', /#\{/, ['6.6.2'], 2],
   ['[10.1#20] Count Successes', /S\{/, ['6.7.7'], 2],
   ['[10.1#21] Count Failures', /F\{/, ['6.7.8'], 2],
+  ['[10.1#51] Parentheses, unary minus', /\(/, ['8.7'], 2],
   ['[10.1#22] Cap', /C\{/, ['6.4.2'], 3],
   ['[10.1#23] Replace', /V\{/, ['6.4.3'], 3],
   ['[10.1#24] Compound', /!!\d*$/, ['6.5.8'], 3],
@@ -49,8 +51,9 @@ const FEATURES: readonly (readonly [string, RegExp, readonly string[], number])[
   ['[10.1#26] Unique', /U/, ['6.5.3'], 3],
   ['[10.1#27] Keep Middle', /KM/i, ['6.7.2'], 3],
   ['[10.1#28] Multiply Total', /\*\*/, ['6.7.6'], 3],
-  ['[10.1#29] Integer Divide', /\/\//, ['6.6.5'], 3],
-  ['[10.1#30] Modulo', /%\d/, ['6.6.6'], 3],
+  ['[10.1#52] Integer Divide', /\/\//, ['6.6.5'], 3],
+  ['[10.1#53] Modulo', /%\d/, ['6.6.6'], 3],
+  ['[10.1#54] Pool groups', /^\{/, ['8.10'], 3],
   ['[10.1#31] Sort', /s[ad]$/, ['6.8.1'], 3],
   ['[10.1#32] Annotations', /\[/, ['6.8.2'], 3],
   ['[10.1#33] Custom Faces dice', /d\{/, ['4.2'], 3],
@@ -66,7 +69,13 @@ const FEATURES: readonly (readonly [string, RegExp, readonly string[], number])[
   ['[10.1#43] Conditional compound / penetrate', /!(!|p)\{/, ['6.5.8', '6.5.9'], 4],
   ['[10.1#44] Margin of Success', /ms\{/, ['6.7.5'], 4],
   ['[10.1#45] Repeat', /x\d+$/, ['6.8.3'], 4],
-  ['[10.1#46] Foundry VTT spellings', /./, ['8.9'], 4]
+  ['[10.1#55] Explode Once', /!o/i, ['6.5.11'], 4],
+  ['[10.1#56] Explode Limit', /!\d/, ['6.5.12'], 4],
+  ['[10.1#57] Subtract Failures', /sf\{/i, ['6.6.7'], 4],
+  ['[10.1#58] Deduct Failures', /df\{/i, ['6.6.8'], 4],
+  ['[10.1#59] Margin Below', /ms\{</i, ['6.6.9'], 4],
+  ['[10.1#60] Coins', /dc/i, ['4.5.4'], 4],
+  ['[10.1#61] Alternative spellings', /./, ['8.9'], 4]
 ]
 
 describe('10 Conformance levels', () => {
@@ -130,9 +139,9 @@ describe('10.6 Claiming conformance', () => {
     expect(report.highestLevel).toBe(0)
   })
 
-  test('[10.6#2] [10.6#3] a claim names the version and the level', () => {
-    expect(SPEC).toContain('RDN 0.10.0 Level 2 (VTT Baseline) conformant')
-    expect(badgeMarkdown(FILE.specVersion, 2)).toContain('0.10.0')
+  test('[10.6#2] [10.6#7] a claim names the version and the level', () => {
+    expect(SPEC).toContain('RDN 0.11.0 Level 2 (VTT Baseline) conformant')
+    expect(badgeMarkdown(FILE.specVersion, 2)).toContain('0.11.0')
   })
 
   test('[10.6#4] [10.6#5] [10.6#6] features beyond a level do not lift the claim, and must behave', async () => {
@@ -146,17 +155,17 @@ describe('10.6 Claiming conformance', () => {
     expect(report.highestLevel).toBe(2)
   })
 
-  test('[11.4#1] [1.4#1] the vectors file, the spec and the badges name one version', () => {
-    expect(FILE.specVersion).toBe('0.10.0')
-    expect(SPEC).toMatch(/^---\n[\s\S]*?version: 0\.10\.0\n/)
+  test('[11.4#1] [1.4#9] the vectors file, the spec and the badges name one version', () => {
+    expect(FILE.specVersion).toBe('0.11.0')
+    expect(SPEC).toMatch(/^---\n[\s\S]*?version: 0\.11\.0\n/)
     expect(SPEC).toContain('### 10.7 Conformance Badges')
     expect(SPEC).toContain('### G.15')
   })
 })
 
 describe('11.3 Conformance vectors', () => {
-  test('[11.3#1] [11.3#2] [15.1#1] the vectors are a JSON file whose $id is the served address', () => {
-    expect(FILE.$id).toBe('https://notation.randsum.dev/conformance/v0.10.0.json')
+  test('[11.3#1] [11.3#32] [15.1#11] the vectors are a JSON file whose $id is the served address', () => {
+    expect(FILE.$id).toBe('https://notation.randsum.dev/conformance/v0.11.0.json')
   })
 
   test('[11.3#3] Appendix G lists every vector', () => {
@@ -180,15 +189,29 @@ describe('11.3 Conformance vectors', () => {
     expect(evaluate(requestFor(vector(3)))).toMatchObject({ pool: [3, 5, 2], total: 10 })
   })
 
-  test('[11.3#7] [11.3#14] several die expressions take the values in written order, and answer as one pool', () => {
+  test('[11.3#7] [11.3#34] several die expressions take the values in written order, and answer as one pool', () => {
     expect(vector(66).seedRolls).toEqual([3, 4, 8])
     expect(vector(66).expectedPool).toEqual([3, 4, 8])
     expect(judge(vector(66), evaluate(requestFor(vector(66)))).passed).toBe(true)
+    // A pool group's members, one after another.
+    expect(vector(149).expectedPool).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(judge(vector(149), evaluate(requestFor(vector(149)))).passed).toBe(true)
   })
 
   test('[11.3#8] on a Custom Faces die a value is a 1-based face position', () => {
     expect(vector(31).seedRolls).toEqual([2, 1])
     expect(vector(31).expectedPool).toEqual(['ice', 'fire'])
+  })
+
+  test('[11.3#33] on a Fate, Zero-Bias or Coin die a value is the face shown', () => {
+    expect(vector(156).seedRolls).toEqual([1, 0, 1, 1])
+    expect(vector(156).expectedTotal).toBe(3)
+    expect(judge(vector(156), evaluate(requestFor(vector(156)))).passed).toBe(true)
+    expect(vector(5).seedRolls).toEqual([-1, 0, 1, 1])
+    expect(vector(5).expectedPool).toEqual([-1, 0, 1, 1])
+    expect(vector(34).seedRolls).toEqual([0])
+    expect(judge(vector(5), evaluate(requestFor(vector(5)))).passed).toBe(true)
+    expect(judge(vector(34), evaluate(requestFor(vector(34)))).passed).toBe(true)
   })
 
   test('[11.3#9] [11.3#10] [11.3#11] the further-roll fields form one queue in field order', () => {

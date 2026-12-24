@@ -95,7 +95,7 @@ const ROWS: readonly Row[] = [
     deAliased: '4d6ro{1}'
   },
   {
-    claims: '[6.5.6#1] [6.5.6#3] [6.5.6#9] [A#7] [C#6] [3.7#4]',
+    claims: '[6.5.6#1] [6.5.6#3] [6.5.6#9] [A#7] [C#6] [3.7#12]',
     name: 'Explode',
     status: 'Primitive',
     stage: 2,
@@ -137,7 +137,7 @@ const ROWS: readonly Row[] = [
     values: [6, 1, 3, 2, 2]
   },
   {
-    claims: '[6.5.7#1] [6.5.7#3] [6.5.7#9] [A#10] [C#9] [3.7#4]',
+    claims: '[6.5.7#1] [6.5.7#3] [6.5.7#9] [A#10] [C#9] [3.7#12]',
     name: 'Explode Sequence',
     status: 'Primitive',
     stage: 2,
@@ -151,7 +151,7 @@ const ROWS: readonly Row[] = [
     values: [6, 1, 3, 2, 2]
   },
   {
-    claims: '[6.7.9#4] [C#10] [B#11] [3.7#4]',
+    claims: '[6.7.9#4] [C#10] [B#11] [3.7#12]',
     name: 'Inflation',
     status: 'Alias',
     stage: 2,
@@ -166,7 +166,7 @@ const ROWS: readonly Row[] = [
     deAliased: '4d6!s{8,10,12,20,100}'
   },
   {
-    claims: '[6.7.10#6] [C#11] [B#12] [3.7#4]',
+    claims: '[6.7.10#6] [C#11] [B#12] [3.7#12]',
     name: 'Reduction',
     status: 'Alias',
     stage: 2,
@@ -268,7 +268,7 @@ const ROWS: readonly Row[] = [
     deAliased: '4d6LH'
   },
   {
-    claims: '[6.6.2#1] [6.6.2#3] [6.6.2#12] [A#15] [C#17] [3.7#8]',
+    claims: '[6.6.2#1] [6.6.2#3] [6.6.2#12] [A#15] [C#17] [3.7#13]',
     name: 'Count',
     status: 'Primitive',
     stage: 3,
@@ -282,7 +282,7 @@ const ROWS: readonly Row[] = [
     values: [6, 1, 3, 5]
   },
   {
-    claims: '[6.7.7#5] [C#18] [B#9] [3.7#8]',
+    claims: '[6.7.7#5] [C#18] [B#9] [3.7#13]',
     name: 'Count Successes',
     status: 'Alias',
     stage: 3,
@@ -297,7 +297,7 @@ const ROWS: readonly Row[] = [
     deAliased: '4d6#{>=5}'
   },
   {
-    claims: '[6.7.8#4] [C#19] [B#10] [3.7#8]',
+    claims: '[6.7.8#4] [C#19] [B#10] [3.7#13]',
     name: 'Count Failures',
     status: 'Alias',
     stage: 3,
@@ -312,7 +312,77 @@ const ROWS: readonly Row[] = [
     deAliased: '4d6#{<=2}'
   },
   {
-    claims: '[6.6.3#1] [6.6.3#3] [6.6.3#6] [A#16] [C#20] [3.7#9]',
+    claims: '[6.5.11#1] [6.5.11#3] [6.5.11#8] [A#23] [C#28] [3.7#12]',
+    name: 'Explode Once',
+    status: 'Primitive',
+    stage: 2,
+    verb: 'Generate',
+    channel: 'Pool',
+    priority: 56,
+    runsAs: 'explodeOnce',
+    docKey: '!o',
+    notation: '4d6!o',
+    options: { explodeOnce: true },
+    values: [6, 1, 3, 2, 6]
+  },
+  {
+    claims: '[6.5.12#1] [6.5.12#3] [6.5.12#10] [A#24] [C#29] [3.7#12]',
+    name: 'Explode Limit',
+    status: 'Primitive',
+    stage: 2,
+    verb: 'Generate',
+    channel: 'Pool',
+    priority: 57,
+    runsAs: 'explodeLimit',
+    docKey: '!N',
+    notation: '4d6!2',
+    options: { explodeLimit: { limit: 2 } },
+    values: [6, 1, 3, 2, 6, 6]
+  },
+  {
+    claims: '[6.6.7#1] [6.6.7#3] [6.6.7#9] [A#28] [C#30] [3.7#13]',
+    name: 'Subtract Failures',
+    status: 'Primitive',
+    stage: 3,
+    verb: 'Reinterpret',
+    channel: 'Total',
+    priority: 81,
+    runsAs: 'subtractFailures',
+    docKey: 'sf{..}',
+    notation: '4d6sf{<3}',
+    options: { subtractFailures: { lessThan: 3 } },
+    values: [6, 1, 3, 5]
+  },
+  {
+    claims: '[6.6.8#1] [6.6.8#3] [6.6.8#8] [A#29] [C#31] [3.7#13]',
+    name: 'Deduct Failures',
+    status: 'Primitive',
+    stage: 3,
+    verb: 'Reinterpret',
+    channel: 'Total',
+    priority: 82,
+    runsAs: 'deductFailures',
+    docKey: 'df{..}',
+    notation: '4d6df{=1}',
+    options: { deductFailures: { exact: [1] } },
+    values: [6, 1, 3, 5]
+  },
+  {
+    claims: '[6.6.9#1] [6.6.9#3] [6.6.9#9] [C#32] [3.7#14]',
+    name: 'Margin Below',
+    status: 'Primitive',
+    stage: 3,
+    verb: 'Scale',
+    channel: 'Total',
+    priority: 92,
+    runsAs: 'marginBelow',
+    docKey: 'ms{<..}',
+    notation: '4d6ms{<20}',
+    options: { marginBelow: 20 },
+    values: [6, 1, 3, 5]
+  },
+  {
+    claims: '[6.6.3#1] [6.6.3#3] [6.6.3#6] [A#16] [C#20] [3.7#14]',
     name: 'Multiply',
     status: 'Primitive',
     stage: 3,
@@ -326,7 +396,7 @@ const ROWS: readonly Row[] = [
     values: [6, 1, 3, 5]
   },
   {
-    claims: '[6.6.4#1] [6.6.4#3] [6.6.4#6] [A#17] [C#21] [3.7#9]',
+    claims: '[6.6.4#1] [6.6.4#3] [6.6.4#6] [A#17] [C#21] [3.7#14]',
     name: 'Plus',
     status: 'Primitive',
     stage: 3,
@@ -340,7 +410,7 @@ const ROWS: readonly Row[] = [
     values: [6, 1, 3, 5]
   },
   {
-    claims: '[6.7.4#4] [6.7.4#5] [A#18] [C#22] [B#6] [3.6#9] [3.7#9]',
+    claims: '[6.7.4#4] [6.7.4#5] [A#18] [C#22] [B#6] [3.6#9] [3.7#14]',
     name: 'Minus',
     status: 'Alias',
     stage: 3,
@@ -355,7 +425,7 @@ const ROWS: readonly Row[] = [
     deAliased: '4d6+3-2-3'
   },
   {
-    claims: '[6.7.5#4] [6.7.5#5] [C#23] [B#7] [3.7#9]',
+    claims: '[6.7.5#4] [6.7.5#5] [C#23] [B#7] [3.7#14]',
     name: 'Margin of Success',
     status: 'Alias',
     stage: 3,
@@ -370,7 +440,7 @@ const ROWS: readonly Row[] = [
     deAliased: '4d6-2'
   },
   {
-    claims: '[6.6.5#1] [6.6.5#3] [6.6.5#7] [A#19] [C#24] [3.7#9]',
+    claims: '[6.6.5#1] [6.6.5#3] [6.6.5#7] [A#19] [C#24] [3.7#14]',
     name: 'Integer Divide',
     status: 'Primitive',
     stage: 3,
@@ -384,7 +454,7 @@ const ROWS: readonly Row[] = [
     values: [6, 1, 3, 5]
   },
   {
-    claims: '[6.6.6#1] [6.6.6#3] [6.6.6#7] [A#20] [C#25] [3.7#9]',
+    claims: '[6.6.6#1] [6.6.6#3] [6.6.6#7] [A#20] [C#25] [3.7#14]',
     name: 'Modulo',
     status: 'Primitive',
     stage: 3,
@@ -398,7 +468,7 @@ const ROWS: readonly Row[] = [
     values: [6, 1, 3, 5]
   },
   {
-    claims: '[6.7.6#5] [6.7.6#6] [A#22] [C#27] [B#8] [3.7#9]',
+    claims: '[6.7.6#5] [6.7.6#6] [A#27] [C#27] [B#13] [3.7#14]',
     name: 'Multiply Total',
     status: 'Alias',
     stage: 3,

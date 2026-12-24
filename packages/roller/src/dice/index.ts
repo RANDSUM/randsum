@@ -67,6 +67,26 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
     }
   },
   {
+    name: 'coin',
+    doc: {
+      key: 'dc',
+      category: 'Special',
+      color: '#f2f2f3',
+      colorLight: '#0f0f11',
+      title: 'Coin',
+      description:
+        'A coin: tails is 0 and heads is 1, so Ndc totals the heads. A call, c or cN, counts the coins showing N.',
+      displayBase: 'dc',
+      forms: [
+        { notation: 'Ndc', note: 'Flip N coins; the total is the heads' },
+        { notation: 'Ndcc1', note: 'Count the heads (c0 counts tails)' }
+      ],
+      examples: [
+        { description: 'Flip four coins', notation: '4dc', options: { sides: [0, 1], quantity: 4 } }
+      ]
+    }
+  },
+  {
     name: 'zeroBias',
     doc: {
       key: 'zN',

@@ -19,7 +19,7 @@ import { isDiceNotation } from '../../src/notation/isDiceNotation'
  *  - `{..}` / `{...}`      — catch-all condition block; substitute with `{1}`
  *  - bare `N` (uppercase)  — die-size placeholder; substitute with `6`
  *  - bare `n` (lowercase)  — count placeholder; substitute with `1`
- *  - leading `x`           — quantity prefix; substitute with `4`
+ *  - leading `x` before a die — quantity prefix; substitute with `4`
  */
 function substituteTemplateVars(notation: string): string {
   return (
@@ -51,7 +51,7 @@ function substituteTemplateVars(notation: string): string {
       // bare n → 1 (lowercase n as count placeholder)
       .replace(/n/g, '1')
       // leading x → 4 (quantity prefix, e.g. xDN → 4D6)
-      .replace(/^x/, '4')
+      .replace(/^x(?=[dD])/, '4')
   )
 }
 
@@ -62,7 +62,8 @@ function substituteTemplateVars(notation: string): string {
 const hasCore = (s: string): boolean =>
   /\d*[dD]\d+/.test(s) ||
   /\d*[dD]%/.test(s) ||
-  /\d*[dD][fF]/.test(s) ||
+  /\d*[dD]F/.test(s) ||
+  /\d*[dD][cC]/.test(s) ||
   /\d*[zZ]\d+/.test(s) ||
   /\d*[gG]\d+/.test(s) ||
   /\d*[dD]{2}\d+/.test(s) ||

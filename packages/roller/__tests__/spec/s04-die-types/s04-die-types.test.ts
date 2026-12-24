@@ -246,7 +246,7 @@ describe('4.6 Die type table', () => {
     'z6W',
     'd{1,2,3}!',
     'd{1,2,3}!!'
-  ])('[4.6#11] an unconditioned max-face trigger is rejected off 1..N dice: %s', n =>
+  ])('[4.6#15] an unconditioned max-face trigger is rejected off 1..N dice: %s', n =>
     expectRejected(n)
   )
 
@@ -256,7 +256,7 @@ describe('4.6 Die type table', () => {
   )
 
   test.each(['2d%', '3dF', '3z6', '3g6', '3DD6', '2d{a,b,c}'])(
-    '[4.6#13] every die type takes a quantity: %s',
+    '[4.6#16] every die type takes a quantity: %s',
     n => expectAccepted(n)
   )
 })

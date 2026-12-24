@@ -23,6 +23,8 @@ function readHead(kind: PoolKind, marker: string): PoolHead {
   switch (kind) {
     case 'percentile':
       return { sides: 100 }
+    case 'coin':
+      return { sides: 2 }
     case 'fate':
       return marker.endsWith('2') ? { sides: 5, fateVariant: 2 } : { sides: 3, fateVariant: 1 }
     case 'custom': {

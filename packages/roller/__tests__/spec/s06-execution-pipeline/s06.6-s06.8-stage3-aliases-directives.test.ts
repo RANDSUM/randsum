@@ -33,7 +33,7 @@ describe('6.6.2 Count', () => {
     expect(rolled('5d10#{>=7}', [8, 3, 10, 7, 2]).total).toBe(3)
   })
 
-  test('[6.6.2#5] Scale modifiers in the die expression act on the count', () => {
+  test('[6.6.2#13] Scale modifiers in the die expression act on the count', () => {
     expect(rolled('5d10#{>=7}*2+1', [8, 3, 10, 7, 2]).total).toBe(7)
     expect(rolled('5d10#{>=7}ms{1}', [8, 3, 10, 7, 2]).total).toBe(2)
   })
@@ -66,32 +66,40 @@ describe('6.6.2 Count', () => {
 })
 
 describe('6.6.3 to 6.6.6 Scale primitives', () => {
-  test('[6.6.3#2] [6.6.3#4] *N multiplies the current total', () => {
+  test('[6.6.3#7] [6.6.3#8] [6.6.3#9] * multiplies its two operands; after a die expression and a number, that total', () => {
     expect(rolled('2d6*3', [2, 4]).total).toBe(18)
-    expect(rolled('2d6+1*3', [2, 4]).total).toBe(21)
+    expect(rolled('2d6+1*3', [2, 4]).total).toBe(9)
+    expect(
+      rolled('1d6*1d4', [
+        [3, 6],
+        [2, 4]
+      ]).total
+    ).toBe(6)
   })
 
-  test('[6.6.4#2] [6.6.4#4] +N adds to the current total', () => {
+  test('[6.6.4#7] [6.6.4#8] [6.6.4#9] + adds its two operands, and as a sign leaves its operand unchanged', () => {
     expect(rolled('2d6+5', [3, 4]).total).toBe(12)
+    expectSameRoll('+1d6', '1d6', [4])
   })
 
-  test('[6.6.5#2] [6.6.5#4] //N truncates toward zero: 1d6-7//2 on [1] is -3', () => {
+  test('[6.6.5#8] [6.6.5#9] [6.6.5#10] // truncates toward zero, and binds tighter than -', () => {
     expect(rolled('2d6//3', [4, 5]).total).toBe(3)
-    expect(rolled('1d6-7//2', [1]).total).toBe(-3)
+    expect(rolled('(1d6-7)//2', [1]).total).toBe(-3)
+    expect(rolled('1d6-7//2', [1]).total).toBe(-2)
   })
 
   test.each(['2d6//0', '2d6//-2', '2d6//02'])(
-    '[6.6.5#5] N is a positive integer: %s is rejected',
+    '[6.6.5#11] N is a positive integer: %s is rejected',
     n => expectRejected(n)
   )
 
-  test('[6.6.6#2] [6.6.6#4] %N leaves the remainder, with the sign of the total: 1d6-8%3 on [1] is -1', () => {
+  test('[6.6.6#8] [6.6.6#9] %N leaves the remainder, with the sign of the total: 1d6-8%3 on [1] is -1', () => {
     expect(rolled('2d6%4', [3, 5]).total).toBe(0)
     expect(rolled('2d6%5', [3, 5]).total).toBe(3)
     expect(rolled('1d6-8%3', [1]).total).toBe(-1)
   })
 
-  test.each(['2d6%0', '2d6%-3'])('[6.6.6#5] N is a positive integer: %s is rejected', n =>
+  test.each(['2d6%0', '2d6%-3'])('[6.6.6#10] N is a positive integer: %s is rejected', n =>
     expectRejected(n)
   )
 
@@ -109,11 +117,11 @@ describe('6.7 Aliases', () => {
     expectSameRoll('5d10F{3}', '5d10#{<=3}', [8, 3, 10, 1, 2])
   })
 
-  test('[6.7#3] an alias may be written where its primitive may not: ms{N} before other modifiers, -N not', () => {
+  test('[6.7#4] an alias may be written where its primitive may not: ms{N} before other modifiers, -N not', () => {
     expectAccepted('4d6ms{10}L')
     expectRejected('4d6-10L')
     expectAccepted('2d6*2+3**2')
-    expectRejected('2d6*2+3*2')
+    expectAccepted('2d6*2+3*2')
   })
 
   test('[6.7.1#1] [6.7.1#2] [6.7.1#4] KN keeps the N highest, which is dropping the Q - N lowest', () => {
@@ -126,7 +134,7 @@ describe('6.7 Aliases', () => {
     expectSameRoll('4d6kl2', '4d6H2', [5, 1, 5, 3])
   })
 
-  test('[6.7.1#1] [6.7.1#3] KH is Keep highest written out: KHN is KN', () => {
+  test('[6.7.1#1] [6.7.1#11] KH is Keep highest written out: KHN is KN', () => {
     expectSameRoll('4d6KH3', '4d6K3', [2, 5, 3, 6])
     expectSameRoll('2d20kh1', '2d20K1', [4, 17])
     expectSameRoll('2d20kh', '2d20K', [4, 17])
@@ -170,7 +178,12 @@ describe('6.7 Aliases', () => {
     expectRejected('4d6ro{1}2')
   })
 
-  test('[6.7.4#1] [6.7.4#2] [6.7.4#3] -N is +(-N)', () => {
+  test('[6.7.4#8] - before an operand with nothing to its left negates it', () => {
+    expect(rolled('-1d6+2', [4]).total).toBe(-2)
+    expect(rolled('-(1d6+2)', [4]).total).toBe(-6)
+  })
+
+  test('[6.7.4#6] [6.7.4#7] [6.7.4#7] -N is +(-N)', () => {
     expect(rolled('2d6-3', [4, 5]).total).toBe(6)
     expect(rolled('1d6-7', [1]).total).toBe(-6)
   })
@@ -181,12 +194,41 @@ describe('6.7 Aliases', () => {
     expectSameRoll('1d20ms{15}', '1d20-15', [11])
   })
 
-  test('[6.7.6#1] [6.7.6#2] [6.7.6#3] **N multiplies where written: 2d6+3**2 is 2d6+3*2', () => {
-    expectSameRoll('2d6+3**2', '2d6+3*2', [3, 4])
+  test('[6.7.6#1] [6.7.6#2] [6.7.6#7] [6.7.6#9] **N multiplies everything before it in its expression', () => {
+    expectSameRoll('2d6+3**2', '(2d6+3)*2', [3, 4])
+    expect(rolled('2d6+3**2', [3, 4]).total).toBe(20)
+    expect(rolled('2d6+3*2', [3, 4]).total).toBe(13)
     expect(rolled('2d6**2', [3, 4]).total).toBe(14)
+    expect(
+      rolled('1d20+2d6+3**2', [
+        [10, 20],
+        [3, 6],
+        [4, 6]
+      ]).total
+    ).toBe(40)
+    expect(
+      rolled('1d20+(2d6+3**2)', [
+        [10, 20],
+        [3, 6],
+        [4, 6]
+      ]).total
+    ).toBe(30)
+    expect(
+      rolled('{2d6+1**2,1d4}K', [
+        [3, 6],
+        [4, 6],
+        [2, 4]
+      ]).total
+    ).toBe(16)
   })
 
-  test('[6.7.6#4] one Multiply and one Multiply Total may share a die expression: 2d6*2+3**2', () => {
+  test('[6.7.6#8] [6.7.6#10] [F#140] its operand is a number, and the expression continues from the product', () => {
+    expect(rolled('2d6**2+1', [3, 4]).total).toBe(15)
+    expect(rolled('(2d6+1**2)*3', [3, 4]).total).toBe(48)
+    expectRejected('2d6**1d4')
+  })
+
+  test('[6.7.6#9] one Multiply and one Multiply Total may share a die expression: 2d6*2+3**2', () => {
     expect(rolled('2d6*2+3**2', [3, 4]).total).toBe((7 * 2 + 3) * 2)
   })
 
@@ -283,7 +325,7 @@ describe('6.8 Non-modifier features', () => {
     expect(result.rolls.map(r => r.total)).toEqual([6, 10, 14])
   })
 
-  test('[6.8.3#8] [6.8.3#9] repeat comes last; 2d6x2+3 is Foundry explode, 4d6Lx6[stats] is rejected', () => {
+  test('[6.8.3#8] [6.8.3#14] repeat comes last; 2d6x2+3 is Foundry explode, 4d6Lx6[stats] is rejected', () => {
     expectRejected('4d6Lx6[stats]')
     expectAccepted('4d6L[stats]x6')
     expect(rolled('2d6x2+3', [2, 3, 4]).pool).toEqual([2, 3, 4])

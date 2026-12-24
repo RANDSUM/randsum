@@ -2,12 +2,15 @@
 /**
  * rdn-conformance: run the RDN conformance vectors against any implementation.
  *
- *   rdn-conformance [--vectors <file>] [--level <n>] [--json] [--timeout <ms>] -- <adapter command...>
+ *   rdn-conformance [--vectors <file>] [--claims <file>] [--no-claims] [--require-claims]
+ *                   [--level <n>] [--json] [--timeout <ms>] -- <adapter command...>
  *
  * The adapter is a process in any language. The runner writes one JSON request per
  * line to its stdin and reads one JSON response per line from its stdout (see the
- * README's "Adapter protocol"). Exit code 0 when the requested level (or, without
- * --level, Level 1) is reached, 1 when it is not, 2 on a usage error.
+ * README's "Adapter protocol"). It runs the vectors, which decide the level, then
+ * the claim tests, which report each claim of the spec. Exit code 0 when the
+ * requested level (or, without --level, Level 1) is reached and, with
+ * --require-claims, every claim test passes; 1 when not; 2 on a usage error.
  */
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -19,20 +22,27 @@ import {
   jsonLine,
   runConformance
 } from './runner'
-import type { ConformanceFile } from './types'
-import bundled from '../vectors/v0.10.0.json' with { type: 'json' }
+import { formatClaimsReport, runClaims } from './claims'
+import type { ClaimsFile, ConformanceFile } from './types'
+import bundled from '../vectors/v0.11.0.json' with { type: 'json' }
+import bundledClaims from '../claims/v0.11.0.json' with { type: 'json' }
 
 interface Options {
   readonly vectors?: string
+  readonly claims?: string
+  readonly runClaims: boolean
+  readonly requireClaims: boolean
   readonly level: number
   readonly json: boolean
   readonly timeout: number
   readonly command: readonly string[]
 }
 
-const USAGE = `Usage: rdn-conformance [--vectors <file>] [--level <1-4>] [--json] [--timeout <ms>] -- <adapter command...>
+const USAGE = `Usage: rdn-conformance [--vectors <file>] [--claims <file>] [--no-claims] [--require-claims]
+                      [--level <1-4>] [--json] [--timeout <ms>] -- <adapter command...>
 
-Runs the RANDSUM Dice Notation conformance vectors against an adapter process.
+Runs the RANDSUM Dice Notation conformance vectors, then the claim tests, against
+an adapter process.
 The adapter reads one JSON request per line on stdin and writes one JSON response
 per line on stdout. See https://github.com/RANDSUM/notation-spec#adapter-protocol`
 
@@ -62,8 +72,16 @@ function parseArgs(argv: readonly string[]): Options {
   if (!Number.isFinite(timeout) || timeout <= 0) usage('--timeout must be a positive number')
   if (command.length === 0) usage('Give the adapter command after --')
   const vectors = value('--vectors')
+  const claims = value('--claims')
+  const runClaims = !flags.includes('--no-claims')
+  if (!runClaims && flags.includes('--require-claims')) {
+    usage('--require-claims needs the claim tests: drop --no-claims')
+  }
   return {
     ...(vectors === undefined ? {} : { vectors }),
+    ...(claims === undefined ? {} : { claims }),
+    runClaims,
+    requireClaims: flags.includes('--require-claims'),
     level,
     json: flags.includes('--json'),
     timeout,
@@ -160,10 +178,22 @@ async function main(): Promise<void> {
   const file = (
     options.vectors === undefined ? bundled : JSON.parse(readFileSync(options.vectors, 'utf8'))
   ) as ConformanceFile
+  const claimsFile = (
+    options.claims === undefined ? bundledClaims : JSON.parse(readFileSync(options.claims, 'utf8'))
+  ) as ClaimsFile
   const adapter = adapterProcess(options.command, options.timeout)
-  const report = await runConformance(file, adapter.evaluate).finally(adapter.close)
-  process.stdout.write(options.json ? `${JSON.stringify(report, null, 2)}\n` : formatReport(report))
-  process.exitCode = report.highestLevel >= options.level ? 0 : 1
+  const { report, claims } = await (async () => {
+    const report = await runConformance(file, adapter.evaluate)
+    const claims = options.runClaims ? await runClaims(claimsFile, adapter.evaluate) : undefined
+    return { report, claims }
+  })().finally(adapter.close)
+  process.stdout.write(
+    options.json
+      ? `${JSON.stringify(claims === undefined ? report : { ...report, claims }, null, 2)}\n`
+      : `${formatReport(report)}${claims === undefined ? '' : `\n${formatClaimsReport(claims)}`}`
+  )
+  const claimsOk = !options.requireClaims || claims?.passed === true
+  process.exitCode = report.highestLevel >= options.level && claimsOk ? 0 : 1
 }
 
 await main()

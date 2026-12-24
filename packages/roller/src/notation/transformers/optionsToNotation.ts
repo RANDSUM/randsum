@@ -25,6 +25,8 @@ function formatDie(
   switch (dieType) {
     case 'zeroBias':
       return `${quantity}z${sides}`
+    case 'coin':
+      return `${quantity}dc`
     case 'geometric':
       return `${quantity}g${sides}`
     case 'draw':
@@ -41,15 +43,67 @@ function formatDie(
 }
 
 /**
+ * Split the arithmetic run (`+3`, `*2`, `//4`, `%5`, `**2`) off the end of a
+ * die expression's notation, in one backward pass (no backtracking regex).
+ */
+function trailingArithmetic(text: string): { body: string; ops: string[] } {
+  const ops: string[] = []
+  const isDigit = (c: string | undefined): boolean => c !== undefined && c >= '0' && c <= '9'
+  const scan = { end: text.length }
+  for (;;) {
+    const digitsEnd = scan.end
+    const at = { i: digitsEnd }
+    while (at.i > 0 && isDigit(text[at.i - 1])) at.i--
+    if (at.i === digitsEnd || at.i === 0) break
+    const prev = text[at.i - 1]
+    const before = text[at.i - 2]
+    const width =
+      prev === '*'
+        ? before === '*'
+          ? 2
+          : 1
+        : prev === '/' && before === '/'
+          ? 2
+          : prev === '%' || prev === '+' || prev === '-'
+            ? 1
+            : 0
+    if (width === 0) break
+    ops.push(text.slice(at.i - width, digitsEnd))
+    scan.end = at.i - width
+  }
+  return { body: text.slice(0, scan.end), ops: ops.reverse() }
+}
+
+/**
  * Render options as notation without re-validating it. Internal: only for
  * options the parser produced from notation it already accepted.
  */
 export function formatNotation<T = string>(options: RollOptions<T> & ParsedDie): DiceNotation {
   const { modifiers, quantity = 1, arithmetic, label } = options
   const { sides } = optionsToSidesFaces(options)
-  const arithmeticPrefix = arithmetic === 'subtract' ? '-' : ''
   const annotation = label === undefined ? '' : `[${label}]`
-  return `${arithmeticPrefix}${formatDie(quantity, sides, options)}${modifiersToNotation(modifiers)}${annotation}` as DiceNotation
+  const text = `${formatDie(quantity, sides, options)}${modifiersToNotation(modifiers)}`
+  // Options run their arithmetic in key order, notation by precedence (RDN 8.7):
+  // `{ plus: 3, multiply: 2 }` is (x+3)*2, so it is written `(1d6+3)*2`, and a
+  // subtracted pool with a `+N` or `-N` of its own is written `-(1d6+2)`.
+  const { body, ops } = trailingArithmetic(text)
+  const grouped = ops.reduce(
+    (acc, op) => {
+      const multiplicative = /^(?:\*(?!\*)|\/\/|%)/.test(op)
+      return multiplicative && acc.additive
+        ? { text: `(${acc.text})${op}`, additive: false }
+        : { text: acc.text + op, additive: acc.additive || /^[+-]/.test(op) }
+    },
+    { text: body, additive: false }
+  )
+  // An annotation after arithmetic names the die expression before it (RDN 8.8).
+  const signed =
+    arithmetic === 'subtract'
+      ? grouped.additive
+        ? `-(${grouped.text})`
+        : `-${grouped.text}`
+      : grouped.text
+  return `${signed}${annotation}` as DiceNotation
 }
 
 /** Render options as notation and check that it parses. Internal: `roll()` labels its records with it. */

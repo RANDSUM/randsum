@@ -22,24 +22,24 @@ describe('6.9 Modifier composition rules', () => {
     '4d6%3K',
     '4d6**2R{1}'
   ])(
-    '[6.9#3] [6.9#4] [2#3] [8.5#7] arithmetic comes after every other modifier: %s is rejected',
+    '[6.9#24] [6.9#25] [2#27] [8.5#7] arithmetic comes after every other modifier: %s is rejected',
     n => expectRejected(n)
   )
 
-  test('[6.9#5] Margin of Success may come before other modifiers, but not after arithmetic', () => {
+  test('[6.9#26] Margin of Success may come before other modifiers, but not after arithmetic', () => {
     expectAccepted('4d6ms{10}L')
     expectAccepted('4d6ms10kh3')
     expectRejected('4d6+2ms{3}')
   })
 
-  test('[6.9#6] a repeat, an annotation and a further die expression may follow arithmetic; Sort may not', () => {
+  test('[6.9#27] a repeat, an annotation and a further die expression may follow arithmetic; Sort may not', () => {
     expectAccepted('4d6L+2x6')
     expectAccepted('2d6+3[fire]')
     expectAccepted('1d20+2d6L')
     expectRejected('4d6+2sa')
   })
 
-  test('[6.9#7] a Margin of Success before a Count is rejected', () => {
+  test('[6.9#28] a Margin of Success before a Count is rejected', () => {
     expectRejected('4d6ms{5}#{>3}')
     expectRejected('4d6ms{5}S{3}')
   })
@@ -50,7 +50,7 @@ describe('6.9 Modifier composition rules', () => {
   })
 
   test.each(['5d10S{7}F{3}', '5d10#{>7}S{3}', '5d10F{3}#{1}', '5d10#{1}#{2}'])(
-    '[6.9#9] one Count-family modifier per die expression: %s is rejected',
+    '[6.9#29] one Count-family modifier per die expression: %s is rejected',
     n => expectRejected(n)
   )
 
@@ -71,7 +71,7 @@ describe('6.9 Modifier composition rules', () => {
   })
 
   test.each([
-    '2d6*2*3',
+    '4d6!2!3',
     '4d6V{1=6}V{2=6}',
     '4d6sasd',
     '4d6!i!r',
@@ -79,18 +79,18 @@ describe('6.9 Modifier composition rules', () => {
     '4d6R{1}R{2}',
     '4d6!!2!!3',
     '4d6U{1}U{2}'
-  ])('[6.9#15] [6.9#16] a modifier that sets one value appears once: %s is rejected', n =>
+  ])('[6.9#15] [6.9#30] a modifier that sets one value appears once: %s is rejected', n =>
     expectRejected(n)
   )
 
-  test('[6.9#17] Plus, Minus, Margin of Success and positional Drop may repeat, and add up', () => {
+  test('[6.9#31] Plus, Minus, Margin of Success and positional Drop may repeat, and add up', () => {
     expect(rolled('2d6+1+2', [3, 4]).total).toBe(10)
     expect(rolled('2d6-1-2', [3, 4]).total).toBe(4)
     expect(rolled('1d20ms{5}ms{3}', [10]).total).toBe(2)
     expectSameRoll('4d6LL', '4d6L2', [3, 5, 2, 6])
   })
 
-  test('[6.9#17] a Keep adds to positional drops: 4d6K3L on [1, 2, 3, 4] gives [3, 4]', () => {
+  test('[6.9#31] a Keep adds to positional drops: 4d6K3L on [1, 2, 3, 4] gives [3, 4]', () => {
     expect(rolled('4d6K3L', [1, 2, 3, 4]).pool).toEqual([3, 4])
   })
 
@@ -114,8 +114,8 @@ describe('6.9 Modifier composition rules', () => {
     expectSameRoll(a, b, [3, 5, 2, 4, 1, 6])
   })
 
-  test.each(['4d6!L!', '4d6L!L', '2d6+1*2+3', '4d6UL!U', '2d6-1*2-1'])(
-    '[6.9#20] [6.9#21] repeats with another modifier of their phase between them are rejected: %s',
+  test.each(['4d6!L!', '4d6L!L', '4d6UL!U'])(
+    '[6.9#20] [6.9#34] repeats with another modifier of their phase between them are rejected: %s',
     n => expectRejected(n)
   )
 
@@ -123,12 +123,17 @@ describe('6.9 Modifier composition rules', () => {
     expectSameRoll('4d6LL+3', '4d6L2+3', [3, 5, 2, 6])
   })
 
-  test('[6.9#23] Plus and Minus commute: 2d6+1-2+3 adds 4 and subtracts 2', () => {
+  test('[6.9#33] arithmetic is not a modifier: an operator may be written any number of times', () => {
+    expect(rolled('2d6*2*3', [3, 4]).total).toBe(42)
+    expect(rolled('2d6+1*2+3', [3, 4]).total).toBe(12)
+    expect(rolled('2d6-1*2-1', [3, 4]).total).toBe(4)
     expect(rolled('2d6+1-2+3', [3, 4]).total).toBe(9)
-    expectAccepted('2d6-1+2-1')
   })
 
-  test('[6.9#23] Margin of Success cannot come between Plus repeats, since it cannot follow arithmetic', () => {
+  test('[6.9#32] Explode Once and Explode Limit are written at most once', () => {
+    expectRejected('4d6!o!o')
+    expectRejected('4d6!2!2')
+    expectRejected('4d6!2!3')
     expectRejected('2d6+1ms{3}+2')
   })
 })

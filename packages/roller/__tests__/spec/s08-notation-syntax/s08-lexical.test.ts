@@ -79,8 +79,17 @@ describe('8.2 Whitespace', () => {
     expectSameRoll('\t\r\n2d6\n', '2d6', [3, 4])
   })
 
-  test.each(['4 d6 L', '4d6 L', '4d6L +2', '2d6 + 1d8', '4d6\tL', '4d6R{ 1}', '4d6 [fire]'])(
-    '[8.2#2] [10.1#11] no whitespace between tokens: %s is rejected',
+  test.each([
+    '4 d6 L',
+    '4d6 L',
+    '4d6\tL',
+    '4d6R{ 1}',
+    '4d6 [fire]',
+    '2d6 [fire]',
+    '1d6 x2',
+    '{1d6,1d8} kh'
+  ])(
+    '[8.2#7] [10.1#11] whitespace only around operators, parentheses, braces and commas: %s is rejected',
     n => expectRejected(n)
   )
 
@@ -100,22 +109,60 @@ describe('8.2 Whitespace', () => {
   )
 })
 
+test('[8.2#7] whitespace may surround operators, parentheses, braces and commas', () => {
+  expect(rolled('1d20 + 5', [10]).total).toBe(15)
+  expect(rolled('( 1d8 + 4 ) * 2', [5]).total).toBe(18)
+  expect(
+    rolled('{1d6, 1d8}kh', [
+      [3, 6],
+      [5, 8]
+    ]).total
+  ).toBe(5)
+  expect(rolled('4d6L +2', [1, 2, 3, 4]).total).toBe(11)
+  expect(
+    rolled('2d6 + 1d8', [
+      [3, 6],
+      [4, 6],
+      [8, 8]
+    ]).total
+  ).toBe(15)
+})
+
 describe('8.3 Lexical segmentation', () => {
-  test('[8.3#1] [8.3#2] parsing is left to right, by committed longest match', () => {
+  test('[8.3#1] [8.3#23] parsing is left to right, by committed longest match', () => {
     expect(rolled('2d6!!', [6, 1, 3]).pool).toEqual([9, 1])
     expect(rolled('2d6**2', [3, 4]).total).toBe(14)
   })
 
-  test.each(['4d6Q', '4d6L?', '2d6+', '4d6R{', '4d6~', '1d20+5, 2d6', '4d6LL)', '(2d6)'])(
-    '[8.3#4] [8.3#5] [9.5#6] [9.5#8] [8.7#9] characters matching nothing are rejected, not discarded: %s',
+  test.each(['4d6Q', '4d6L?', '2d6+', '4d6R{', '4d6~', '1d20+5, 2d6', '4d6LL)', '2d6$'])(
+    '[8.3#24] [8.3#5] [9.5#6] [9.5#12] [8.7#32] characters matching nothing are rejected, not discarded: %s',
     n => expectRejected(n)
   )
 
-  test('[8.3#7] [8.3#8] S{ is Count Successes, sa and sd are Sort, sf is rejected', () => {
+  test('[8.3#7] [8.3#25] S{ is Count Successes, sa and sd are Sort, sf{ is Subtract Failures', () => {
     expect(rolled('4d6S{5}', [5, 6, 1, 2]).total).toBe(2)
     expect(rolled('4d6sa', [5, 6, 1, 2]).pool).toEqual([1, 2, 5, 6])
-    expectRejected('4d6sf')
-    expectRejected('4d6sf<3')
+    expect(rolled('4d6sf{<3}', [5, 6, 1, 2]).total).toBe(8)
+    expectSameRoll('4d6sf<3', '4d6sf{<3}', [5, 6, 1, 2])
+  })
+
+  test('[8.3#26] df{ after a die core is Deduct Failures, dF at the die core a Fate die, dc a coin', () => {
+    expect(rolled('4d6df{=1}', [6, 6, 1, 3]).total).toBe(14)
+    expect(rolled('4dF', [1, -1, 0, 1]).total).toBe(1)
+    expect(rolled('4dc', [1, 0, 1, 1]).total).toBe(3)
+  })
+
+  test('[8.3#27] ms{< and ms{<= are Margin Below; ms{ and a digit Margin of Success', () => {
+    expect(rolled('1d20ms{<15}', [10]).total).toBe(5)
+    expect(rolled('1d20ms{<=15}', [10]).total).toBe(5)
+    expect(rolled('1d20ms{15}', [10]).total).toBe(-5)
+  })
+
+  test('[8.3#30] [8.3#31] after an operand an operator; where an operand is expected a sign or a die core', () => {
+    expect(rolled('-1d6+2', [4]).total).toBe(-2)
+    expect(rolled('3+1d6', [4]).total).toBe(7)
+    expect(rolled('1d6+3', [4]).total).toBe(7)
+    expectRejected('1d6+-2')
   })
 
   test('[8.3#9] [8.3#10] [8.3#11] D{ at the die-core position is Custom Faces; after a die core it is Drop', () => {
@@ -124,7 +171,7 @@ describe('8.3 Lexical segmentation', () => {
     expect(rolled('4d6d{1}', [1, 2, 1, 3]).pool).toEqual([2, 3])
   })
 
-  test('[8.3#12] [8.3#13] [8.3#14] the ! forms are committed: 4d6!!! is Compound then Explode, 4d6!sa Explode then Sort', () => {
+  test('[8.3#28] [8.3#13] [8.3#14] the ! forms are committed: 4d6!!! is Compound then Explode, 4d6!sa Explode then Sort', () => {
     expect(rolled('2d6!!!', [6, 1, 2, 3]).pool).toEqual([8, 1])
     expect(rolled('2d6!!!', [6, 1, 6, 2, 3]).pool).toEqual([14, 1])
     expect(rolled('3d6!sa', [6, 1, 2, 3]).pool).toEqual([1, 2, 3, 6])
@@ -149,13 +196,13 @@ describe('8.3 Lexical segmentation', () => {
     expect(rolled('1d20!RR{<3}', [20, [12, 12], [2, 10], [9, 20]]).pool).toEqual([20, 12, 9])
   })
 
-  test('[8.3#20] [8.3#21] ** is Multiply Total, * Multiply and // Integer Divide', () => {
+  test('[8.3#20] [8.3#29] ** is Multiply Total, * Multiply and // Integer Divide', () => {
     expect(rolled('2d6**2', [3, 4]).total).toBe(14)
     expect(rolled('2d6*2', [3, 4]).total).toBe(14)
     expect(rolled('2d6//2', [3, 4]).total).toBe(3)
   })
 
-  test('[8.3#22] a sign before a die core starts a die expression; before digits alone it is arithmetic', () => {
+  test('[8.3#30] a sign before a die core starts a die expression; before digits alone it is arithmetic', () => {
     expect(
       rolled('1d20+2d6', [
         [10, 20],
@@ -229,7 +276,7 @@ describe('8.5 to 8.8', () => {
     expectRejected('2d6[a\u0001b]')
   })
 
-  test('[8.7#1] [8.7#2] [8.7#6] [2#25] a sign joins each die expression: 1d20+5+2d6 adds 5 and 2d6', () => {
+  test('[8.7#11] [8.7#29] [8.7#18] [2#33] a sign joins each die expression: 1d20+5+2d6 adds 5 and 2d6', () => {
     expect(
       rolled('1d20+5+2d6', [
         [10, 20],
@@ -246,12 +293,12 @@ describe('8.5 to 8.8', () => {
     ).toBe(3)
   })
 
-  test('[8.7#3] the first die expression may carry a sign', () => {
+  test('[8.7#21] the first die expression may carry a sign', () => {
     expect(rolled('-1d6', [4]).total).toBe(-4)
     expect(rolled('+1d6', [4]).total).toBe(4)
   })
 
-  test('[8.7#4] [2#19] each die expression has its own pool, and a modifier binds to the one before it', () => {
+  test('[8.7#29] [2#19] each die expression has its own pool, and a modifier binds to the one before it', () => {
     const { pools, total } = rolled('1d20+5+2d6L', [
       [10, 20],
       [3, 6],
@@ -261,7 +308,7 @@ describe('8.5 to 8.8', () => {
     expect(total).toBe(19)
   })
 
-  test('[8.7#5] any die type may start a die expression', () => {
+  test('[8.7#30] any die type may start a die expression', () => {
     expectAccepted('1d20+4dF')
     expectAccepted('2d6-g6')
     expectAccepted('1d20+z6')
@@ -269,18 +316,21 @@ describe('8.5 to 8.8', () => {
     expectAccepted('1d20+d{1,2}')
   })
 
-  test('[8.7#7] 1d20-1d6+3 on [10] and [1] is 6, and -1d6+2 on [4] is -6', () => {
+  test('[8.7#19] [8.7#21] 1d20-1d6+3 on [10] and [1] is 12, and -1d6+2 on [4] is -2', () => {
     expect(
       rolled('1d20-1d6+3', [
         [10, 20],
         [1, 6]
       ]).total
-    ).toBe(6)
-    expect(rolled('-1d6+2', [4]).total).toBe(-6)
+    ).toBe(12)
+    expect(rolled('-1d6+2', [4]).total).toBe(-2)
+    expect(rolled('1d8+4*2', [5]).total).toBe(13)
+    expect(rolled('2d6+1*2+3', [3, 4]).total).toBe(12)
+    expect(rolled('2d6*2*3', [3, 4]).total).toBe(42)
   })
 
-  test.each(['d{a,b}+1d6', '1d6+d{a,b}', 'd{a,b}x2', '2d{a,b}-1d4'])(
-    '[8.7#8] string faces that share the notation with another die expression or a repeat are rejected: %s',
+  test.each(['d{a,b}+1d6', '1d6+d{a,b}', 'd{a,b}x2', '2d{a,b}-1d4', '2d{a,b}+1', '(2d{a,b})'])(
+    '[8.7#31] string faces with anything but their modifiers and annotation are rejected: %s',
     n => expectRejected(n)
   )
 
@@ -299,7 +349,7 @@ describe('8.5 to 8.8', () => {
     ).toHaveLength(6)
   })
 
-  test('[8.8#4] an xN with more notation after it is Foundry explode: 5d10x10cs>=8 explodes on 10', () => {
+  test('[8.8#6] an xN with more notation after it is Foundry explode: 5d10x10cs>=8 explodes on 10', () => {
     expect(rolled('5d10x10cs>=8', [10, 3, 8, 1, 9, 4]).pool).toEqual([10, 3, 8, 1, 9, 4])
     expect(rolled('5d10x10cs>=8', [10, 3, 8, 1, 9, 4]).total).toBe(3)
   })

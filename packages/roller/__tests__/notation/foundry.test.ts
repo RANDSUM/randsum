@@ -44,7 +44,15 @@ const SPELLINGS: readonly (readonly [string, string])[] = [
   ['3d6ms>=10', '3d6-10'],
   ['3d6even', '3d6#{2,4,6}'],
   ['3d6odd', '3d6#{1,3,5}'],
-  ['5d10r<8x>=10cs>=8', '5d10ro{<8}!{>=10}#{>=8}']
+  ['5d10r<8x>=10cs>=8', '5d10ro{<8}!{>=10}#{>=8}'],
+  ['6d10xo', '6d10!o'],
+  ['6d10xo>8', '6d10!o{>8}'],
+  ['6d10x5=10', '6d10!5{=10}'],
+  ['3d6sf<3', '3d6sf{<3}'],
+  ['3d6sf', '3d6sf{=1}'],
+  ['3d6ms<10', '3d6ms{<10}'],
+  ['4d6df1', '4d6df{=1}'],
+  ['4d6df', '4d6df{=1}']
 ]
 
 describe('Foundry spellings read as their RDN modifier', () => {
@@ -116,11 +124,6 @@ describe('x and the repeat', () => {
 
 describe('Foundry forms RDN lacks are rejected where they stand', () => {
   test.each([
-    ['6d10xo', 4, 'explodes each die once'],
-    ['6d10x5=10', 4, 'caps how many dice explode'],
-    ['3d6sf<3', 3, 'subtracts failed dice'],
-    ['3d6ms<10', 3, 'counts down'],
-    ['4d6df1', 3, 'beside it'],
     ['10d10cs=8df1', 5, 'only as'],
     ['4dFr', 3, 'needs a target'],
     ['4dFcs', 3, 'needs a target'],

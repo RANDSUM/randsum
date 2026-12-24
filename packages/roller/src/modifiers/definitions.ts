@@ -4,11 +4,15 @@ import type { ModifierDefinition } from './schema'
 import { capModifier } from './cap'
 import { compoundModifier } from './compound'
 import { countModifier } from './count'
+import { deductFailuresModifier } from './deductFailures'
 import { dropModifier } from './drop'
 import { explodeModifier } from './explode'
+import { explodeLimitModifier } from './explodeLimit'
+import { explodeOnceModifier } from './explodeOnce'
 import { explodeSequenceModifier } from './explodeSequence'
 import { integerDivideModifier } from './integerDivide'
 import { keepModifier } from './keep'
+import { marginBelowModifier } from './marginBelow'
 import { minusModifier } from './minus'
 import { moduloModifier } from './modulo'
 import { multiplyModifier } from './multiply'
@@ -18,6 +22,7 @@ import { plusModifier } from './plus'
 import { replaceModifier } from './replace'
 import { rerollModifier } from './reroll'
 import { sortModifier } from './sort'
+import { subtractFailuresModifier } from './subtractFailures'
 import { uniqueModifier } from './unique'
 import { wildDieModifier } from './wildDie'
 
@@ -26,11 +31,15 @@ export const MODIFIERS_BY_NAME: Readonly<Record<keyof ModifierOptions, ModifierD
   cap: capModifier,
   compound: compoundModifier,
   count: countModifier,
+  deductFailures: deductFailuresModifier,
   drop: dropModifier,
   explode: explodeModifier,
+  explodeLimit: explodeLimitModifier,
+  explodeOnce: explodeOnceModifier,
   explodeSequence: explodeSequenceModifier,
   integerDivide: integerDivideModifier,
   keep: keepModifier,
+  marginBelow: marginBelowModifier,
   minus: minusModifier,
   modulo: moduloModifier,
   multiply: multiplyModifier,
@@ -40,6 +49,7 @@ export const MODIFIERS_BY_NAME: Readonly<Record<keyof ModifierOptions, ModifierD
   replace: replaceModifier,
   reroll: rerollModifier,
   sort: sortModifier,
+  subtractFailures: subtractFailuresModifier,
   unique: uniqueModifier,
   wildDie: wildDieModifier
 }

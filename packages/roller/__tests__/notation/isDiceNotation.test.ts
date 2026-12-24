@@ -70,10 +70,11 @@ describe('isDiceNotation', () => {
       expect(isDiceNotation('2d10V{1=2,2=3}')).toBe(true)
     })
 
-    test('returns false for dice notation with internal whitespace', () => {
-      expect(isDiceNotation('2d8 + 3')).toBe(false)
-      expect(isDiceNotation('4d6L + 2')).toBe(false)
+    test('returns false for whitespace inside a die expression, true around operators', () => {
+      expect(isDiceNotation('2d8 + 3')).toBe(true)
+      expect(isDiceNotation('4d6L + 2')).toBe(true)
       expect(isDiceNotation('3d6 ! + 5')).toBe(false)
+      expect(isDiceNotation('4d6 L')).toBe(false)
     })
 
     test('returns true for dice notation with leading/trailing whitespace', () => {

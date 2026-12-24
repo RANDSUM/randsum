@@ -89,9 +89,22 @@ export type GeometricDieNotation = `${'g' | 'G'}${number}` | `${number}${'g' | '
  * roll("DD6")           // draw die (no replacement)
  * ```
  */
+/**
+ * Notation that opens with a parenthesis, a pool group or a number before an
+ * operator, or with a die before a parenthesis or group (RDN 8.7, 8.10):
+ * `(1d8+4)*2`, `{1d20,1d20}kl+5`, `2*1d6`, `3+1d6`, `2d8-(1d4)`.
+ * `validateNotation` or `roll()` decides whether the rest is valid.
+ */
+export type ExpressionNotation =
+  | `${'' | '+' | '-'}(${string}`
+  | `${'' | '+' | '-'}{${string}`
+  | `${number}${'*' | '+' | '-' | '%' | '//'}${string}`
+  | `${number | ''}${'d' | 'D'}${number}${'+' | '-' | '*' | '%' | '//'}${'(' | '{'}${string}`
+
 export type RollArgument<T = string> =
   | RollOptions<T>
   | DiceNotation
+  | ExpressionNotation
   | FateDieNotation
   | PercentileDie
   | ZeroBiasNotation
@@ -101,10 +114,19 @@ export type RollArgument<T = string> =
   | number
 
 /**
- * Type for custom random number generators.
- * Must return a number in the range [0, 1).
+ * The die a draw is for, which the roller passes to its random source: `sides`,
+ * and on a Fate or zero-bias die its faces in order. The draw picks the face at
+ * `Math.floor(fraction * sides)`, so a source that replays known values (a
+ * conformance adapter, a recorded roll) can map each value to its fraction.
+ * A source that ignores it, such as `Math.random`, is unaffected.
  */
-export type RandomFn = () => number
+export interface RandomDie {
+  readonly sides: number
+  readonly faces?: readonly number[]
+}
+
+/** A source of random numbers in [0, 1). The roller passes the die it draws for. */
+export type RandomFn = (die?: RandomDie) => number
 
 /**
  * Configuration options for roll execution.

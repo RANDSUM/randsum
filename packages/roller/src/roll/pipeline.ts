@@ -58,17 +58,31 @@ function geometricRolls(quantity: number, sides: number, rng: RandomFn): number[
   return results
 }
 
+const CUSTOM_FACES = /d\{/i
+
+/**
+ * The faces a draw tells the random source (`RandomDie`): a Fate or zero-bias
+ * die's numbers. A Custom Faces die's draw names only its size, since its faces
+ * are counted by position (RDN 11.3).
+ */
+function listedFaces<T>(params: RollParams<T>): readonly number[] | undefined {
+  return params.faces === undefined && !CUSTOM_FACES.test(params.notation)
+    ? params.numericFaces
+    : undefined
+}
+
 /**
  * Generate the initial dice rolls before any modifiers are applied.
  */
 function initialRollsFor<T>(params: RollParams<T>, rng: RandomFn): number[] {
   const { sides, quantity, draw, geometric, numericFaces } = params
+  const listed = listedFaces(params)
   if (draw === true) return drawWithoutReplacement(quantity, sides, rng)
   if (geometric === true) return geometricRolls(quantity, sides, rng)
   if (numericFaces !== undefined) {
     return Array.from(
       { length: quantity },
-      () => numericFaces[coreRandom(numericFaces.length, rng)] ?? 0
+      () => numericFaces[coreRandom(numericFaces.length, rng, listed)] ?? 0
     )
   }
   return coreSpreadRolls(quantity, sides, rng)
@@ -87,9 +101,10 @@ function modify<T>(
     return { rolls: initialRolls, logs: [], totalTransformers: [] }
   }
 
+  const listed = listedFaces(params)
   const rollOne =
     numericFaces !== undefined
-      ? (): number => numericFaces[coreRandom(numericFaces.length, rng)] ?? 0
+      ? (): number => numericFaces[coreRandom(numericFaces.length, rng, listed)] ?? 0
       : (): number => coreRandom(sides, rng) + 1
   const ctx: ModifierContext = {
     rollOne,

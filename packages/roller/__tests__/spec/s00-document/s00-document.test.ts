@@ -16,7 +16,7 @@ import { isDiceNotation } from '../../../src/validate'
 import { expectAccepted, expectRejected, expectSameRoll, rolled, rolledAtRandom } from '../support'
 
 const SPEC = readFileSync(
-  join(import.meta.dir, '../../../../notation-spec/spec/v0.10.0.md'),
+  join(import.meta.dir, '../../../../notation-spec/spec/v0.11.0.md'),
   'utf8'
 )
 const FRONT = /^---\n([\s\S]*?)\n---/.exec(SPEC)?.[1] ?? ''
@@ -46,7 +46,7 @@ describe('Abstract and status', () => {
     expect(rolled('1d20+5', [10]).total).toBe(15)
   })
 
-  test('[abstract#2] [1.2#2] RDN covers standard, listed-face, geometric and draw dice, and modifiers that reroll, explode, drop, keep, count and do arithmetic', () => {
+  test('[abstract#5] [1.2#2] RDN covers standard, listed-face, geometric and draw dice, and modifiers that reroll, explode, drop, keep, count and do arithmetic', () => {
     ;[
       '3d6',
       'd{a,b}',
@@ -69,8 +69,8 @@ describe('Abstract and status', () => {
     ].forEach(h => expect(SPEC).toContain(h))
   })
 
-  test('[status#1] [status#2] [status#3] the version addresses name this version and the one before', () => {
-    expect(VERSION).toBe('0.10.0')
+  test('[status#14] [status#2] [status#15] the version addresses name this version and the one before', () => {
+    expect(VERSION).toBe('0.11.0')
     expect(SPEC).toContain(`**This version:** https://notation.randsum.dev/v/${VERSION}/`)
     expect(SPEC).toContain('**Latest version:** https://notation.randsum.dev/')
     expect(
@@ -83,10 +83,15 @@ describe('Abstract and status', () => {
   })
 
   test('[status#7] [1.4#4] [1.4#5] [15.1#2] a version is revised in place, and Section 1.5 lists each revision', () => {
-    const revision = Number(/^revision: (\d+)$/m.exec(FRONT)?.[1])
+    // A version's first issue carries no revision line; it is revision 1.
+    const revision = Number(/^revision: (\d+)$/m.exec(FRONT)?.[1] ?? 1)
     expect(revision).toBeGreaterThanOrEqual(1)
     const history = section('### 1.5 Document History')
-    expect(history).toContain(`${VERSION} rev. ${revision}`)
+    expect(history).toMatch(
+      revision === 1
+        ? new RegExp(`\\| ${VERSION.replaceAll('.', '\\.')} +\\|`)
+        : new RegExp(`${VERSION} rev\\. ${revision}`)
+    )
   })
 
   test('[status#8] [15.2#10] feedback goes to the specification repository', () => {
@@ -151,9 +156,24 @@ describe('1 Introduction', () => {
     expect(SPEC).toContain('`greaterThanOrEqual`')
   })
 
-  test('[1.4#2] [1.4#3] [15.2#16] versions follow semantic versioning; 0.10.0 is a minor bump', () => {
+  test('[1.4#2] [1.4#10] [15.2#16] versions follow semantic versioning; 0.10.0 is a minor bump', () => {
     expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/)
     expect(SPEC).toContain('**[SEMVER]**')
+  })
+
+  test('[1.4#9] this is version 0.11.0', () => {
+    expect(VERSION).toBe('0.11.0')
+    expect(SPEC).toContain('This is version 0.11.0 of the RANDSUM Dice Notation Specification.')
+  })
+
+  test('[1.2#11] the scope covers arithmetic expressions, parentheses and pool groups', () => {
+    expect(rolled('(1d6+2)*2', [3]).total).toBe(10)
+    expect(
+      rolled('{1d6,1d8}K', [
+        [3, 6],
+        [5, 8]
+      ]).total
+    ).toBe(5)
   })
 
   test('[1.4#6] [1.4#7] the roller has no extension mode: all it accepts is RDN', () => {
@@ -167,15 +187,15 @@ const TERMS: readonly (readonly [string, string])[] = [
   ['[2#4] Channel', 'channel'],
   ['[2#5] Condition', 'condition'],
   ['[2#6] Condition Expression', 'Condition expressions'],
-  ['[2#7] Count Family', 'Count-family'],
+  ['[2#28] Count Family', 'Count-family'],
   ['[2#8] Die Core', 'die core'],
-  ['[2#9] Die Expression', 'die expression'],
+  ['[2#29] Die Expression', 'die expression'],
   ['[2#10] Die Type', 'die type'],
   ['[2#11] Die Value', 'die value'],
   ['[2#12] Face', 'face set'],
   ['[2#13] Macro', 'macro'],
   ['[2#14] Modifier', 'modifier'],
-  ['[2#15] Notation', 'notation'],
+  ['[2#30] Notation', 'notation'],
   ['[2#18] Phase', 'pool phase'],
   ['[2#21] Primitive', 'primitive'],
   ['[2#23] Roll', 'roll'],
@@ -197,7 +217,7 @@ describe('2 Glossary', () => {
     RANDSUM_MODIFIERS.forEach(m => expect(m.priority).toBeGreaterThanOrEqual(10))
   })
 
-  test('[2#8] [2#9] [2#10] [2#11] [2#12] die cores, die expressions, die types, values and faces', () => {
+  test('[2#8] [2#29] [2#10] [2#11] [2#12] die cores, die expressions, die types, values and faces', () => {
     ;['4d6', 'd%', '3DD6', 'd{a,b}'].forEach(expectAccepted)
     expect(rolled('4d6L[a]', [1, 2, 3, 4]).result.rolls).toHaveLength(1)
     expect(rolled('d{a,b}', [2]).pool).toEqual(['b'])
@@ -208,11 +228,11 @@ describe('2 Glossary', () => {
     expect(rolled('2d6W', [3, 1]).pool).toEqual([])
   })
 
-  test('[2#15] [2#23] a notation is die expressions and a repeat; a roll is one evaluation', () => {
+  test('[2#30] [2#23] a notation is die expressions and a repeat; a roll is one evaluation', () => {
     expect(rolledAtRandom('1d6+1d8x2').result.rolls).toHaveLength(4)
   })
 
-  test('[2#5] [2#6] [2#7] [2#18] conditions, Count family and phases behave as defined', () => {
+  test('[2#5] [2#6] [2#28] [2#18] conditions, Count family and phases behave as defined', () => {
     expect(rolled('4d6#{>=5}', [5, 6, 1, 2]).total).toBe(2)
     expectRejected('4d6cs6S{3}')
     expectRejected('3d6+1L')
@@ -258,12 +278,12 @@ describe('References', () => {
     '[15.2#1] AVRAE',
     '[15.2#2] DICEMAIDEN',
     '[15.2#3] FOUNDRYVTT',
-    '[15.2#4] FOUNDRYVTT-MODIFIERS',
     '[15.2#5] GNOLL',
     '[15.2#6] JSON-SCHEMA',
     '[15.2#7] KNUTH',
     '[15.2#8] RANDSUM-ROLLER',
     '[15.2#9] RDN-GUIDE',
+    '[15.2#20] RDN-CLAIMS',
     '[15.2#11] RFC2277',
     '[15.2#12] RFC3552',
     '[15.2#13] RFC4086',

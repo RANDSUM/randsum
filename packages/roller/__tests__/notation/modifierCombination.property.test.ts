@@ -9,7 +9,7 @@ import type { ModifierOptions } from '../../src/notation/types'
 
 // One sample per modifier token form. Every pair of these (a token repeated, or
 // two tokens from one schema or from two schemas) must keep each token's
-// contribution: the bug class where `4d6!L!` lost its explode, and `5d6KmL`
+// contribution (arithmetic is not a modifier, so it is not sampled): the bug class where `4d6!L!` lost its explode, and `5d6KmL`
 // lost its keep-middle, because one token's result overwrote another's.
 const SAMPLES: readonly string[] = [
   'C{>5}',
@@ -33,13 +33,12 @@ const SAMPLES: readonly string[] = [
   'S{5}',
   'F{2}',
   'ms{3}',
-  '*2',
-  '+2',
-  '-1',
-  '//2',
-  '%3',
-  'sa',
-  '**2'
+  '!o',
+  '!2',
+  'sf{1}',
+  'df{1}',
+  'ms{<9}',
+  'sa'
 ]
 
 const SCHEMA_BY_KEY = new Map(MODIFIER_SPECS.map(spec => [spec.key, spec.schema]))
@@ -69,11 +68,11 @@ const PAIRS = SAMPLES.flatMap(a => SAMPLES.map(b => [a, b] as const)).filter(pai
   lexesApart(pair)
 )
 
-// Two tokens of one schema with another token between them. Only a modifier that
-// commutes with them may come between repeats (`4d6+2-1+2`): `4d6!L!` would not
-// roll left to right as written, and `4d6+2L+2` puts a modifier after arithmetic.
+// Two tokens of one schema with another token between them. Only a modifier of
+// the other phase may come between repeats (`4d6L#{>3}L` is not one): `4d6!L!`
+// would not roll left to right as written.
 const SEPARATED = SAMPLES.flatMap(a =>
-  ['L', 'U', 'V{1=2}', '-1'].map(separator => [a, separator, a] as const)
+  ['L', 'U', 'V{1=2}', 'sa'].map(separator => [a, separator, a] as const)
 ).filter(triple => lexesApart(triple))
 
 describe('modifier token combinations', () => {
@@ -81,8 +80,7 @@ describe('modifier token combinations', () => {
     expect(PAIRS.some(([a, b]) => a === b)).toBe(true)
     expect(PAIRS).toContainEqual(['Km', 'L'])
     expect(PAIRS.length).toBeGreaterThan(400)
-    expect(SEPARATED).toContainEqual(['+2', '-1', '+2'])
-    expect(SEPARATED).not.toContainEqual(['+2', 'L', '+2'])
+    expect(SEPARATED).toContainEqual(['ms{3}', 'L', 'ms{3}'])
     expect(SEPARATED).not.toContainEqual(['!', 'L', '!'])
   })
 

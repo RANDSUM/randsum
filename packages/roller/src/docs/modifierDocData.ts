@@ -345,6 +345,69 @@ export const explodeSequenceDocs: readonly NotationDoc[] = [
   }
 ]
 
+export const explodeOnceDocs: readonly NotationDoc[] = [
+  {
+    key: '!o',
+    category: 'Generate',
+    color: '#e1b75c',
+    colorLight: '#8d6000',
+    title: 'Explode Once',
+    description:
+      'Each die showing its maximum value adds one new die, and the new dice never explode.',
+    displayBase: '!o',
+    forms: [
+      { notation: '!o', note: 'Explode once on max value' },
+      { notation: '!o{condition}', note: 'Explode once on condition match' },
+      { notation: 'xo', note: 'Alternative spelling of !o' }
+    ],
+    comparisons: [
+      { operator: 'n', note: 'explode once on exactly n' },
+      { operator: '>n', note: 'explode once on more than n' },
+      { operator: '>=n', note: 'explode once on n or more' },
+      { operator: '<n', note: 'explode once on less than n' },
+      { operator: '<=n', note: 'explode once on n or less' }
+    ],
+    examples: [
+      {
+        description: 'Roll 4d6; each 6 adds one d6',
+        notation: '4d6!o',
+        options: { sides: 6, quantity: 4, modifiers: { explodeOnce: true } }
+      }
+    ]
+  }
+]
+
+export const explodeLimitDocs: readonly NotationDoc[] = [
+  {
+    key: '!N',
+    category: 'Generate',
+    color: '#e1b75c',
+    colorLight: '#8d6000',
+    title: 'Explode Limit',
+    description: 'Explode as ! does, chains included, until N new dice have joined the pool.',
+    displayBase: '!N',
+    forms: [
+      { notation: '!N', note: 'Explode on max value, at most N new dice' },
+      { notation: '!N{condition}', note: 'Explode on condition match, at most N new dice' },
+      { notation: 'xN=n', note: 'Alternative spelling of !N{=n}' }
+    ],
+    comparisons: [
+      { operator: 'n', note: 'explode on exactly n' },
+      { operator: '>n', note: 'explode on more than n' },
+      { operator: '>=n', note: 'explode on n or more' },
+      { operator: '<n', note: 'explode on less than n' },
+      { operator: '<=n', note: 'explode on n or less' }
+    ],
+    examples: [
+      {
+        description: 'Roll 4d6; explode, adding at most 2 dice',
+        notation: '4d6!2',
+        options: { sides: 6, quantity: 4, modifiers: { explodeLimit: { limit: 2 } } }
+      }
+    ]
+  }
+]
+
 export const wildDieDocs: readonly NotationDoc[] = [
   {
     key: 'W',
@@ -639,6 +702,68 @@ export const countDocs: readonly NotationDoc[] = [
   }
 ]
 
+export const subtractFailuresDocs: readonly NotationDoc[] = [
+  {
+    key: 'sf{..}',
+    category: 'Reinterpret',
+    color: '#bdb0ff',
+    colorLight: '#6a57b3',
+    title: 'Subtract Failures',
+    description:
+      'Dice matching the conditions are failures and count as their negative value: the total is the other dice less the failures.',
+    displayBase: 'sf{..}',
+    forms: [
+      { notation: 'sf{...}', note: 'Comma-separate multiple conditions' },
+      { notation: 'sf', note: 'Alternative spelling: failures are the lowest face' }
+    ],
+    comparisons: [
+      { operator: 'n', note: 'a failure shows exactly n' },
+      { operator: '>n', note: 'a failure shows more than n' },
+      { operator: '>=n', note: 'a failure shows n or more' },
+      { operator: '<n', note: 'a failure shows less than n' },
+      { operator: '<=n', note: 'a failure shows n or less' }
+    ],
+    examples: [
+      {
+        description: 'Roll 3d6; dice under 3 subtract their value',
+        notation: '3d6sf{<3}',
+        options: { sides: 6, quantity: 3, modifiers: { subtractFailures: { lessThan: 3 } } }
+      }
+    ]
+  }
+]
+
+export const deductFailuresDocs: readonly NotationDoc[] = [
+  {
+    key: 'df{..}',
+    category: 'Reinterpret',
+    color: '#bdb0ff',
+    colorLight: '#6a57b3',
+    title: 'Deduct Failures',
+    description:
+      'Dice matching the conditions are failures and count as -1 in place of their value.',
+    displayBase: 'df{..}',
+    forms: [
+      { notation: 'df{...}', note: 'Comma-separate multiple conditions' },
+      { notation: 'df', note: 'Alternative spelling: failures are the lowest face' }
+    ],
+    comparisons: [
+      { operator: 'n', note: 'a failure shows exactly n' },
+      { operator: '>n', note: 'a failure shows more than n' },
+      { operator: '>=n', note: 'a failure shows n or more' },
+      { operator: '<n', note: 'a failure shows less than n' },
+      { operator: '<=n', note: 'a failure shows n or less' }
+    ],
+    examples: [
+      {
+        description: 'Roll 4d6; each 1 counts as -1',
+        notation: '4d6df{=1}',
+        options: { sides: 6, quantity: 4, modifiers: { deductFailures: { exact: [1] } } }
+      }
+    ]
+  }
+]
+
 export const multiplyDocs: readonly NotationDoc[] = [
   {
     key: '*',
@@ -705,6 +830,29 @@ export const minusDocs: readonly NotationDoc[] = [
         description: 'Drop lowest, subtract 1',
         notation: '4d6L-1',
         options: { sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 }, minus: 1 } }
+      }
+    ]
+  }
+]
+
+export const marginBelowDocs: readonly NotationDoc[] = [
+  {
+    key: 'ms{<..}',
+    category: 'Scale',
+    color: '#8bd28d',
+    colorLight: '#267d30',
+    title: 'Margin Below',
+    description: 'The total becomes N less the total: how far below the target the roll landed.',
+    displayBase: 'ms{<..}',
+    forms: [
+      { notation: 'ms{<n}', note: 'n less the total' },
+      { notation: 'ms<N', note: 'Alternative spelling of ms{<N}' }
+    ],
+    examples: [
+      {
+        description: 'How far under 15 a d20 lands',
+        notation: '1d20ms{<15}',
+        options: { sides: 20, modifiers: { marginBelow: 15 } }
       }
     ]
   }
@@ -830,13 +978,18 @@ export const MODIFIER_DOCS_BY_NAME: Readonly<Record<string, readonly NotationDoc
   penetrate: penetrateDocs,
   explodeSequence: explodeSequenceDocs,
   wildDie: wildDieDocs,
+  explodeOnce: explodeOnceDocs,
+  explodeLimit: explodeLimitDocs,
   unique: uniqueDocs,
   drop: dropDocs,
   keep: keepDocs,
   count: countDocs,
+  subtractFailures: subtractFailuresDocs,
+  deductFailures: deductFailuresDocs,
   multiply: multiplyDocs,
   plus: plusDocs,
   minus: minusDocs,
+  marginBelow: marginBelowDocs,
   integerDivide: integerDivideDocs,
   modulo: moduloDocs,
   sort: sortDocs,

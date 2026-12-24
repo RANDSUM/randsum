@@ -36,6 +36,8 @@ function specialCoreDescription(
       return `Roll ${quantity}dF${special.fateVariant === 2 ? '.2' : ''}`
     case 'zeroBias':
       return `Roll ${quantity}z${sides}`
+    case 'coin':
+      return `Flip ${quantity} ${quantity === 1 ? 'coin' : 'coins'}`
     case 'custom':
       return `Roll ${quantity}d{${(special.customFaces ?? []).join(',')}}`
     case 'draw':

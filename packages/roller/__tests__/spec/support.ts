@@ -1,6 +1,6 @@
 /**
  * Helpers for the tests that back the spec's claims. Each such test cites the
- * claims it checks in its title, as `[6.5.2#4]`; `claims/v0.10.0.json` lists
+ * claims it checks in its title, as `[6.5.2#4]`; `packages/notation-spec/claims/v0.11.0.json` lists
  * every claim and `coverage.test.ts` fails on any claim nothing backs.
  */
 import { expect } from 'bun:test'
@@ -35,7 +35,9 @@ const FATE_2 = [-2, -1, 0, 1, 2]
 /** The die size and the 1-based face index of each value, for the notation's first die. */
 function dieOf(notation: string): { sides: number; index: (v: number) => number } {
   const plain = { index: (v: number): number => v }
-  const n = notation.trim()
+  // The first die: past any opening parenthesis, brace or unary sign.
+  const n = notation.trim().replace(/^[\s({]+/, '')
+  if (/^[+-]?\d*dc/i.test(n)) return { sides: 2, index: v => v + 1 }
   if (/^[+-]?\d*dF\.2/i.test(n)) return { sides: 5, index: v => FATE_2.indexOf(v) + 1 }
   if (/^[+-]?\d*dF/i.test(n)) return { sides: 3, index: v => FATE.indexOf(v) + 1 }
   const zero = /^[+-]?\d*z(\d+)/i.exec(n)

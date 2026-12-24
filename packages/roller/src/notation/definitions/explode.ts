@@ -11,7 +11,7 @@ import { type NotationSchema, defineNotationSchema } from '../schema'
 // (RDN P3): `!!`, `!p`, `!s{`, `!i` and `!r` are never Explode, while `!!!` is
 // Compound then Explode and `!sa` is Explode then Sort.
 const explodePattern =
-  /!(?!!|[pPiI]|[sS]\{|[rR](?![oO]?\{))(\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\})?/
+  /!(?!!|[pPiIoO]|\d|[sS]\{|[rR](?![oO]?\{))(\{((?:>=|<=|>|<|=)?\d+(?:,(?:>=|<=|>|<|=)?\d+)*)\})?/
 
 // `parse` may be handed a whole notation string, where a `!` beside another `!`
 // belongs to Compound.

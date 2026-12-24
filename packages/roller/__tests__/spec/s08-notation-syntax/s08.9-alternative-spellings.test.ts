@@ -5,8 +5,8 @@ import { expectAccepted, expectRejected, expectSameRoll, rolled } from '../suppo
 
 const D10 = [7, 1, 9, 2, 10, 4, 3, 8, 5, 6]
 
-describe('8.9 Foundry VTT spellings', () => {
-  test('[8.9#1] [8.9#2] [1.1#5] a roll copied from Foundry reads as it does there', () => {
+describe('8.9 Alternative spellings', () => {
+  test('[8.9#35] [8.9#36] [1.1#6] a roll copied from Foundry reads as it does there', () => {
     expect(rolled('2d20kh1', [4, 17]).total).toBe(17)
     expect(rolled('4d6dh', [2, 6, 3, 5]).pool).toEqual([2, 3, 5])
     expect(rolled('4d10min3', [1, 2, 7, 10]).pool).toEqual([3, 3, 7, 10])
@@ -21,7 +21,7 @@ describe('8.9 Foundry VTT spellings', () => {
     ).toBe('4d10H2')
   })
 
-  test('[8.9#4] kh and khN are KH and KHN', () => {
+  test('[8.9#37] kh and khN are KH and KHN', () => {
     expectSameRoll('4d6kh2', '4d6K2', [2, 5, 3, 6])
     expectSameRoll('4d6kh', '4d6K', [2, 5, 3, 6])
   })
@@ -32,7 +32,7 @@ describe('8.9 Foundry VTT spellings', () => {
     expectSameRoll('4d10cs', '4d10#{=10}', D10)
   })
 
-  test('[8.9#7] without a condition: 1 for reroll, failure and deduction; S for explosion and success', () => {
+  test('[8.9#38] without a condition: 1 for reroll, failure and deduction; S for explosion and success', () => {
     expectSameRoll('4d10r', '4d10ro{1}', [1, 2, 3, 4, 5])
     expectSameRoll('4d10cf', '4d10#{=1}', D10)
     expectSameRoll('4d10cs', '4d10#{=10}', D10)
@@ -40,7 +40,7 @@ describe('8.9 Foundry VTT spellings', () => {
     expectSameRoll('4d10cs>=8df', '4d10S{8,1}', D10)
   })
 
-  test('[8.9#8] [8.9#9] d, dN, dl, dlN are Drop lowest', () => {
+  test('[8.9#39] [8.9#9] d, dN, dl, dlN are Drop lowest', () => {
     expectSameRoll('4d10d', '4d10L', D10)
     expectSameRoll('4d10d2', '4d10L2', D10)
     expectSameRoll('4d10dl', '4d10L', D10)
@@ -85,7 +85,7 @@ describe('8.9 Foundry VTT spellings', () => {
     expectSameRoll('5d10cf<3', '5d10#{<3}', D10)
   })
 
-  test('[8.9#19] [8.9#29] csc with dfc counts successes less failures, as S{N,B}', () => {
+  test('[8.9#19] [8.9#47] csc with dfc counts successes less failures, as S{N,B}', () => {
     expectSameRoll('4d6cs6df1', '4d6S{6,1}', [6, 6, 1, 3])
     expect(rolled('4d6cs6df1', [6, 6, 1, 3]).total).toBe(1)
   })
@@ -102,7 +102,7 @@ describe('8.9 Foundry VTT spellings', () => {
     expectSameRoll('1d20ms=15', '1d20ms{15}', [18])
   })
 
-  test('[8.9#22] [8.9#23] RDN forms match first, and x with digits alone is a repeat', () => {
+  test('[8.9#22] [8.9#45] RDN forms match first, and x with digits alone is a repeat', () => {
     expectSameRoll('4d6R{1}', '4d6R{1}', [1, 2, 3, 4, 5])
     expect(rolled('4d6D{1}', [1, 2, 3, 4]).pool).toEqual([2, 3, 4])
     expect(rolled('4d6C{>5}', [6, 2, 3, 4]).pool).toEqual([5, 2, 3, 4])
@@ -143,12 +143,12 @@ describe('8.9 Foundry VTT spellings', () => {
     expectRejected('2d1000odd')
   })
 
-  test.each(['4d10cs<8df1', '4d10cs>=8df>2', '4d10df1', '4d10cs=8df1'])(
-    '[8.9#30] [8.9#31] cs must be at or above and df at or below; any other pairing is rejected: %s',
+  test.each(['4d10cs<8df1', '4d10cs>=8df>2', '4d10cs=8df1'])(
+    '[8.9#48] cs must be at or above and df at or below; any other pairing is rejected: %s',
     n => expectRejected(n)
   )
 
-  test('[8.9#30] the accepted pairings', () => {
+  test('[8.9#48] the accepted pairings', () => {
     expectAccepted('4d10cs>=8df<=1')
     expectAccepted('4d10cs>7df<2')
     expectAccepted('4d10csdf')
@@ -162,13 +162,40 @@ describe('8.9 Foundry VTT spellings', () => {
     expectRejected('4d6+2dh')
   })
 
-  test.each(['6d10xo', '6d10xo>8', '6d10x5=10', '3d6sf<3', '3d6sf', '1d20ms<10', '1d20ms<=10'])(
-    '[8.9#33] Foundry forms with no RDN behavior are rejected: %s',
-    n => expectRejected(n)
-  )
+  test('[8.9#40] xo and xoc are Explode Once', () => {
+    expectSameRoll('6d10xo', '6d10!o', [10, 3, 10, 5, 1, 2, 10, 4])
+    expect(rolled('6d10xo', [10, 3, 10, 5, 1, 2, 10, 4]).total).toBe(45)
+    expectSameRoll('6d10xo>8', '6d10!o{>8}', [9, 3, 10, 5, 1, 2, 10, 4])
+  })
 
-  test.each(['{4d6,3d8}kh', '1dc', '(2d6+1)*2', '/r 2d6', '#2d6', '[[2d6]]'])(
-    '[8.9#34] Foundry pool groups, coins, parentheses and chat commands are rejected: %s',
-    n => expectRejected(n)
-  )
+  test('[8.9#41] [8.9#46] xNc is Explode Limit, at most N new dice in the die expression', () => {
+    expectSameRoll('6d10x5=10', '6d10!5{=10}', [10, 3, 4, 5, 6, 2, 10, 10, 10, 10, 10])
+    expect(rolled('6d10x5=10', [10, 3, 4, 5, 6, 2, 10, 10, 10, 10, 10]).total).toBe(80)
+    // x1=10 adds one die in all; xo adds one for each 10.
+    expect(rolled('3d10x1=10', [10, 10, 1, 4]).pool).toEqual([10, 10, 1, 4])
+    expect(rolled('3d10xo', [10, 10, 1, 4, 5]).pool).toEqual([10, 10, 1, 4, 5])
+  })
+
+  test('[8.9#42] [8.9#49] df with no cs is Deduct Failures', () => {
+    expectSameRoll('4d6df', '4d6df{=1}', [6, 6, 1, 3])
+    expectSameRoll('4d6df<3', '4d6df{<3}', [6, 2, 1, 3])
+    expect(rolled('4d6df1', [6, 6, 1, 3]).total).toBe(14)
+  })
+
+  test('[8.9#43] sf and sfc are Subtract Failures', () => {
+    expectSameRoll('3d6sf', '3d6sf{=1}', [1, 4, 6])
+    expectSameRoll('3d6sf<3', '3d6sf{<3}', [1, 4, 6])
+    expect(rolled('3d6sf<3', [1, 4, 6]).total).toBe(9)
+  })
+
+  test('[8.9#44] ms<N and ms<=N are Margin Below', () => {
+    expectSameRoll('1d20ms<15', '1d20ms{<15}', [10])
+    expectSameRoll('1d20ms<=15', '1d20ms{<15}', [10])
+    expect(rolled('1d20ms<15', [10]).total).toBe(5)
+  })
+
+  test('[8.9#50] chat commands are rejected; pool groups, coins and parentheses are notation', () => {
+    ;['/r 2d6', '#2d6', '[[2d6]]'].forEach(expectRejected)
+    ;['{4d6,3d8}kh', '1dc', '(2d6+1)*2'].forEach(expectAccepted)
+  })
 })

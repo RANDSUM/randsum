@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://notation.randsum.dev/conformance/claims.schema.json",
+  "title": "RDN claims and claim tests",
+  "description": "Every claim of one RANDSUM Dice Notation version, how each is checked, and the tests that check them through the conformance adapter protocol (spec Section 11.3).",
+  "type": "object",
+  "required": ["specVersion", "spec", "claims", "retired", "tests"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "$id": {
+      "type": "string",
+      "format": "uri"
+    },
+    "specVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "spec": {
+      "description": "The spec text the claims come from, relative to the package root.",
+      "type": "string"
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/claim"
+      }
+    },
+    "retired": {
+      "description": "Ids of claims the spec no longer makes. Never handed out again.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/claimId"
+      },
+      "uniqueItems": true
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/test"
+      }
+    }
+  },
+  "$defs": {
+    "claimId": {
+      "type": "string",
+      "pattern": "^(?:\\d+(?:\\.\\d+)*|[A-Z](?:\\.\\d+)*|[a-z]+)#\\d+$"
+    },
+    "claim": {
+      "type": "object",
+      "required": ["id", "text", "check"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/claimId"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "check": {
+          "description": "test: at least one test cites it. declaration: only the implementation can state it. document: it describes the document, its files or its references.",
+          "enum": ["test", "declaration", "document"]
+        },
+        "reason": {
+          "description": "Why a declaration or document claim has no test.",
+          "type": "string"
+        }
+      }
+    },
+    "roll": {
+      "description": "A die value: the face value, or [value, sides] where the notation's dice differ in size. On a Custom Faces die, the face's 1-based position.",
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            }
+          ],
+          "items": false,
+          "minItems": 2
+        }
+      ]
+    },
+    "face": {
+      "type": ["integer", "string"]
+    },
+    "test": {
+      "type": "object",
+      "required": ["id", "claims", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Unique in the file, from 10001, so never a vector id.",
+          "type": "integer",
+          "minimum": 10001
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/claimId"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "kind": {
+          "enum": ["roll", "reject", "accept", "same"]
+        },
+        "notation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 2
+        },
+        "rolls": {
+          "description": "The die values in the order they are drawn.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/roll"
+          }
+        },
+        "expectPool": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/face"
+          }
+        },
+        "expectTotal": {
+          "type": ["number", "null"]
+        },
+        "expectResults": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["pool", "total"],
+            "additionalProperties": false,
+            "properties": {
+              "pool": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "total": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "expectPoolSize": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expectFaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/face"
+          }
+        },
+        "expectDistinct": {
+          "const": true
+        },
+        "expectRejected": {
+          "description": "On a same test: every notation is rejected. Without it the first notation must give a result.",
+          "const": true
+        },
+        "expectDraws": {
+          "description": "Values drawn from the random source; checked when the adapter reports draws.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

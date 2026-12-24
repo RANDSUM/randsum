@@ -356,7 +356,7 @@
   "size-limit": [
     {
       "path": "dist/check.js",
-      "limit": "14.9 KB"
+      "limit": "19.25 KB"
     },
     {
       "path": "dist/game-roll.js",
@@ -372,11 +372,11 @@
     },
     {
       "path": "dist/lanes-text.js",
-      "limit": "11.65 KB"
+      "limit": "15 KB"
     },
     {
       "path": "dist/mcp-app.js",
-      "limit": "25.9 KB"
+      "limit": "29.3 KB"
     },
     {
       "path": "dist/native/key-pad.js",
@@ -384,7 +384,7 @@
     },
     {
       "path": "dist/native/notation-field.js",
-      "limit": "7.95 KB"
+      "limit": "8.45 KB"
     },
     {
       "path": "dist/native/preset-list.js",
@@ -392,7 +392,7 @@
     },
     {
       "path": "dist/native/readout.js",
-      "limit": "15.7 KB"
+      "limit": "19.05 KB"
     },
     {
       "path": "dist/native/roll-button.js",
@@ -400,11 +400,11 @@
     },
     {
       "path": "dist/native/roll-steps.js",
-      "limit": "14.95 KB"
+      "limit": "18.25 KB"
     },
     {
       "path": "dist/native/roller.js",
-      "limit": "30 KB"
+      "limit": "35.1 KB"
     },
     {
       "path": "dist/native/status-line.js",
@@ -416,11 +416,11 @@
     },
     {
       "path": "dist/native/use-roller.js",
-      "limit": "17.45 KB"
+      "limit": "21.8 KB"
     },
     {
       "path": "dist/notation-field.js",
-      "limit": "17.75 KB"
+      "limit": "18.45 KB"
     },
     {
       "path": "dist/preset-list.js",
@@ -428,7 +428,7 @@
     },
     {
       "path": "dist/presets.js",
-      "limit": "5.5 KB"
+      "limit": "5.95 KB"
     },
     {
       "path": "dist/react/key-pad.js",
@@ -436,7 +436,7 @@
     },
     {
       "path": "dist/react/notation-field.js",
-      "limit": "18.05 KB"
+      "limit": "18.75 KB"
     },
     {
       "path": "dist/react/preset-list.js",
@@ -444,7 +444,7 @@
     },
     {
       "path": "dist/react/readout.js",
-      "limit": "24 KB"
+      "limit": "27.4 KB"
     },
     {
       "path": "dist/react/roll-button.js",
@@ -452,11 +452,11 @@
     },
     {
       "path": "dist/react/roll-steps.js",
-      "limit": "23.3 KB"
+      "limit": "26.7 KB"
     },
     {
       "path": "dist/react/roller.js",
-      "limit": "40.25 KB"
+      "limit": "45.45 KB"
     },
     {
       "path": "dist/react/rolls-by.js",
@@ -468,15 +468,15 @@
     },
     {
       "path": "dist/react/table-roller.js",
-      "limit": "26.1 KB"
+      "limit": "30.4 KB"
     },
     {
       "path": "dist/react/use-roller.js",
-      "limit": "17.45 KB"
+      "limit": "21.8 KB"
     },
     {
       "path": "dist/readout.js",
-      "limit": "23.8 KB"
+      "limit": "27.1 KB"
     },
     {
       "path": "dist/roll-button.js",
@@ -484,15 +484,15 @@
     },
     {
       "path": "dist/roll-steps.js",
-      "limit": "23.1 KB"
+      "limit": "26.5 KB"
     },
     {
       "path": "dist/roller-state.js",
-      "limit": "17.25 KB"
+      "limit": "21.6 KB"
     },
     {
       "path": "dist/roller.js",
-      "limit": "39.85 KB"
+      "limit": "45.05 KB"
     },
     {
       "path": "dist/rolls-by.js",
@@ -500,7 +500,7 @@
     },
     {
       "path": "dist/scope.js",
-      "limit": "27.6 KB"
+      "limit": "31.95 KB"
     },
     {
       "path": "dist/status-line.js",
@@ -512,11 +512,11 @@
     },
     {
       "path": "dist/table-roller.js",
-      "limit": "25.75 KB"
+      "limit": "30.1 KB"
     },
     {
       "path": "dist/timeline.js",
-      "limit": "11.2 KB"
+      "limit": "14.55 KB"
     },
     {
       "path": "dist/vue/key-pad.js",
@@ -524,7 +524,7 @@
     },
     {
       "path": "dist/vue/notation-field.js",
-      "limit": "17.85 KB"
+      "limit": "18.55 KB"
     },
     {
       "path": "dist/vue/preset-list.js",
@@ -532,7 +532,7 @@
     },
     {
       "path": "dist/vue/readout.js",
-      "limit": "23.9 KB"
+      "limit": "27.2 KB"
     },
     {
       "path": "dist/vue/roll-button.js",
@@ -540,11 +540,11 @@
     },
     {
       "path": "dist/vue/roll-steps.js",
-      "limit": "23.2 KB"
+      "limit": "26.55 KB"
     },
     {
       "path": "dist/vue/roller.js",
-      "limit": "40.1 KB"
+      "limit": "45.3 KB"
     },
     {
       "path": "dist/vue/rolls-by.js",
@@ -556,31 +556,31 @@
     },
     {
       "path": "dist/vue/table-roller.js",
-      "limit": "25.95 KB"
+      "limit": "30.4 KB"
     },
     {
       "path": "dist/vue/use-roller.js",
-      "limit": "17.4 KB"
+      "limit": "21.7 KB"
     },
     {
       "path": "dist/game-card.js",
-      "limit": "24 KB"
+      "limit": "27.35 KB"
     },
     {
       "path": "dist/react/game-card.js",
-      "limit": "24.25 KB"
+      "limit": "27.6 KB"
     },
     {
       "path": "dist/vue/game-card.js",
-      "limit": "24.1 KB"
+      "limit": "27.45 KB"
     },
     {
       "path": "dist/react/scope.js",
-      "limit": "27.95 KB"
+      "limit": "32.25 KB"
     },
     {
       "path": "dist/vue/scope.js",
-      "limit": "27.75 KB"
+      "limit": "32.15 KB"
     }
   ]
 }

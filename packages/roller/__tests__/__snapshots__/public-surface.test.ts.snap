@@ -89,6 +89,7 @@ exports[`public surface ./trace 1`] = `
 exports[`public surface ./random 1`] = `
 [
   "createQueueRandom",
+  "createReplayRandom",
   "createSeededRandom",
 ]
 `;
