@@ -456,7 +456,7 @@
       "expectedTotal": 17,
       "section": "6.9",
       "conformanceLevel": 3,
-      "note": "Cap (10) runs before explode (50), drop (65) and plus (90): [5, 1, 5, 5] leaves no 6 to explode, then drop lowest and add 2."
+      "note": "Modifiers run as written: the cap gives [5, 1, 5, 5], the 1 is dropped, no 6 is left to explode, then 2 is added."
     },
     {
       "id": 43,
