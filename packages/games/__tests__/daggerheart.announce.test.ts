@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { roll } from '@randsum/games/daggerheart'
+import { announce, roll } from '@randsum/games/daggerheart'
 import { createSeededRandom } from '@randsum/roller/random'
 import { STRESS_ITERATIONS } from './stressIterations'
 
@@ -47,6 +47,51 @@ describe('daggerheart announce', () => {
     Array.from({ length: 50 }).forEach(() => {
       expect(roll({ reaction: true }).effects).toEqual({})
     })
+  })
+})
+
+describe('announce() for a saved roll', () => {
+  test('repeats what roll() announced, from the stored total and result', () => {
+    Array.from({ length: STRESS_ITERATIONS }).forEach((_, i) => {
+      const input = { modifier: 3, difficulty: 12 + (i % 6), reaction: i % 5 === 0 }
+      const r = roll(input)
+      const saved = JSON.parse(JSON.stringify({ total: r.total, result: r.result }))
+      expect(announce(saved, input)).toEqual({
+        headline: r.headline,
+        success: r.success,
+        margin: r.margin,
+        effects: r.effects
+      })
+    })
+  })
+
+  test('reads the headline from the total alone', () => {
+    expect(announce({ total: 13, result: 'hope' })).toEqual({
+      headline: '13 with Hope',
+      success: undefined,
+      margin: undefined,
+      effects: { hope: 1 }
+    })
+    expect(announce({ total: 40, result: 'fear' }, { difficulty: 15 }).headline).toBe(
+      'Success with Fear'
+    )
+    expect(announce({ total: 9, result: 'critical_hope' }, { difficulty: 20 })).toEqual({
+      headline: 'Critical Success!',
+      success: true,
+      margin: -11,
+      effects: { hope: 1, stress: -1 }
+    })
+    expect(announce({ total: 9, result: 'critical_hope' }, { reaction: true }).effects).toEqual({})
+  })
+
+  test('refuses a roll it cannot read', () => {
+    // @ts-expect-error -- testing runtime validation
+    expect(() => announce({ total: 9, result: 'doom' })).toThrow('unknown result')
+    // @ts-expect-error -- testing runtime validation
+    expect(() => announce({ result: 'hope' })).toThrow("a roll's total and result")
+    // @ts-expect-error -- testing runtime validation
+    expect(() => announce(null)).toThrow("a roll's total and result")
+    expect(() => announce({ total: 9, result: 'hope' }, { difficulty: 0 })).toThrow()
   })
 })
 

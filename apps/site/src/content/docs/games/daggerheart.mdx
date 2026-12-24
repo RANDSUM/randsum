@@ -145,6 +145,22 @@ roll({ reaction: true }).effects // {}
 
 </CodeExample>
 
+### Saved rolls
+
+To show a roll again later, keep its `total` and `result`. `announce()` gives back the same headline, success, margin and effects, for the difficulty and reaction you pass:
+
+<CodeExample>
+
+```ts
+import { announce } from '@randsum/games/daggerheart'
+
+announce({ total: 13, result: 'hope' }).headline // '13 with Hope'
+announce({ total: 13, result: 'fear' }, { difficulty: 15 })
+// { headline: 'Failure with Fear', success: false, margin: -2, effects: { fear: 1 } }
+```
+
+</CodeExample>
+
 ### Seeded rolls
 
 Pass a `randomFn` as the second argument to choose where every die comes from, for replays or deterministic tests:
@@ -168,7 +184,7 @@ roll({ modifier: 1 }, { randomFn: createSeededRandom(42) })
 
 | Property | Type | Description |
 |---|---|---|
-| `modifier` | `number` (optional) | Modifier added to the total, an integer from -30 to +30. Defaults to 0 |
+| `modifier` | `number` (optional) | Modifier added to the total, an integer from -100 to +100. Defaults to 0 |
 | `rollingWith` | `'Advantage' \| 'Disadvantage' \| undefined` | Adds or subtracts a d6 |
 | `amplifyHope` | `boolean` (optional) | Use a d20 instead of a d12 for the Hope die. Defaults to `false` |
 | `amplifyFear` | `boolean` (optional) | Use a d20 instead of a d12 for the Fear die. Defaults to `false` |

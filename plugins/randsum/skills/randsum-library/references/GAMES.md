@@ -52,7 +52,7 @@ Hope d12 and Fear d12, summed with the modifier.
 
 ```typescript
 roll(input?: {
-  modifier?: number                          // -30..30, default 0
+  modifier?: number                          // -100..100, default 0
   amplifyHope?: boolean                      // Hope die becomes d20
   amplifyFear?: boolean                      // Fear die becomes d20
   rollingWith?: 'Advantage' | 'Disadvantage' // adds or subtracts a d6
@@ -67,6 +67,10 @@ roll(input?: {
 //   hope: { roll, amplified }, fear: { roll, amplified }, modifier,
 //   extraDie: { advantageRoll, disadvantageRoll } | undefined
 // }
+
+// A saved roll: its stored total and result give back headline, success, margin, effects
+announce(saved: { total: number, result: 'hope' | 'fear' | 'critical_hope' },
+         input?: { difficulty?: number, reaction?: boolean })
 ```
 
 ## `@randsum/games/fate`

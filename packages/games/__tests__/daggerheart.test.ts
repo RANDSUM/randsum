@@ -279,9 +279,15 @@ describe('roll', () => {
       expect(() => roll({ modifier: NaN })).toThrow()
     })
 
+    test('takes a modifier up to ±100, as stacked Slayer Dice can reach', () => {
+      expect(roll({ modifier: 45 }).details.modifier).toBe(45)
+      expect(roll({ modifier: 100 }).details.modifier).toBe(100)
+      expect(roll({ modifier: -100 }).details.modifier).toBe(-100)
+    })
+
     test('throws on unreasonable modifier', () => {
-      expect(() => roll({ modifier: 100 })).toThrow()
-      expect(() => roll({ modifier: -100 })).toThrow()
+      expect(() => roll({ modifier: 101 })).toThrow()
+      expect(() => roll({ modifier: -101 })).toThrow()
     })
 
     test('throws on invalid rollingWith value', () => {

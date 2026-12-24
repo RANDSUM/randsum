@@ -68,6 +68,24 @@ describe('announce', () => {
     expect(high['effects']).toEqual({ 'hit-points': -1 })
   })
 
+  test('announce() repeats a saved roll and refuses a misread input', async () => {
+    const game = await compileSpec(spec(GOOD))
+    const announce = game['announce'] as (base: unknown, input?: unknown) => unknown
+    expect(fields(announce({ total: 6, result: 'high' }, { target: 5 }))['headline']).toBe(
+      'Beat it'
+    )
+    expect(() => announce({ total: 6, result: 'high' }, 5)).toThrow('takes an input object')
+    expect(() => announce({ total: 6, result: 'high' }, { quiet: 'false' })).toThrow(
+      'must be true or false'
+    )
+  })
+
+  test('a block that reads no input gives announce() no input parameter', async () => {
+    const code = await generateCode(spec({ results: GOOD.results }))
+    expect(code).toContain('return { ...base, ...announce(base) }')
+    expect(code).not.toMatch(/export function announce\([^)]*input/)
+  })
+
   test('types the effects by the resources the spec names', async () => {
     expect(await generateCode(spec(GOOD))).toContain("GameRollAnnouncement<'gold'>")
   })

@@ -1,7 +1,7 @@
 import { SchemaError } from '../errors'
 import type { NormalizedRollDefinition } from '../normalizedTypes'
-import type { AnnounceDefinition, AnnounceHeadline } from '../types'
-import { escapeTemplate, quoteString } from './emitHelpers'
+import type { AnnounceDefinition, AnnounceHeadline, InputDeclaration } from '../types'
+import { escapeTemplate, generateValidationLines, quoteString } from './emitHelpers'
 
 /** Every resource any result's effects name, sorted, for the effects type. */
 export function announceEffectKeys(announce: AnnounceDefinition): readonly string[] {
@@ -63,13 +63,102 @@ function headlineCode(headline: AnnounceHeadline): string {
   return `success === true ? ${success ?? fallback} : success === false ? ${failure ?? fallback} : ${fallback}`
 }
 
+/** The name of the function that announces a saved roll of `key`: `announce`, or `announceAction`. */
+export function announceFunctionName(key: string): string {
+  return key === 'roll' ? 'announce' : `announce${key.charAt(0).toUpperCase()}${key.slice(1)}`
+}
+
+/** Whether an announce block reads any input: a target or an effectsOff switch. */
+export function announceTakesInput(announce: AnnounceDefinition): boolean {
+  return announce.target !== undefined || announce.effectsOff !== undefined
+}
+
+/** The inputs an announce block reads, each optional: a saved roll may have had none. */
+function announceInputs(
+  announce: AnnounceDefinition,
+  rollDef: NormalizedRollDefinition
+): Readonly<Record<string, InputDeclaration>> {
+  const names = [announce.target?.input, announce.effectsOff?.input].filter(
+    (name): name is string => name !== undefined
+  )
+  const picked: Record<string, InputDeclaration> = {}
+  for (const name of names) {
+    const decl = rollDef.inputs?.[name]
+    if (decl !== undefined) picked[name] = { ...decl, optional: true }
+  }
+  return picked
+}
+
 /**
- * The tail of a roll function with an announce block: the body above it has
- * filled `base`; this compares it with the target and returns it with its
- * headline and effects.
+ * A function that announces a roll made earlier, from the total and result it
+ * stored: the same headline, success, margin and effects the roll returned, so
+ * an app can show a saved roll again without rebuilding them.
  */
-export function emitAnnounceLines(announce: AnnounceDefinition, optional: boolean): string[] {
-  const access = (name: string): string => (optional ? `input?.${name}` : `input.${name}`)
+export function emitAnnounceFunction(
+  announce: AnnounceDefinition,
+  rollDef: NormalizedRollDefinition,
+  key: string,
+  resultTypeName: string,
+  specName: string
+): string[] {
+  const inputs = announceInputs(announce, rollDef)
+  const fields = Object.entries(inputs)
+    .map(([name, decl]) => `${name}?: ${decl.type === 'integer' ? 'number' : decl.type}`)
+    .join('; ')
+  const name = announceFunctionName(key)
+  const lines: string[] = []
+  lines.push(
+    `/** Announces a ${specName} roll made earlier from its stored \`total\` and \`result\`: the headline, success, margin and effects \`${key}()\` returned with it. */`
+  )
+  lines.push(`export function ${name}(`)
+  const takesInput = announceTakesInput(announce)
+  lines.push(
+    `  base: { readonly total: number; readonly result: ${resultTypeName} }${takesInput ? ',' : ''}`
+  )
+  if (takesInput) lines.push(`  input?: { ${fields} }`)
+  lines.push(`): ${announceTsType(announce)} {`)
+  const badRoll = JSON.stringify(
+    `${specName} ${name}() takes a roll's total and result, received: `
+  )
+  lines.push(
+    `  if (typeof base !== 'object' || base === null || typeof base.total !== 'number' || !Number.isFinite(base.total))`
+  )
+  lines.push(`    throw new SchemaError(${badRoll} + String(base), 'INVALID_INPUT_TYPE')`)
+  if (takesInput) {
+    // Saved inputs come back from storage untyped: a bare number for the
+    // target, or the string 'false' for a boolean, must fail, not misread.
+    const badInput = JSON.stringify(`${specName} ${name}() takes an input object, received: `)
+    lines.push(`  if (input !== undefined && (typeof input !== 'object' || input === null))`)
+    lines.push(`    throw new SchemaError(${badInput} + String(input), 'INVALID_INPUT_TYPE')`)
+    lines.push(...generateValidationLines({ ...rollDef, inputs }, true, '  ', specName))
+    for (const [field, decl] of Object.entries(inputs)) {
+      if (decl.type !== 'boolean') continue
+      const badBoolean = JSON.stringify(`${specName} ${field} must be true or false, received: `)
+      lines.push(
+        `  if (input?.${field} !== undefined && typeof input.${field} !== 'boolean') throw new SchemaError(${badBoolean} + String(input.${field}), 'INVALID_INPUT_TYPE')`
+      )
+    }
+  }
+  // A saved result read back from storage is untyped; one the spec never names fails.
+  const badResult = JSON.stringify(`${specName} ${name}() received an unknown result: `)
+  const body = announceBody(announce)
+  lines.push(...body.slice(0, -1))
+  lines.push(`    default:`)
+  lines.push(
+    `      throw new SchemaError(${badResult} + String(base.result as unknown), 'INVALID_INPUT_TYPE')`
+  )
+  lines.push(`  }`)
+  lines.push(`}`)
+  lines.push(``)
+  return lines
+}
+
+/**
+ * The body of an announce function: `base` holds the roll's total and result;
+ * this compares it with the target and returns its headline and effects.
+ */
+function announceBody(announce: AnnounceDefinition): string[] {
+  const access = (name: string): string => `input?.${name}`
   const lines: string[] = []
   if (announce.target !== undefined) {
     const op = announce.target.operator
@@ -93,7 +182,7 @@ export function emitAnnounceLines(announce: AnnounceDefinition, optional: boolea
     lines.push(`    case ${quoteString(result)}: {`)
     lines.push(`      const success = ${successExpr}`)
     lines.push(
-      `      return { ...base, headline: ${headlineCode(entry.headline)}, success, margin, effects: effectsOff ? {} : { ${effects} } }`
+      `      return { headline: ${headlineCode(entry.headline)}, success, margin, effects: effectsOff ? {} : { ${effects} } }`
     )
     lines.push(`    }`)
   }

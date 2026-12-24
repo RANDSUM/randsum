@@ -27,6 +27,7 @@ exports[`public surface ./blades 1`] = `
 exports[`public surface ./daggerheart 1`] = `
 [
   "SchemaError",
+  "announce",
   "inputs",
   "roll",
 ]

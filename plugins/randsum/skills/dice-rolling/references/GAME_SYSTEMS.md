@@ -51,7 +51,7 @@ Two d12s, a Hope die and a Fear die. Their sum plus the modifier is the total; w
 
 | Input | Type | Notes |
 |---|---|---|
-| `modifier` | integer, -30 to 30 | Default 0 |
+| `modifier` | integer, -100 to 100 | Default 0 |
 | `rollingWith` | `"Advantage"` or `"Disadvantage"` | Adds or subtracts a d6 |
 | `amplifyHope` | boolean | Hope die becomes a d20 |
 | `amplifyFear` | boolean | Fear die becomes a d20 |
