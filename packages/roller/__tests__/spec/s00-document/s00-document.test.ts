@@ -36,7 +36,7 @@ function section(heading: string): string {
 }
 
 function hasSection(number: string): boolean {
-  return new RegExp(`^#{2,6} ${number.replace(/\./g, '\\.')}[ .]`, 'm').test(SPEC)
+  return new RegExp(`^#{2,6} ${number.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}[ .]`, 'm').test(SPEC)
 }
 
 describe('Abstract and status', () => {

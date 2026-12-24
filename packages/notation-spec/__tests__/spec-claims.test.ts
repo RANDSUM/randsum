@@ -169,7 +169,9 @@ describe('11.3 Conformance vectors', () => {
       expect(typeof v.id).toBe('number')
       expect(typeof v.notation).toBe('string')
       expect(typeof v.category).toBe('string')
-      expect(SPEC).toMatch(new RegExp(`^#+ ${v.section.replace(/\./g, '\\.')}[ .]`, 'm'))
+      expect(SPEC).toMatch(
+        new RegExp(`^#+ ${v.section.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}[ .]`, 'm')
+      )
       expect([1, 2, 3, 4]).toContain(v.conformanceLevel)
     })
   })
