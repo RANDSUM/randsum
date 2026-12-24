@@ -24,7 +24,9 @@ const DROP_RECORD: TraceableRollRecord = {
       description: 'Roll 4 6-sided dice',
       unchanged: [1, 4, 2, 6],
       removed: [],
-      added: []
+      added: [],
+      pool: [1, 4, 2, 6],
+      origins: [null, null, null, null]
     },
     {
       kind: 'rolls',
@@ -33,7 +35,9 @@ const DROP_RECORD: TraceableRollRecord = {
       description: 'Drop lowest',
       unchanged: [4, 2, 6],
       removed: [1],
-      added: []
+      added: [],
+      pool: [4, 2, 6],
+      origins: [1, 2, 3]
     }
   ],
   rolls: [4, 2, 6],
@@ -49,7 +53,9 @@ const ARITHMETIC_RECORD: TraceableRollRecord = {
       description: 'Roll 2 6-sided dice',
       unchanged: [3, 5],
       removed: [],
-      added: []
+      added: [],
+      pool: [3, 5],
+      origins: [null, null]
     },
     { kind: 'arithmetic', modifier: 'plus', notation: '+3', description: 'Add 3', value: 3 }
   ],
@@ -66,7 +72,9 @@ const REROLL_RECORD: TraceableRollRecord = {
       description: 'Roll 4 6-sided dice',
       unchanged: [2, 6, 2, 6],
       removed: [],
-      added: []
+      added: [],
+      pool: [2, 6, 2, 6],
+      origins: [null, null, null, null]
     },
     {
       kind: 'rolls',
@@ -76,6 +84,8 @@ const REROLL_RECORD: TraceableRollRecord = {
       unchanged: [6, 6],
       removed: [2, 2],
       added: [6, 6],
+      pool: [6, 6, 6, 6],
+      origins: [0, 1, 2, 3],
       replacements: [
         { from: 2, to: 6 },
         { from: 2, to: 6 }
@@ -95,7 +105,9 @@ const PLAIN_RECORD: TraceableRollRecord = {
       description: 'Roll 2 6-sided dice',
       unchanged: [4, 5],
       removed: [],
-      added: []
+      added: [],
+      pool: [4, 5],
+      origins: [null, null]
     }
   ],
   rolls: [4, 5],

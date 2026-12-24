@@ -60,7 +60,7 @@
   "size-limit": [
     {
       "path": "dist/index.js",
-      "limit": "6.9 KB",
+      "limit": "7.2 KB",
       "ignore": [
         "@discordjs/builders",
         "discord-api-types",

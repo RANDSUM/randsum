@@ -1,6 +1,6 @@
 // <randsum-roll-steps>: just the steps of a roll. Give it `records`, or let it
 // show the last result of the roller it belongs to.
-import type { RollRecord } from '@randsum/roller'
+import type { RollExpression, RollRecord } from '@randsum/roller'
 import { html, nothing } from 'lit'
 import type { PropertyDeclarations } from 'lit'
 import { define, PartElement } from './internal/element'
@@ -14,11 +14,15 @@ export class RandsumRollSteps extends PartElement {
   static override properties: PropertyDeclarations = {
     ...PartElement.properties,
     records: { type: Array },
+    expressions: { type: Array },
     layout: { reflect: true }
   }
 
   /** The roll's records. Defaults to the roller's last result. */
   declare records: readonly RollRecord[] | undefined
+
+  /** How the records reach the total (`result.expressions`). Defaults to the roller's last result. */
+  declare expressions: readonly RollExpression[] | undefined
 
   /** `lanes` (the default) gives each die a column down the steps; `stacks` keeps one row of dice. */
   declare layout: StepsLayout | undefined
@@ -26,7 +30,9 @@ export class RandsumRollSteps extends PartElement {
   protected override render(): unknown {
     const records = this.records ?? this.state?.result?.records
     if (records === undefined) return nothing
-    return html`<div class="rsui rsui-part">${rollSteps(records, this.layout ?? 'lanes')}</div>`
+    const expressions =
+      this.expressions ?? (this.records === undefined ? this.state?.result?.expressions : undefined)
+    return html`<div class="rsui rsui-part">${rollSteps(records, this.layout ?? 'lanes', expressions)}</div>`
   }
 }
 

@@ -51,6 +51,17 @@ export type RollStep =
       readonly replacements?: readonly { readonly from: number; readonly to: number }[]
       /** Explosions: each die that triggered and the dice its chain rolled */
       readonly explosions?: readonly ExplosionChain[]
+      /** The pool after this step, in order */
+      readonly pool: readonly number[]
+      /**
+       * For each die of `pool`, its position in the previous step's pool, or
+       * null for a die this step added. A position missing here is a die this
+       * step removed; a die whose value differs from the one at its position
+       * is a die this step changed.
+       */
+      readonly origins: readonly (number | null)[]
+      /** On a step that sets the total (Count, Subtract Failures, a margin): the total it left */
+      readonly total?: number
     }
   | {
       readonly kind: 'arithmetic'
@@ -60,6 +71,62 @@ export type RollStep =
       readonly description: string
       readonly value: number
     }
+
+/** An operator of a roll's arithmetic. */
+export type RollOperator = '+' | '-' | '*' | '//' | '%'
+
+/**
+ * A roll's expression as it ran: each node of the notation's tree with the
+ * value it produced, so the records show how the dice reached the total.
+ * Every node has its notation as written and its value.
+ */
+export type RollExpression = (
+  | {
+      /** A die expression: its record is the one whose `parameters.key` is `key` */
+      readonly kind: 'dice'
+      readonly key: string
+    }
+  | { readonly kind: 'number' }
+  | {
+      readonly kind: 'negate'
+      readonly operand: RollExpression
+    }
+  | {
+      /** Parentheses, written to group arithmetic */
+      readonly kind: 'parenthesis'
+      readonly operand: RollExpression
+    }
+  | {
+      readonly kind: 'operation'
+      readonly operator: RollOperator
+      readonly left: RollExpression
+      readonly right: RollExpression
+    }
+  | {
+      /** `**N`: everything before it, times `factor` */
+      readonly kind: 'multiplyTotal'
+      readonly factor: number
+      readonly operand: RollExpression
+    }
+  | {
+      /**
+       * A pool group: the members' values form its pool, as `initial`; each of
+       * its modifiers is a step over that pool. A member a step removed does
+       * not count towards the value.
+       */
+      readonly kind: 'group'
+      readonly members: readonly RollExpression[]
+      readonly initial: readonly number[]
+      readonly steps: readonly (RollStep & { readonly kind: 'rolls' })[]
+    }
+) & {
+  /** Its notation as written: `(1d8+4)*2`, `1d8+4`, `4` */
+  readonly notation: string
+  /** What it does, in words: `Multiply by 2`; absent on a die expression and a number */
+  readonly description?: string
+  /** The value it produced; null only for a die expression with string faces */
+  readonly value: number | null
+}
 
 /**
  * Complete record of a single roll execution.
@@ -128,8 +195,19 @@ export interface RollerRollResult<T = string> {
    */
   draws: number[]
   /**
-   * For one notation with a repeat (`4d6Lx6`): each evaluation's records and
-   * total, in order. Their totals sum to `total`.
+   * How the total was reached: each argument's expression as it ran, in order
+   * (one per evaluation of a repeated notation). A die expression in it names
+   * its record in `rolls` by key; a repeat's later evaluations have keys of
+   * their own (`Roll 1 (2)`).
    */
-  evaluations?: { readonly rolls: RollRecord<T>[]; readonly total: number }[]
+  expressions: RollExpression[]
+  /**
+   * For one notation with a repeat (`4d6Lx6`): each evaluation's records,
+   * expression and total, in order. Their totals sum to `total`.
+   */
+  evaluations?: {
+    readonly rolls: RollRecord<T>[]
+    readonly expression: RollExpression
+    readonly total: number
+  }[]
 }

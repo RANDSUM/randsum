@@ -33,11 +33,48 @@ export interface ModifierStep {
   readonly explosions?: readonly ExplosionChain[]
 }
 
+/** A pool group's result: its members, each modifier's step over their totals, its value. */
+export interface GroupOutcome {
+  readonly node: GroupNode
+  /** The members' totals, in written order: the group's pool as first formed. */
+  readonly initial: readonly number[]
+  readonly steps: readonly ModifierStep[]
+}
+
+/**
+ * The expression as it ran: every node of the parsed tree with the value it
+ * produced, so a record can show how the dice reached the total.
+ */
+export type Evaluated =
+  | { readonly type: 'dice'; readonly outcome: DiceOutcome; readonly value: number | null }
+  | { readonly type: 'number'; readonly node: Expression; readonly value: number }
+  | {
+      readonly type: 'unary' | 'paren' | 'multiplyTotal'
+      readonly node: Expression
+      readonly operand: Evaluated
+      readonly value: number
+    }
+  | {
+      readonly type: 'binary'
+      readonly node: Expression & { readonly type: 'binary' }
+      readonly left: Evaluated
+      readonly right: Evaluated
+      readonly value: number
+    }
+  | {
+      readonly type: 'group'
+      readonly outcome: GroupOutcome
+      readonly members: readonly Evaluated[]
+      readonly value: number
+    }
+
 /** One evaluation of a notation. */
 export interface Evaluation {
   readonly total: number | null
   /** Every die expression's outcome, in written order, pool group members included. */
   readonly dice: readonly DiceOutcome[]
+  /** The expression as it ran, each node with its value. */
+  readonly tree: Evaluated
 }
 
 function initialPool(core: DieCore, roller: Roller): Face[] {
@@ -101,60 +138,77 @@ function evaluateDice(node: DiceNode, roller: Roller): DiceOutcome {
   return { node, initial, steps, pool, total: state.total }
 }
 
-function evaluateGroup(node: GroupNode, roller: Roller, dice: DiceOutcome[]): number {
-  const pool: Face[] = node.members.map(member => evaluateExpression(member, roller, dice))
+function evaluateGroup(node: GroupNode, roller: Roller, dice: DiceOutcome[]): Evaluated {
+  const members = node.members.map(member => evaluateExpression(member, roller, dice))
+  const pool: Face[] = members.map(member => member.value ?? 0)
+  const initial = pool.map(Number)
   const core: DieCore = { type: 'numbered', quantity: pool.length, sides: 0, draw: false }
+  const steps: ModifierStep[] = []
   const state = { total: 0, counted: false }
   for (const m of node.modifiers) {
     if (m.type === 'count') {
-      state.total = runTotal(m, pool, 0).total ?? 0
+      const step = runTotal(m, pool, 0)
+      steps.push(step)
+      state.total = step.total ?? 0
       state.counted = true
-    } else runPool(m, pool, core, roller)
+    } else steps.push(runPool(m, pool, core, roller))
   }
-  return state.counted
+  const value = state.counted
     ? state.total
     : exact(
         pool.reduce<number>((s, v) => s + Number(v), 0),
         'A total'
       )
+  return { type: 'group', outcome: { node, initial, steps }, members, value }
 }
 
-function evaluateExpression(e: Expression, roller: Roller, dice: DiceOutcome[]): number {
+function arithmetic(op: '+' | '-' | '*' | '//' | '%', left: number, right: number): number {
+  switch (op) {
+    case '+':
+      return exact(left + right, 'A total')
+    case '-':
+      return exact(left - right, 'A total')
+    case '*':
+      return exact(left * right, 'A total')
+    default: {
+      if (right === 0) throw new RollError(`A divisor of ${op} evaluated to 0 (Section 9.5)`)
+      const remainder = left % right
+      // Truncating division and its remainder (Sections 6.6.5, 6.6.6).
+      return op === '%' ? remainder : (left - remainder) / right
+    }
+  }
+}
+
+function evaluateExpression(e: Expression, roller: Roller, dice: DiceOutcome[]): Evaluated {
   switch (e.type) {
     case 'dice': {
       const outcome = evaluateDice(e, roller)
       dice.push(outcome)
-      return outcome.total ?? 0
+      return { type: 'dice', outcome, value: outcome.total }
     }
     case 'number':
-      return e.value
+      return { type: 'number', node: e, value: e.value }
     case 'unary': {
-      const value = evaluateExpression(e.operand, roller, dice)
-      return e.op === '-' ? -value : value
+      const operand = evaluateExpression(e.operand, roller, dice)
+      const value = operand.value ?? 0
+      return { type: 'unary', node: e, operand, value: e.op === '-' ? -value : value }
     }
-    case 'paren':
-      return evaluateExpression(e.inner, roller, dice)
-    case 'multiplyTotal':
-      return exact(evaluateExpression(e.operand, roller, dice) * e.factor, 'A total')
+    case 'paren': {
+      const operand = evaluateExpression(e.inner, roller, dice)
+      return { type: 'paren', node: e, operand, value: operand.value ?? 0 }
+    }
+    case 'multiplyTotal': {
+      const operand = evaluateExpression(e.operand, roller, dice)
+      const value = exact((operand.value ?? 0) * e.factor, 'A total')
+      return { type: 'multiplyTotal', node: e, operand, value }
+    }
     case 'group':
       return evaluateGroup(e, roller, dice)
     case 'binary': {
       const left = evaluateExpression(e.left, roller, dice)
       const right = evaluateExpression(e.right, roller, dice)
-      switch (e.op) {
-        case '+':
-          return exact(left + right, 'A total')
-        case '-':
-          return exact(left - right, 'A total')
-        case '*':
-          return exact(left * right, 'A total')
-        default: {
-          if (right === 0) throw new RollError(`A divisor of ${e.op} evaluated to 0 (Section 9.5)`)
-          const remainder = left % right
-          // Truncating division and its remainder (Sections 6.6.5, 6.6.6).
-          return e.op === '%' ? remainder : (left - remainder) / right
-        }
-      }
+      const value = arithmetic(e.op, left.value ?? 0, right.value ?? 0)
+      return { type: 'binary', node: e, left, right, value }
     }
   }
 }
@@ -164,8 +218,8 @@ export function evaluate(parsed: Notation, source: DiceSource): Evaluation[] {
   const roller = new Roller(source)
   return Array.from({ length: parsed.repeat }, () => {
     const dice: DiceOutcome[] = []
-    const value = evaluateExpression(parsed.expression, roller, dice)
+    const tree = evaluateExpression(parsed.expression, roller, dice)
     const strings = dice.some(d => d.total === null)
-    return { total: strings ? null : value, dice }
+    return { total: strings ? null : (tree.value ?? 0), dice, tree }
   })
 }

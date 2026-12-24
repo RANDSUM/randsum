@@ -148,7 +148,8 @@ Return type of `roll()`.
 | `values` | `(number \| T)[]` | Every die value across all groups: numbers for numeric dice, faces for custom-faced dice |
 | `rolls` | `RollRecord<T>[]` | Full record for each roll group |
 | `draws` | `number[]` | Every face drawn, in order, explosions and rerolls included: `createReplayRandom(draws)` repeats the roll |
-| `evaluations` | (optional) | For a repeat (`4d6Lx6`): each evaluation's records and total |
+| `expressions` | `RollExpression[]` | How the total was reached: each argument's expression as it ran (one per evaluation of a repeat), every node with its notation and value |
+| `evaluations` | (optional) | For a repeat (`4d6Lx6`): each evaluation's records, expression and total |
 
 ### `RollRecord<T>`
 
@@ -205,9 +206,12 @@ These describe `parameters.modifiers` on a record and `validateNotation().option
 
 | Type | Description |
 |---|---|
-| `RollStep` | One step of a record. `kind: 'rolls'` has `notation`, `description`, `unchanged`, `removed`, `added`, and for a modifier its `modifier` name, `replacements` (dice changed one for one) and `explosions`; `kind: 'arithmetic'` has `modifier`, `notation`, `description` and `value` |
+| `RollStep` | One step of a record. `kind: 'rolls'` has `notation`, `description`, `unchanged`, `removed`, `added`, `pool` (the dice after the step, in order) and `origins` (each die's position in the pool before the step, or `null` for a die the step added), and for a modifier its `modifier` name, `replacements` (dice changed one for one), `explosions` and, where it sets the total (Count, a margin), `total`; `kind: 'arithmetic'` has `modifier`, `notation`, `description` and `value` |
 | `ExplosionChain` | `{ from, rolls, to? }`: a die that exploded and the dice its chain rolled; `to` is the one die a compounding chain became |
 | `RollParams<T>` | The type of `parameters` |
+
+| `RollExpression` | A node of a roll's expression as it ran, with its `notation`, `value` and, for an operation, `description`. `kind` is `dice` (its record's `key`), `number`, `negate`, `parenthesis`, `operation` (`operator`, `left`, `right`), `multiplyTotal` (`factor`, `operand`) or `group` (`members`, `initial` and the `steps` its modifiers took over the members' values) |
+| `RollOperator` | An operation's operator: `+`, `-`, `*`, `//` or `%` |
 
 ## Validation result types
 

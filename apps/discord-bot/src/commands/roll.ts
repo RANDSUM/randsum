@@ -13,7 +13,7 @@ import {
   renderTrace,
   rollContainer
 } from './lib/index.js'
-import { renderLanes } from './lib/index.js'
+import { renderLanes, renderWorkings } from './lib/index.js'
 import type { CommandContext } from './lib/index.js'
 import type { RollRecord } from '@randsum/roller'
 import type { Command, RollView } from '../types.js'
@@ -110,6 +110,8 @@ function buildRollView(context: CommandContext): RollView {
   const result = roll(validNotation, { randomFn: cappedRandom(MAX_DRAWS) })
 
   const multiple = result.rolls.length > 1
+  // How the pools reach the total, where they cannot show it themselves
+  const workings = renderWorkings(result)
   const capped = result.rolls.slice(0, MAX_POOLS)
   const notationEcho = truncateInline(notationString, NOTATION_ECHO_LIMIT)
 
@@ -118,7 +120,13 @@ function buildRollView(context: CommandContext): RollView {
   const hidden = context.options.getBoolean('hidden') ?? false
   const rerollId = encodeReroll('roll', { notation: notationString, hidden })
 
-  const render = (count: number, bodyBudget?: number): RollView => {
+  // An over-long single pool is clamped to a budget, which would cut its
+  // workings off mid-block: past the budget they are left out
+  const render = (
+    count: number,
+    bodyBudget?: number,
+    shown = bodyBudget === undefined
+  ): RollView => {
     const pools = capped.slice(0, count)
 
     const containers = pools.map((record, index) => {
@@ -141,7 +149,7 @@ function buildRollView(context: CommandContext): RollView {
               NOTATION_ECHO_LIMIT
             ),
         ...(description.length > 0 ? { consequence: description } : {}),
-        body: renderBody(record),
+        body: multiple || !shown ? renderBody(record) : [...renderBody(record), ...workings],
         derivation: multiple ? `Pool ${index + 1} of ${result.rolls.length}` : notationEcho,
         ...(index === 0 && rerollId !== undefined ? { rerollId } : {}),
         ...(bodyBudget !== undefined ? { bodyBudget } : {})
@@ -156,6 +164,7 @@ function buildRollView(context: CommandContext): RollView {
       rollContainer({
         accent: BRAND,
         headline: `= ${result.total}`,
+        ...(shown && workings.length > 0 ? { body: workings } : {}),
         ...(omitted > 0
           ? { consequence: `${omitted} further pool${omitted === 1 ? '' : 's'} not shown.` }
           : {}),
@@ -167,8 +176,10 @@ function buildRollView(context: CommandContext): RollView {
   // Widest view first: keep every pool that fits, drop trailing pools until one
   // does. Dropping from the end rather than skipping a single fat pool keeps
   // "Pool 3 of 6" honest — a reader never sees a gap in the numbering.
-  const fitted = Array.from({ length: capped.length }, (_, index) => capped.length - index)
-    .map(count => render(count))
+  // The workings go first when nothing fits with them: the dice come before them
+  const counts = Array.from({ length: capped.length }, (_, index) => capped.length - index)
+  const fitted = counts
+    .flatMap(count => [true, false].map(shown => render(count, undefined, shown)))
     .find(view => measureView(view) <= MAX_CHARACTERS)
 
   if (fitted !== undefined) return fitted
@@ -176,7 +187,7 @@ function buildRollView(context: CommandContext): RollView {
   // A single pool is never dropped: one over-long pool is still the answer to
   // what the user asked. The only lever left is its body, so give it whatever
   // the headline, consequence and derivation are not already using.
-  const single = render(1)
+  const single = render(1, undefined, false)
   const first = capped[0]
   const bodyLength = first === undefined ? 0 : renderBody(first).join('\n').length
   const overhead = measureView(single) - Math.min(bodyLength, TEXT_DISPLAY_LIMIT)

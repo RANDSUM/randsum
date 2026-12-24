@@ -4,8 +4,10 @@ import { SlashCommandBuilder } from '@discordjs/builders'
 import {
   encodeReroll,
   gameCommand,
+  measureContainer,
   renderLanes,
   renderTrace,
+  renderWorkings,
   rollContainer
 } from '@randsum/discord'
 import type { Command } from '@randsum/discord'
@@ -18,11 +20,11 @@ import { notation as toNotation } from '@randsum/roller/validate'
 /** The line at the bottom of every reply. */
 export const FOOTER = 'Dice by RANDSUM'
 
-// What fits in one Discord message: seven pools come to 37 of its 40
-// components. The draw cap stops exploding and rerolled
-// dice from running away.
+// What fits in one Discord message: seven containers come to 37 of its 40
+// components. The draw cap stops exploding and rerolled dice from running away.
 const LIMITS = { maxTotalDice: 100, maxPools: 7, maxSides: 10_000 } as const
 const MAX_DRAWS = 1000
+const MESSAGE_TEXT_LIMIT = 4000
 
 const rollCommand: Command = {
   data: new SlashCommandBuilder()
@@ -43,16 +45,42 @@ const rollCommand: Command = {
     if (problem !== undefined) throw new RollError(problem)
     const result = roll(valid, { randomFn: cappedRandom(MAX_DRAWS) })
     const rerollId = encodeReroll('roll', { notation, hidden })
-    return result.rolls.map((record, index) =>
-      rollContainer({
-        accent: 0x5865f2,
-        headline: `${record.notation}  = ${record.total}`,
-        body: renderLanes(record) ?? renderTrace(record),
-        footer: FOOTER,
-        // One button rerolls the whole roll, and Discord refuses two with one id
-        rerollId: index === 0 ? rerollId : undefined
-      })
-    )
+    // How the pools reach the total, where they cannot show it themselves.
+    // They get a container of their own, so a long pool's body is never cut
+    // off with them, unless the message has no room for one more: then they go
+    // under the last pool, whose dice are few (at most 100 in all)
+    const build = (workings: readonly string[]) => {
+      const own = workings.length > 0 && result.rolls.length < LIMITS.maxPools
+      const last = result.rolls.length - 1
+      const pools = result.rolls.map((record, index) =>
+        rollContainer({
+          accent: 0x5865f2,
+          headline: `${record.notation}  = ${record.total}`,
+          body: [
+            ...(renderLanes(record) ?? renderTrace(record)),
+            ...(!own && index === last ? workings : [])
+          ],
+          footer: FOOTER,
+          // One button rerolls the whole roll, and Discord refuses two with one id
+          rerollId: index === 0 ? rerollId : undefined
+        })
+      )
+      return own
+        ? [
+            ...pools,
+            rollContainer({
+              accent: 0x5865f2,
+              headline: `= ${result.total}`,
+              body: workings,
+              footer: FOOTER
+            })
+          ]
+        : pools
+    }
+    // A message holds about 4000 characters of text: past that, leave the workings out
+    const view = build(renderWorkings(result))
+    const length = view.reduce((sum, container) => sum + measureContainer(container), 0)
+    return length <= MESSAGE_TEXT_LIMIT ? view : build([])
   }
 }
 

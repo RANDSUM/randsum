@@ -47,6 +47,6 @@ export function readout(
       </span>
       ${actions}
     </div>
-    ${words === undefined ? rollSteps(result.records, layout) : nothing}
+    ${words === undefined ? rollSteps(result.records, layout, result.expressions) : nothing}
   </div>`
 }

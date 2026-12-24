@@ -1,4 +1,4 @@
-import type { RollArgument, RollConfig, RollRecord } from '@randsum/roller'
+import type { RollArgument, RollConfig, RollExpression, RollRecord } from '@randsum/roller'
 import { suggestNotationFix } from '@randsum/roller'
 import { ERROR_CODES, RandsumError } from '@randsum/roller/errors'
 import { roll } from '@randsum/roller/roll'
@@ -50,6 +50,7 @@ export function rollNotation(input: RollToolInput): RollToolResult {
 export function rollNotationWithRecords(input: RollToolInput): {
   readonly result: RollToolResult
   readonly records: readonly RollRecord[]
+  readonly expressions: readonly RollExpression[]
 } {
   if (!isDiceNotation(input.notation)) {
     const suggestion = suggestNotationFix(input.notation)
@@ -90,6 +91,7 @@ export function rollNotationWithRecords(input: RollToolInput): {
       pools,
       description: pools.map(pool => pool.description).join('; ')
     },
-    records: result.rolls
+    records: result.rolls,
+    expressions: result.expressions
   }
 }

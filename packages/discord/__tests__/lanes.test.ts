@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test'
+import type { DiceNotation, RollerRollResult } from '@randsum/roller'
+import { createSeededRandom } from '@randsum/roller/random'
 import { roll } from '@randsum/roller/roll'
 import { notation as toNotation } from '@randsum/roller/validate'
-import { lanesOr, renderLanes } from '../src/lanes'
+import { lanesOr, renderLanes, renderWorkings } from '../src/lanes'
 
 const realRandom = Math.random
 
@@ -63,5 +65,30 @@ describe('renderLanes', () => {
     const plain = roll(toNotation('2d6')).rolls
     expect(lanesOr({ rolls: plain }, ['fallback'])).toEqual(['fallback'])
     expect(lanesOr({ rolls: [...kept, ...plain] }, ['fallback'])).toEqual(['fallback'])
+  })
+})
+
+describe('renderWorkings', () => {
+  const rolled = (notation: string): RollerRollResult =>
+    roll(notation as DiceNotation, { randomFn: createSeededRandom(7) })
+
+  test('a plain sum needs none', () => {
+    expect(renderWorkings(rolled('4d6L+3'))).toEqual([])
+  })
+
+  test('parentheses get a code block of their rows', () => {
+    const block = renderWorkings(rolled('(1d8+4)*2'))
+    expect(block[0]).toBe('```')
+    expect(block.at(-1)).toBe('```')
+    expect(block).toHaveLength(4)
+  })
+
+  test('a backtick typed in an annotation cannot close the block', () => {
+    const block = renderWorkings(rolled('(1d8+4[a```b])*2'))
+    expect(block.slice(1, -1).join('')).not.toContain('`')
+  })
+
+  test('a block past its length is left out rather than cut', () => {
+    expect(renderWorkings(rolled('(1d8+4)*2'), { maxLength: 10 })).toEqual([])
   })
 })

@@ -1,4 +1,4 @@
-import type { DiceNotation, RollRecord } from '@randsum/roller'
+import type { DiceNotation, RollExpression, RollRecord } from '@randsum/roller'
 import { roll } from '@randsum/roller/roll'
 import { isDiceNotation, validateNotation } from '@randsum/roller/validate'
 
@@ -10,6 +10,8 @@ export type NotationCheck =
 export interface RollResult {
   readonly total: number
   readonly records: readonly RollRecord[]
+  /** How the records reach the total: each argument's expression as it ran */
+  readonly expressions?: readonly RollExpression[]
   readonly notation: string
   readonly description: string
 }
@@ -96,6 +98,7 @@ export function rollNotation(notation: string): RollResult | null {
     return {
       total: rolled.total,
       records: rolled.rolls,
+      expressions: rolled.expressions,
       notation,
       description: describe(rolled.rolls.map(r => r.description))
     }

@@ -219,7 +219,9 @@ describe('steps on real rolls', () => {
         description: 'Roll 4 6-sided dice',
         unchanged: [1, 2, 3, 4],
         removed: [],
-        added: []
+        added: [],
+        pool: [1, 2, 3, 4],
+        origins: [null, null, null, null]
       },
       {
         kind: 'rolls',
@@ -228,7 +230,9 @@ describe('steps on real rolls', () => {
         description: 'Drop lowest',
         unchanged: [2, 3, 4],
         removed: [1],
-        added: []
+        added: [],
+        pool: [2, 3, 4],
+        origins: [1, 2, 3]
       },
       {
         kind: 'rolls',
@@ -237,7 +241,9 @@ describe('steps on real rolls', () => {
         description: 'Drop highest',
         unchanged: [2, 3],
         removed: [4],
-        added: []
+        added: [],
+        pool: [2, 3],
+        origins: [0, 1]
       },
       { kind: 'arithmetic', modifier: 'plus', notation: '+3', description: 'Add 3', value: 3 }
     ])

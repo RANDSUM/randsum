@@ -13,7 +13,16 @@ import type { RollStep } from '@randsum/roller'
 
 /** A record's first step: the dice as rolled. */
 function rolled(notation: string, dice: readonly number[]): RollStep {
-  return { kind: 'rolls', notation, description: notation, unchanged: dice, removed: [], added: [] }
+  return {
+    kind: 'rolls',
+    notation,
+    description: notation,
+    unchanged: dice,
+    removed: [],
+    added: [],
+    pool: dice,
+    origins: dice.map(() => null)
+  }
 }
 
 /** A drop step: the dice kept and the dice dropped. */
@@ -30,7 +39,9 @@ function dropped(
     description,
     unchanged: kept,
     removed,
-    added: []
+    added: [],
+    pool: kept,
+    origins: kept.map((_, i) => i)
   }
 }
 

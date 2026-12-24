@@ -1445,54 +1445,70 @@ function evaluateDice(node, roller) {
   return { node, initial, steps, pool, total: state.total };
 }
 function evaluateGroup(node, roller, dice) {
-  const pool = node.members.map((member) => evaluateExpression(member, roller, dice));
+  const members = node.members.map((member) => evaluateExpression(member, roller, dice));
+  const pool = members.map((member) => member.value ?? 0);
+  const initial = pool.map(Number);
   const core = { type: "numbered", quantity: pool.length, sides: 0, draw: false };
+  const steps = [];
   const state = { total: 0, counted: false };
   for (const m of node.modifiers) {
     if (m.type === "count") {
-      state.total = runTotal(m, pool, 0).total ?? 0;
+      const step = runTotal(m, pool, 0);
+      steps.push(step);
+      state.total = step.total ?? 0;
       state.counted = true;
     } else
-      runPool(m, pool, core, roller);
+      steps.push(runPool(m, pool, core, roller));
   }
-  return state.counted ? state.total : exact(pool.reduce((s, v) => s + Number(v), 0), "A total");
+  const value = state.counted ? state.total : exact(pool.reduce((s, v) => s + Number(v), 0), "A total");
+  return { type: "group", outcome: { node, initial, steps }, members, value };
+}
+function arithmetic(op, left, right) {
+  switch (op) {
+    case "+":
+      return exact(left + right, "A total");
+    case "-":
+      return exact(left - right, "A total");
+    case "*":
+      return exact(left * right, "A total");
+    default: {
+      if (right === 0)
+        throw new RollError(`A divisor of ${op} evaluated to 0 (Section 9.5)`);
+      const remainder = left % right;
+      return op === "%" ? remainder : (left - remainder) / right;
+    }
+  }
 }
 function evaluateExpression(e, roller, dice) {
   switch (e.type) {
     case "dice": {
       const outcome = evaluateDice(e, roller);
       dice.push(outcome);
-      return outcome.total ?? 0;
+      return { type: "dice", outcome, value: outcome.total };
     }
     case "number":
-      return e.value;
+      return { type: "number", node: e, value: e.value };
     case "unary": {
-      const value = evaluateExpression(e.operand, roller, dice);
-      return e.op === "-" ? -value : value;
+      const operand = evaluateExpression(e.operand, roller, dice);
+      const value = operand.value ?? 0;
+      return { type: "unary", node: e, operand, value: e.op === "-" ? -value : value };
     }
-    case "paren":
-      return evaluateExpression(e.inner, roller, dice);
-    case "multiplyTotal":
-      return exact(evaluateExpression(e.operand, roller, dice) * e.factor, "A total");
+    case "paren": {
+      const operand = evaluateExpression(e.inner, roller, dice);
+      return { type: "paren", node: e, operand, value: operand.value ?? 0 };
+    }
+    case "multiplyTotal": {
+      const operand = evaluateExpression(e.operand, roller, dice);
+      const value = exact((operand.value ?? 0) * e.factor, "A total");
+      return { type: "multiplyTotal", node: e, operand, value };
+    }
     case "group":
       return evaluateGroup(e, roller, dice);
     case "binary": {
       const left = evaluateExpression(e.left, roller, dice);
       const right = evaluateExpression(e.right, roller, dice);
-      switch (e.op) {
-        case "+":
-          return exact(left + right, "A total");
-        case "-":
-          return exact(left - right, "A total");
-        case "*":
-          return exact(left * right, "A total");
-        default: {
-          if (right === 0)
-            throw new RollError(`A divisor of ${e.op} evaluated to 0 (Section 9.5)`);
-          const remainder = left % right;
-          return e.op === "%" ? remainder : (left - remainder) / right;
-        }
-      }
+      const value = arithmetic(e.op, left.value ?? 0, right.value ?? 0);
+      return { type: "binary", node: e, left, right, value };
     }
   }
 }
@@ -1500,9 +1516,9 @@ function evaluate(parsed, source) {
   const roller = new Roller(source);
   return Array.from({ length: parsed.repeat }, () => {
     const dice = [];
-    const value = evaluateExpression(parsed.expression, roller, dice);
+    const tree = evaluateExpression(parsed.expression, roller, dice);
     const strings = dice.some((d) => d.total === null);
-    return { total: strings ? null : value, dice };
+    return { total: strings ? null : tree.value ?? 0, dice, tree };
   });
 }
 
@@ -3770,8 +3786,9 @@ function special(node) {
       return { ...base, sides, dieType: "custom", customFaces: core.faces.map(String) };
   }
 }
-function keyFor(position, index) {
-  return `Roll ${position}${index === 0 ? "" : `-${index + 1}`}`;
+function keyFor(position, index, evaluation) {
+  const repeat = evaluation === 0 ? "" : ` (${evaluation + 1})`;
+  return `Roll ${position}${index === 0 ? "" : `-${index + 1}`}${repeat}`;
 }
 function describe(node, arithmetic, subtract, key, index) {
   const modifiers = modifiersOf(node, arithmetic);
@@ -3880,28 +3897,143 @@ function wording(key, value) {
     description: text.describe(value).join(", ")
   };
 }
-function modifierStep(step, numbers, node) {
+function originsOf(modifier, before, after) {
+  if (modifier.type === "sort") {
+    const queues = new Map;
+    before.forEach((value, i) => {
+      const queue = queues.get(value);
+      if (queue === undefined)
+        queues.set(value, [i]);
+      else
+        queue.push(i);
+    });
+    const next = new Map;
+    return after.map((value) => {
+      const k = next.get(value) ?? 0;
+      next.set(value, k + 1);
+      return queues.get(value)?.[k] ?? null;
+    });
+  }
+  if (modifier.type === "wild" && after.length < before.length) {
+    const rest = before.slice(0, -1);
+    const highest = rest.reduce((best, v, i) => v > (rest[best] ?? -Infinity) ? i : best, 0);
+    return rest.flatMap((_, i) => i === highest ? [] : [i]);
+  }
+  if (after.length < before.length) {
+    const origins = Array.from({ length: after.length }, () => null);
+    const state = { at: before.length - 1 };
+    after.reduceRight((_, value, j) => {
+      while (state.at >= 0 && before[state.at] !== value)
+        state.at -= 1;
+      origins[j] = state.at;
+      state.at -= 1;
+      return;
+    }, undefined);
+    return origins;
+  }
+  return after.map((_, i) => i < before.length ? i : null);
+}
+function modifierStep(step, numbers, core) {
   const module = moduleOf(step.modifier);
   const modifier = module.option(step.modifier);
-  const options = module.toOptions(step.modifier, undefined, node.core);
+  const options = module.toOptions(step.modifier, undefined, core);
+  const before = numbers(step.before);
   const after = numbers(step.after);
-  const { removed, added, unchanged } = changes(numbers(step.before), after);
+  const { removed, added, unchanged } = changes(before, after);
+  const margin = step.modifier.type === "margin";
   return {
     kind: "rolls",
     modifier,
     notation: step.modifier.text,
-    description: wording(modifier, options).description,
+    description: margin ? `Margin of success: subtract ${String(options)}` : wording(modifier, options).description,
     unchanged,
     removed,
     added,
     ...step.replacements !== undefined && step.replacements.length > 0 ? { replacements: step.replacements } : {},
-    ...step.explosions !== undefined && step.explosions.length > 0 ? { explosions: step.explosions } : {}
+    ...step.explosions !== undefined && step.explosions.length > 0 ? { explosions: step.explosions } : {},
+    pool: after,
+    origins: originsOf(step.modifier, before, after),
+    ...step.total !== undefined && step.modifier.type !== "sort" ? { total: step.total } : {}
   };
 }
-function recordOf(outcome, arithmetic, subtract, argument, position, index) {
+var OPERATIONS = {
+  "+": (right) => `Add ${right}`,
+  "-": (right) => `Subtract ${right}`,
+  "*": (right) => `Multiply by ${right}`,
+  "//": (right) => `Integer divide by ${right}`,
+  "%": (right) => `Modulo ${right}`
+};
+var GROUP_CORE = { type: "numbered", quantity: 0, sides: 0, draw: false };
+function expressionOf(tree, source, keyOf) {
+  const text = (span) => source.slice(span.start, span.end).trim();
+  const walk = (e) => {
+    switch (e.type) {
+      case "dice":
+        return {
+          kind: "dice",
+          key: keyOf(e.outcome.node),
+          notation: text(e.outcome.node.span),
+          value: e.value
+        };
+      case "number":
+        return { kind: "number", notation: text(e.node.span), value: e.value };
+      case "unary": {
+        const operand = walk(e.operand);
+        const notation = text(e.node.span);
+        return e.node.type === "unary" && e.node.op === "-" ? { kind: "negate", operand, notation, description: "Negate", value: e.value } : { ...operand, notation };
+      }
+      case "paren":
+        return {
+          kind: "parenthesis",
+          operand: walk(e.operand),
+          notation: text(e.node.span),
+          value: e.value
+        };
+      case "multiplyTotal": {
+        const factor = e.node.type === "multiplyTotal" ? e.node.factor : 1;
+        return {
+          kind: "multiplyTotal",
+          factor,
+          operand: walk(e.operand),
+          notation: text(e.node.span),
+          description: wording("multiplyTotal", factor).description,
+          value: e.value
+        };
+      }
+      case "binary": {
+        const left = walk(e.left);
+        const right = walk(e.right);
+        return {
+          kind: "operation",
+          operator: e.node.op,
+          left,
+          right,
+          notation: text(e.node.span),
+          description: OPERATIONS[e.node.op](right.notation),
+          value: e.value
+        };
+      }
+      case "group": {
+        const { node, initial, steps } = e.outcome;
+        const numbers = (faces) => faces.map(Number);
+        return {
+          kind: "group",
+          members: e.members.map(walk),
+          initial: [...initial],
+          steps: steps.map((step) => modifierStep(step, numbers, GROUP_CORE)),
+          notation: text(node.span),
+          description: `Pool group of ${e.members.length}`,
+          value: e.value
+        };
+      }
+    }
+  };
+  return walk(tree);
+}
+function recordOf(outcome, arithmetic, subtract, argument, position, index, evaluation = 0) {
   const { node } = outcome;
   const { core } = node;
-  const { die, notation, description, parameters } = describe(node, arithmetic, subtract, keyFor(position, index), index);
+  const { die, notation, description, parameters } = describe(node, arithmetic, subtract, keyFor(position, index, evaluation), index);
   const words = core.type === "faces" && parameters.faces !== undefined;
   const numbers = (faces) => words && core.type === "faces" ? faces.map((face) => core.faces.indexOf(face) + 1) : faces;
   const initialRolls = numbers(outcome.initial);
@@ -3914,11 +4046,13 @@ function recordOf(outcome, arithmetic, subtract, argument, position, index) {
     description: description[0] ?? notation,
     unchanged: [...initialRolls],
     removed: [],
-    added: []
+    added: [],
+    pool: [...initialRolls],
+    origins: initialRolls.map(() => null)
   };
   const steps = [
     first,
-    ...outcome.steps.map((step) => modifierStep(step, numbers, node)),
+    ...outcome.steps.map((step) => modifierStep(step, numbers, core)),
     ...arithmetic.map((step) => ({
       kind: "arithmetic",
       modifier: step.option,
@@ -4018,12 +4152,14 @@ function hasStringFaces(node) {
   return node.core.type === "faces" && node.core.faces.some((face) => typeof face === "string");
 }
 function rollPlan(plan, position, source) {
-  return evaluate(plan.notation, source).map((evaluation) => {
+  return evaluate(plan.notation, source).map((evaluation, count) => {
     const minus = plan.pools === undefined ? subtracted(plan.notation.expression) : new Set;
     const pools = plan.pools ?? plan.dice.map((node) => ({ node, subtract: minus.has(node), arithmetic: [] }));
-    const rolls = pools.map((pool, index) => recordOf(outcomeOf(evaluation, pool.node), pool.arithmetic, pool.subtract, plan.argument, position, index));
+    const rolls = pools.map((pool, index) => recordOf(outcomeOf(evaluation, pool.node), pool.arithmetic, pool.subtract, plan.argument, position, index, count));
+    const keys = new Map(pools.map((pool, index) => [pool.node, rolls[index]?.parameters.key ?? ""]));
+    const expression = expressionOf(evaluation.tree, plan.notation.source, (node) => keys.get(node) ?? "");
     const total = evaluation.total ?? rolls.reduce((sum, r) => sum + r.appliedTotal, 0);
-    return { rolls, total };
+    return { rolls, expression, total };
   });
 }
 function assertExact(value, notation) {
@@ -4049,7 +4185,15 @@ function roll(...args) {
   const values = [].concat(...rolls.map((r) => r.customResults ?? r.rolls));
   const [only] = perArgument;
   const evaluations = perArgument.length === 1 && only !== undefined && only.length > 1 ? only : undefined;
-  return { rolls, values, total, draws, ...evaluations !== undefined ? { evaluations } : {} };
+  const expressions = perArgument.flatMap((evaluations) => evaluations.map((e) => e.expression));
+  return {
+    rolls,
+    values,
+    total,
+    draws,
+    expressions,
+    ...evaluations !== undefined ? { evaluations } : {}
+  };
 }
 export {
   roll

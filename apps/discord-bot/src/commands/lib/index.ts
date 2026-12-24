@@ -9,6 +9,7 @@ export {
   measureContainer,
   renderLanes,
   renderTrace,
+  renderWorkings,
   specRange,
   withSpecChoices,
   withSpecRange

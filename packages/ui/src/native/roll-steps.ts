@@ -1,7 +1,7 @@
 // <RollSteps>: every step of a roll for React Native. `lanes` (the default)
 // gives each die a column that runs down through the steps; `stacks` keeps one
 // row of dice with each changed die's history stacked above it.
-import type { RollRecord } from '@randsum/roller'
+import type { RollExpression, RollRecord } from '@randsum/roller'
 import type React from 'react'
 import { createElement as h } from 'react'
 import { Text, View } from 'react-native'
@@ -10,8 +10,8 @@ import type { RollerStyles } from '../internal/native/styles'
 import { useStyles } from '../internal/native/styles'
 import type { StepsLayout } from '../internal/parts/roll-steps'
 import { inkColour } from '../internal/native/ink'
-import { poolName, timeline, visibleSteps } from '../internal/steps'
-import type { Lane, LaneNode, StepInk, Timeline, TimelineRow } from '../internal/steps'
+import { poolName, timeline, visibleSteps, workings } from '../internal/steps'
+import type { Lane, LaneNode, StepInk, Timeline, TimelineRow, WorkingRow } from '../internal/steps'
 import type { RollerTheme } from './theme'
 
 export type { StepsLayout }
@@ -19,6 +19,8 @@ export type { StepsLayout }
 export interface RollStepsProps {
   /** A roll's records: `result.records` from the roller. */
   readonly records: readonly RollRecord[]
+  /** How the records reach the total: `result.expressions` from the roller. */
+  readonly expressions?: readonly RollExpression[]
   readonly layout?: StepsLayout
   readonly style?: StyleProp<ViewStyle>
 }
@@ -366,7 +368,32 @@ function plainPool(draw: Draw, record: RollRecord, key: string): React.ReactNode
   )
 }
 
-export function RollSteps({ records, layout = 'lanes', style }: RollStepsProps): React.JSX.Element {
+/** A line of the workings: what it works out, the members of a pool group, its value. */
+function working(draw: Draw, row: WorkingRow, key: string): React.ReactNode {
+  const { styles } = draw
+  return h(
+    View,
+    { key, style: styles.step, accessibilityLabel: `${row.label}: ${row.value ?? ''}` },
+    h(Text, { style: [styles.stepLabel, styles.stepLabelMono] }, row.notation),
+    h(
+      View,
+      { style: styles.dice },
+      (row.members ?? []).map((m, i) =>
+        die(draw, m.value, m.kept ? 'kept' : 'removed', `member-${i}`, {
+          label: m.kept ? String(m.value) : `${m.value}, removed`
+        })
+      ),
+      h(Text, { key: 'value', style: styles.stepLabel }, `= ${row.value ?? ''}`)
+    )
+  )
+}
+
+export function RollSteps({
+  records,
+  expressions = [],
+  layout = 'lanes',
+  style
+}: RollStepsProps): React.JSX.Element {
   const { styles, theme } = useStyles()
   const draw: Draw = { styles, theme }
   const multiPool = records.length > 1
@@ -395,6 +422,7 @@ export function RollSteps({ records, layout = 'lanes', style }: RollStepsProps):
           : null,
         layout === 'stacks' ? stacks(draw, t) : lanes(draw, t)
       )
-    })
+    }),
+    workings(records, expressions).map((row, i) => working(draw, row, `working-${i}`))
   )
 }

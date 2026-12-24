@@ -14,8 +14,8 @@
 // disagree about which die went where. No colour: structure carries meaning.
 // A removed die's line is dashed (╎) down to the step that took it; an
 // explosion's dice are joined by plain arrows.
-import type { RollRecord } from '@randsum/roller'
-import { timeline } from './internal/steps'
+import type { RollExpression, RollRecord } from '@randsum/roller'
+import { timeline, workings } from './internal/steps'
 import type { Lane } from './internal/steps'
 
 export interface LanesTextOptions {
@@ -103,4 +103,27 @@ export function lanesText(record: RollRecord, options?: LanesTextOptions): Lanes
       ? lines
       : [...lines.slice(0, -1), RULE.repeat(blockWidth), ...lines.slice(-1)]
   return { lines: body, key }
+}
+
+/**
+ * How a roll's pools reach its total, as monospace lines, where the lanes
+ * alone cannot show it (parentheses, pool groups, dice times dice), or
+ * `undefined` when they can. A pool group's dropped member is in brackets:
+ *
+ *   1d8+4      = 10
+ *   (1d8+4)*2  = 20
+ *   {4d6,3d8}K  16 [13]  = 16
+ */
+export function workingsText(
+  records: readonly RollRecord[],
+  expressions: readonly RollExpression[]
+): readonly string[] | undefined {
+  const rows = workings(records, expressions)
+  if (rows.length === 0) return undefined
+  const gutter = Math.max(...rows.map(r => r.notation.length)) + GAP.length
+  return rows.map(row => {
+    const members = (row.members ?? []).map(m => (m.kept ? String(m.value) : `[${m.value}]`))
+    const dice = members.length > 0 ? `${members.join(' ')}${GAP}` : ''
+    return `${row.notation.padEnd(gutter)}${dice}= ${row.value ?? ''}`
+  })
 }

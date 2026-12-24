@@ -1,9 +1,9 @@
-import type { RollRecord } from '@randsum/roller'
+import type { RollExpression, RollRecord } from '@randsum/roller'
 import { html, nothing } from 'lit'
 import type { TemplateResult } from 'lit'
 import { ifDefined } from 'lit/directives/if-defined.js'
-import { poolName, timeline, visibleSteps } from '../steps'
-import type { Lane, LaneNode, PoolName, StepInk, Timeline, TimelineRow } from '../steps'
+import { poolName, timeline, visibleSteps, workings } from '../steps'
+import type { Lane, LaneNode, PoolName, StepInk, Timeline, TimelineRow, WorkingRow } from '../steps'
 
 /**
  * How a roll's steps are drawn: `lanes` gives each die a column that runs
@@ -227,12 +227,38 @@ function plainPool(record: RollRecord, pool: PoolName): TemplateResult {
   </div>`
 }
 
-/** Every step of a roll: what was rolled, what changed, what was added. */
+/**
+ * How the dice reach the total where the pools alone cannot show it: one row
+ * per operation or pool group, its notation, then its value. A pool group's
+ * members show as dice, a member it dropped as removed.
+ */
+function workingRows(rows: readonly WorkingRow[]): TemplateResult | typeof nothing {
+  if (rows.length === 0) return nothing
+  return html`<div class="rsui-workings" role="group" aria-label="Workings">
+    ${rows.map(
+      row => html`<div class="rsui-step" data-step="working">
+        <code class="rsui-step-label" title=${row.label} aria-label=${row.label}>${row.notation}</code>
+        <span class="rsui-dice"
+          >${(row.members ?? []).map(m =>
+            die(m.value, m.kept ? 'kept' : 'removed', m.kept ? undefined : `${m.value}, removed`)
+          )}<span class="rsui-working-value">= ${row.value ?? ''}</span></span
+        >
+      </div>`
+    )}
+  </div>`
+}
+
+/**
+ * Every step of a roll: what was rolled, what changed, what was added, and,
+ * given the roll's expressions, how the pools reach the total.
+ */
 export function rollSteps(
   records: readonly RollRecord[],
-  layout: StepsLayout = 'lanes'
+  layout: StepsLayout = 'lanes',
+  expressions: readonly RollExpression[] = []
 ): TemplateResult {
   const multiPool = records.length > 1
+  const rows = workings(records, expressions)
   return html`<div class="rsui-steps" data-layout=${layout}>
     ${records.map(record => {
       const pool = poolName(record)
@@ -249,5 +275,6 @@ export function rollSteps(
         ${layout === 'stacks' ? stacks(t) : lanes(t)}
       </div>`
     })}
+    ${workingRows(rows)}
   </div>`
 }

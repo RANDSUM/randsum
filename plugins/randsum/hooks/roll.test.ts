@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { parseArgs } from './register'
+import { parseArgs, workings } from './register'
+import { roll } from './roller.generated.js'
 
 // How a /roll typed in the prompt box reaches the command: from the composer,
 // in a normal-width terminal.
@@ -65,5 +66,21 @@ describe('parseArgs', () => {
     expect(parseArgs('1d20 + 5, 2d6')).toEqual(['1d20+5', '2d6'])
     expect(parseArgs('4d6 // 2')).toEqual(['4d6//2'])
     expect(parseArgs('  ')).toEqual(['1d20'])
+  })
+})
+
+describe('workings', () => {
+  test('a plain sum adds nothing: its pools add up to the total', async () => {
+    expect(workings(roll('4d6L+3'))).toEqual([])
+  })
+
+  test('parentheses and pool groups say how the dice reach the total', async () => {
+    const lines = workings(roll('(1d8+4)*2'))
+    expect(lines).toHaveLength(2)
+    expect(lines[1]).toMatch(/^\(1d8\+4\)\*2 = \d+$/)
+    expect(workings(roll('1d2*1d2'))).toHaveLength(1)
+    expect(workings(roll('{1d8,1d8}K'))[0]).toMatch(
+      /^\{1d8,1d8\}K \[\d+, \d+\] keeps \[\d+\] = \d+$/
+    )
   })
 })

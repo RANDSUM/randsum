@@ -174,6 +174,10 @@ describe('MCP Apps view', () => {
     const records = result._meta?.['randsum/records']
     expect(Array.isArray(records) && records.length).toBe(1)
     expect(result.structuredContent).not.toHaveProperty('records')
+    // And how the records reach the total, for the view's workings
+    expect(result._meta?.['randsum/expressions']).toMatchObject([
+      { kind: 'dice', notation: '4d6L' }
+    ])
     const game = await client.callTool({
       name: 'roll_game',
       arguments: { game: 'blades', params: { rating: 2 } }
