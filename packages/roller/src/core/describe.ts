@@ -19,7 +19,7 @@ export function optionsToSidesFaces<T>({ sides }: RollOptions<T>): {
 
 /** The description of a geometric pool (spec 4.3): each die rolls again on its maximum. */
 export function geometricDescription(quantity: number, sides: number): string {
-  return `Roll ${quantity}g${sides} (geometric: roll again on each ${sides}, summing all rolls)`
+  return `Roll ${quantity} geometric ${sides}-sided ${quantity === 1 ? 'die' : 'dice'}`
 }
 
 /**
@@ -46,17 +46,18 @@ function specialCoreDescription(
   sides: number,
   special: SpecialDiscriminants
 ): string | null {
+  const dice = quantity === 1 ? 'die' : 'dice'
   switch (special.dieType) {
     case 'fate':
-      return `Roll ${quantity}dF${special.fateVariant === 2 ? '.2' : ''}`
+      return `Roll ${quantity} Fate ${dice}${special.fateVariant === 2 ? ' from -2 to 2' : ''}`
     case 'zeroBias':
-      return `Roll ${quantity}z${sides}`
+      return `Roll ${quantity} ${sides}-sided ${dice} from 0 to ${sides - 1}`
     case 'coin':
       return `Flip ${quantity} ${quantity === 1 ? 'coin' : 'coins'}`
     case 'custom':
-      return `Roll ${quantity}d{${(special.customFaces ?? []).join(',')}}`
+      return `Roll ${quantity} ${dice} with faces ${(special.customFaces ?? []).join(', ')}`
     case 'draw':
-      return `Draw ${quantity} from d${sides}`
+      return `Draw ${quantity} ${quantity === 1 ? 'value' : 'values'} from 1 to ${sides} without replacement`
     case 'geometric':
       return geometricDescription(quantity, sides)
     default:
@@ -85,7 +86,7 @@ export function optionsToDescription<T = string>(
 
   const descriptor = quantity === 1 ? 'die' : 'dice'
   const coreDescription = `Roll ${quantity} ${sides}-sided ${descriptor}`
-  const customCoreDescription = `Roll ${quantity} Dice with the following sides: ${faces.join(', ')}`
+  const customCoreDescription = `Roll ${quantity} ${descriptor} with faces ${faces.join(', ')}`
   const arithmeticDescription = arithmetic === 'subtract' ? 'and Subtract the result' : ''
 
   return [

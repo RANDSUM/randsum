@@ -55,9 +55,9 @@ describe('timeline', () => {
     const t = timeline(record('4d6R{1}!L+3', 6, [1, 6, 3, 4, 5, 6, 2]))
     expect(t.rows.map(r => [r.notation, r.label, r.ink])).toEqual([
       ['4d6', 'Roll 4 6-sided dice', 'plain'],
-      ['R{1}', 'Reroll 1', 'substitute'],
-      ['!', 'Exploding Dice', 'generate'],
-      ['L', 'Drop lowest', 'filter'],
+      ['R{1}', 'Reroll dice showing 1', 'substitute'],
+      ['!', 'Explode dice showing their maximum', 'generate'],
+      ['L', 'Drop the lowest die', 'filter'],
       ['+3', 'Add 3', 'add']
     ])
     expect(t.rows[4]?.math).toBe('+3')
@@ -104,9 +104,9 @@ describe('lanes', () => {
     ])
     expect(labels.map(el => el.getAttribute('title'))).toEqual([
       'Roll 4 6-sided dice',
-      'Reroll 1',
-      'Exploding Dice',
-      'Drop lowest',
+      'Reroll dice showing 1',
+      'Explode dice showing their maximum',
+      'Drop the lowest die',
       'Add 3',
       'Total 27'
     ])

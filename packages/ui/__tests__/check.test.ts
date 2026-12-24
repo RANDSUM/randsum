@@ -10,7 +10,7 @@ describe('checkNotation', () => {
   test('valid notation carries its English description', () => {
     expect(checkNotation('4d6L+2')).toEqual({
       kind: 'valid',
-      description: 'Roll 4 6-sided dice, Drop lowest, Add 2'
+      description: 'Roll 4 6-sided dice, Drop the lowest die, Add 2'
     })
   })
 

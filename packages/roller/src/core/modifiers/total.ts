@@ -4,7 +4,7 @@ import type { Condition } from '../ast'
 import { anyMatch, matches } from '../roller'
 import { type ModifierModule, comparison } from './types'
 import type { OptionText } from './types'
-import { formatComparisonDescription, formatComparisonNotation } from './words'
+import { formatComparisonNotation, showing } from './words'
 
 export const count: ModifierModule<'count'> = {
   features: ['Count', 'Count Successes', 'Count Failures'],
@@ -111,66 +111,37 @@ export const countText: OptionText<CountOptions> = {
     return `#{${parts.join(',')}}`
   },
   describe: options => {
-    const descriptions: string[] = []
-
-    if (options.exact?.length) {
-      descriptions.push(`Count dice equal to ${options.exact.join(', ')}`)
+    // RDN Section 10.9.2: with deduct, `<=` and `<` are the failures taken off
+    const { deduct, lessThan, lessThanOrEqual, ...successes } = options
+    if (!deduct) {
+      const which = showing(options)
+      return which === '' ? [] : [`Count dice ${which}`]
     }
-
-    if (options.greaterThanOrEqual !== undefined) {
-      descriptions.push(`Count dice greater than or equal to ${options.greaterThanOrEqual}`)
-    }
-
-    if (options.greaterThan !== undefined) {
-      descriptions.push(`Count dice greater than ${options.greaterThan}`)
-    }
-
-    if (options.lessThanOrEqual !== undefined) {
-      if (options.deduct) {
-        descriptions.push(`deduct dice less than or equal to ${options.lessThanOrEqual}`)
-      } else {
-        descriptions.push(`Count dice less than or equal to ${options.lessThanOrEqual}`)
-      }
-    }
-
-    if (options.lessThan !== undefined) {
-      if (options.deduct) {
-        descriptions.push(`deduct dice less than ${options.lessThan}`)
-      } else {
-        descriptions.push(`Count dice less than ${options.lessThan}`)
-      }
-    }
-
-    if (descriptions.length === 0) return []
-
-    if (options.deduct && descriptions.length > 1) {
-      return [descriptions.join(', ')]
-    }
-
-    return descriptions
+    const failures = showing({
+      ...(lessThan === undefined ? {} : { lessThan }),
+      ...(lessThanOrEqual === undefined ? {} : { lessThanOrEqual })
+    })
+    const counted = showing(successes)
+    return [`Count dice ${counted}, less dice ${failures}`]
   }
 }
 
 export const subtractFailuresText: OptionText<ComparisonOptions> = {
   category: 'Reinterpret',
   notation: options => `sf{${formatComparisonNotation(options).join(',')}}`,
-  describe: options => [
-    `Subtract dice showing ${formatComparisonDescription(options).join(' or ')} from the total`
-  ]
+  describe: options => [`Subtract dice ${showing(options)} from the total`]
 }
 
 export const deductFailuresText: OptionText<ComparisonOptions> = {
   category: 'Reinterpret',
   notation: options => `df{${formatComparisonNotation(options).join(',')}}`,
-  describe: options => [
-    `Count dice showing ${formatComparisonDescription(options).join(' or ')} as -1`
-  ]
+  describe: options => [`Count each die ${showing(options)} as -1`]
 }
 
 export const marginBelowText: OptionText<number> = {
   category: 'Scale',
   notation: options => `ms{<${options}}`,
-  describe: options => [`Margin below ${options}: ${options} minus the total`]
+  describe: options => [`Subtract the total from ${options}`]
 }
 
 export const sortText: OptionText<'asc' | 'desc'> = {
@@ -179,6 +150,6 @@ export const sortText: OptionText<'asc' | 'desc'> = {
     return options === 'desc' ? 'sd' : 'sa'
   },
   describe: options => {
-    return [options === 'desc' ? 'Sort descending' : 'Sort ascending']
+    return [`Sort the dice from ${options === 'desc' ? 'highest to lowest' : 'lowest to highest'}`]
   }
 }

@@ -53,7 +53,7 @@ const result = validateNotation('4d6L')
 if (result.valid) {
   console.log(result.notation)     // ['4d6L']: one DiceNotation per pool
   console.log(result.options)      // [{ quantity: 4, sides: 6, ... }]: each pool as a plain object
-  console.log(result.description)  // [['Roll 4 6-sided dice', 'Drop lowest']]
+  console.log(result.description)  // [['Roll 4 6-sided dice', 'Drop the lowest die']]
 } else {
   console.log(result.error)        // { message, argument, position? }
 }

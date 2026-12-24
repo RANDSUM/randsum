@@ -25,16 +25,12 @@ const seeded = (): { randomFn: ReturnType<typeof createSeededRandom> } => ({
 
 describe('roll arguments', () => {
   test.each<[string, ModifierOptions, string[]]>([
-    ['4d6!o{6}', { explodeOnce: { exact: [6] } }, ['Explode each die once on 6']],
-    ['4d6!!{>4}', { compound: { greaterThan: 4 } }, ['Compounding Dice on greater than 4']],
-    ['4d6!p{6}', { penetrate: { exact: [6] } }, ['Penetrating Dice on 6']],
-    ['4d6U{1}', { unique: { notUnique: [1] } }, ['No Duplicates (except 1)']],
-    ['4d6R{<=2}', { reroll: { lessThanOrEqual: 2 } }, ['Reroll less than or equal to 2']],
-    [
-      '4d6!{>=5}',
-      { explode: { greaterThanOrEqual: 5 } },
-      ['Exploding Dice on greater than or equal to 5']
-    ]
+    ['4d6!o{6}', { explodeOnce: { exact: [6] } }, ['Explode each die showing 6 once']],
+    ['4d6!!{>4}', { compound: { greaterThan: 4 } }, ['Compound dice showing more than 4']],
+    ['4d6!p{6}', { penetrate: { exact: [6] } }, ['Penetrate dice showing 6']],
+    ['4d6U{1}', { unique: { notUnique: [1] } }, ['Reroll repeated values except 1']],
+    ['4d6R{<=2}', { reroll: { lessThanOrEqual: 2 } }, ['Reroll dice showing 2 or less']],
+    ['4d6!{>=5}', { explode: { greaterThanOrEqual: 5 } }, ['Explode dice showing 5 or more']]
   ])('%s shows its modifiers as an object and in words', (written, modifiers, described) => {
     const [record] = roll(written as DiceNotation, seeded()).rolls
     expect(record?.parameters.modifiers).toEqual(modifiers)
@@ -134,12 +130,12 @@ describe('tokenize', () => {
     expect(view('4dF')).toEqual(['4dF|dF|Fate die: 4dF'])
     expect(view('1d%')).toEqual(['1d%|d%|Percentile die (d100)'])
     expect(view('5d10x10')[1]).toBe('x10|xN|x10')
-    expect(view('5d10x10cs>=8')[1]).toBe('x10|!|Exploding Dice on 10')
-    expect(view('3d6rr1')[1]).toBe('rr1|R{..}|Reroll 1')
-    expect(view('4d6dh')[1]).toBe('dh|H|Drop highest')
-    expect(view('1d20ms<15')[1]).toBe('ms<15|ms{<..}|Margin below 15: 15 minus the total')
-    expect(view('g6L')[1]).toBe('L|L|Drop lowest')
-    expect(view('3d6sa')[1]).toBe('sa|sort|Sort ascending')
+    expect(view('5d10x10cs>=8')[1]).toBe('x10|!|Explode dice showing 10')
+    expect(view('3d6rr1')[1]).toBe('rr1|R{..}|Reroll dice showing 1')
+    expect(view('4d6dh')[1]).toBe('dh|H|Drop the highest die')
+    expect(view('1d20ms<15')[1]).toBe('ms<15|ms{<..}|Subtract the total from 15')
+    expect(view('g6L')[1]).toBe('L|L|Drop the lowest die')
+    expect(view('3d6sa')[1]).toBe('sa|sort|Sort the dice from lowest to highest')
   })
 
   test('categories come from the lexicon', () => {
@@ -227,7 +223,7 @@ describe('steps on real rolls', () => {
         kind: 'rolls',
         modifier: 'drop',
         notation: 'L',
-        description: 'Drop lowest',
+        description: 'Drop the lowest die',
         unchanged: [2, 3, 4],
         removed: [1],
         added: [],
@@ -238,7 +234,7 @@ describe('steps on real rolls', () => {
         kind: 'rolls',
         modifier: 'drop',
         notation: 'H',
-        description: 'Drop highest',
+        description: 'Drop the highest die',
         unchanged: [2, 3],
         removed: [4],
         added: [],

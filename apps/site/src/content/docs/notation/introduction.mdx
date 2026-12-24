@@ -76,7 +76,7 @@ const result = validateNotation('4d6L')
 if (result.valid) {
   result.options      // [{ quantity: 4, arithmetic: 'add', sides: 6, modifiers: { drop: { lowest: 1 } } }]
   result.notation     // ['4d6L']
-  result.description  // [['Roll 4 6-sided dice', 'Drop lowest']]
+  result.description  // [['Roll 4 6-sided dice', 'Drop the lowest die']]
 }
 ```
 

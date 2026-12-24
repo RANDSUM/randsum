@@ -23,10 +23,10 @@ curl "https://api.randsum.dev/v1/roll?notation=2d20H%2B5"
       "initialRolls": [16, 19],
       "rolls": [16],
       "total": 21,
-      "description": "Roll 2 20-sided dice, Drop highest, Add 5"
+      "description": "Roll 2 20-sided dice, Drop the highest die, Add 5"
     }
   ],
-  "description": "Roll 2 20-sided dice, Drop highest, Add 5"
+  "description": "Roll 2 20-sided dice, Drop the highest die, Add 5"
 }
 ```
 
@@ -91,7 +91,7 @@ curl "https://api.randsum.dev/v1/validate?notation=4d6L"
   "options": [
     { "quantity": 4, "arithmetic": "add", "sides": 6, "modifiers": { "drop": { "lowest": 1 } } }
   ],
-  "description": "Roll 4 6-sided dice, Drop lowest"
+  "description": "Roll 4 6-sided dice, Drop the lowest die"
 }
 ```
 

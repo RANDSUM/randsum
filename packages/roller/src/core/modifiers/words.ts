@@ -1,35 +1,6 @@
 // Wording shared by the modifiers' notation and descriptions.
 import type { ComparisonOptions } from '../../notation/types'
 
-/** `1, 2 and 3` as the descriptions write a list of values. */
-export function formatHumanList(values: number[]): string {
-  if (!values.length) return ''
-  if (values.length === 1) return `${values[0]}`
-
-  const items = values.map(item => `${item}`)
-  const last = items.pop()
-  return `${items.join(' ')} and ${last}`
-}
-
-export function formatComparisonDescription({
-  greaterThan,
-  greaterThanOrEqual,
-  lessThan,
-  lessThanOrEqual,
-  exact
-}: ComparisonOptions): string[] {
-  const descriptions: string[] = []
-
-  if (exact?.length) descriptions.push(formatHumanList(exact))
-  if (greaterThanOrEqual !== undefined)
-    descriptions.push(`greater than or equal to ${greaterThanOrEqual}`)
-  if (greaterThan !== undefined) descriptions.push(`greater than ${greaterThan}`)
-  if (lessThanOrEqual !== undefined) descriptions.push(`less than or equal to ${lessThanOrEqual}`)
-  if (lessThan !== undefined) descriptions.push(`less than ${lessThan}`)
-
-  return descriptions
-}
-
 export function formatComparisonNotation({
   greaterThan,
   greaterThanOrEqual,
@@ -97,4 +68,46 @@ export function parseComparisonNotation(conditionString: string): ComparisonOpti
   }
 
   return result
+}
+
+/** `a`, `a or b`, `a, b or c`: the canonical descriptions' list of alternatives. */
+export function listOr(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`
+}
+
+/** `a`, `a and b`, `a, b and c`. */
+export function listAnd(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+}
+
+/** `die` or `dice`, for a count. */
+export const dieWord = (count: number): string => (count === 1 ? 'die' : 'dice')
+
+/**
+ * A condition list as the canonical descriptions read it (RDN Section 10.9.2):
+ * `showing` and then the exact values, `N or more`, `more than N`, `N or less`
+ * and `less than N`, in that order: `{1,2,>5}` reads "showing 1 or 2, or more
+ * than 5". Empty when there is no condition.
+ */
+export function showing({
+  exact,
+  greaterThanOrEqual,
+  greaterThan,
+  lessThanOrEqual,
+  lessThan
+}: ComparisonOptions): string {
+  const parts = [
+    ...(exact?.length ? [listOr(exact.map(String))] : []),
+    ...(greaterThanOrEqual === undefined ? [] : [`${greaterThanOrEqual} or more`]),
+    ...(greaterThan === undefined ? [] : [`more than ${greaterThan}`]),
+    ...(lessThanOrEqual === undefined ? [] : [`${lessThanOrEqual} or less`]),
+    ...(lessThan === undefined ? [] : [`less than ${lessThan}`])
+  ]
+  if (parts.length === 0) return ''
+  const last = parts[parts.length - 1]
+  return parts.length === 1
+    ? `showing ${last}`
+    : `showing ${parts.slice(0, -1).join(', ')}, or ${last}`
 }

@@ -142,7 +142,7 @@ describe('toRollResult', () => {
     const result = toRollResult(rollToolResult('4d6L'))
     expect(result?.notation).toBe('4d6L')
     expect(result?.records.length).toBe(1)
-    expect(result?.description).toContain('Drop lowest')
+    expect(result?.description).toContain('Drop the lowest die')
   })
 
   test('names the game and its outcome for roll_game', () => {

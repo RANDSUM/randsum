@@ -31,43 +31,43 @@ describe('tokenize — compound notation', () => {
 })
 
 describe('tokenize — bare drop/keep suffixes (no number)', () => {
-  test('H alone → dropHighest with "Drop highest" description', () => {
+  test('H alone → dropHighest with "Drop the highest die" description', () => {
     const tokens = tokenize('1d6H')
     const t = tokens.find(t => t.category === 'Filter' || t.category === 'Substitute')
     expect(t).toBeDefined()
-    expect(t?.description).toBe('Drop highest')
+    expect(t?.description).toBe('Drop the highest die')
     expect(t?.text).toBe('H')
   })
 
-  test('KL alone → keepLowest with "Keep lowest" description', () => {
+  test('KL alone → keepLowest with "Keep the lowest die" description', () => {
     const tokens = tokenize('1d6KL')
     const t = tokens.find(t => t.category === 'Filter' || t.category === 'Substitute')
     expect(t).toBeDefined()
-    expect(t?.description).toBe('Keep lowest')
+    expect(t?.description).toBe('Keep the lowest die')
     expect(t?.text).toBe('KL')
   })
 
-  test('K alone → keepHighest with "Keep highest" description', () => {
+  test('K alone → keepHighest with "Keep the highest die" description', () => {
     const tokens = tokenize('1d6K')
     const t = tokens.find(t => t.category === 'Filter' || t.category === 'Substitute')
     expect(t).toBeDefined()
-    expect(t?.description).toBe('Keep highest')
+    expect(t?.description).toBe('Keep the highest die')
     expect(t?.text).toBe('K')
   })
 })
 
 describe('tokenize — reroll inner condition extraction', () => {
-  test('R{<3} → description is "Reroll <3"', () => {
+  test('R{<3} → description is "Reroll dice showing less than 3"', () => {
     const tokens = tokenize('1d6R{<3}')
     const t = tokens.find(t => t.category === 'Filter' || t.category === 'Substitute')
     expect(t).toBeDefined()
-    expect(t?.description).toBe('Reroll less than 3')
+    expect(t?.description).toBe('Reroll dice showing less than 3')
   })
 
-  test('R{1,2} → description is "Reroll 1,2"', () => {
+  test('R{1,2} → description is "Reroll dice showing 1 or 2"', () => {
     const tokens = tokenize('1d6R{1,2}')
     const t = tokens.find(t => t.category === 'Filter' || t.category === 'Substitute')
-    expect(t?.description).toBe('Reroll 1 and 2')
+    expect(t?.description).toBe('Reroll dice showing 1 or 2')
   })
 })
 

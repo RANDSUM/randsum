@@ -418,35 +418,6 @@ function comparison(conditions, into = {}) {
 }
 
 // packages/roller/src/core/modifiers/words.ts
-function formatHumanList(values) {
-  if (!values.length)
-    return "";
-  if (values.length === 1)
-    return `${values[0]}`;
-  const items = values.map((item) => `${item}`);
-  const last = items.pop();
-  return `${items.join(" ")} and ${last}`;
-}
-function formatComparisonDescription({
-  greaterThan,
-  greaterThanOrEqual,
-  lessThan,
-  lessThanOrEqual,
-  exact
-}) {
-  const descriptions = [];
-  if (exact?.length)
-    descriptions.push(formatHumanList(exact));
-  if (greaterThanOrEqual !== undefined)
-    descriptions.push(`greater than or equal to ${greaterThanOrEqual}`);
-  if (greaterThan !== undefined)
-    descriptions.push(`greater than ${greaterThan}`);
-  if (lessThanOrEqual !== undefined)
-    descriptions.push(`less than or equal to ${lessThanOrEqual}`);
-  if (lessThan !== undefined)
-    descriptions.push(`less than ${lessThan}`);
-  return descriptions;
-}
 function formatComparisonNotation({
   greaterThan,
   greaterThanOrEqual,
@@ -504,6 +475,36 @@ function parseComparisonNotation(conditionString) {
     result.exact = exact;
   }
   return result;
+}
+function listOr(items) {
+  if (items.length <= 1)
+    return items[0] ?? "";
+  return `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
+}
+function listAnd(items) {
+  if (items.length <= 1)
+    return items[0] ?? "";
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+var dieWord = (count) => count === 1 ? "die" : "dice";
+function showing({
+  exact,
+  greaterThanOrEqual,
+  greaterThan,
+  lessThanOrEqual,
+  lessThan
+}) {
+  const parts = [
+    ...exact?.length ? [listOr(exact.map(String))] : [],
+    ...greaterThanOrEqual === undefined ? [] : [`${greaterThanOrEqual} or more`],
+    ...greaterThan === undefined ? [] : [`more than ${greaterThan}`],
+    ...lessThanOrEqual === undefined ? [] : [`${lessThanOrEqual} or less`],
+    ...lessThan === undefined ? [] : [`less than ${lessThan}`]
+  ];
+  if (parts.length === 0)
+    return "";
+  const last = parts[parts.length - 1];
+  return parts.length === 1 ? `showing ${last}` : `showing ${parts.slice(0, -1).join(", ")}, or ${last}`;
 }
 
 // packages/roller/src/core/modifiers/clamp.ts
@@ -566,13 +567,14 @@ var capText = {
   },
   describe: (options) => {
     const { exact, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual } = options;
-    const upper = [greaterThanOrEqual, greaterThan].filter((v) => v !== undefined);
+    const upper = [greaterThanOrEqual, greaterThan, ...exact ?? []].filter((v) => v !== undefined);
     const lower = [lessThanOrEqual, lessThan].filter((v) => v !== undefined);
-    return [
-      ...upper.map((v) => `No Rolls greater than ${v}`),
-      ...(exact ?? []).map((v) => `No Rolls Greater Than ${v}`),
-      ...lower.map((v) => `No Rolls less than ${v}`)
+    const clauses = [
+      ...upper.map((v) => `cap dice at ${v}`),
+      ...lower.map((v) => `raise dice to at least ${v}`)
     ];
+    const text = listAnd(clauses);
+    return text === "" ? [] : [`${text.charAt(0).toUpperCase()}${text.slice(1)}`];
   }
 };
 var replaceText = {
@@ -590,17 +592,19 @@ var replaceText = {
   },
   describe: (options) => {
     const rules = Array.isArray(options) ? options : [options];
-    return rules.map(({ from, to }) => {
-      if (typeof from === "object") {
-        const comparisons = formatComparisonDescription(from);
-        return `Replace ${comparisons.join(" and ")} with ${to}`;
-      }
-      return `Replace ${from} with ${to}`;
-    });
+    const clauses = rules.map(({ from, to }) => typeof from === "object" ? `dice ${showing(from)} with ${to}` : `dice showing ${from} with ${to}`);
+    return clauses.length === 0 ? [] : [`Replace ${listAnd(clauses)}`];
   }
 };
 
 // packages/roller/src/core/modifiers/explode.ts
+function accumulate(verb, options) {
+  if (options === false)
+    return [];
+  const which = typeof options === "object" ? showing(options) : "";
+  const base = `${verb} dice ${which || "showing their maximum"}`;
+  return typeof options === "number" && options > 0 ? [`${base}, at most ${options} ${options === 1 ? "time" : "times"} each`] : [base];
+}
 var INFLATION_SIZES = [4, 6, 8, 10, 12, 20, 100];
 function trigger(conditions, max) {
   return (value) => conditions === undefined ? value === max : anyMatch(conditions, value);
@@ -757,15 +761,8 @@ var explodeText = {
   describe: (options) => {
     if (!options)
       return [];
-    if (options === true)
-      return ["Exploding Dice"];
-    if (typeof options === "object") {
-      const conditions = formatComparisonDescription(options);
-      if (conditions.length === 0)
-        return ["Exploding Dice"];
-      return [`Exploding Dice on ${conditions.join(" or ")}`];
-    }
-    return ["Exploding Dice"];
+    const which = typeof options === "object" ? showing(options) : "";
+    return [`Explode dice ${which || "showing their maximum"}`];
   }
 };
 var explodeLimitText = {
@@ -775,9 +772,10 @@ var explodeLimitText = {
     return parts.length === 0 ? `!${options.limit}` : `!${options.limit}{${parts.join(",")}}`;
   },
   describe: (options) => {
-    const conditions = options.on === undefined ? [] : formatComparisonDescription(options.on);
-    const dice = options.limit === 1 ? "die" : "dice";
-    return conditions.length === 0 ? [`Exploding Dice, at most ${options.limit} new ${dice}`] : [`Exploding Dice on ${conditions.join(" or ")}, at most ${options.limit} new ${dice}`];
+    const which = options.on === undefined ? "" : showing(options.on);
+    return [
+      `Explode dice ${which || "showing their maximum"}, at most ${options.limit} new ${dieWord(options.limit)}`
+    ];
   }
 };
 var explodeOnceText = {
@@ -794,8 +792,8 @@ var explodeOnceText = {
   describe: (options) => {
     if (!options)
       return [];
-    const conditions = typeof options === "object" ? formatComparisonDescription(options) : [];
-    return conditions.length === 0 ? ["Explode each die once"] : [`Explode each die once on ${conditions.join(" or ")}`];
+    const which = typeof options === "object" ? showing(options) : "";
+    return [`Explode each die ${which || "showing its maximum"} once`];
   }
 };
 var compoundText = {
@@ -813,21 +811,7 @@ var compoundText = {
     }
     return;
   },
-  describe: (options) => {
-    if (options === true)
-      return ["Compounding Dice"];
-    if (options === 0)
-      return ["Compounding Dice (unlimited)"];
-    if (typeof options === "number")
-      return [`Compounding Dice (max ${options} times)`];
-    if (typeof options === "object") {
-      const conditions = formatComparisonDescription(options);
-      if (conditions.length === 0)
-        return ["Compounding Dice"];
-      return [`Compounding Dice on ${conditions.join(" or ")}`];
-    }
-    return [];
-  }
+  describe: (options) => accumulate("Compound", options)
 };
 var penetrateText = {
   category: "Accumulate",
@@ -844,21 +828,7 @@ var penetrateText = {
     }
     return;
   },
-  describe: (options) => {
-    if (options === true)
-      return ["Penetrating Dice"];
-    if (options === 0)
-      return ["Penetrating Dice (unlimited)"];
-    if (typeof options === "number")
-      return [`Penetrating Dice (max ${options} times)`];
-    if (typeof options === "object") {
-      const conditions = formatComparisonDescription(options);
-      if (conditions.length === 0)
-        return ["Penetrating Dice"];
-      return [`Penetrating Dice on ${conditions.join(" or ")}`];
-    }
-    return [];
-  }
+  describe: (options) => accumulate("Penetrate", options)
 };
 var explodeSequenceText = {
   category: "Generate",
@@ -870,8 +840,7 @@ var explodeSequenceText = {
   describe: (options) => {
     if (!Array.isArray(options) || options.length === 0)
       return [];
-    const parts = options.map((s) => `d${s}`);
-    return [`Explode through sequence: ${parts.join(", ")}`];
+    return [`Explode dice showing their maximum through ${listAnd(options.map((s) => `d${s}`))}`];
   }
 };
 var wildDieText = {
@@ -881,11 +850,7 @@ var wildDieText = {
       return "W";
     return;
   },
-  describe: (options) => {
-    if (options)
-      return ["Wild Die (compound on max, penalty on 1)"];
-    return [];
-  }
+  describe: (options) => options ? ["Make the last die wild"] : []
 };
 
 // packages/roller/src/core/modifiers/filter.ts
@@ -968,30 +933,15 @@ var dropText = {
     return parts.length ? parts.join("") : undefined;
   },
   describe: (options) => {
-    const { highest, lowest, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } = options;
-    const descriptions = [];
-    if (exact) {
-      descriptions.push(`Drop ${formatHumanList(exact)}`);
-    }
-    if (greaterThanOrEqual !== undefined) {
-      descriptions.push(`Drop greater than or equal to ${greaterThanOrEqual}`);
-    }
-    if (greaterThan !== undefined) {
-      descriptions.push(`Drop greater than ${greaterThan}`);
-    }
-    if (lessThanOrEqual !== undefined) {
-      descriptions.push(`Drop less than or equal to ${lessThanOrEqual}`);
-    }
-    if (lessThan !== undefined) {
-      descriptions.push(`Drop less than ${lessThan}`);
-    }
-    if (lowest) {
-      descriptions.push(lowest > 1 ? `Drop lowest ${lowest}` : "Drop lowest");
-    }
-    if (highest) {
-      descriptions.push(highest > 1 ? `Drop highest ${highest}` : "Drop highest");
-    }
-    return descriptions;
+    const { highest, lowest, ...conditions } = options;
+    const which = showing(conditions);
+    const ends = [
+      ...lowest ? [lowest > 1 ? `the lowest ${lowest} dice` : "the lowest die"] : [],
+      ...highest ? [highest > 1 ? `the highest ${highest} dice` : "the highest die"] : []
+    ];
+    if (which === "")
+      return ends.length === 0 ? [] : [`Drop ${listAnd(ends)}`];
+    return ends.length === 0 ? [`Drop dice ${which}`] : [`Drop dice ${which}, then ${listAnd(ends)}`];
   }
 };
 var keepText = {
@@ -1009,14 +959,11 @@ var keepText = {
   },
   describe: (options) => {
     const { highest, lowest } = options;
-    const descriptions = [];
-    if (highest) {
-      descriptions.push(highest > 1 ? `Keep highest ${highest}` : "Keep highest");
-    }
-    if (lowest) {
-      descriptions.push(lowest > 1 ? `Keep lowest ${lowest}` : "Keep lowest");
-    }
-    return descriptions;
+    const ends = [
+      ...highest ? [highest > 1 ? `the highest ${highest} dice` : "the highest die"] : [],
+      ...lowest ? [lowest > 1 ? `the lowest ${lowest} dice` : "the lowest die"] : []
+    ];
+    return ends.length === 0 ? [] : [`Keep ${listAnd(ends)}`];
   }
 };
 
@@ -1098,34 +1045,13 @@ var rerollText = {
     return `R{${parts.join(",")}}${maxSuffix}`;
   },
   describe: (options) => {
-    const { exact, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, max, once } = options;
-    const rerollList = [];
-    if (exact) {
-      exact.forEach((roll) => rerollList.push(`${roll}`));
-    }
-    const greaterLessList = [];
-    if (greaterThanOrEqual !== undefined) {
-      greaterLessList.push(`greater than or equal to ${greaterThanOrEqual}`);
-    }
-    if (greaterThan !== undefined) {
-      greaterLessList.push(`greater than ${greaterThan}`);
-    }
-    if (lessThanOrEqual !== undefined) {
-      greaterLessList.push(`less than or equal to ${lessThanOrEqual}`);
-    }
-    if (lessThan !== undefined) {
-      greaterLessList.push(`less than ${lessThan}`);
-    }
-    const exactList = formatHumanList(rerollList.map(Number));
-    const greaterLess = greaterLessList.join(" or ");
-    const conditions = [exactList, greaterLess].filter(Boolean).join(", ");
-    if (!conditions)
+    const { max, once, ...conditions } = options;
+    const which = showing(conditions);
+    if (which === "")
       return [];
-    if (once && max === undefined) {
-      return [`Reroll once ${conditions}`];
-    }
-    const maxText = max !== undefined ? ` (up to ${max} dice)` : "";
-    return [`Reroll ${conditions}${maxText}`];
+    if (once && max === undefined)
+      return [`Reroll each die ${which} once`];
+    return max === undefined ? [`Reroll dice ${which}`] : [`Reroll dice ${which}, at most ${max} ${dieWord(max)}`];
   }
 };
 var uniqueText = {
@@ -1140,9 +1066,9 @@ var uniqueText = {
   },
   describe: (options) => {
     if (options === true)
-      return ["No Duplicate Rolls"];
+      return ["Reroll repeated values"];
     if (typeof options === "object") {
-      return [`No Duplicates (except ${formatHumanList(options.notUnique)})`];
+      return [`Reroll repeated values except ${listAnd(options.notUnique.map(String))}`];
     }
     return [];
   }
@@ -1227,56 +1153,33 @@ var countText = {
     return `#{${parts.join(",")}}`;
   },
   describe: (options) => {
-    const descriptions = [];
-    if (options.exact?.length) {
-      descriptions.push(`Count dice equal to ${options.exact.join(", ")}`);
+    const { deduct, lessThan, lessThanOrEqual, ...successes } = options;
+    if (!deduct) {
+      const which = showing(options);
+      return which === "" ? [] : [`Count dice ${which}`];
     }
-    if (options.greaterThanOrEqual !== undefined) {
-      descriptions.push(`Count dice greater than or equal to ${options.greaterThanOrEqual}`);
-    }
-    if (options.greaterThan !== undefined) {
-      descriptions.push(`Count dice greater than ${options.greaterThan}`);
-    }
-    if (options.lessThanOrEqual !== undefined) {
-      if (options.deduct) {
-        descriptions.push(`deduct dice less than or equal to ${options.lessThanOrEqual}`);
-      } else {
-        descriptions.push(`Count dice less than or equal to ${options.lessThanOrEqual}`);
-      }
-    }
-    if (options.lessThan !== undefined) {
-      if (options.deduct) {
-        descriptions.push(`deduct dice less than ${options.lessThan}`);
-      } else {
-        descriptions.push(`Count dice less than ${options.lessThan}`);
-      }
-    }
-    if (descriptions.length === 0)
-      return [];
-    if (options.deduct && descriptions.length > 1) {
-      return [descriptions.join(", ")];
-    }
-    return descriptions;
+    const failures = showing({
+      ...lessThan === undefined ? {} : { lessThan },
+      ...lessThanOrEqual === undefined ? {} : { lessThanOrEqual }
+    });
+    const counted = showing(successes);
+    return [`Count dice ${counted}, less dice ${failures}`];
   }
 };
 var subtractFailuresText = {
   category: "Reinterpret",
   notation: (options) => `sf{${formatComparisonNotation(options).join(",")}}`,
-  describe: (options) => [
-    `Subtract dice showing ${formatComparisonDescription(options).join(" or ")} from the total`
-  ]
+  describe: (options) => [`Subtract dice ${showing(options)} from the total`]
 };
 var deductFailuresText = {
   category: "Reinterpret",
   notation: (options) => `df{${formatComparisonNotation(options).join(",")}}`,
-  describe: (options) => [
-    `Count dice showing ${formatComparisonDescription(options).join(" or ")} as -1`
-  ]
+  describe: (options) => [`Count each die ${showing(options)} as -1`]
 };
 var marginBelowText = {
   category: "Scale",
   notation: (options) => `ms{<${options}}`,
-  describe: (options) => [`Margin below ${options}: ${options} minus the total`]
+  describe: (options) => [`Subtract the total from ${options}`]
 };
 var sortText = {
   category: "Order",
@@ -1284,7 +1187,7 @@ var sortText = {
     return options === "desc" ? "sd" : "sa";
   },
   describe: (options) => {
-    return [options === "desc" ? "Sort descending" : "Sort ascending"];
+    return [`Sort the dice from ${options === "desc" ? "highest to lowest" : "lowest to highest"}`];
   }
 };
 
@@ -3662,20 +3565,21 @@ function optionsToSidesFaces({ sides }) {
   return { sides };
 }
 function geometricDescription(quantity, sides) {
-  return `Roll ${quantity}g${sides} (geometric: roll again on each ${sides}, summing all rolls)`;
+  return `Roll ${quantity} geometric ${sides}-sided ${quantity === 1 ? "die" : "dice"}`;
 }
 function specialCoreDescription(quantity, sides, special) {
+  const dice = quantity === 1 ? "die" : "dice";
   switch (special.dieType) {
     case "fate":
-      return `Roll ${quantity}dF${special.fateVariant === 2 ? ".2" : ""}`;
+      return `Roll ${quantity} Fate ${dice}${special.fateVariant === 2 ? " from -2 to 2" : ""}`;
     case "zeroBias":
-      return `Roll ${quantity}z${sides}`;
+      return `Roll ${quantity} ${sides}-sided ${dice} from 0 to ${sides - 1}`;
     case "coin":
       return `Flip ${quantity} ${quantity === 1 ? "coin" : "coins"}`;
     case "custom":
-      return `Roll ${quantity}d{${(special.customFaces ?? []).join(",")}}`;
+      return `Roll ${quantity} ${dice} with faces ${(special.customFaces ?? []).join(", ")}`;
     case "draw":
-      return `Draw ${quantity} from d${sides}`;
+      return `Draw ${quantity} ${quantity === 1 ? "value" : "values"} from 1 to ${sides} without replacement`;
     case "geometric":
       return geometricDescription(quantity, sides);
     default:
@@ -3691,7 +3595,7 @@ function optionsToDescription(options) {
     return [specialCore, ...modifierDescription];
   const descriptor = quantity === 1 ? "die" : "dice";
   const coreDescription = `Roll ${quantity} ${sides}-sided ${descriptor}`;
-  const customCoreDescription = `Roll ${quantity} Dice with the following sides: ${faces.join(", ")}`;
+  const customCoreDescription = `Roll ${quantity} ${descriptor} with faces ${faces.join(", ")}`;
   const arithmeticDescription = arithmetic === "subtract" ? "and Subtract the result" : "";
   return [
     faces.length ? customCoreDescription : coreDescription,
@@ -3831,14 +3735,15 @@ function describe(node, arithmetic, subtract, key, index) {
   switch (die?.dieType) {
     case "fate": {
       const variant = die.fateVariant === 2 ? ".2" : "";
-      return read(`${q}dF${variant}`, `Roll ${q}dF${variant}`, {
+      const range = die.fateVariant === 2 ? " from -2 to 2" : "";
+      return read(`${q}dF${variant}`, `Roll ${q} Fate ${dieWord(q)}${range}`, {
         ...base,
         sides: faces.length,
         numericFaces: faces.map(Number)
       });
     }
     case "zeroBias":
-      return read(`${prefix}z${faces.length}`, `Roll ${q}z${faces.length}`, {
+      return read(`${prefix}z${faces.length}`, `Roll ${q} ${faces.length}-sided ${dieWord(q)} from 0 to ${faces.length - 1}`, {
         ...base,
         sides: faces.length,
         numericFaces: faces.map(Number)
@@ -3851,18 +3756,20 @@ function describe(node, arithmetic, subtract, key, index) {
       });
     case "custom": {
       const list = faces.join(",");
-      return read(`${prefix}d{${list}}`, `Roll ${q}d{${list}}`, {
+      return read(`${prefix}d{${list}}`, `Roll ${q} ${dieWord(q)} with faces ${faces.join(", ")}`, {
         ...base,
         sides: faces.length,
         ...numeric ? { numericFaces: faces.map(Number) } : { faces: faces.map((f) => f) }
       });
     }
-    case "draw":
-      return read(`${prefix}DD${die.sides}`, `Draw ${q} from d${die.sides}`, {
+    case "draw": {
+      const values = q === 1 ? "value" : "values";
+      return read(`${prefix}DD${die.sides}`, `Draw ${q} ${values} from 1 to ${die.sides} without replacement`, {
         ...base,
         sides: die.sides,
         draw: true
       });
+    }
     default:
       return read(`${prefix}g${die?.sides ?? 0}`, geometricDescription(q, die?.sides ?? 0), {
         ...base,
@@ -3871,6 +3778,7 @@ function describe(node, arithmetic, subtract, key, index) {
       });
   }
 }
+var membersFor = (text) => text.replace(/\bdice\b/g, "members").replace(/\bdie\b/g, "member");
 function without(from, minus) {
   const counts = new Map;
   for (const value of minus)
@@ -3945,7 +3853,7 @@ function modifierStep(step, numbers, core) {
     kind: "rolls",
     modifier,
     notation: step.modifier.text,
-    description: margin ? `Margin of success: subtract ${String(options)}` : wording(modifier, options).description,
+    description: margin ? `Subtract ${String(options)} from the total` : wording(modifier, options).description,
     unchanged,
     removed,
     added,
@@ -4020,9 +3928,12 @@ function expressionOf(tree, source, keyOf) {
           kind: "group",
           members: e.members.map(walk),
           initial: [...initial],
-          steps: steps.map((step) => modifierStep(step, numbers, GROUP_CORE)),
+          steps: steps.map((step) => {
+            const made = modifierStep(step, numbers, GROUP_CORE);
+            return { ...made, description: membersFor(made.description) };
+          }),
           notation: text(node.span),
-          description: `Pool group of ${e.members.length}`,
+          description: "Total each member",
           value: e.value
         };
       }
