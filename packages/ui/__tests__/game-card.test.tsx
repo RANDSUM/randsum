@@ -86,7 +86,7 @@ describe('Scope wrappers', () => {
     if (scope === null || line === null) throw new Error('no elements')
     await line.updateComplete
     expect(scope.notation).toBe('4d6L')
-    expect(line.shadowRoot?.textContent).toContain('Drop lowest')
+    expect(line.shadowRoot?.textContent).toContain('Drop the lowest die')
     scope.notation = '2d6'
     rerender(
       <Scope notation="4d6L">

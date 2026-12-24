@@ -3,7 +3,7 @@ import type { DropOptions, KeepOptions } from '../../notation/types'
 import { anyMatch, removeExtremes } from '../roller'
 import { type ModifierModule, comparison } from './types'
 import type { OptionText } from './types'
-import { formatHumanList } from './words'
+import { listAnd, showing } from './words'
 
 export const drop: ModifierModule<'drop' | 'dropWhere'> = {
   features: ['Drop'],
@@ -90,40 +90,17 @@ export const dropText: OptionText<DropOptions> = {
     return parts.length ? parts.join('') : undefined
   },
   describe: options => {
-    const { highest, lowest, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } =
-      options
     // In the order Drop applies them: conditions, then lowest, then highest
-    const descriptions: string[] = []
-
-    if (exact) {
-      descriptions.push(`Drop ${formatHumanList(exact)}`)
-    }
-
-    if (greaterThanOrEqual !== undefined) {
-      descriptions.push(`Drop greater than or equal to ${greaterThanOrEqual}`)
-    }
-
-    if (greaterThan !== undefined) {
-      descriptions.push(`Drop greater than ${greaterThan}`)
-    }
-
-    if (lessThanOrEqual !== undefined) {
-      descriptions.push(`Drop less than or equal to ${lessThanOrEqual}`)
-    }
-
-    if (lessThan !== undefined) {
-      descriptions.push(`Drop less than ${lessThan}`)
-    }
-
-    if (lowest) {
-      descriptions.push(lowest > 1 ? `Drop lowest ${lowest}` : 'Drop lowest')
-    }
-
-    if (highest) {
-      descriptions.push(highest > 1 ? `Drop highest ${highest}` : 'Drop highest')
-    }
-
-    return descriptions
+    const { highest, lowest, ...conditions } = options
+    const which = showing(conditions)
+    const ends = [
+      ...(lowest ? [lowest > 1 ? `the lowest ${lowest} dice` : 'the lowest die'] : []),
+      ...(highest ? [highest > 1 ? `the highest ${highest} dice` : 'the highest die'] : [])
+    ]
+    if (which === '') return ends.length === 0 ? [] : [`Drop ${listAnd(ends)}`]
+    return ends.length === 0
+      ? [`Drop dice ${which}`]
+      : [`Drop dice ${which}, then ${listAnd(ends)}`]
   }
 }
 
@@ -145,16 +122,10 @@ export const keepText: OptionText<KeepOptions> = {
   },
   describe: options => {
     const { highest, lowest } = options
-    const descriptions: string[] = []
-
-    if (highest) {
-      descriptions.push(highest > 1 ? `Keep highest ${highest}` : 'Keep highest')
-    }
-
-    if (lowest) {
-      descriptions.push(lowest > 1 ? `Keep lowest ${lowest}` : 'Keep lowest')
-    }
-
-    return descriptions
+    const ends = [
+      ...(highest ? [highest > 1 ? `the highest ${highest} dice` : 'the highest die'] : []),
+      ...(lowest ? [lowest > 1 ? `the lowest ${lowest} dice` : 'the lowest die'] : [])
+    ]
+    return ends.length === 0 ? [] : [`Keep ${listAnd(ends)}`]
   }
 }

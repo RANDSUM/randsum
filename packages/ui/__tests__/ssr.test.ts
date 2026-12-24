@@ -10,7 +10,7 @@ describe('server rendering', () => {
     expect(out).toContain('shadowrootmode="open"')
     expect(out).toContain('class="rsui rsui-mini"')
     expect(out).toContain('value="4d6L"')
-    expect(out).toContain('Roll 4 6-sided dice, Drop lowest')
+    expect(out).toContain('Roll 4 6-sided dice, Drop the lowest die')
   })
 
   test('renders parts inside a scope from the scope’s notation', async () => {

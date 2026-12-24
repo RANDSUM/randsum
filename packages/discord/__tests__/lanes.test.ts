@@ -34,7 +34,7 @@ describe('renderLanes', () => {
         '─────────────',
         '= 11  6  2  3',
         '```',
-        '-# `!` Exploding Dice'
+        '-# `!` Explode dice showing their maximum'
       ].join('\n')
     )
   })
@@ -43,7 +43,7 @@ describe('renderLanes', () => {
     const text = lanesFor('3d6R{1}L', [1, 2, 5, 4])
     expect(text).toContain('3d6   1  2  5\nR{1}  4  ╎  │\nL     │  2  │\n')
     expect(text).toContain('= 9   4     5')
-    expect(text).toContain('-# `R{1}` Reroll 1  ·  `L` Drop lowest')
+    expect(text).toContain('-# `R{1}` Reroll dice showing 1  ·  `L` Drop the lowest die')
   })
 
   test('an unchanged roll is just its dice, with no Result row or key', () => {
@@ -60,7 +60,9 @@ describe('renderLanes', () => {
   test('a game roll gets lanes only when a step changed its dice', () => {
     rigD6([2, 5, 4])
     const kept = roll(toNotation('3d6L')).rolls
-    expect(lanesOr({ rolls: kept }, ['fallback']).join('\n')).toContain('-# `L` Drop lowest')
+    expect(lanesOr({ rolls: kept }, ['fallback']).join('\n')).toContain(
+      '-# `L` Drop the lowest die'
+    )
     rigD6([2, 5])
     const plain = roll(toNotation('2d6')).rolls
     expect(lanesOr({ rolls: plain }, ['fallback'])).toEqual(['fallback'])

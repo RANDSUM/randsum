@@ -146,7 +146,7 @@ export const PRODUCTS: readonly ProductInfo[] = [
     href: '/roller/introduction/',
     snippet: {
       lang: 'ts',
-      code: "import { roll } from '@randsum/roller'\n\nconst { total, rolls } = roll('4d6L')\nrolls[0].description // ['Roll 4 6-sided dice', 'Drop lowest']"
+      code: "import { roll } from '@randsum/roller'\n\nconst { total, rolls } = roll('4d6L')\nrolls[0].description // ['Roll 4 6-sided dice', 'Drop the lowest die']"
     },
     actions: [
       { label: 'Get started', href: '/roller/getting-started/' },

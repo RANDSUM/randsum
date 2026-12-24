@@ -6,7 +6,17 @@ import type { Condition } from '../ast'
 import { EXPLOSION_LIMIT, type Face, anyMatch, exact, extreme } from '../roller'
 import { type ModifierModule, comparison } from './types'
 import type { OptionText } from './types'
-import { formatComparisonDescription, formatComparisonNotation } from './words'
+import { dieWord, formatComparisonNotation, listAnd, showing } from './words'
+
+/** Compound's and Penetrate's description: a depth is a limit on each die's chain. */
+function accumulate(verb: string, options: boolean | number | ComparisonOptions): string[] {
+  if (options === false) return []
+  const which = typeof options === 'object' ? showing(options) : ''
+  const base = `${verb} dice ${which || 'showing their maximum'}`
+  return typeof options === 'number' && options > 0
+    ? [`${base}, at most ${options} ${options === 1 ? 'time' : 'times'} each`]
+    : [base]
+}
 
 const INFLATION_SIZES: readonly number[] = [4, 6, 8, 10, 12, 20, 100]
 
@@ -172,13 +182,8 @@ export const explodeText: OptionText<boolean | ComparisonOptions> = {
   },
   describe: options => {
     if (!options) return []
-    if (options === true) return ['Exploding Dice']
-    if (typeof options === 'object') {
-      const conditions = formatComparisonDescription(options)
-      if (conditions.length === 0) return ['Exploding Dice']
-      return [`Exploding Dice on ${conditions.join(' or ')}`]
-    }
-    return ['Exploding Dice']
+    const which = typeof options === 'object' ? showing(options) : ''
+    return [`Explode dice ${which || 'showing their maximum'}`]
   }
 }
 
@@ -189,11 +194,10 @@ export const explodeLimitText: OptionText<ExplodeLimitOptions> = {
     return parts.length === 0 ? `!${options.limit}` : `!${options.limit}{${parts.join(',')}}`
   },
   describe: options => {
-    const conditions = options.on === undefined ? [] : formatComparisonDescription(options.on)
-    const dice = options.limit === 1 ? 'die' : 'dice'
-    return conditions.length === 0
-      ? [`Exploding Dice, at most ${options.limit} new ${dice}`]
-      : [`Exploding Dice on ${conditions.join(' or ')}, at most ${options.limit} new ${dice}`]
+    const which = options.on === undefined ? '' : showing(options.on)
+    return [
+      `Explode dice ${which || 'showing their maximum'}, at most ${options.limit} new ${dieWord(options.limit)}`
+    ]
   }
 }
 
@@ -209,10 +213,8 @@ export const explodeOnceText: OptionText<boolean | ComparisonOptions> = {
   },
   describe: options => {
     if (!options) return []
-    const conditions = typeof options === 'object' ? formatComparisonDescription(options) : []
-    return conditions.length === 0
-      ? ['Explode each die once']
-      : [`Explode each die once on ${conditions.join(' or ')}`]
+    const which = typeof options === 'object' ? showing(options) : ''
+    return [`Explode each die ${which || 'showing its maximum'} once`]
   }
 }
 
@@ -228,17 +230,7 @@ export const compoundText: OptionText<boolean | number | ComparisonOptions> = {
     }
     return undefined
   },
-  describe: options => {
-    if (options === true) return ['Compounding Dice']
-    if (options === 0) return ['Compounding Dice (unlimited)']
-    if (typeof options === 'number') return [`Compounding Dice (max ${options} times)`]
-    if (typeof options === 'object') {
-      const conditions = formatComparisonDescription(options)
-      if (conditions.length === 0) return ['Compounding Dice']
-      return [`Compounding Dice on ${conditions.join(' or ')}`]
-    }
-    return []
-  }
+  describe: options => accumulate('Compound', options)
 }
 
 export const penetrateText: OptionText<boolean | number | ComparisonOptions> = {
@@ -253,17 +245,7 @@ export const penetrateText: OptionText<boolean | number | ComparisonOptions> = {
     }
     return undefined
   },
-  describe: options => {
-    if (options === true) return ['Penetrating Dice']
-    if (options === 0) return ['Penetrating Dice (unlimited)']
-    if (typeof options === 'number') return [`Penetrating Dice (max ${options} times)`]
-    if (typeof options === 'object') {
-      const conditions = formatComparisonDescription(options)
-      if (conditions.length === 0) return ['Penetrating Dice']
-      return [`Penetrating Dice on ${conditions.join(' or ')}`]
-    }
-    return []
-  }
+  describe: options => accumulate('Penetrate', options)
 }
 
 export const explodeSequenceText: OptionText<number[]> = {
@@ -274,8 +256,7 @@ export const explodeSequenceText: OptionText<number[]> = {
   },
   describe: options => {
     if (!Array.isArray(options) || options.length === 0) return []
-    const parts = options.map(s => `d${s}`)
-    return [`Explode through sequence: ${parts.join(', ')}`]
+    return [`Explode dice showing their maximum through ${listAnd(options.map(s => `d${s}`))}`]
   }
 }
 
@@ -285,8 +266,5 @@ export const wildDieText: OptionText<boolean> = {
     if (options) return 'W'
     return undefined
   },
-  describe: options => {
-    if (options) return ['Wild Die (compound on max, penalty on 1)']
-    return []
-  }
+  describe: options => (options ? ['Make the last die wild'] : [])
 }

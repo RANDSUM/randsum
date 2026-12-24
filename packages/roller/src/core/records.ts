@@ -3,6 +3,7 @@
 // roll ran: each modifier's effect on the dice, and the arithmetic after them.
 import type { ModifierOptions, ParsedNotationOptions, RollOptions } from '../notation/types'
 import { formatNotation, geometricDescription, optionsToDescription } from './describe'
+import { dieWord } from './modifiers/words'
 import { modifiersToDescription, modifiersToNotation } from './text'
 import type {
   DiceNotation,
@@ -125,18 +126,23 @@ function describe<T>(
   switch (die?.dieType) {
     case 'fate': {
       const variant = die.fateVariant === 2 ? '.2' : ''
-      return read(`${q}dF${variant}`, `Roll ${q}dF${variant}`, {
+      const range = die.fateVariant === 2 ? ' from -2 to 2' : ''
+      return read(`${q}dF${variant}`, `Roll ${q} Fate ${dieWord(q)}${range}`, {
         ...base,
         sides: faces.length,
         numericFaces: faces.map(Number)
       })
     }
     case 'zeroBias':
-      return read(`${prefix}z${faces.length}`, `Roll ${q}z${faces.length}`, {
-        ...base,
-        sides: faces.length,
-        numericFaces: faces.map(Number)
-      })
+      return read(
+        `${prefix}z${faces.length}`,
+        `Roll ${q} ${faces.length}-sided ${dieWord(q)} from 0 to ${faces.length - 1}`,
+        {
+          ...base,
+          sides: faces.length,
+          numericFaces: faces.map(Number)
+        }
+      )
     case 'coin':
       return read(`${prefix}dc`, `Flip ${q} ${q === 1 ? 'coin' : 'coins'}`, {
         ...base,
@@ -145,18 +151,24 @@ function describe<T>(
       })
     case 'custom': {
       const list = faces.join(',')
-      return read(`${prefix}d{${list}}`, `Roll ${q}d{${list}}`, {
+      return read(`${prefix}d{${list}}`, `Roll ${q} ${dieWord(q)} with faces ${faces.join(', ')}`, {
         ...base,
         sides: faces.length,
         ...(numeric ? { numericFaces: faces.map(Number) } : { faces: faces.map(f => f as T) })
       })
     }
-    case 'draw':
-      return read(`${prefix}DD${die.sides}`, `Draw ${q} from d${die.sides}`, {
-        ...base,
-        sides: die.sides,
-        draw: true
-      })
+    case 'draw': {
+      const values = q === 1 ? 'value' : 'values'
+      return read(
+        `${prefix}DD${die.sides}`,
+        `Draw ${q} ${values} from 1 to ${die.sides} without replacement`,
+        {
+          ...base,
+          sides: die.sides,
+          draw: true
+        }
+      )
+    }
     default:
       return read(`${prefix}g${die?.sides ?? 0}`, geometricDescription(q, die?.sides ?? 0), {
         ...base,
@@ -165,6 +177,10 @@ function describe<T>(
       })
   }
 }
+
+/** A die expression's step words, said of a pool group's members. */
+const membersFor = (text: string): string =>
+  text.replace(/\bdice\b/g, 'members').replace(/\bdie\b/g, 'member')
 
 /** The values in `from` that `minus` does not account for, as multisets. */
 function without(from: readonly number[], minus: readonly number[]): number[] {
@@ -267,7 +283,7 @@ function modifierStep(
     // The notation as written (`kh3`, `KM`), the words from the modifier's meaning
     notation: step.modifier.text,
     description: margin
-      ? `Margin of success: subtract ${String(options)}`
+      ? `Subtract ${String(options)} from the total`
       : wording(modifier, options).description,
     unchanged,
     removed,
@@ -362,9 +378,13 @@ export function expressionOf(
           kind: 'group',
           members: e.members.map(walk),
           initial: [...initial],
-          steps: steps.map(step => modifierStep(step, numbers, GROUP_CORE)),
+          // A group's modifiers choose among members, so its words name members (RDN 10.9.2)
+          steps: steps.map(step => {
+            const made = modifierStep(step, numbers, GROUP_CORE)
+            return { ...made, description: membersFor(made.description) }
+          }),
           notation: text(node.span),
-          description: `Pool group of ${e.members.length}`,
+          description: 'Total each member',
           value: e.value
         }
       }

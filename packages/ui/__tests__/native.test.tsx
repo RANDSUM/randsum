@@ -449,7 +449,9 @@ describe('native <RollSteps>', () => {
     expect(container.querySelector('[aria-label="Add 3"]')?.textContent).toBe('+3')
     // The legend shows the notation that made each step, read out in words
     expect(container.textContent).toContain('R{1}')
-    expect(container.querySelector('[aria-label="Reroll 1"]')?.textContent).toBe('R{1}')
+    expect(container.querySelector('[aria-label="Reroll dice showing 1"]')?.textContent).toBe(
+      'R{1}'
+    )
     expect(container.textContent).not.toContain('= 12')
   })
 })

@@ -3,11 +3,7 @@ import type { ComparisonOptions, ReplaceOptions } from '../../notation/types'
 import { type Face, anyMatch } from '../roller'
 import { type ModifierModule, comparison } from './types'
 import type { OptionText } from './types'
-import {
-  formatComparisonDescription,
-  formatComparisonNotation,
-  parseComparisonNotation
-} from './words'
+import { formatComparisonNotation, listAnd, parseComparisonNotation, showing } from './words'
 
 function swaps(before: readonly Face[], after: readonly Face[]): { from: number; to: number }[] {
   return before.flatMap((from, i) => {
@@ -72,17 +68,17 @@ export const capText: OptionText<ComparisonOptions> = {
     return capList.length ? `C{${capList.join(',')}}` : undefined
   },
   describe: options => {
-    // In the order Cap applies them: upper bounds, then lower bounds. `>=N`
-    // clamps to N exactly as `>N` does, so both read "greater than N".
+    // RDN Section 10.9.2. `>N`, `>=N` and a bare N all cap at N; `<N` and `<=N`
+    // raise to N. Upper bounds first, as Cap applies them.
     const { exact, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual } = options
-    const upper = [greaterThanOrEqual, greaterThan].filter(v => v !== undefined)
+    const upper = [greaterThanOrEqual, greaterThan, ...(exact ?? [])].filter(v => v !== undefined)
     const lower = [lessThanOrEqual, lessThan].filter(v => v !== undefined)
-
-    return [
-      ...upper.map(v => `No Rolls greater than ${v}`),
-      ...(exact ?? []).map(v => `No Rolls Greater Than ${v}`),
-      ...lower.map(v => `No Rolls less than ${v}`)
+    const clauses = [
+      ...upper.map(v => `cap dice at ${v}`),
+      ...lower.map(v => `raise dice to at least ${v}`)
     ]
+    const text = listAnd(clauses)
+    return text === '' ? [] : [`${text.charAt(0).toUpperCase()}${text.slice(1)}`]
   }
 }
 
@@ -102,12 +98,11 @@ export const replaceText: OptionText<ReplaceOptions | ReplaceOptions[]> = {
   },
   describe: options => {
     const rules = Array.isArray(options) ? options : [options]
-    return rules.map(({ from, to }) => {
-      if (typeof from === 'object') {
-        const comparisons = formatComparisonDescription(from)
-        return `Replace ${comparisons.join(' and ')} with ${to}`
-      }
-      return `Replace ${from} with ${to}`
-    })
+    const clauses = rules.map(({ from, to }) =>
+      typeof from === 'object'
+        ? `dice ${showing(from)} with ${to}`
+        : `dice showing ${from} with ${to}`
+    )
+    return clauses.length === 0 ? [] : [`Replace ${listAnd(clauses)}`]
   }
 }
