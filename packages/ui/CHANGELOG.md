@@ -1,5 +1,11 @@
 # @randsum/ui
 
+## 0.9.2
+
+### Patch Changes
+
+- [#1539](https://github.com/RANDSUM/randsum/pull/1539) [`f0c4dfd`](https://github.com/RANDSUM/randsum/commit/f0c4dfd3355bb7fa430ff4deef71602ebafe246b) Thanks [@alxjrvs](https://github.com/alxjrvs)! - The MIT licence names its copyright holder as "Alex Jarvis and the RANDSUM contributors", as the notation specification does. The licence terms are unchanged.
+
 ## 0.9.1
 
 ### Patch Changes
