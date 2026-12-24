@@ -123,7 +123,7 @@ A failing step prints its own fix (`fail_text` in `lefthook.yml`). Do not `--no-
 - **Fresh tree**: `@randsum/*` resolve to `dist/`, so run `bun run build` before typecheck or tests; TS2307 or `Cannot find module '@randsum/roller'` means it has not run.
 - **Biome**: the common failures are the `no-let` plugin, `useImportType`, the `as unknown as T` plugin, and the site's design-token plugins (`no-raw-color`, `no-raw-type`, `no-raw-shape`, `no-uppercase-labels`, `no-decorative-gradient`), which reject raw design values outside `apps/site/src/styles/theme.css` (see `apps/site/AGENTS.md`).
 - **Types**: `isolatedDeclarations` wants explicit return types; `exactOptionalPropertyTypes` rejects assigning `undefined` to an optional property whose type lacks `| undefined`; `noUncheckedIndexedAccess` makes index access return `T | undefined`.
-- **Bundle size**: usually a heavy import leaked into an entry. Roller's `dist/tokenize.js` carries the parser and every module's text, but no doc data.
+- **Bundle size**: usually a heavy import leaked into an entry. Roller's `dist/tokenize.js` carries the lexer, the modifiers' readers and every module's text, but not the expression parser, its checks or doc data: `tokenize` reads each token on its own, so keep `parse` out of it.
 - **Codegen**: `bun run --filter @randsum/games gen:check` fails when a spec and its generated file disagree; regenerate with `gen`.
 
 ## Agent Docs

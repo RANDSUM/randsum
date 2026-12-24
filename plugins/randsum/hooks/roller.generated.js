@@ -1935,7 +1935,7 @@ function integer(notation, text, span) {
 }
 var FATE = [-1, 0, 1];
 var FUDGE_2 = [-2, -1, 0, 1, 2];
-function dieCore(notation, lexeme, faces) {
+function dieCore(notation, lexeme, faces = { listed: 0 }) {
   const quantity = lexeme.quantity ?? 1;
   const operand = lexeme.operand;
   switch (lexeme.rule) {

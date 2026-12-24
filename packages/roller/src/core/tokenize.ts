@@ -17,8 +17,9 @@ import {
 } from './modifiers/arithmetic'
 import { type Lexeme, lex } from './lexer'
 import type { ModifierCategory as Verb } from './modifiers/types'
-import { optionsOfNotation } from './notation'
-import { parse } from './parser'
+import type { DiceNode } from './ast'
+import { optionsOf } from './notation'
+import { dieCore, diceModifier } from './parser'
 
 /** A token's category: a modifier's verb (Appendix C), or `Core` and `Special` for dice and syntax. */
 export type ModifierCategory = Verb | 'Core' | 'Special'
@@ -110,9 +111,23 @@ function categoryOf(token: Lexeme): ModifierCategory {
   return verb === 'None' ? 'Order' : (verb as Verb)
 }
 
-function optionsOf(notation: string): ParsedNotationOptions | undefined {
+/**
+ * A die, and a modifier written after it, as an options object. Each token is
+ * read on its own, without parsing the whole notation, so tokenize carries the
+ * lexer and the modifiers' readers but not the expression parser or its checks.
+ */
+function optionsAt(pool: string, modifier = ''): ParsedNotationOptions | undefined {
   try {
-    return optionsOfNotation(parse(notation))[0]
+    const [die, ...rest] = lex(`${pool}${modifier}`)
+    if (die === undefined || die.kind !== 'die') return undefined
+    const core = dieCore(pool, die)
+    // Only a numbered die gives every modifier its range (Sections 4.2, 6.2); a modifier
+    // on any other die is explained on the plain die after it. A coin's call is its own.
+    const call = rest.every(m => m.rule === 'mod-coin-call')
+    if (modifier !== '' && core.type !== 'numbered' && !call) return undefined
+    const modifiers = rest.map(m => diceModifier(modifier, core, m, false))
+    const node: DiceNode = { type: 'dice', core, modifiers, span: { start: 0, end: pool.length } }
+    return optionsOf(node, false, [])
   } catch (error) {
     if (error instanceof NotationParseError) return undefined
     throw error
@@ -136,7 +151,7 @@ function describeDie(token: Lexeme): string {
   const body = unsigned(token.text)
   const label = SPECIAL_DICE[token.rule]
   if (label !== undefined) return `${label}: ${body}`
-  const options = optionsOf(body)
+  const options = optionsAt(body)
   return options === undefined ? body : (optionsToDescription(options)[0] ?? body)
 }
 
@@ -145,7 +160,7 @@ function describeModifier(pool: string, token: Lexeme): string {
   // A modifier its own pool cannot take (Section 4.2, or out of the die's range) is
   // still explained, on a plain pool that can.
   const options = [pool, '1d6', '99d99']
-    .map(p => optionsOf(`${p}${token.text}`))
+    .map(p => optionsAt(p, token.text))
     .find(o => o !== undefined)
   if (options === undefined) return token.text
   return optionsToDescription(options).slice(1).join(', ') || token.text

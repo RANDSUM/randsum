@@ -16,7 +16,8 @@ import { layout, subtracted } from './layout'
 import { parse } from './parser'
 import { modifiersOf, special } from './records'
 
-function optionsOf(
+/** One die expression as an options object. */
+export function optionsOf(
   node: DiceNode,
   subtract: boolean,
   arithmetic: Parameters<typeof modifiersOf>[1]

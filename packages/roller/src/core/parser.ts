@@ -340,7 +340,11 @@ interface FaceBudget {
   listed: number
 }
 
-function dieCore(notation: string, lexeme: Lexeme, faces: FaceBudget): DieCore {
+export function dieCore(
+  notation: string,
+  lexeme: Lexeme,
+  faces: FaceBudget = { listed: 0 }
+): DieCore {
   const quantity = lexeme.quantity ?? 1
   const operand = lexeme.operand
   switch (lexeme.rule) {
@@ -529,7 +533,12 @@ function mergeSpelling(out: Modifier[], modifier: Modifier, lexeme: Lexeme): boo
   return true
 }
 
-function diceModifier(notation: string, core: DieCore, lexeme: Lexeme, hasCs: boolean): Modifier {
+export function diceModifier(
+  notation: string,
+  core: DieCore,
+  lexeme: Lexeme,
+  hasCs: boolean
+): Modifier {
   const base = { span: { start: lexeme.start, end: lexeme.end }, text: lexeme.text }
   const flagged = (kind: ModifierKind, flag: string): Modifier =>
     lexeme.operand === '' ? { ...kind, ...base, flag } : { ...kind, ...base }
