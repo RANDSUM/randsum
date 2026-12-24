@@ -1,0 +1,4042 @@
+{
+  "spec": "packages/notation-spec/spec/v0.10.0.md",
+  "claims": [
+    {
+      "id": "abstract#1",
+      "text": "This document defines the RANDSUM Dice Notation (RDN), a text format for dice rolls in tabletop role-playing games that people can write and programs can parse."
+    },
+    {
+      "id": "abstract#2",
+      "text": "RDN covers standard dice, dice with listed faces, geometric dice and draw dice, and modifiers that reroll, explode, drop, keep, count and do arithmetic."
+    },
+    {
+      "id": "abstract#3",
+      "text": "Modifiers run in the order they are written: the modifiers that change the dice first, then those that change the total."
+    },
+    {
+      "id": "abstract#4",
+      "text": "The document classifies every modifier, defines four conformance levels for implementations of part of the notation, and supplies test vectors, so that virtual tabletops, chat bots and game tools that accept RDN read each notation the same way."
+    },
+    {
+      "id": "status#1",
+      "text": "**This version:** https://notation.randsum.dev/v/0.10.0/"
+    },
+    {
+      "id": "status#2",
+      "text": "**Latest version:** https://notation.randsum.dev/"
+    },
+    {
+      "id": "status#3",
+      "text": "**Previous version:** https://notation.randsum.dev/v/0.9.0/"
+    },
+    {
+      "id": "status#4",
+      "text": "This document is a community specification published by the RANDSUM project."
+    },
+    {
+      "id": "status#5",
+      "text": "It is not an Internet Standards Track specification; a submission to the IETF is forthcoming."
+    },
+    {
+      "id": "status#6",
+      "text": "This is a draft."
+    },
+    {
+      "id": "status#7",
+      "text": "Until 1.0.0, a version may be revised in place as Section 1.4 describes; Section 1.5 lists every revision."
+    },
+    {
+      "id": "status#8",
+      "text": "Feedback is welcome on the [specification repository's issue tracker](https://github.com/RANDSUM/notation-spec/issues)."
+    },
+    {
+      "id": "status#9",
+      "text": "Sections and appendices marked **(Informative)** are non-normative, and so are notes."
+    },
+    {
+      "id": "status#10",
+      "text": "Examples illustrate the rule beside them."
+    },
+    {
+      "id": "status#11",
+      "text": "An example that says an input is valid, or MUST be rejected, is normative."
+    },
+    {
+      "id": "status#12",
+      "text": "Where an example and the rule it illustrates disagree, the rule governs."
+    },
+    {
+      "id": "status#13",
+      "text": "Everything else is normative."
+    },
+    {
+      "id": "1.1#1",
+      "text": "Tabletop role-playing games write dice rolls in a short notation such as `4d6` or `1d20+5`."
+    },
+    {
+      "id": "1.1#2",
+      "text": "Virtual tabletops, chat bots and dice libraries each extend it, and the extensions disagree: the same string can be valid in one tool and an error in another, or valid in both with different results."
+    },
+    {
+      "id": "1.1#3",
+      "text": "This document specifies **RANDSUM Dice Notation (RDN)**, a compact language for dice rolls and their modifiers."
+    },
+    {
+      "id": "1.1#4",
+      "text": "It gives each form one meaning, states the order in which modifiers run, says which input is an error, and defines conformance levels and test vectors so that implementations can show that they agree."
+    },
+    {
+      "id": "1.1#5",
+      "text": "Where Foundry Virtual Tabletop (VTT) [FOUNDRYVTT] spells a modifier that RDN has, RDN accepts that spelling with the same meaning, and it rejects the Foundry forms it has no behavior for (Section 8.9)."
+    },
+    {
+      "id": "1.2#1",
+      "text": "This specification covers:"
+    },
+    {
+      "id": "1.2#2",
+      "text": "Dice types and how each generates its values"
+    },
+    {
+      "id": "1.2#3",
+      "text": "Modifier taxonomy, classification and execution semantics"
+    },
+    {
+      "id": "1.2#4",
+      "text": "The execution pipeline: three stages run in two phases, and two output channels"
+    },
+    {
+      "id": "1.2#5",
+      "text": "Condition expressions"
+    },
+    {
+      "id": "1.2#6",
+      "text": "Notation syntax and its formal grammar"
+    },
+    {
+      "id": "1.2#7",
+      "text": "Safety limits"
+    },
+    {
+      "id": "1.2#8",
+      "text": "Implementation guidance and conformance testing"
+    },
+    {
+      "id": "1.2#9",
+      "text": "Conformance levels for partial implementations, and the badges that advertise them"
+    },
+    {
+      "id": "1.2#10",
+      "text": "This specification prescribes behavior, not a programming language, data structures or an application programming interface (API)."
+    },
+    {
+      "id": "1.3#1",
+      "text": "The key words \"MUST\", \"MUST NOT\", \"REQUIRED\", \"SHALL\", \"SHALL NOT\", \"SHOULD\", \"SHOULD NOT\", \"RECOMMENDED\", \"NOT RECOMMENDED\", \"MAY\", and \"OPTIONAL\" in this document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all capitals, as shown here."
+    },
+    {
+      "id": "1.3#2",
+      "text": "Many requirements here are stated of notation rather than of an implementation."
+    },
+    {
+      "id": "1.3#3",
+      "text": "Where notation MUST or MUST NOT take a form, a conforming implementation MUST reject notation that breaks the rule (Section 9.5)."
+    },
+    {
+      "id": "1.3#4",
+      "text": "Where notation MAY take a form, a conforming implementation that supports the feature MUST accept that form."
+    },
+    {
+      "id": "1.3#5",
+      "text": "Where the prose of this specification and the grammar in Appendix F disagree, the prose governs."
+    },
+    {
+      "id": "1.3#6",
+      "text": "The conformance vectors file [RDN-VECTORS] (Section 11.3) is normative; Appendix G presents it for readers, and where the two differ the file governs."
+    },
+    {
+      "id": "1.3#7",
+      "text": "The reference implementation (Section 11.5) is informative: where it and this document disagree, this document governs."
+    },
+    {
+      "id": "1.3#8",
+      "text": "A classification line or an \"Options\" line under a modifier, and the Options column of Appendix C, give the reference implementation's names for a modifier's settings (`ComparisonOptions`, `greaterThanOrEqual`, `once`)."
+    },
+    {
+      "id": "1.3#9",
+      "text": "Those names are informative."
+    },
+    {
+      "id": "1.4#1",
+      "text": "This is version 0.10.0 of the RANDSUM Dice Notation Specification."
+    },
+    {
+      "id": "1.4#2",
+      "text": "Versions follow semantic versioning [SEMVER]."
+    },
+    {
+      "id": "1.4#3",
+      "text": "Before 1.0.0, a breaking change increments the minor version, as 0.10.0 did; from 1.0.0, a breaking change increments the major version and an additive change the minor version."
+    },
+    {
+      "id": "1.4#4",
+      "text": "While the specification is a draft, a revision corrects a version in place and is listed in Section 1.5; a conformance claim names the version, not the revision, and is a claim against that version's current revision."
+    },
+    {
+      "id": "1.4#5",
+      "text": "A revision can correct or tighten a requirement, and Section 1.5 says so when one does."
+    },
+    {
+      "id": "1.4#6",
+      "text": "An implementation MAY accept notation beyond this specification in a mode of its own."
+    },
+    {
+      "id": "1.4#7",
+      "text": "A conformance claim covers its behavior with such extensions off."
+    },
+    {
+      "id": "1.4#8",
+      "text": "In that mode, input this specification does not define MUST be rejected (Sections 8.3 and 9.5), including input that the grammar derives but the prose rejects (Appendix F, P8)."
+    },
+    {
+      "id": "2#1",
+      "text": "This section defines the terms this specification uses."
+    },
+    {
+      "id": "2#2",
+      "text": "| **Alias** | A notation convenience that de-aliases to one or more primitives with identical observable behavior. |"
+    },
+    {
+      "id": "2#3",
+      "text": "| **Arithmetic** | Plus, Minus, Multiply, Multiply Total, Integer Divide and Modulo: the Scale modifiers other than Margin of Success (Section 6.9). |"
+    },
+    {
+      "id": "2#4",
+      "text": "| **Channel** | The output target of a modifier: Pool (transforms the pool) or Total (transforms the total). |"
+    },
+    {
+      "id": "2#5",
+      "text": "| **Condition** | A single comparison operator and operand within a condition expression (for example, `>=7`, `<3`). |"
+    },
+    {
+      "id": "2#6",
+      "text": "| **Condition Expression** | A sub-grammar for specifying numeric comparisons used by multiple modifiers. See Section 5. |"
+    },
+    {
+      "id": "2#7",
+      "text": "| **Count Family** | Count and its aliases Count Successes and Count Failures, and the Foundry VTT spellings that stand for them (Section 8.9). |"
+    },
+    {
+      "id": "2#8",
+      "text": "| **Die Core** | The part of a die expression that names the dice, before any modifier: `4d6`, `d%`, `3DD6`, `d{a,b}`. |"
+    },
+    {
+      "id": "2#9",
+      "text": "| **Die Expression** | One die core with its modifiers and at most one annotation: one segment of a notation (the grammar's `die-expression`, Appendix F). A notation holds one or more die expressions (Section 8.7). Example: `4d6L`. |"
+    },
+    {
+      "id": "2#10",
+      "text": "| **Die Type** | The generation model and face configuration of a die. Standard, Custom Faces, Geometric, or Draw. |"
+    },
+    {
+      "id": "2#11",
+      "text": "| **Die Value** | The value one die shows: one of its faces. |"
+    },
+    {
+      "id": "2#12",
+      "text": "| **Face** | One of the values a die can show. A die's faces form its face set. |"
+    },
+    {
+      "id": "2#13",
+      "text": "| **Macro** | A modifier that dispatches to different primitive behaviors based on runtime state. |"
+    },
+    {
+      "id": "2#14",
+      "text": "| **Modifier** | A named transformation applied to a pool or total during the execution pipeline. Each modifier has a stage, a channel and a priority, and every modifier but a macro has a verb (Section 3.6). |"
+    },
+    {
+      "id": "2#15",
+      "text": "| **Notation** | A whole RDN string: one or more die expressions, optionally followed by a repeat. |"
+    },
+    {
+      "id": "2#16",
+      "text": "| **Notation Metadata** | Information embedded in notation that does not participate in the execution pipeline. Annotations (`[text]`) are the sole metadata feature. |"
+    },
+    {
+      "id": "2#17",
+      "text": "| **Parser Directive** | A notation feature resolved at parse time before the execution pipeline runs. Repeat (`xN`) is the sole parser directive. |"
+    },
+    {
+      "id": "2#18",
+      "text": "| **Phase** | One of the two runs of the execution pipeline: the pool phase (Stage 1 and Stage 2 modifiers, in written order), then the total phase (Stage 3 modifiers and Sort, in written order) (Section 6.3). |"
+    },
+    {
+      "id": "2#19",
+      "text": "| **Pool** | The ordered list of die values of one die expression. Stage 1 and Stage 2 modifiers change it in place. A notation with several die expressions has one pool for each. |"
+    },
+    {
+      "id": "2#20",
+      "text": "| **Presentation Directive** | A notation feature that affects display ordering but does not alter the total. Sort is the sole presentation directive. |"
+    },
+    {
+      "id": "2#21",
+      "text": "| **Primitive** | A modifier or die type that provides irreducible behavior not expressible as a composition of other features. |"
+    },
+    {
+      "id": "2#22",
+      "text": "| **Priority** | A numeric label that places a modifier in its stage. It does not order execution (Section 6.3). |"
+    },
+    {
+      "id": "2#23",
+      "text": "| **Roll** | One evaluation of a notation. |"
+    },
+    {
+      "id": "2#24",
+      "text": "| **Stage** | One of three classes of modifier, by what it may do: shape die values (Stage 1), change the pool (Stage 2) or derive the total (Stage 3). Each stage has a contract (Section 3.3). Stages 1 and 2 form the pool phase and Stage 3 the total phase (Section 6.3). |"
+    },
+    {
+      "id": "2#25",
+      "text": "| **Total** | The scalar result of a die expression: the sum of its pool, or under Count a count of its dice (Section 6.6.2), transformed by its Stage 3 modifiers. A notation's total combines the totals of its die expressions (Section 8.7). |"
+    },
+    {
+      "id": "2#26",
+      "text": "| **Verb** | The operational classification of a modifier: what it does to the pool or total. One of Clamp, Map, Filter, Substitute, Generate, Accumulate, Scale, Reinterpret. |"
+    },
+    {
+      "id": "3.1#1",
+      "text": "Every modifier in RDN is classified along four facets:"
+    },
+    {
+      "id": "3.1#2",
+      "text": "**Derivation Status:** whether the feature is primitive, alias, or macro"
+    },
+    {
+      "id": "3.1#3",
+      "text": "**Pipeline Stage:** what the modifier may do, and so which phase it runs in (Stage 1, 2, or 3)"
+    },
+    {
+      "id": "3.1#4",
+      "text": "**Operational Verb:** what the modifier does (Clamp, Map, Filter, etc.)"
+    },
+    {
+      "id": "3.1#5",
+      "text": "**Output Channel:** where the modifier writes its result (Pool or Total)"
+    },
+    {
+      "id": "3.1#6",
+      "text": "Section 3.6 constrains how the facets combine."
+    },
+    {
+      "id": "3.2#1",
+      "text": "| **Primitive** | Irreducible behavior. Cannot be expressed as a composition of other modifiers. |"
+    },
+    {
+      "id": "3.2#2",
+      "text": "| **Alias** | De-aliases to one or more primitives. Observable behavior is identical to the de-aliased form. |"
+    },
+    {
+      "id": "3.2#3",
+      "text": "| **Macro** | Dispatches to different primitives based on runtime state. |"
+    },
+    {
+      "id": "3.2#4",
+      "text": "The set of derivation statuses is closed: only a new version of this specification can add one."
+    },
+    {
+      "id": "3.3#1",
+      "text": "| 1 | Deterministic Value Shaping | 10 to 39 | No random number generation. Pure value transformations over the pool. No pool size changes. | Rolls no dice |"
+    },
+    {
+      "id": "3.3#2",
+      "text": "| 2 | Pool Dynamics | 40 to 69 | Stochastic and deterministic pool operations. Stochastic modifiers roll further dice. | May roll dice |"
+    },
+    {
+      "id": "3.3#3",
+      "text": "| 3 | Total Derivation | 80 to 100 | The pool is final. Operates on the total only. | Changes no die value |"
+    },
+    {
+      "id": "3.3#4",
+      "text": "A modifier that rolls dice is never in Stage 1, and a Stage 3 modifier never changes a die value."
+    },
+    {
+      "id": "3.3#5",
+      "text": "Stages 1 and 2 form the pool phase, whose modifiers run in written order; Stage 3 forms the total phase, which runs after it (Section 6.3)."
+    },
+    {
+      "id": "3.4#1",
+      "text": "| **Clamp** | 1 | Constrain individual die values to boundaries. Pool size unchanged. |"
+    },
+    {
+      "id": "3.4#2",
+      "text": "| **Map** | 1 | Deterministic value substitution. Pool size unchanged. |"
+    },
+    {
+      "id": "3.4#3",
+      "text": "| **Filter** | 2 | Remove dice from the pool. Pool shrinks. |"
+    },
+    {
+      "id": "3.4#4",
+      "text": "| **Substitute** | 2 | Reroll matching dice. Pool size unchanged. |"
+    },
+    {
+      "id": "3.4#5",
+      "text": "| **Generate** | 2 | Append new dice to the pool. Pool grows. |"
+    },
+    {
+      "id": "3.4#6",
+      "text": "| **Accumulate** | 2 | Fold further rolled values into an existing die. Pool size unchanged. |"
+    },
+    {
+      "id": "3.4#7",
+      "text": "| **Scale** | 3 | Arithmetic transformation of the total. |"
+    },
+    {
+      "id": "3.4#8",
+      "text": "| **Reinterpret** | 3 | Replace the aggregation model (sum to cardinality). |"
+    },
+    {
+      "id": "3.4#9",
+      "text": "There are exactly eight verbs."
+    },
+    {
+      "id": "3.4#10",
+      "text": "A macro has none (Section 3.6)."
+    },
+    {
+      "id": "3.4#11",
+      "text": "The Verb column of Sections 3.7 and 6.5.10 and of Appendices A and C shows Dispatch for Wild Die, which marks a macro and is not a verb."
+    },
+    {
+      "id": "3.5#1",
+      "text": "| **Pool** | Modifier transforms the pool. The resulting pool is input to the next modifier. | Stage 1, Stage 2 |"
+    },
+    {
+      "id": "3.5#2",
+      "text": "| **Total** | Modifier transforms the total. The pool passes through unchanged. | Stage 3 |"
+    },
+    {
+      "id": "3.5#3",
+      "text": "Each modifier uses exactly one channel (Section 6.2)."
+    },
+    {
+      "id": "3.6#1",
+      "text": "The facets combine under these constraints:"
+    },
+    {
+      "id": "3.6#2",
+      "text": "**Channel is determined by Stage.** Stage 1 and Stage 2 modifiers use the Pool channel; Stage 3 modifiers use the Total channel."
+    },
+    {
+      "id": "3.6#3",
+      "text": "An implementation MUST NOT assign a Stage 1 or Stage 2 modifier to the Total channel, or a Stage 3 modifier to the Pool channel."
+    },
+    {
+      "id": "3.6#4",
+      "text": "Sort, a presentation directive and not a modifier, is the one Stage 3 feature on the Pool channel (Section 6.8.1)."
+    },
+    {
+      "id": "3.6#5",
+      "text": "**Macros have no Verb.** A macro dispatches to different primitives at runtime, so its verb varies by execution path."
+    },
+    {
+      "id": "3.6#6",
+      "text": "Wild Die dispatches to Accumulate, Filter, or no-op depending on the value rolled."
+    },
+    {
+      "id": "3.6#7",
+      "text": "**Aliases inherit facets from their parent primitive.** An alias's Stage, Verb, and Channel are identical to the primitive it de-aliases to."
+    },
+    {
+      "id": "3.6#8",
+      "text": "Keep inherits Stage 2 / Filter / Pool from Drop."
+    },
+    {
+      "id": "3.6#9",
+      "text": "Minus inherits Stage 3 / Scale / Total from Plus."
+    },
+    {
+      "id": "3.6#10",
+      "text": "An alias runs where it is written, like its primitive; Keep Middle runs as Drop."
+    },
+    {
+      "id": "3.7#1",
+      "text": "| 1 | Clamp | Pool | Cap |"
+    },
+    {
+      "id": "3.7#2",
+      "text": "| 1 | Map | Pool | Replace |"
+    },
+    {
+      "id": "3.7#3",
+      "text": "| 2 | Substitute | Pool | Reroll, Reroll Once (alias), Unique |"
+    },
+    {
+      "id": "3.7#4",
+      "text": "| 2 | Generate | Pool | Explode, Explode Sequence, Inflation (alias), Reduction (alias) |"
+    },
+    {
+      "id": "3.7#5",
+      "text": "| 2 | Accumulate | Pool | Compound, Penetrate |"
+    },
+    {
+      "id": "3.7#6",
+      "text": "| 2 | Filter | Pool | Drop, Keep (alias), Keep Middle (alias) |"
+    },
+    {
+      "id": "3.7#7",
+      "text": "| 2 | Dispatch | Pool | Wild Die (macro) |"
+    },
+    {
+      "id": "3.7#8",
+      "text": "| 3 | Reinterpret | Total | Count, Count Successes (alias), Count Failures (alias) |"
+    },
+    {
+      "id": "3.7#9",
+      "text": "| 3 | Scale | Total | Multiply, Plus, Minus (alias), Margin of Success (alias), Integer Divide, Modulo, Multiply Total (alias) |"
+    },
+    {
+      "id": "3.7#10",
+      "text": "Sort (Stage 3) is a presentation directive, not a modifier."
+    },
+    {
+      "id": "3.7#11",
+      "text": "It reorders the pool for display, does not change the total, and is the one Stage 3 feature on the Pool channel (Section 6.8.1)."
+    },
+    {
+      "id": "4.1#1",
+      "text": "**Classification:** Primitive"
+    },
+    {
+      "id": "4.1#2",
+      "text": "| Notation | `NdS` where N is quantity (default 1), S is number of sides |"
+    },
+    {
+      "id": "4.1#3",
+      "text": "| Generation Model | Uniform random selection |"
+    },
+    {
+      "id": "4.1#4",
+      "text": "| Face Type | Numeric, sequential integers |"
+    },
+    {
+      "id": "4.1#5",
+      "text": "| Face Range | [1..S] |"
+    },
+    {
+      "id": "4.1#6",
+      "text": "A standard die produces values uniformly distributed over the integers 1 to S inclusive."
+    },
+    {
+      "id": "4.1#7",
+      "text": "N and S are positive integers written without a leading zero, and notation with any other value MUST be rejected: `d0`, `0d6` and `4d06` are errors."
+    },
+    {
+      "id": "4.1#8",
+      "text": "Implementations MUST support S values of at least 1 through 1000."
+    },
+    {
+      "id": "4.2#1",
+      "text": "**Classification:** Primitive"
+    },
+    {
+      "id": "4.2#2",
+      "text": "| Notation | `Nd{f1,f2,...,fk}` where N is quantity (default 1), k is the face count |"
+    },
+    {
+      "id": "4.2#3",
+      "text": "| Generation Model | Uniform random selection |"
+    },
+    {
+      "id": "4.2#4",
+      "text": "| Face Type | Numeric or string, arbitrary values |"
+    },
+    {
+      "id": "4.2#5",
+      "text": "| Face Range | The listed faces |"
+    },
+    {
+      "id": "4.2#6",
+      "text": "A Custom Faces die selects uniformly from its listed faces."
+    },
+    {
+      "id": "4.2#7",
+      "text": "Duplicate faces weight the distribution: `d{1,1,2}` produces 1 with probability 2/3."
+    },
+    {
+      "id": "4.2#8",
+      "text": "A face is text drawn from the characters Section 8 allows in face text, other than `,` and `}`; spaces around it are trimmed."
+    },
+    {
+      "id": "4.2#9",
+      "text": "Every face MUST be non-empty: `d{a,}` MUST be rejected."
+    },
+    {
+      "id": "4.2#10",
+      "text": "When every face is an integer (optionally negative), the faces are numeric and the die sums like any other."
+    },
+    {
+      "id": "4.2#11",
+      "text": "Otherwise every face is a string: the pool holds the string values and has no numeric total, and an implementation MUST NOT present a sum of string faces as the roll's result."
+    },
+    {
+      "id": "4.2#12",
+      "text": "What a modifier does to a die with string faces is implementation-defined in this version."
+    },
+    {
+      "id": "4.3#1",
+      "text": "**Classification:** Primitive"
+    },
+    {
+      "id": "4.3#2",
+      "text": "| Notation | `gN`, `QgN` where Q is quantity (default 1), N is sides |"
+    },
+    {
+      "id": "4.3#3",
+      "text": "| Generation Model | Open-ended (repeat until termination) |"
+    },
+    {
+      "id": "4.3#4",
+      "text": "| Face Type | Numeric, sequential integers |"
+    },
+    {
+      "id": "4.3#5",
+      "text": "| Face Range | [1..N] per value |"
+    },
+    {
+      "id": "4.3#6",
+      "text": "| Termination | Stops on a value below N |"
+    },
+    {
+      "id": "4.3#7",
+      "text": "| Safety Limit | 1000 iterations (Section 9.2) |"
+    },
+    {
+      "id": "4.3#8",
+      "text": "A geometric die rolls a standard dN repeatedly while each value equals N, and its total is the sum of every value in the sequence."
+    },
+    {
+      "id": "4.3#9",
+      "text": "It stops on a value below N or at the safety limit of Section 9.2, so `g1` always reaches the limit."
+    },
+    {
+      "id": "4.3#10",
+      "text": "A geometric pool holds every value of every sequence, not one value per die, so a geometric die takes only the Scale modifiers (Section 3.7: Multiply, Plus, Minus, Margin of Success, Integer Divide, Modulo, Multiply Total), which act on the total."
+    },
+    {
+      "id": "4.3#11",
+      "text": "Any other modifier, which reads or changes individual dice (Cap, Replace, Reroll, Unique, Explode and its relatives, Drop, Keep, Wild Die, Count, Sort), MUST be rejected: `g6L` and `3g6#{>6}` are errors, while `g6+3` and `2g6*2` are valid."
+    },
+    {
+      "id": "4.4#1",
+      "text": "**Classification:** Primitive"
+    },
+    {
+      "id": "4.4#2",
+      "text": "| Notation | `QddN` or `QDDN` where Q is quantity, N is sides |"
+    },
+    {
+      "id": "4.4#3",
+      "text": "| Generation Model | Sampling without replacement |"
+    },
+    {
+      "id": "4.4#4",
+      "text": "| Face Type | Numeric, sequential integers |"
+    },
+    {
+      "id": "4.4#5",
+      "text": "| Face Range | [1..N] |"
+    },
+    {
+      "id": "4.4#6",
+      "text": "Draw dice sample without replacement from the face set [1..N]."
+    },
+    {
+      "id": "4.4#7",
+      "text": "Each value appears at most once in each pass through the face set."
+    },
+    {
+      "id": "4.4#8",
+      "text": "If the quantity Q exceeds N, the face set is reshuffled once exhausted, and drawing continues until all Q values are produced."
+    },
+    {
+      "id": "4.4#9",
+      "text": "For example, `8DD6` produces 8 values: the first 6 are a permutation of [1..6], then the face set is reshuffled and 2 more values are drawn."
+    },
+    {
+      "id": "4.4#10",
+      "text": "Each shuffle pass MUST make every ordering of [1..N] equally likely, given uniform random choices; the Fisher-Yates shuffle [KNUTH] is one such algorithm."
+    },
+    {
+      "id": "4.4#11",
+      "text": "A modifier that rolls a draw die again (Reroll, Unique, Explode) takes its new value uniformly from [1..N], not from what is left of the pass."
+    },
+    {
+      "id": "4.5.1#1",
+      "text": "**Classification:** Alias"
+    },
+    {
+      "id": "4.5.1#2",
+      "text": "**De-aliases to:** Standard die `d100`."
+    },
+    {
+      "id": "4.5.1#3",
+      "text": "Implementations MUST treat `d%` identically to `d100`, and `Nd%` to `Nd100`."
+    },
+    {
+      "id": "4.5.2#1",
+      "text": "**Classification:** Alias"
+    },
+    {
+      "id": "4.5.2#2",
+      "text": "**Fate die (`dF`):** De-aliases to the Custom Faces die `d{-1,0,1}`."
+    },
+    {
+      "id": "4.5.2#3",
+      "text": "**Extended Fudge die (`dF.2`):** De-aliases to the Custom Faces die `d{-2,-1,0,1,2}`."
+    },
+    {
+      "id": "4.5.2#4",
+      "text": "`dF.1` is an alias for `dF`."
+    },
+    {
+      "id": "4.5.2#5",
+      "text": "Implementations MUST treat it identically to `dF`."
+    },
+    {
+      "id": "4.5.2#6",
+      "text": "The standard Fate roll is `4dF`, whose total lies in [-4, +4]."
+    },
+    {
+      "id": "4.5.3#1",
+      "text": "**Classification:** Alias"
+    },
+    {
+      "id": "4.5.3#2",
+      "text": "**De-aliases to:** Custom Faces die `d{0,1,2,...,N-1}`, which produces values in [0..N-1] instead of [1..N]."
+    },
+    {
+      "id": "4.5.3#3",
+      "text": "N MUST be a positive integer: `z0` MUST be rejected."
+    },
+    {
+      "id": "4.6#1",
+      "text": "| Standard | Uniform selection | Numeric sequential | Primitive | `NdS` |"
+    },
+    {
+      "id": "4.6#2",
+      "text": "| Custom Faces | Uniform selection | Numeric or string, arbitrary | Primitive | `Nd{...}` |"
+    },
+    {
+      "id": "4.6#3",
+      "text": "| Geometric | Open-ended repeat | Numeric sequential | Primitive | `gN` |"
+    },
+    {
+      "id": "4.6#4",
+      "text": "| Draw | Without replacement | Numeric sequential | Primitive | `DDN` |"
+    },
+    {
+      "id": "4.6#5",
+      "text": "| Percentile | Uniform selection | Numeric sequential | Alias (Standard) | `d%` |"
+    },
+    {
+      "id": "4.6#6",
+      "text": "| Fate | Uniform selection | Numeric mapped | Alias (Custom Faces) | `dF`, `dF.1` |"
+    },
+    {
+      "id": "4.6#7",
+      "text": "| Extended Fudge | Uniform selection | Numeric mapped | Alias (Custom Faces) | `dF.2` |"
+    },
+    {
+      "id": "4.6#8",
+      "text": "| Zero-Bias | Uniform selection | Numeric shifted | Alias (Custom Faces) | `zN` |"
+    },
+    {
+      "id": "4.6#9",
+      "text": "Modifiers apply to every die type (Appendix F, `die-expression`): `4dF+1`, `d%+5` and `3DD6L` are valid."
+    },
+    {
+      "id": "4.6#10",
+      "text": "A geometric die takes only Scale modifiers (Section 4.3)."
+    },
+    {
+      "id": "4.6#11",
+      "text": "A modifier that triggers on the maximum face without a condition (Explode `!`, Compound `!!`, Penetrate `!p`, Explode Sequence `!s{}`/`!i`/`!r`, Wild Die `W`) MUST be rejected on Fate, Extended Fudge, Zero-Bias and Custom Faces dice, whose faces are not [1..N]."
+    },
+    {
+      "id": "4.6#12",
+      "text": "A conditional form such as `4dF!{>0}` is valid."
+    },
+    {
+      "id": "4.6#13",
+      "text": "Every die type MAY take a quantity: `2d%`, `3dF`, `3z6`, `3g6`, `3DD6` and `2d{a,b,c}` are valid."
+    },
+    {
+      "id": "5#1",
+      "text": "Condition expressions are a shared sub-grammar used by Cap, Drop, Reroll, Count, and the conditional forms of Explode, Compound and Penetrate."
+    },
+    {
+      "id": "5#2",
+      "text": "Replace uses a single condition as the left side of each rule (Section 6.4.3)."
+    },
+    {
+      "id": "5.1#1",
+      "text": "A condition is an optional comparison operator followed by a non-negative integer operand."
+    },
+    {
+      "id": "5.1#2",
+      "text": "Negative operands are not part of this version: on a Fate die, match -1 with `<0`, not `=-1`."
+    },
+    {
+      "id": "5.1#3",
+      "text": "| `>N` | Greater than N | `>5` |"
+    },
+    {
+      "id": "5.1#4",
+      "text": "| `<N` | Less than N | `<3` |"
+    },
+    {
+      "id": "5.1#5",
+      "text": "| `>=N` | Greater than or equal to N | `>=7` |"
+    },
+    {
+      "id": "5.1#6",
+      "text": "| `<=N` | Less than or equal to N | `<=2` |"
+    },
+    {
+      "id": "5.1#7",
+      "text": "| `=N` | Exactly equal to N | `=4` |"
+    },
+    {
+      "id": "5.1#8",
+      "text": "| `N` (bare integer) | Modifier-specific (see Section 5.3) | `5` |"
+    },
+    {
+      "id": "5.2#1",
+      "text": "A condition list MAY hold several conditions, separated by commas, within braces:"
+    },
+    {
+      "id": "5.2#2",
+      "text": "{>=7,<3} -- matches values >= 7 or values < 3"
+    },
+    {
+      "id": "5.2#3",
+      "text": "{1,6} -- bare integers, interpretation depends on modifier"
+    },
+    {
+      "id": "5.2#4",
+      "text": "{>=5,<=2} -- matches values >= 5 or values <= 2"
+    },
+    {
+      "id": "5.2#5",
+      "text": "A value matches a list when it matches any condition in it, unless the modifier specifies otherwise (Count deduct mode, Section 6.6.2)."
+    },
+    {
+      "id": "5.2#6",
+      "text": "Conditions that share an operator are no exception: `{>2,>4}` matches every value above 2."
+    },
+    {
+      "id": "5.3#1",
+      "text": "The meaning of a bare integer (no operator) depends on the modifier:"
+    },
+    {
+      "id": "5.3#2",
+      "text": "| **Cap** | Upper bound: no die exceeds N. Equivalent to `>N`. |"
+    },
+    {
+      "id": "5.3#3",
+      "text": "| **Drop** | Exact match: drop dice showing exactly N. Equivalent to `=N`. |"
+    },
+    {
+      "id": "5.3#4",
+      "text": "| **Reroll** | Exact match: reroll dice showing exactly N. Equivalent to `=N`. |"
+    },
+    {
+      "id": "5.3#5",
+      "text": "| **Count** | Exact match: count dice showing exactly N. Equivalent to `=N`. |"
+    },
+    {
+      "id": "5.3#6",
+      "text": "| **Explode**, **Compound**, **Penetrate** (conditional forms) | Exact match: trigger on dice showing exactly N. Equivalent to `=N`. |"
+    },
+    {
+      "id": "6#1",
+      "text": "Conforming implementations MUST execute modifiers as this section specifies."
+    },
+    {
+      "id": "6.1#1",
+      "text": "The execution pipeline sorts modifiers into three stages and runs them in two phases (Section 6.3):"
+    },
+    {
+      "id": "6.1#2",
+      "text": "**Stage 1: Deterministic Value Shaping** (priority 10 to 39)."
+    },
+    {
+      "id": "6.1#3",
+      "text": "Transforms die values in place."
+    },
+    {
+      "id": "6.1#4",
+      "text": "It generates no random numbers and does not change the pool's size."
+    },
+    {
+      "id": "6.1#5",
+      "text": "**Stage 2: Pool Dynamics** (priority 40 to 69)."
+    },
+    {
+      "id": "6.1#6",
+      "text": "Stochastic and deterministic operations on the pool."
+    },
+    {
+      "id": "6.1#7",
+      "text": "A stochastic modifier draws further values from the random source."
+    },
+    {
+      "id": "6.1#8",
+      "text": "**Stage 3: Total Derivation** (priority 80 to 100)."
+    },
+    {
+      "id": "6.1#9",
+      "text": "Operates on the total; the pool is final."
+    },
+    {
+      "id": "6.1#10",
+      "text": "Stages 1 and 2 form the **pool phase** and run as one, in written order; Stage 3 forms the **total phase** and runs after it (Section 6.3)."
+    },
+    {
+      "id": "6.1#11",
+      "text": "A stage names what a modifier may do, not when it runs within its phase."
+    },
+    {
+      "id": "6.2#1",
+      "text": "The pipeline has two output channels:"
+    },
+    {
+      "id": "6.2#2",
+      "text": "**Pool channel:** The pool."
+    },
+    {
+      "id": "6.2#3",
+      "text": "Stage 1 and Stage 2 modifiers write to this channel."
+    },
+    {
+      "id": "6.2#4",
+      "text": "**Total channel:** The scalar total."
+    },
+    {
+      "id": "6.2#5",
+      "text": "Stage 3 modifiers write to this channel."
+    },
+    {
+      "id": "6.2#6",
+      "text": "A single modifier invocation MUST write to exactly one channel."
+    },
+    {
+      "id": "6.2#7",
+      "text": "The total is computed by summing the final pool, then applying each Stage 3 modifier in written order (Section 6.3)."
+    },
+    {
+      "id": "6.3#1",
+      "text": "Implementations MUST apply the modifiers of a die expression in the order the notation writes them, with one exception: every Stage 1 and Stage 2 modifier runs before every Stage 3 modifier."
+    },
+    {
+      "id": "6.3#2",
+      "text": "The pool phase runs first, left to right, then the total phase, Sort included, left to right."
+    },
+    {
+      "id": "6.3#3",
+      "text": "`4d6L!` drops the lowest die and then explodes what is left; `4d6!L` explodes first and then drops the lowest of the expanded pool."
+    },
+    {
+      "id": "6.3#4",
+      "text": "`4d6C{>5}L` caps, then drops; `4d6LC{>5}` drops, then caps."
+    },
+    {
+      "id": "6.3#5",
+      "text": "`2d6+3*2` adds 3 and then doubles: (sum + 3) \\* 2."
+    },
+    {
+      "id": "6.3#6",
+      "text": "`2d6*2+3` doubles and then adds 3."
+    },
+    {
+      "id": "6.3#7",
+      "text": "A modifier written more than once where its repeats merge (Section 6.9) runs once, where it is first written."
+    },
+    {
+      "id": "6.3#8",
+      "text": "An implementation that also takes modifiers as structured options rather than notation SHOULD apply them in the order given, with the same exception."
+    },
+    {
+      "id": "6.3#9",
+      "text": "Priority numbers are labels that place a modifier in its stage; they do not order execution."
+    },
+    {
+      "id": "6.3#10",
+      "text": "Appendix C lists them."
+    },
+    {
+      "id": "6.4.1#1",
+      "text": "Stage 1 modifiers:"
+    },
+    {
+      "id": "6.4.1#2",
+      "text": "MUST NOT invoke a random number generator."
+    },
+    {
+      "id": "6.4.1#3",
+      "text": "MUST be pure functions: given the same pool and options, they produce the same output."
+    },
+    {
+      "id": "6.4.1#4",
+      "text": "MUST NOT change the pool size."
+    },
+    {
+      "id": "6.4.2#1",
+      "text": "`Primitive | Stage 1 | Clamp | Pool channel | Priority 10`"
+    },
+    {
+      "id": "6.4.2#2",
+      "text": "**Notation:** `C{condition-list}`"
+    },
+    {
+      "id": "6.4.2#3",
+      "text": "**Options:** ComparisonOptions"
+    },
+    {
+      "id": "6.4.2#4",
+      "text": "**Effect:** Clamps each die to the bounds its conditions set."
+    },
+    {
+      "id": "6.4.2#5",
+      "text": "Each condition sets one bound, and a die beyond it is set to the operand:"
+    },
+    {
+      "id": "6.4.2#6",
+      "text": "| `>N`, `>=N`, `=N`, bare `N` | Upper bound: a die above N becomes N |"
+    },
+    {
+      "id": "6.4.2#7",
+      "text": "| `<N`, `<=N` | Lower bound: a die below N becomes N |"
+    },
+    {
+      "id": "6.4.2#8",
+      "text": "**Evaluation order:** Upper bounds (`>`, `>=`, `=`, bare) are applied first, then lower bounds (`<`, `<=`)."
+    },
+    {
+      "id": "6.4.2#9",
+      "text": "`4d6C{>5,<2}` on [6, 1, 3, 2] gives [5, 2, 3, 2]."
+    },
+    {
+      "id": "6.4.2#10",
+      "text": "**Pool size:** Unchanged."
+    },
+    {
+      "id": "6.4.2#11",
+      "text": "**Aliases:** None."
+    },
+    {
+      "id": "6.4.3#1",
+      "text": "`Primitive | Stage 1 | Map | Pool channel | Priority 30`"
+    },
+    {
+      "id": "6.4.3#2",
+      "text": "**Notation:** `V{from=to,...}`, where `from` is a non-negative integer or a single `>`, `>=`, `<` or `<=` condition (`V{>4=6}`) and `to` is a non-negative integer"
+    },
+    {
+      "id": "6.4.3#3",
+      "text": "**Options:** ReplaceOptions (from/to value pairs)"
+    },
+    {
+      "id": "6.4.3#4",
+      "text": "**Effect:** Each die whose value matches a `from` value or condition takes the corresponding `to` value."
+    },
+    {
+      "id": "6.4.3#5",
+      "text": "Rules apply in the order written; a later rule can replace a value an earlier rule produced: `3d6V{1=2,2=3}` on [1, 2, 3] gives [3, 3, 3]."
+    },
+    {
+      "id": "6.4.3#6",
+      "text": "**Pool size:** Unchanged."
+    },
+    {
+      "id": "6.4.3#7",
+      "text": "**Aliases:** None."
+    },
+    {
+      "id": "6.5.1#1",
+      "text": "Stage 2 modifiers:"
+    },
+    {
+      "id": "6.5.1#2",
+      "text": "can roll further dice and add their values to the pool."
+    },
+    {
+      "id": "6.5.1#3",
+      "text": "can grow, shrink or preserve the pool size, depending on the modifier."
+    },
+    {
+      "id": "6.5.1#4",
+      "text": "**Order within a modifier:** A Stage 2 modifier takes the dice in pool order and finishes every roll for one die before it moves to the next."
+    },
+    {
+      "id": "6.5.1#5",
+      "text": "`2d6!!` on [6, 6] with compound rolls [6, 2, 3] gives [14, 9], and `3d6R{1}` on [1, 1, 3] with rerolls [1, 4, 5] gives [4, 5, 3]."
+    },
+    {
+      "id": "6.5.1#6",
+      "text": "**Order within the pool:** Dice that a modifier does not remove keep their relative order, and new dice are appended."
+    },
+    {
+      "id": "6.5.1#7",
+      "text": "Where several dice tie for removal by value (Drop, Keep, Wild Die), the one earliest in the pool is removed: `3d6L` on [1, 5, 1] gives [5, 1]."
+    },
+    {
+      "id": "6.5.2#1",
+      "text": "`Primitive | Stage 2 | Substitute | Pool channel | Priority 40`"
+    },
+    {
+      "id": "6.5.2#2",
+      "text": "**Notation:** `R{condition-list}`, `R{condition-list}N`"
+    },
+    {
+      "id": "6.5.2#3",
+      "text": "**Options:** RerollOptions (comparison conditions, optional max count, optional `once` flag)"
+    },
+    {
+      "id": "6.5.2#4",
+      "text": "**Effect:** Rerolls each die that matches the conditions, and rerolls it again while the new value matches, up to the safety limit of Section 9.3."
+    },
+    {
+      "id": "6.5.2#5",
+      "text": "The optional trailing N, a positive integer, limits the number of dice rerolled: dice are taken in pool order, and after N dice have been rerolled the rest are left as rolled."
+    },
+    {
+      "id": "6.5.2#6",
+      "text": "Reroll Once (Section 6.7.3) rerolls each matching die once, and the new value stands."
+    },
+    {
+      "id": "6.5.2#7",
+      "text": "An exact value (bare or `=N`) that is not a face of the die MUST be rejected, even where Cap or Replace could produce it: `1d6R{7}` is an error."
+    },
+    {
+      "id": "6.5.2#8",
+      "text": "**Pool size:** Unchanged."
+    },
+    {
+      "id": "6.5.2#9",
+      "text": "**Aliases:** Reroll Once (Section 6.7.3)."
+    },
+    {
+      "id": "6.5.3#1",
+      "text": "`Primitive | Stage 2 | Substitute | Pool channel | Priority 60`"
+    },
+    {
+      "id": "6.5.3#2",
+      "text": "**Notation:** `U`, `U{N1,N2,...}`"
+    },
+    {
+      "id": "6.5.3#3",
+      "text": "**Options:** `boolean` or UniqueOptions"
+    },
+    {
+      "id": "6.5.3#4",
+      "text": "**Effect:** Rerolls dice until no two share a value."
+    },
+    {
+      "id": "6.5.3#5",
+      "text": "Dice are examined in pool order."
+    },
+    {
+      "id": "6.5.3#6",
+      "text": "A die showing a value that an earlier die already shows is rerolled until it shows a value no earlier die shows."
+    },
+    {
+      "id": "6.5.3#7",
+      "text": "Dice later in the pool are not consulted, so one of them may be rerolled in its turn: `3d6U` on [3, 3, 5] with rerolls [5, 4] gives [3, 5, 4]."
+    },
+    {
+      "id": "6.5.3#8",
+      "text": "If no unique value is found within the safety limit of Section 9.3, the implementation MUST signal an error rather than return a pool with duplicates."
+    },
+    {
+      "id": "6.5.3#9",
+      "text": "`U` applies to all dice."
+    },
+    {
+      "id": "6.5.3#10",
+      "text": "`U{N1,N2,...}` exempts the listed values, which can repeat in the pool: `4d6U{1}` allows several 1s."
+    },
+    {
+      "id": "6.5.3#11",
+      "text": "A die expression whose quantity exceeds the die's number of distinct faces cannot be unique and MUST be rejected, unless an exempt value is one of those faces: `7d6U` is an error and `7d6U{1}` is not."
+    },
+    {
+      "id": "6.5.3#12",
+      "text": "A pool that an explosion grows past that number before Unique runs cannot be unique either, and fails as above."
+    },
+    {
+      "id": "6.5.3#13",
+      "text": "**Pool size:** Unchanged."
+    },
+    {
+      "id": "6.5.3#14",
+      "text": "**Aliases:** None."
+    },
+    {
+      "id": "6.5.4#1",
+      "text": "`Primitive | Stage 2 | Filter | Pool channel | Priority 65`"
+    },
+    {
+      "id": "6.5.4#2",
+      "text": "**Notation:** `L`, `LN`, `H`, `HN`, `D{condition-list}`"
+    },
+    {
+      "id": "6.5.4#3",
+      "text": "**Options:** DropOptions (highest, lowest, and/or comparison conditions)"
+    },
+    {
+      "id": "6.5.4#4",
+      "text": "**Effect:** Removes dice from the pool."
+    },
+    {
+      "id": "6.5.4#5",
+      "text": "`L` drops the lowest die and `LN` the N lowest; `H` drops the highest die and `HN` the N highest."
+    },
+    {
+      "id": "6.5.4#6",
+      "text": "`D{...}` drops the dice that match its conditions."
+    },
+    {
+      "id": "6.5.4#7",
+      "text": "A conditional Drop MUST be written before any positional Drop (`L`, `H`, Keep Middle) in the same die expression: `4d6D{>5}H` is valid, and `4d6HD{>5}` MUST be rejected."
+    },
+    {
+      "id": "6.5.4#8",
+      "text": "A Keep and a conditional Drop run as written, in either order: `4d6K2D{3}` on [1, 2, 3, 4] keeps [3, 4], then drops the 3, giving [4]."
+    },
+    {
+      "id": "6.5.4#9",
+      "text": "Repeated positional drops add up: `4d6LL` drops the two lowest, as does `4d6L2`."
+    },
+    {
+      "id": "6.5.4#10",
+      "text": "`L0` and `H0` drop nothing."
+    },
+    {
+      "id": "6.5.4#11",
+      "text": "The dice that remain keep their pool order (Section 6.5.1): `4d6L` on [6, 1, 3, 2] gives [6, 3, 2]."
+    },
+    {
+      "id": "6.5.4#12",
+      "text": "**Pool size:** Shrinks."
+    },
+    {
+      "id": "6.5.4#13",
+      "text": "**Validation:** The number of dice dropped by position (`L`, `H` and Keep Middle) MUST be less than the die expression's quantity, whatever a roll later adds or removes: `2d6L2` is an error, and so is `1d6!L`."
+    },
+    {
+      "id": "6.5.4#14",
+      "text": "Written after a Keep, they MUST be fewer than the dice it keeps: `2d20K1H` is an error, and `2d20HK1` is not."
+    },
+    {
+      "id": "6.5.4#15",
+      "text": "A conditional drop depends on the roll, so it can empty the pool: `2d6D{>=1}` yields an empty pool with a total of 0."
+    },
+    {
+      "id": "6.5.4#16",
+      "text": "**Aliases:** Keep (Section 6.7.1), Keep Middle (Section 6.7.2)."
+    },
+    {
+      "id": "6.5.5#1",
+      "text": "Keep is an alias of Drop and is defined in Section 6.7.1."
+    },
+    {
+      "id": "6.5.6#1",
+      "text": "`Primitive | Stage 2 | Generate | Pool channel | Priority 50`"
+    },
+    {
+      "id": "6.5.6#2",
+      "text": "**Notation:** `!`"
+    },
+    {
+      "id": "6.5.6#3",
+      "text": "**Options:** `boolean | ComparisonOptions`"
+    },
+    {
+      "id": "6.5.6#4",
+      "text": "**Effect:** Each die showing its maximum value adds one new die to the pool."
+    },
+    {
+      "id": "6.5.6#5",
+      "text": "Explosions chain: a new die that also triggers adds another, until a new die does not trigger or the safety limit of Section 9.1 is reached."
+    },
+    {
+      "id": "6.5.6#6",
+      "text": "`4d6!` on [6, 6, 1, 1] with explosion rolls [6, 2, 3] gives [6, 6, 1, 1, 6, 2, 3]: the first 6 explodes into a 6, which explodes into a 2, and the second 6 explodes into a 3."
+    },
+    {
+      "id": "6.5.6#7",
+      "text": "**Conditional Explode** (`!{condition}`): With a condition, the explosion triggers on values that match it instead of on the maximum, and new dice chain on the same condition."
+    },
+    {
+      "id": "6.5.6#8",
+      "text": "**Pool size:** Grows (one new die per triggered explosion)."
+    },
+    {
+      "id": "6.5.6#9",
+      "text": "**Aliases:** None."
+    },
+    {
+      "id": "6.5.7#1",
+      "text": "`Primitive | Stage 2 | Generate | Pool channel | Priority 53`"
+    },
+    {
+      "id": "6.5.7#2",
+      "text": "**Notation:** `!s{N1,N2,...}`"
+    },
+    {
+      "id": "6.5.7#3",
+      "text": "**Options:** `number[]` (sequence of die sizes)"
+    },
+    {
+      "id": "6.5.7#4",
+      "text": "**Effect:** Each die showing its maximum value starts the sequence: the first listed size is rolled and appended to the pool."
+    },
+    {
+      "id": "6.5.7#5",
+      "text": "If that die also shows its maximum, the next size is rolled, and so on."
+    },
+    {
+      "id": "6.5.7#6",
+      "text": "When the sequence is exhausted, the last size repeats, up to the safety limit of Section 9.1."
+    },
+    {
+      "id": "6.5.7#7",
+      "text": "Every size MUST be a positive integer: `!s{0}` is an error."
+    },
+    {
+      "id": "6.5.7#8",
+      "text": "**Pool size:** Grows."
+    },
+    {
+      "id": "6.5.7#9",
+      "text": "**Aliases:** Inflation (Section 6.7.9), Reduction (Section 6.7.10)."
+    },
+    {
+      "id": "6.5.8#1",
+      "text": "`Primitive | Stage 2 | Accumulate | Pool channel | Priority 51`"
+    },
+    {
+      "id": "6.5.8#2",
+      "text": "**Notation:** `!!`, `!!N`"
+    },
+    {
+      "id": "6.5.8#3",
+      "text": "**Options:** `boolean | number | ComparisonOptions`"
+    },
+    {
+      "id": "6.5.8#4",
+      "text": "**Effect:** Like Explode, but each additional roll is added to the triggering die's value instead of to the pool as a new die."
+    },
+    {
+      "id": "6.5.8#5",
+      "text": "The resulting value can exceed the die's maximum face."
+    },
+    {
+      "id": "6.5.8#6",
+      "text": "Rolls keep being added while the added roll is also a maximum: for bare `!!` and `!!0`, up to the safety limit of Section 9.1; for `!!N`, up to N rolls."
+    },
+    {
+      "id": "6.5.8#7",
+      "text": "`2d6!!` on [6, 1] with compound rolls [6, 6, 2] gives [20, 1]."
+    },
+    {
+      "id": "6.5.8#8",
+      "text": "**Conditional Compound** (`!!{condition}`): With a condition, the compound triggers on values that match it instead of on the maximum, and keeps adding while the added roll matches."
+    },
+    {
+      "id": "6.5.8#9",
+      "text": "A depth and a condition MUST NOT be combined: `!!2{>4}` is an error."
+    },
+    {
+      "id": "6.5.8#10",
+      "text": "**Pool size:** Preserved."
+    },
+    {
+      "id": "6.5.8#11",
+      "text": "**Aliases:** None."
+    },
+    {
+      "id": "6.5.9#1",
+      "text": "`Primitive | Stage 2 | Accumulate | Pool channel | Priority 52`"
+    },
+    {
+      "id": "6.5.9#2",
+      "text": "**Notation:** `!p`, `!pN`"
+    },
+    {
+      "id": "6.5.9#3",
+      "text": "**Options:** `boolean | number | ComparisonOptions`"
+    },
+    {
+      "id": "6.5.9#4",
+      "text": "**Effect:** Like Compound, but 1 is subtracted from each added roll before it is added, so an added 1 contributes nothing."
+    },
+    {
+      "id": "6.5.9#5",
+      "text": "Whether the chain continues is decided by the added roll before the subtraction."
+    },
+    {
+      "id": "6.5.9#6",
+      "text": "Depth follows Compound: bare `!p` and `!p0` continue while the added roll is also a maximum, up to the safety limit of Section 9.1, and `!pN` up to N rolls."
+    },
+    {
+      "id": "6.5.9#7",
+      "text": "`2d6!p` on [6, 1] with penetrate rolls [6, 6, 1] gives [16, 1]."
+    },
+    {
+      "id": "6.5.9#8",
+      "text": "**Conditional Penetrate** (`!p{condition}`): With a condition, the penetrate triggers on values that match it instead of on the maximum, and continues while the added roll matches."
+    },
+    {
+      "id": "6.5.9#9",
+      "text": "A depth and a condition MUST NOT be combined: `!p2{>4}` is an error."
+    },
+    {
+      "id": "6.5.9#10",
+      "text": "**Pool size:** Preserved."
+    },
+    {
+      "id": "6.5.9#11",
+      "text": "**Aliases:** None."
+    },
+    {
+      "id": "6.5.10#1",
+      "text": "`Macro | Stage 2 | Dispatch | Pool channel | Priority 55`"
+    },
+    {
+      "id": "6.5.10#2",
+      "text": "**Notation:** `W`"
+    },
+    {
+      "id": "6.5.10#3",
+      "text": "**Options:** `boolean`"
+    },
+    {
+      "id": "6.5.10#4",
+      "text": "**Effect:** A Drop or Keep could remove the wild die, so Wild Die MUST be written before them (Section 6.9)."
+    },
+    {
+      "id": "6.5.10#5",
+      "text": "Wild Die reads the last die of the pool as it stands where Wild Die is written, and acts on its value:"
+    },
+    {
+      "id": "6.5.10#6",
+      "text": "**Maximum value:** Compound the wild die (Accumulate): its value becomes the accumulated total."
+    },
+    {
+      "id": "6.5.10#7",
+      "text": "Rolls keep being added while the added roll is also a maximum, up to the safety limit of Section 9.1."
+    },
+    {
+      "id": "6.5.10#8",
+      "text": "**Value of 1:** Drop the wild die and the highest remaining die (Filter)."
+    },
+    {
+      "id": "6.5.10#9",
+      "text": "The pool shrinks by 2, or to empty when the wild die is the only die."
+    },
+    {
+      "id": "6.5.10#10",
+      "text": "**Any other value:** No operation."
+    },
+    {
+      "id": "6.5.10#11",
+      "text": "The pool is unchanged."
+    },
+    {
+      "id": "6.5.10#12",
+      "text": "**Pool size:** Varies (preserved on a maximum; on a 1, shrinks by 2, or by 1 when the wild die is the only die; unchanged otherwise)."
+    },
+    {
+      "id": "6.5.10#13",
+      "text": "**Aliases:** None."
+    },
+    {
+      "id": "6.6.1#1",
+      "text": "Stage 3 modifiers:"
+    },
+    {
+      "id": "6.6.1#2",
+      "text": "MUST NOT change the pool."
+    },
+    {
+      "id": "6.6.1#3",
+      "text": "write only the total; they can read the pool, as Count does."
+    },
+    {
+      "id": "6.6.1#4",
+      "text": "run in the total phase, after the pool phase, when the pool is final (Section 6.3)."
+    },
+    {
+      "id": "6.6.1#5",
+      "text": "**Sort:** Sort (Section 6.8.1), a presentation directive, MAY reorder the pool but MUST NOT change its values or the total."
+    },
+    {
+      "id": "6.6.2#1",
+      "text": "`Primitive | Stage 3 | Reinterpret | Total channel | Priority 80`"
+    },
+    {
+      "id": "6.6.2#2",
+      "text": "**Notation:** `#{condition-list}`"
+    },
+    {
+      "id": "6.6.2#3",
+      "text": "**Options:** CountOptions (comparison conditions, optional deduct flag)"
+    },
+    {
+      "id": "6.6.2#4",
+      "text": "**Effect:** The total becomes the number of dice that match the conditions, in place of their sum."
+    },
+    {
+      "id": "6.6.2#5",
+      "text": "Every Scale modifier in the die expression operates on the count, not the sum."
+    },
+    {
+      "id": "6.6.2#6",
+      "text": "**Deduct mode:** When the list holds both an upper condition (`>` or `>=`) and a lower condition (`<` or `<=`), Count is in deduct mode: dice that match an upper condition count as successes, dice that match a lower condition count as failures, and the failures are subtracted from the successes."
+    },
+    {
+      "id": "6.6.2#7",
+      "text": "A die that matches an exact value counts as a success."
+    },
+    {
+      "id": "6.6.2#8",
+      "text": "An exact value with only lower conditions is not deduct mode: `4d6#{6,<=1}` on [6, 6, 1, 3] counts every die that is 6 or at most 1, giving 3."
+    },
+    {
+      "id": "6.6.2#9",
+      "text": "No value can be both a success and a failure: the highest value the lower conditions match MUST be below the lowest value the upper conditions and exact values match."
+    },
+    {
+      "id": "6.6.2#10",
+      "text": "`S{7,7}`, `#{>=7,<=7}`, `#{>=3,<8}` and `#{=2,>=9,<=2}` are errors; `#{>7,<8}` is not, since no integer is both above 7 and below 8."
+    },
+    {
+      "id": "6.6.2#11",
+      "text": "**Pool size:** N/A (Total channel)."
+    },
+    {
+      "id": "6.6.2#12",
+      "text": "**Aliases:** Count Successes (Section 6.7.7), Count Failures (Section 6.7.8)."
+    },
+    {
+      "id": "6.6.3#1",
+      "text": "`Primitive | Stage 3 | Scale | Total channel | Priority 85`"
+    },
+    {
+      "id": "6.6.3#2",
+      "text": "**Notation:** `*N`"
+    },
+    {
+      "id": "6.6.3#3",
+      "text": "**Options:** `number`"
+    },
+    {
+      "id": "6.6.3#4",
+      "text": "**Effect:** Multiplies the current total by N."
+    },
+    {
+      "id": "6.6.3#5",
+      "text": "**Pool size:** N/A (Total channel)."
+    },
+    {
+      "id": "6.6.3#6",
+      "text": "**Aliases:** Multiply Total (Section 6.7.6)."
+    },
+    {
+      "id": "6.6.4#1",
+      "text": "`Primitive | Stage 3 | Scale | Total channel | Priority 90`"
+    },
+    {
+      "id": "6.6.4#2",
+      "text": "**Notation:** `+N`"
+    },
+    {
+      "id": "6.6.4#3",
+      "text": "**Options:** `number`"
+    },
+    {
+      "id": "6.6.4#4",
+      "text": "**Effect:** Adds N to the current total."
+    },
+    {
+      "id": "6.6.4#5",
+      "text": "**Pool size:** N/A (Total channel)."
+    },
+    {
+      "id": "6.6.4#6",
+      "text": "**Aliases:** Minus (Section 6.7.4), Margin of Success (Section 6.7.5)."
+    },
+    {
+      "id": "6.6.5#1",
+      "text": "`Primitive | Stage 3 | Scale | Total channel | Priority 93`"
+    },
+    {
+      "id": "6.6.5#2",
+      "text": "**Notation:** `//N`"
+    },
+    {
+      "id": "6.6.5#3",
+      "text": "**Options:** `number`"
+    },
+    {
+      "id": "6.6.5#4",
+      "text": "**Effect:** Divides the current total by N using truncating integer division (round toward zero): `1d6-7//2` on [1] is -3, not -4."
+    },
+    {
+      "id": "6.6.5#5",
+      "text": "N MUST be a positive integer; `//0` is an error."
+    },
+    {
+      "id": "6.6.5#6",
+      "text": "**Pool size:** N/A (Total channel)."
+    },
+    {
+      "id": "6.6.5#7",
+      "text": "**Aliases:** None."
+    },
+    {
+      "id": "6.6.6#1",
+      "text": "`Primitive | Stage 3 | Scale | Total channel | Priority 94`"
+    },
+    {
+      "id": "6.6.6#2",
+      "text": "**Notation:** `%N`"
+    },
+    {
+      "id": "6.6.6#3",
+      "text": "**Options:** `number`"
+    },
+    {
+      "id": "6.6.6#4",
+      "text": "**Effect:** Replaces the current total with the remainder of truncating division by N, which takes the sign of the total: `1d6-8%3` on [1] is -1."
+    },
+    {
+      "id": "6.6.6#5",
+      "text": "N MUST be a positive integer; `%0` is an error."
+    },
+    {
+      "id": "6.6.6#6",
+      "text": "**Pool size:** N/A (Total channel)."
+    },
+    {
+      "id": "6.6.6#7",
+      "text": "**Aliases:** None."
+    },
+    {
+      "id": "6.7#1",
+      "text": "Each alias de-aliases to a primitive."
+    },
+    {
+      "id": "6.7#2",
+      "text": "A valid notation that uses an alias MUST roll exactly as its de-aliased form does."
+    },
+    {
+      "id": "6.7#3",
+      "text": "Where an alias may be written can differ from its primitive: Margin of Success may come before other modifiers while Minus may not, and Multiply Total and Multiply each count as a modifier of their own (Section 6.9)."
+    },
+    {
+      "id": "6.7.1#1",
+      "text": "**Notation:** `K`, `KN`, `KH`, `KHN`, `kl`, `klN`"
+    },
+    {
+      "id": "6.7.1#2",
+      "text": "**De-aliases to:** Drop (inverse)."
+    },
+    {
+      "id": "6.7.1#3",
+      "text": "`KH` is Keep highest written out, as Foundry VTT and other tools write it: `KHN` is `KN`, never Keep followed by Drop highest."
+    },
+    {
+      "id": "6.7.1#4",
+      "text": "Where Q is the number of dice in the pool when the Keep runs, keeping the highest N dice (`KN`) is dropping the lowest Q - N (`L(Q-N)`), and keeping the lowest N (`klN`) is dropping the highest Q - N (`H(Q-N)`)."
+    },
+    {
+      "id": "6.7.1#5",
+      "text": "`4d6!K3` on [6, 1, 2, 3] with an explosion roll of 4 has five dice when the Keep runs, and keeps [6, 3, 4]."
+    },
+    {
+      "id": "6.7.1#6",
+      "text": "When N is omitted, it defaults to 1."
+    },
+    {
+      "id": "6.7.1#7",
+      "text": "**Validation:** N MUST be at least 1 and at most the die expression's quantity: `4d6K0` and `2d6K3` are errors."
+    },
+    {
+      "id": "6.7.1#8",
+      "text": "Keep highest and Keep lowest MUST NOT be combined (Section 6.9)."
+    },
+    {
+      "id": "6.7.1#9",
+      "text": "**Inherits:** Stage 2 | Filter | Pool channel."
+    },
+    {
+      "id": "6.7.1#10",
+      "text": "**Priority label:** 66."
+    },
+    {
+      "id": "6.7.2#1",
+      "text": "**Notation:** `KM`, `KMN`"
+    },
+    {
+      "id": "6.7.2#2",
+      "text": "**De-aliases to:** Drop lowest N and Drop highest N (N defaults to 1)."
+    },
+    {
+      "id": "6.7.2#3",
+      "text": "Removes the N lowest and the N highest dice from the pool, keeping the middle values."
+    },
+    {
+      "id": "6.7.2#4",
+      "text": "It adds to any other positional Drop: `5d6KML` drops the lowest two and the highest one."
+    },
+    {
+      "id": "6.7.2#5",
+      "text": "**Inherits:** Stage 2 | Filter | Pool channel | Priority 65 (it is a Drop)."
+    },
+    {
+      "id": "6.7.3#1",
+      "text": "**Notation:** `ro{condition-list}`"
+    },
+    {
+      "id": "6.7.3#2",
+      "text": "**De-aliases to:** Reroll in its once form (Section 6.5.2): each matching die is rerolled once."
+    },
+    {
+      "id": "6.7.3#3",
+      "text": "Reroll Once takes no count: `4d6ro{1}2` is an error."
+    },
+    {
+      "id": "6.7.3#4",
+      "text": "Every die that matches is rerolled one time, and the new result stands even if it matches again: `4d6ro{1}` on [1, 1, 3, 4] with rerolls [1, 2] gives [1, 2, 3, 4]."
+    },
+    {
+      "id": "6.7.3#5",
+      "text": "**Inherits:** Stage 2 | Substitute | Pool channel | Priority 40."
+    },
+    {
+      "id": "6.7.4#1",
+      "text": "**Notation:** `-N`"
+    },
+    {
+      "id": "6.7.4#2",
+      "text": "**De-aliases to:** Plus with negated operand."
+    },
+    {
+      "id": "6.7.4#3",
+      "text": "`-N` is equivalent to `+(-N)`."
+    },
+    {
+      "id": "6.7.4#4",
+      "text": "**Inherits:** Stage 3 | Scale | Total channel."
+    },
+    {
+      "id": "6.7.4#5",
+      "text": "**Priority label:** 91."
+    },
+    {
+      "id": "6.7.5#1",
+      "text": "**Notation:** `ms{N}`"
+    },
+    {
+      "id": "6.7.5#2",
+      "text": "**De-aliases to:** `-N`, and so `+(-N)`."
+    },
+    {
+      "id": "6.7.5#3",
+      "text": "Subtracts a target number from the total, giving how far above or below the target the roll landed."
+    },
+    {
+      "id": "6.7.5#4",
+      "text": "**Inherits:** Stage 3 | Scale | Total channel."
+    },
+    {
+      "id": "6.7.5#5",
+      "text": "**Priority label:** 91."
+    },
+    {
+      "id": "6.7.6#1",
+      "text": "**Notation:** `**N`"
+    },
+    {
+      "id": "6.7.6#2",
+      "text": "**De-aliases to:** Multiply."
+    },
+    {
+      "id": "6.7.6#3",
+      "text": "Multiply Total runs where it is written, like Multiply: `2d6+3**2` and `2d6+3*2` are the same roll."
+    },
+    {
+      "id": "6.7.6#4",
+      "text": "It is a separate modifier for the rules of Section 6.9, so one die expression MAY hold one Multiply and one Multiply Total: `2d6*2+3**2` is ((sum \\* 2) + 3) \\* 2."
+    },
+    {
+      "id": "6.7.6#5",
+      "text": "**Inherits:** Stage 3 | Scale | Total channel."
+    },
+    {
+      "id": "6.7.6#6",
+      "text": "**Priority label:** 100."
+    },
+    {
+      "id": "6.7.7#1",
+      "text": "**Notation:** `S{N}`, `S{N,B}`"
+    },
+    {
+      "id": "6.7.7#2",
+      "text": "**De-aliases to:** `#{>=N}`."
+    },
+    {
+      "id": "6.7.7#3",
+      "text": "`S{N,B}` de-aliases to `#{>=N,<=B}`, which counts in deduct mode (Section 6.6.2)."
+    },
+    {
+      "id": "6.7.7#4",
+      "text": "Counts the dice at or above threshold N, as dice pool games such as World of Darkness do."
+    },
+    {
+      "id": "6.7.7#5",
+      "text": "**Inherits:** Stage 3 | Reinterpret | Total channel | Priority 80."
+    },
+    {
+      "id": "6.7.8#1",
+      "text": "**Notation:** `F{N}`"
+    },
+    {
+      "id": "6.7.8#2",
+      "text": "**De-aliases to:** `#{<=N}`."
+    },
+    {
+      "id": "6.7.8#3",
+      "text": "Counts the dice at or below threshold N."
+    },
+    {
+      "id": "6.7.8#4",
+      "text": "**Inherits:** Stage 3 | Reinterpret | Total channel | Priority 80."
+    },
+    {
+      "id": "6.7.9#1",
+      "text": "**Notation:** `!i`"
+    },
+    {
+      "id": "6.7.9#2",
+      "text": "**De-aliases to:** Explode Sequence over the standard die set {4, 6, 8, 10, 12, 20, 100}, keeping only the sizes larger than the die's own, in ascending order."
+    },
+    {
+      "id": "6.7.9#3",
+      "text": "On a d6, `!i` is `!s{8,10,12,20,100}`; on a d20 it is `!s{100}`; on a d100 there is no larger size and `!i` does nothing."
+    },
+    {
+      "id": "6.7.9#4",
+      "text": "**Inherits:** Stage 2 | Generate | Pool channel | Priority 53."
+    },
+    {
+      "id": "6.7.10#1",
+      "text": "**Notation:** `!r`"
+    },
+    {
+      "id": "6.7.10#2",
+      "text": "**De-aliases to:** Explode Sequence over the standard die set, keeping only the sizes smaller than the die's own, in descending order."
+    },
+    {
+      "id": "6.7.10#3",
+      "text": "On a d20, `!r` is `!s{12,10,8,6,4}`; on a d6 it is `!s{4}`; on a d4 there is no smaller size and `!r` does nothing."
+    },
+    {
+      "id": "6.7.10#4",
+      "text": "Reduction takes no condition block."
+    },
+    {
+      "id": "6.7.10#5",
+      "text": "`!r` followed by `{` or `o{` is Explode then Reroll (Section 8.3)."
+    },
+    {
+      "id": "6.7.10#6",
+      "text": "**Inherits:** Stage 2 | Generate | Pool channel | Priority 53."
+    },
+    {
+      "id": "6.8#1",
+      "text": "Sort, annotations and repeat are written like modifiers but are not modifiers."
+    },
+    {
+      "id": "6.8.1#1",
+      "text": "**Classification:** Presentation Directive"
+    },
+    {
+      "id": "6.8.1#2",
+      "text": "**Notation:** `sa` (ascending), `sd` (descending)"
+    },
+    {
+      "id": "6.8.1#3",
+      "text": "**Priority:** 95"
+    },
+    {
+      "id": "6.8.1#4",
+      "text": "**Effect:** Reorders the pool for display."
+    },
+    {
+      "id": "6.8.1#5",
+      "text": "It runs with the Stage 3 modifiers, after the pool is final, and does not change the total or the values in the pool."
+    },
+    {
+      "id": "6.8.2#1",
+      "text": "**Classification:** Notation Metadata"
+    },
+    {
+      "id": "6.8.2#2",
+      "text": "**Notation:** `[text]`"
+    },
+    {
+      "id": "6.8.2#3",
+      "text": "**Priority:** None (no pipeline participation)"
+    },
+    {
+      "id": "6.8.2#4",
+      "text": "**Effect:** Attaches a label to a die expression."
+    },
+    {
+      "id": "6.8.2#5",
+      "text": "Annotations do not affect the pool or the total; they are kept for display and logging."
+    },
+    {
+      "id": "6.8.2#6",
+      "text": "A die expression takes at most one annotation, after its die core or any of its modifiers: `2d6+3[fire]` and `2d6[fire]+3` are equivalent, and `2d6[a][b]` MUST be rejected."
+    },
+    {
+      "id": "6.8.2#7",
+      "text": "Annotation text is one or more of the characters Section 8 allows in it."
+    },
+    {
+      "id": "6.8.2#8",
+      "text": "Annotation text carries no language tag; RDN provides no way to identify its language or direction."
+    },
+    {
+      "id": "6.8.2#9",
+      "text": "Examples: `2d6+3[fire]`, `1d8[healing]`, `1d20+5+2d6[fire]`."
+    },
+    {
+      "id": "6.8.3#1",
+      "text": "**Classification:** Parser Directive"
+    },
+    {
+      "id": "6.8.3#2",
+      "text": "**Notation:** `xN`"
+    },
+    {
+      "id": "6.8.3#3",
+      "text": "**Priority:** None (pre-pipeline expansion)"
+    },
+    {
+      "id": "6.8.3#4",
+      "text": "**Effect:** Evaluates the whole notation string N times, independently."
+    },
+    {
+      "id": "6.8.3#5",
+      "text": "`4d6Lx6` is six rolls of `4d6L`; `1d20+2d6x3` repeats both die expressions three times."
+    },
+    {
+      "id": "6.8.3#6",
+      "text": "Repeat is resolved at parse time, before the pipeline runs."
+    },
+    {
+      "id": "6.8.3#7",
+      "text": "Each evaluation has its own pools, modifiers and total."
+    },
+    {
+      "id": "6.8.3#8",
+      "text": "Repeat MUST come last, after every die expression, modifier and annotation."
+    },
+    {
+      "id": "6.8.3#9",
+      "text": "An `xN` with anything but further repeats after it is not a repeat (Section 8.8): `2d6x2+3` is Foundry's explode on 2, and `4d6Lx6[stats]` MUST be rejected."
+    },
+    {
+      "id": "6.8.3#10",
+      "text": "Consecutive repeats multiply: `4d6x2x3` is six evaluations."
+    },
+    {
+      "id": "6.8.3#11",
+      "text": "N MUST be a positive integer."
+    },
+    {
+      "id": "6.8.3#12",
+      "text": "The result of a repeated notation is its N results, in order."
+    },
+    {
+      "id": "6.8.3#13",
+      "text": "This version defines no combined total for them; an implementation that also reports one (the reference implementation reports their sum) does so outside this specification."
+    },
+    {
+      "id": "6.9#1",
+      "text": "These rules constrain the modifiers of one die expression."
+    },
+    {
+      "id": "6.9#2",
+      "text": "Pairs of modifiers that no rule below names run as written (Section 6.3)."
+    },
+    {
+      "id": "6.9#3",
+      "text": "**Arithmetic last:** The Scale modifiers other than Margin of Success (Plus, Minus, Multiply, Integer Divide, Modulo, Multiply Total) are arithmetic, and a die expression MUST write them after every other modifier."
+    },
+    {
+      "id": "6.9#4",
+      "text": "Implementations MUST reject a modifier that is not arithmetic written after one that is: `4d6+2L`, `4d6*2!`, `4d6+1sa` and `5d10+2S{7}` are errors."
+    },
+    {
+      "id": "6.9#5",
+      "text": "Margin of Success is not arithmetic: it MAY come anywhere among the other modifiers, but not after arithmetic: `4d6ms{10}L` and `4d6ms10kh3` are valid, and `4d6+2ms{3}` is an error."
+    },
+    {
+      "id": "6.9#6",
+      "text": "A repeat (Section 6.8.3), an annotation (Section 6.8.2) and a further die expression MAY follow arithmetic, but Sort (Section 6.8.1) MUST NOT: `4d6L+2x6`, `2d6+3[fire]` and `1d20+2d6L` are valid."
+    },
+    {
+      "id": "6.9#7",
+      "text": "**Count + Scale:** Count replaces the total with a number of dice, so a Margin of Success written before a Count would be lost, and implementations MUST reject it: `4d6ms{5}#{>3}` is an error."
+    },
+    {
+      "id": "6.9#8",
+      "text": "Arithmetic and Margin of Success written after a Count operate on the count: `5d10S{7}+2` counts successes >= 7, then adds 2 to that count."
+    },
+    {
+      "id": "6.9#9",
+      "text": "**Count + Count:** A die expression MUST NOT contain more than one Count-family modifier (`#{}`, `S{}`, `F{}`); implementations MUST reject it (Appendix F, P5)."
+    },
+    {
+      "id": "6.9#10",
+      "text": "Each die expression of a notation is checked on its own: `2d6S{3}+2d6S{3}` is valid."
+    },
+    {
+      "id": "6.9#11",
+      "text": "**Wild Die + Filter:** Wild Die reads the last die of the pool, which a Drop or Keep could remove, so Wild Die MUST NOT be written after either in the same die expression: `5d6LW` is an error, and `5d6WL` is valid."
+    },
+    {
+      "id": "6.9#12",
+      "text": "**Keep + Keep:** Keep highest and Keep lowest name two different sets of dice to keep, so a die expression MUST NOT hold both: `4d6K2kl` MUST be rejected."
+    },
+    {
+      "id": "6.9#13",
+      "text": "**Explosion + Explosion:** Explode, Compound, Penetrate and Explode Sequence do not consume their trigger."
+    },
+    {
+      "id": "6.9#14",
+      "text": "A die that still shows a triggering value when a later one runs triggers it as well: `2d6!L!!` on [6, 1] with further rolls [3, 4] explodes the 6 into a 3, drops the 1, and then compounds the 6, giving [10, 3]."
+    },
+    {
+      "id": "6.9#15",
+      "text": "**Repeated modifiers:** Within one die expression, a modifier that sets a single value MUST appear at most once."
+    },
+    {
+      "id": "6.9#16",
+      "text": "Writing it twice (`2d6*2*3`, `4d6V{1=6}V{2=6}`, `4d6sasd`, `4d6!i!r`) MUST be rejected rather than resolved by keeping one occurrence."
+    },
+    {
+      "id": "6.9#17",
+      "text": "The forms whose repeats add up MAY repeat: Plus, Minus, Margin of Success, and positional Drop (`L`, `H`); a Keep or Keep Middle adds to them (`4d6K3L` on [1, 2, 3, 4] gives [3, 4])."
+    },
+    {
+      "id": "6.9#18",
+      "text": "A conditional Drop, a Keep and a Keep Middle MUST NOT be written twice: `4d6D{1}D{2}`, `4d6K3K2` and `4d6KMKM` MUST be rejected; write `4d6D{1,2}`."
+    },
+    {
+      "id": "6.9#19",
+      "text": "A flag with no operand (`!`, `!!`, `!p`, `!i`, `!r`, `W`, `U`, `sa`, `sd`) MAY be written twice to the same effect: `4d6UU` is `4d6U`."
+    },
+    {
+      "id": "6.9#20",
+      "text": "**Split repeats:** Repeats merge and run once, where the modifier is first written (Section 6.3)."
+    },
+    {
+      "id": "6.9#21",
+      "text": "So a modifier's repeats MUST NOT have a different modifier of the same phase between them, and implementations MUST reject such notation: `4d6!L!`, `4d6L!L` and `2d6+1*2+3` are errors, because running them in written order would differ from running them merged."
+    },
+    {
+      "id": "6.9#22",
+      "text": "Plus, Minus and Margin of Success commute, so one MAY come between another's repeats: `2d6+1-2+3` adds 4 and subtracts 2."
+    },
+    {
+      "id": "8#1",
+      "text": "This section defines the lexical rules of the notation; Appendix F gives its grammar."
+    },
+    {
+      "id": "8#2",
+      "text": "[RDN-GUIDE] is a practical guide with interactive examples."
+    },
+    {
+      "id": "8#3",
+      "text": "**Character encoding.** RDN notation strings are sequences of Unicode scalar values [UNICODE]."
+    },
+    {
+      "id": "8#4",
+      "text": "Where a notation string is carried as octets and the carrying format names no encoding, it MUST be encoded as UTF-8 [RFC3629]."
+    },
+    {
+      "id": "8#5",
+      "text": "An implementation that decodes octets MUST reject ill-formed UTF-8 rather than repair or replace it, and an implementation whose strings can hold a code unit sequence that is not a scalar value, such as an unpaired UTF-16 surrogate, MUST reject a notation string that holds one."
+    },
+    {
+      "id": "8#6",
+      "text": "**Characters.** All syntactic tokens (`d`, `L`, `H`, `K`, `C`, `R`, `V` and the rest) are drawn from ASCII; a character outside them anywhere but annotation or face text matches no token and is rejected (Section 8.3)."
+    },
+    {
+      "id": "8#7",
+      "text": "Annotation text (`[text]`) and Custom Faces labels (`d{face1,face2}`) are drawn from the Unicode Assignables subset of [RFC9839], less tab, line feed and carriage return, and less U+2028 LINE SEPARATOR and U+2029 PARAGRAPH SEPARATOR."
+    },
+    {
+      "id": "8#8",
+      "text": "So annotation and face text MUST NOT contain a control character (U+0000 to U+001F, U+007F to U+009F), a line or paragraph separator, a surrogate or a noncharacter (U+FDD0 to U+FDEF, and the last two code points of every plane, such as U+FFFE and U+FFFF), and notation in which either does MUST be rejected."
+    },
+    {
+      "id": "8#9",
+      "text": "The space (U+0020) is the one whitespace character either may hold."
+    },
+    {
+      "id": "8#10",
+      "text": "Annotation text MUST NOT contain `]`, and a face MUST NOT contain `,` or `}`."
+    },
+    {
+      "id": "8#11",
+      "text": "Annotation and face text are untrusted data wherever they are displayed (Section 13)."
+    },
+    {
+      "id": "8.1#1",
+      "text": "Implementations MUST treat uppercase and lowercase notation identically: `2d8`, `2D8`, `2d8l` and `2D8L` are equivalent."
+    },
+    {
+      "id": "8.1#2",
+      "text": "Case-insensitivity covers the ASCII letters only, and implementations MUST NOT apply Unicode case mapping to notation outside annotation and face text."
+    },
+    {
+      "id": "8.1#3",
+      "text": "Face labels and annotation text are content, not notation, and keep their case."
+    },
+    {
+      "id": "8.2#1",
+      "text": "Whitespace is the space (U+0020), tab (U+0009), carriage return (U+000D) and line feed (U+000A) characters."
+    },
+    {
+      "id": "8.2#2",
+      "text": "RDN notation strings MUST NOT contain whitespace between tokens: `4d6L` is valid, and `4 d6 L` and `4d6 L` MUST be rejected."
+    },
+    {
+      "id": "8.2#3",
+      "text": "Leading and trailing whitespace MUST be ignored."
+    },
+    {
+      "id": "8.2#4",
+      "text": "No other character is whitespace: U+00A0 NO-BREAK SPACE, U+FEFF ZERO WIDTH NO-BREAK SPACE and the other Unicode space characters are not trimmed, so `\\uFEFF2d6` and `4d6L\\u00A0` (written with JSON escapes) MUST be rejected."
+    },
+    {
+      "id": "8.2#5",
+      "text": "A space within annotation text (`[fire damage]`) is part of the text; spaces around a custom face (`d{fire, ice}`) are trimmed, and a space inside one is kept."
+    },
+    {
+      "id": "8.2#6",
+      "text": "Tab, carriage return and line feed MUST NOT appear inside annotation or face text, including around a face (Section 8)."
+    },
+    {
+      "id": "8.3#1",
+      "text": "RDN notation is parsed left to right."
+    },
+    {
+      "id": "8.3#2",
+      "text": "After the die core (`NdS` or another die type) is consumed, the remaining suffix is matched against modifier patterns by longest match, and a match once made is committed: `!!` is Compound, never two Explodes, and `**` is Multiply Total, never two Multiplies."
+    },
+    {
+      "id": "8.3#3",
+      "text": "The rules below, Section 8.9 and Appendix F settle every other overlap."
+    },
+    {
+      "id": "8.3#4",
+      "text": "Implementations MUST reject notation that contains characters matching no die core, modifier, annotation or repeat."
+    },
+    {
+      "id": "8.3#5",
+      "text": "Implementations MUST NOT silently discard unrecognized characters, nor a recognized token whose meaning another token overrides (Section 6.9, Repeated modifiers)."
+    },
+    {
+      "id": "8.3#6",
+      "text": "**Disambiguation rules:**"
+    },
+    {
+      "id": "8.3#7",
+      "text": "`S` followed by `{` is Count Successes, not Sort"
+    },
+    {
+      "id": "8.3#8",
+      "text": "`S` followed by `a` or `d` is Sort; `sf` is Foundry's subtract-failures and MUST be rejected (Section 8.9)"
+    },
+    {
+      "id": "8.3#9",
+      "text": "`d{...}` or `D{...}` at the die-core position (the start of a die expression) is Custom Faces."
+    },
+    {
+      "id": "8.3#10",
+      "text": "`D{...}` after a die core is conditional Drop."
+    },
+    {
+      "id": "8.3#11",
+      "text": "Token identity is case-insensitive; position resolves the ambiguity."
+    },
+    {
+      "id": "8.3#12",
+      "text": "`!!` is Compound; `!` alone is Explode; `!p` is Penetrate; `!s{...}` is Explode Sequence; `!i` is Inflation; `!r` is Reduction"
+    },
+    {
+      "id": "8.3#13",
+      "text": "The choice among the `!` forms is committed: once a longer form matches, the parser does not go back and read a bare `!`."
+    },
+    {
+      "id": "8.3#14",
+      "text": "`4d6!!!` is Compound then Explode, and `4d6!sa` is Explode then Sort."
+    },
+    {
+      "id": "8.3#15",
+      "text": "`4d6!!p` is Compound followed by a stray `p` and MUST be rejected, never Explode then Penetrate; write `4d6!p!`."
+    },
+    {
+      "id": "8.3#16",
+      "text": "`!!` directly before `s{` MUST be rejected, because it reads both as Compound then Count Successes and as Explode then Explode Sequence; to compound and count, write the count first: `4d6S{3}!!`"
+    },
+    {
+      "id": "8.3#17",
+      "text": "Where one token is a prefix of another, the longer is taken: `KL`, `KM` and `KH` are Keep lowest, Keep Middle and Keep highest, never `K` followed by `L`, by `ms{...}` or by `H`, and `4d6dl` is Drop lowest 1, never `d` then `L`"
+    },
+    {
+      "id": "8.3#18",
+      "text": "`!R{...}` or `!ro{...}` is Explode followed by Reroll (or Reroll Once), not Reduction: Reduction takes no condition block"
+    },
+    {
+      "id": "8.3#19",
+      "text": "`!RR{...}` is Reduction (`!R`) followed by Reroll (`R{...}`)"
+    },
+    {
+      "id": "8.3#20",
+      "text": "`**` is Multiply Total; `*` is Multiply"
+    },
+    {
+      "id": "8.3#21",
+      "text": "`//` is Integer Divide"
+    },
+    {
+      "id": "8.3#22",
+      "text": "`+` or `-` followed by a die core (`+2d6`, `-d4`, `+4dF`, `+d%`) starts another die expression (Section 8.7); followed by digits alone it is arithmetic Plus or Minus"
+    },
+    {
+      "id": "8.4#1",
+      "text": "The die core has the form `NdS`, where:"
+    },
+    {
+      "id": "8.4#2",
+      "text": "`N` is the quantity of dice (positive integer, default 1 if omitted)"
+    },
+    {
+      "id": "8.4#3",
+      "text": "`d` is the die separator (literal character)"
+    },
+    {
+      "id": "8.4#4",
+      "text": "`S` is the number of sides (positive integer)"
+    },
+    {
+      "id": "8.4#5",
+      "text": "Special die types replace the `dS` portion: `d%`, `dF`, `dF.1`, `dF.2`, `d{...}`, `zN`, `gN`, `DDN`."
+    },
+    {
+      "id": "8.4#6",
+      "text": "A quantity, a number of sides, a die size and a Reroll or Keep count are positive integers written without a leading zero (`04d6` and `d06` are errors)."
+    },
+    {
+      "id": "8.4#7",
+      "text": "Other operands MAY have leading zeros (`4d6L02` is `4d6L2`)."
+    },
+    {
+      "id": "8.5#1",
+      "text": "Modifiers follow the die core as suffixes."
+    },
+    {
+      "id": "8.5#2",
+      "text": "They are written left to right and run in that order, the pool phase before the total phase (Section 6.3)."
+    },
+    {
+      "id": "8.5#3",
+      "text": "4d6L!+2 -- Drop lowest, explode, add 2"
+    },
+    {
+      "id": "8.5#4",
+      "text": "-- Execution: Drop -> Explode -> Plus"
+    },
+    {
+      "id": "8.5#5",
+      "text": "4d6!L+2 -- The same modifiers, explode first"
+    },
+    {
+      "id": "8.5#6",
+      "text": "-- Execution: Explode -> Drop -> Plus"
+    },
+    {
+      "id": "8.5#7",
+      "text": "4d6+2!L -- Error: arithmetic comes last (Section 6.9)"
+    },
+    {
+      "id": "8.6#1",
+      "text": "Annotations are enclosed in square brackets and placed as Section 6.8.2 states, before any repeat."
+    },
+    {
+      "id": "8.6#2",
+      "text": "The text between the brackets is one or more characters that Section 8 allows: an annotation that holds a control character or a line break, such as `2d6[a\\nb]` written with JSON escapes, MUST be rejected."
+    },
+    {
+      "id": "8.6#3",
+      "text": "2d6+3[fire damage]"
+    },
+    {
+      "id": "8.6#4",
+      "text": "2d6[fire damage]+3"
+    },
+    {
+      "id": "8.6#5",
+      "text": "1d8[healing]"
+    },
+    {
+      "id": "8.6#6",
+      "text": "4d6L[strength]x6"
+    },
+    {
+      "id": "8.7#1",
+      "text": "A sign joins each further die expression to the notation: `+` adds it and `-` subtracts it."
+    },
+    {
+      "id": "8.7#2",
+      "text": "`1d20+5+2d6` rolls 1d20, adds 5, and adds the result of 2d6."
+    },
+    {
+      "id": "8.7#3",
+      "text": "The first die expression MAY carry a sign (`-1d6`)."
+    },
+    {
+      "id": "8.7#4",
+      "text": "Each die expression has its own pool and modifiers, and a modifier binds to the die expression before it: in `1d20+5+2d6L` the `+5` belongs to the d20 and the `L` to the 2d6."
+    },
+    {
+      "id": "8.7#5",
+      "text": "Any die type may start a die expression: `1d20+4dF`, `2d6-g6`."
+    },
+    {
+      "id": "8.7#6",
+      "text": "The notation's total is the signed sum of the die expressions' totals."
+    },
+    {
+      "id": "8.7#7",
+      "text": "Because a modifier binds to the die expression before it, `1d20-1d6+3` on [10] and [1] is 10 - (1 + 3) = 6, and a leading sign covers its die expression's modifiers: `-1d6+2` on [4] is -6."
+    },
+    {
+      "id": "8.7#8",
+      "text": "A Custom Faces die with string faces has no total, so a notation in which it shares the string with another die expression or a repeat MUST be rejected."
+    },
+    {
+      "id": "8.7#9",
+      "text": "Comma-separated notation (e.g., `1d20+5, 2d6`) is not part of the RDN grammar."
+    },
+    {
+      "id": "8.7#10",
+      "text": "Implementations that accept multiple independent roll expressions SHOULD provide a separate API mechanism (e.g., variadic arguments, array input) rather than overloading the notation string."
+    },
+    {
+      "id": "8.8#1",
+      "text": "The repeat operator `xN` is defined in Section 6.8.3:"
+    },
+    {
+      "id": "8.8#2",
+      "text": "4d6Lx6 -- Six independent rolls of 4d6-drop-lowest"
+    },
+    {
+      "id": "8.8#3",
+      "text": "An `xN` is a repeat only when nothing but further repeats follows it."
+    },
+    {
+      "id": "8.8#4",
+      "text": "An `xN` with a modifier or die expression after it is Foundry's explode on N (Section 8.9), so `5d10x10cs>=8` explodes on 10."
+    },
+    {
+      "id": "8.8#5",
+      "text": "An `xN` followed only by an annotation (`4d6Lx6[stats]`) is a misplaced repeat and MUST be rejected."
+    },
+    {
+      "id": "8.9#1",
+      "text": "Foundry Virtual Tabletop [FOUNDRYVTT] [FOUNDRYVTT-MODIFIERS] writes many RDN modifiers its own way: letters for symbols, conditions without braces, and targets taken from the die."
+    },
+    {
+      "id": "8.9#2",
+      "text": "RDN accepts those spellings for the modifiers whose behavior it shares, so a roll copied from Foundry reads as it does there."
+    },
+    {
+      "id": "8.9#3",
+      "text": "Each spelling is an alias: it MUST behave exactly as the RDN form it stands for in Table 8.9, and an implementation that renders notation SHOULD render the RDN form."
+    },
+    {
+      "id": "8.9#4",
+      "text": "Foundry's `kh` and `khN` need no entry: notation is case-insensitive (Section 8.1), so they are `KH` and `KHN` (Section 6.7.1)."
+    },
+    {
+      "id": "8.9#5",
+      "text": "In the table, `c` is an optional condition with no braces, an operator from Section 5.1 and a number (`<3`, `>=8`, `10`); a number alone means equal to it."
+    },
+    {
+      "id": "8.9#6",
+      "text": "`S` is the die's sides."
+    },
+    {
+      "id": "8.9#7",
+      "text": "A spelling with no condition takes the target Foundry gives it: the lowest face (1) for a reroll, a failure or a deduction, the highest (`S`) for an explosion or a success."
+    },
+    {
+      "id": "8.9#8",
+      "text": "**Table 8.9: Foundry VTT spellings**"
+    },
+    {
+      "id": "8.9#9",
+      "text": "| `d`, `dN`, `dl`, `dlN`| Drop lowest N | `L`, `LN` |"
+    },
+    {
+      "id": "8.9#10",
+      "text": "| `dh`, `dhN` | Drop highest N | `H`, `HN` |"
+    },
+    {
+      "id": "8.9#11",
+      "text": "| `r`, `rc` | Reroll each matching die once | `ro{1}`, `ro{c}` |"
+    },
+    {
+      "id": "8.9#12",
+      "text": "| `rr`, `rrc` | Reroll while the die matches | `R{1}`, `R{c}` |"
+    },
+    {
+      "id": "8.9#13",
+      "text": "| `x`, `xc` | Explode | `!`, `!{c}` |"
+    },
+    {
+      "id": "8.9#14",
+      "text": "| `minN` | Raise dice below N to N | `C{<N}` |"
+    },
+    {
+      "id": "8.9#15",
+      "text": "| `maxN` | Lower dice above N to N | `C{>N}` |"
+    },
+    {
+      "id": "8.9#16",
+      "text": "| `minA` with `maxB` | Both, in either order | `C{<A,>B}` |"
+    },
+    {
+      "id": "8.9#17",
+      "text": "| `cs`, `csc` | Count successes | `#{=S}`, `#{c}` |"
+    },
+    {
+      "id": "8.9#18",
+      "text": "| `cf`, `cfc` | Count failures | `#{=1}`, `#{c}` |"
+    },
+    {
+      "id": "8.9#19",
+      "text": "| `csc` with `dfc` | Count successes, less failures | `S{N,B}`, N and B from the two conditions |"
+    },
+    {
+      "id": "8.9#20",
+      "text": "| `even`, `odd` | Count even or odd dice | `#{2,4,...}`, `#{1,3,...}` |"
+    },
+    {
+      "id": "8.9#21",
+      "text": "| `msN`, `ms>=N`, `ms>N`, `ms=N` | Margin of success | `ms{N}` |"
+    },
+    {
+      "id": "8.9#22",
+      "text": "The following rules settle what the table cannot:"
+    },
+    {
+      "id": "8.9#23",
+      "text": "A spelling is tried only where no RDN modifier matches, and before the repeat operator: `R{`, `ro{`, `D{`, `C{` and `ms{` keep their RDN meaning, and `x` followed by digits alone is a repeat when nothing but further repeats follows it (Section 8.8): `4d6x2x3` is two repeats."
+    },
+    {
+      "id": "8.9#24",
+      "text": "An `x` with a bare number therefore explodes only when more notation follows it."
+    },
+    {
+      "id": "8.9#25",
+      "text": "An `x` with an exact face (`x10`, `x=10`) on a die of S sides MUST name a face from 1 to S; past S it MUST be rejected, since it could never explode and is more likely a misplaced repeat (`1d6x10+1`)."
+    },
+    {
+      "id": "8.9#26",
+      "text": "A target taken from the die needs a die whose faces run 1 to S (standard, percentile and draw dice)."
+    },
+    {
+      "id": "8.9#27",
+      "text": "On any other die a spelling with no condition, and `even` and `odd`, MUST be rejected."
+    },
+    {
+      "id": "8.9#28",
+      "text": "`even` and `odd` list every face, so they MUST also be rejected on a die of more than 100 sides."
+    },
+    {
+      "id": "8.9#29",
+      "text": "`df` deducts failures from the `cs` in the same die expression, and together they are Count Successes with a botch threshold (`S{N,B}`, Section 6.7.7)."
+    },
+    {
+      "id": "8.9#30",
+      "text": "That is possible only when `cs` names an at-or-above threshold (`>=N`, `>N`, or the highest face) and `df` an at-or-below one (`<=B`, `<B`, or the face 1)."
+    },
+    {
+      "id": "8.9#31",
+      "text": "Any other pairing, and a `df` with no `cs`, MUST be rejected."
+    },
+    {
+      "id": "8.9#32",
+      "text": "Once rewritten, a spelling is the RDN modifier and obeys every rule of it: a die expression takes one Count-family modifier (`2d6cs6cf1` is an error), a modifier that sets a value appears once (Section 6.9), and an unconditioned explosion needs a numbered die (Section 4.6)."
+    },
+    {
+      "id": "8.9#33",
+      "text": "Foundry modifiers with no RDN behavior MUST be rejected, never read as something else: `xo` and `xoc` (explode each die once), `xNc` such as `x5=10` (explode at most N times), `sf` (subtract failed dice from the total) and `ms<N` or `ms<=N` (a margin counted down from the target)."
+    },
+    {
+      "id": "8.9#34",
+      "text": "Foundry's pool groups (`{4d6,3d8}kh`), coins (`dc`), parenthesized arithmetic and chat commands (`/r`, `#`, `[[...]]`) are outside RDN and are rejected like any other unknown notation (Section 8.3)."
+    },
+    {
+      "id": "9#1",
+      "text": "Implementations MUST enforce the limits of Sections 9.1 to 9.3, which keep every evaluation finite."
+    },
+    {
+      "id": "9#2",
+      "text": "Section 13 discusses the threats they address."
+    },
+    {
+      "id": "9.1#1",
+      "text": "Explode MUST add at most **1000** new dice per original die."
+    },
+    {
+      "id": "9.1#2",
+      "text": "Compound and Penetrate MUST stop after at most 1000 additional rolls per die, including when no depth or a depth of 0 (unlimited) is specified, and Explode Sequence after at most the sequence's length plus 1000 rolls per triggering die."
+    },
+    {
+      "id": "9.1#3",
+      "text": "Wild Die's compounding MUST stop after at most 1000 additional rolls."
+    },
+    {
+      "id": "9.1#4",
+      "text": "Implementations MAY offer a different value for any limit in Sections 9.1 to 9.3 as an option, but MUST NOT allow a limit to be removed."
+    },
+    {
+      "id": "9.1#5",
+      "text": "The values in those sections are the defaults, and the ones a conformance claim is made with."
+    },
+    {
+      "id": "9.2#1",
+      "text": "Geometric dice (`gN`) MUST terminate after at most **1000** iterations, even if every roll equals the maximum."
+    },
+    {
+      "id": "9.3#1",
+      "text": "The Reroll modifier MUST terminate after at most **99** reroll attempts per die."
+    },
+    {
+      "id": "9.3#2",
+      "text": "If the condition is still matched after 99 attempts, the current value stands."
+    },
+    {
+      "id": "9.3#3",
+      "text": "Unique makes at most the same number of attempts per die, and then signals an error rather than let a duplicate stand (Section 6.5.3)."
+    },
+    {
+      "id": "9.4#1",
+      "text": "The limits of Sections 9.1 to 9.3 are per die and do not bound a roll on their own: quantity, the explosion limit and the repeat count multiply."
+    },
+    {
+      "id": "9.4#2",
+      "text": "Implementations MUST bound the total number of die rolls one notation string can cause, and MUST signal an error (Section 9.5) rather than exceed the bound."
+    },
+    {
+      "id": "9.4#3",
+      "text": "A die roll is every value a die produces: the initial rolls, each value a modifier rolls (Explode and its relatives, Reroll, Unique, Wild Die), and each value of a geometric die's sequence, across every die expression and every evaluation of a repeat."
+    },
+    {
+      "id": "9.4#4",
+      "text": "The bound is implementation-defined, SHOULD be documented, and MUST NOT be more than 10,000,000 die rolls: `10000d6x1001` asks for more than that before any modifier runs, and MUST be rejected."
+    },
+    {
+      "id": "9.4#5",
+      "text": "An implementation MAY signal the error before it rolls, when the initial rolls alone pass the bound, or when evaluation reaches it."
+    },
+    {
+      "id": "9.4#6",
+      "text": "Implementations MAY reject a die expression whose quantity exceeds an implementation-defined maximum; such a maximum SHOULD be documented and SHOULD be at least 1000."
+    },
+    {
+      "id": "9.4#7",
+      "text": "An implementation that limits the repeat count MUST apply that limit to the product of consecutive repeats, so that `1d6x1000x1000` is one million evaluations and not two counts of one thousand."
+    },
+    {
+      "id": "9.4#8",
+      "text": "Every operand is an integer, and so is every numeric pool value and every total."
+    },
+    {
+      "id": "9.4#9",
+      "text": "An implementation MUST reject an operand it cannot represent exactly, and MUST signal an error rather than return a pool value or a total that is not an exact integer, such as one that has overflowed, been rounded or become infinite."
+    },
+    {
+      "id": "9.4#10",
+      "text": "Section 11.5 lists the limits the reference implementation applies."
+    },
+    {
+      "id": "9.5#1",
+      "text": "Conforming implementations MUST reject invalid notation, and MUST signal an error and return no result."
+    },
+    {
+      "id": "9.5#2",
+      "text": "An implementation SHOULD reject invalid notation before rolling any die."
+    },
+    {
+      "id": "9.5#3",
+      "text": "Some errors arise only during evaluation: Unique finding no unique value (Section 6.5.3), a roll that reaches the bound on die rolls (Section 9.4), and a pool value or total that is not an exact integer (Section 9.4)."
+    },
+    {
+      "id": "9.5#4",
+      "text": "For these, the implementation MUST signal an error and return no result."
+    },
+    {
+      "id": "9.5#5",
+      "text": "The error signaling mechanism is implementation-defined (exceptions, error objects, result types)."
+    },
+    {
+      "id": "9.5#6",
+      "text": "Implementations MUST NOT silently ignore invalid notation or produce a result from partially parsed input."
+    },
+    {
+      "id": "9.5#7",
+      "text": "Examples of invalid notation that MUST be rejected:"
+    },
+    {
+      "id": "9.5#8",
+      "text": "Malformed expressions (for example `4d`, `d`, `2d6+`, `4d6R{`)"
+    },
+    {
+      "id": "9.5#9",
+      "text": "Out-of-range values (for example `d0`, `0d6`, `z0`, `2d6//0`)"
+    },
+    {
+      "id": "9.5#10",
+      "text": "Notation that breaks any other rule of this specification"
+    },
+    {
+      "id": "10#1",
+      "text": "Implementations MAY claim conformance to this specification at one of four levels."
+    },
+    {
+      "id": "10#2",
+      "text": "Each level is a strict superset of the previous level."
+    },
+    {
+      "id": "10#3",
+      "text": "A feature's level follows how many of the seven dice platforms listed in Section 15.2 ([ROLL20], [FOUNDRYVTT], [AVRAE], [RPGDICEROLLER], [SOPHIESDICE], [GNOLL], [DICEMAIDEN]) support it."
+    },
+    {
+      "id": "10#4",
+      "text": "Table 10.1, not that survey, defines the levels."
+    },
+    {
+      "id": "10.1#1",
+      "text": "Table 10.1 is normative: it assigns every feature of this specification to exactly one level."
+    },
+    {
+      "id": "10.1#2",
+      "text": "A level's features are those Table 10.1 assigns to it; the descriptions in Sections 10.2 to 10.5 add or remove none."
+    },
+    {
+      "id": "10.1#3",
+      "text": "**Table 10.1: Feature levels**"
+    },
+    {
+      "id": "10.1#4",
+      "text": "| Standard dice | `NdS` | 4.1 | 1 |"
+    },
+    {
+      "id": "10.1#5",
+      "text": "| Additional die expressions | `+NdS`, `-NdS`, leading `-` | 8.7 | 1 |"
+    },
+    {
+      "id": "10.1#6",
+      "text": "| Plus | `+N` | 6.6.4 | 1 |"
+    },
+    {
+      "id": "10.1#7",
+      "text": "| Minus | `-N` | 6.7.4 | 1 |"
+    },
+    {
+      "id": "10.1#8",
+      "text": "| Multiply | `*N` | 6.6.3 | 1 |"
+    },
+    {
+      "id": "10.1#9",
+      "text": "| Drop lowest / highest | `L`, `LN`, `H`, `HN` | 6.5.4 | 1 |"
+    },
+    {
+      "id": "10.1#10",
+      "text": "| Keep highest / lowest | `K`, `KN`, `KH`, `KHN`, `kl`, `klN` | 6.7.1 | 1 |"
+    },
+    {
+      "id": "10.1#11",
+      "text": "| Case insensitivity, whitespace | (lexical) | 8.1, 8.2 | 1 |"
+    },
+    {
+      "id": "10.1#12",
+      "text": "| Rejecting invalid notation | (errors) | 9.5 | 1 |"
+    },
+    {
+      "id": "10.1#13",
+      "text": "| Condition expressions | `{>=N,<N,...}` | 5 | 2 |"
+    },
+    {
+      "id": "10.1#14",
+      "text": "| Conditional drop | `D{...}` | 6.5.4 | 2 |"
+    },
+    {
+      "id": "10.1#15",
+      "text": "| Reroll | `R{...}`, `R{...}N` | 6.5.2 | 2 |"
+    },
+    {
+      "id": "10.1#16",
+      "text": "| Reroll Once | `ro{...}` | 6.7.3 | 2 |"
+    },
+    {
+      "id": "10.1#17",
+      "text": "| Explode | `!` | 6.5.6 | 2 |"
+    },
+    {
+      "id": "10.1#18",
+      "text": "| Conditional explode | `!{...}` | 6.5.6 | 2 |"
+    },
+    {
+      "id": "10.1#19",
+      "text": "| Count | `#{...}` | 6.6.2 | 2 |"
+    },
+    {
+      "id": "10.1#20",
+      "text": "| Count Successes | `S{N}`, `S{N,B}` | 6.7.7 | 2 |"
+    },
+    {
+      "id": "10.1#21",
+      "text": "| Count Failures | `F{N}` | 6.7.8 | 2 |"
+    },
+    {
+      "id": "10.1#22",
+      "text": "| Cap | `C{...}` | 6.4.2 | 3 |"
+    },
+    {
+      "id": "10.1#23",
+      "text": "| Replace | `V{...}` | 6.4.3 | 3 |"
+    },
+    {
+      "id": "10.1#24",
+      "text": "| Compound | `!!`, `!!N` | 6.5.8 | 3 |"
+    },
+    {
+      "id": "10.1#25",
+      "text": "| Penetrate | `!p`, `!pN` | 6.5.9 | 3 |"
+    },
+    {
+      "id": "10.1#26",
+      "text": "| Unique | `U`, `U{...}` | 6.5.3 | 3 |"
+    },
+    {
+      "id": "10.1#27",
+      "text": "| Keep Middle | `KM`, `KMN` | 6.7.2 | 3 |"
+    },
+    {
+      "id": "10.1#28",
+      "text": "| Multiply Total | `**N` | 6.7.6 | 3 |"
+    },
+    {
+      "id": "10.1#29",
+      "text": "| Integer Divide | `//N` | 6.6.5 | 3 |"
+    },
+    {
+      "id": "10.1#30",
+      "text": "| Modulo | `%N` | 6.6.6 | 3 |"
+    },
+    {
+      "id": "10.1#31",
+      "text": "| Sort | `sa`, `sd` | 6.8.1 | 3 |"
+    },
+    {
+      "id": "10.1#32",
+      "text": "| Annotations | `[text]` | 6.8.2 | 3 |"
+    },
+    {
+      "id": "10.1#33",
+      "text": "| Custom Faces dice | `d{...}` | 4.2 | 3 |"
+    },
+    {
+      "id": "10.1#34",
+      "text": "| Percentile dice | `d%` | 4.5.1 | 3 |"
+    },
+    {
+      "id": "10.1#35",
+      "text": "| Fate and Extended Fudge dice | `dF`, `dF.1`, `dF.2` | 4.5.2 | 3 |"
+    },
+    {
+      "id": "10.1#36",
+      "text": "| Zero-Bias dice | `zN` | 4.5.3 | 4 |"
+    },
+    {
+      "id": "10.1#37",
+      "text": "| Geometric dice | `gN` | 4.3 | 4 |"
+    },
+    {
+      "id": "10.1#38",
+      "text": "| Draw dice | `DDN` | 4.4 | 4 |"
+    },
+    {
+      "id": "10.1#39",
+      "text": "| Explode Sequence | `!s{...}` | 6.5.7 | 4 |"
+    },
+    {
+      "id": "10.1#40",
+      "text": "| Inflation | `!i` | 6.7.9 | 4 |"
+    },
+    {
+      "id": "10.1#41",
+      "text": "| Reduction | `!r` | 6.7.10 | 4 |"
+    },
+    {
+      "id": "10.1#42",
+      "text": "| Wild Die | `W` | 6.5.10 | 4 |"
+    },
+    {
+      "id": "10.1#43",
+      "text": "| Conditional compound / penetrate | `!!{...}`, `!p{...}` | 6.5.8, 6.5.9 | 4 |"
+    },
+    {
+      "id": "10.1#44",
+      "text": "| Margin of Success | `ms{N}` | 6.7.5 | 4 |"
+    },
+    {
+      "id": "10.1#45",
+      "text": "| Repeat | `xN` | 6.8.3 | 4 |"
+    },
+    {
+      "id": "10.1#46",
+      "text": "| Foundry VTT spellings | `dh`, `r<3`, `cs>=8`, ... | 8.9 | 4 |"
+    },
+    {
+      "id": "10.6#1",
+      "text": "An implementation conforms at a level when it implements every feature of that level and of every lower level as specified, and passes every conformance vector required for that level (Appendix G.15), including every error vector."
+    },
+    {
+      "id": "10.6#2",
+      "text": "A conformance claim MUST name the specification version and the level, in this form:"
+    },
+    {
+      "id": "10.6#3",
+      "text": "RDN 0.10.0 Level 2 (VTT Baseline) conformant"
+    },
+    {
+      "id": "10.6#4",
+      "text": "An implementation MAY support features from a higher level without claiming that level."
+    },
+    {
+      "id": "10.6#5",
+      "text": "It MUST NOT claim the higher level until it supports all of that level's features."
+    },
+    {
+      "id": "10.6#6",
+      "text": "A feature it does support from a higher level MUST behave as specified."
+    },
+    {
+      "id": "10.8#1",
+      "text": "Where an implementation offers a canonical form of a notation string, that form MUST re-parse to the same roll: the same die type, faces, modifiers in the same written order, and annotation."
+    },
+    {
+      "id": "10.8#2",
+      "text": "`z6` MUST NOT be given back as `1d6`, nor `4d6L!` as `4d6!L`."
+    },
+    {
+      "id": "11.3#1",
+      "text": "The conformance vectors [RDN-VECTORS] are a JavaScript Object Notation (JSON) [RFC8259] file."
+    },
+    {
+      "id": "11.3#2",
+      "text": "The file for this version's current revision is served at <https://notation.randsum.dev/conformance/v0.10.0.json>."
+    },
+    {
+      "id": "11.3#3",
+      "text": "Appendix G lists every vector in the file."
+    },
+    {
+      "id": "11.3#4",
+      "text": "Each vector has these fields:"
+    },
+    {
+      "id": "11.3#5",
+      "text": "`id`, `notation`, `category`: the vector's number, input notation string and group."
+    },
+    {
+      "id": "11.3#6",
+      "text": "`seedRolls`: the dice values the initial pool rolls; they stand in for the random number generator."
+    },
+    {
+      "id": "11.3#7",
+      "text": "For a notation with several die expressions, the values feed the die expressions in written order."
+    },
+    {
+      "id": "11.3#8",
+      "text": "On a Custom Faces die a value is the 1-based position of a face in the list."
+    },
+    {
+      "id": "11.3#9",
+      "text": "`rerollRolls`, `explodeRolls`, `compoundRolls`, `penetrateRolls`, `sequenceRolls`: further values."
+    },
+    {
+      "id": "11.3#10",
+      "text": "Joined in this field order, they form one queue, which the modifiers draw from in turn after `seedRolls`."
+    },
+    {
+      "id": "11.3#11",
+      "text": "A field's name says which modifier usually draws its values, but does not bind them to it: vector 55 lists a reroll value in `explodeRolls`, because it is drawn after the explosion."
+    },
+    {
+      "id": "11.3#12",
+      "text": "A sequence roll is the value shown on its sequence die."
+    },
+    {
+      "id": "11.3#13",
+      "text": "Unique's rerolls are in `rerollRolls`, and Wild Die's added rolls in `compoundRolls`."
+    },
+    {
+      "id": "11.3#14",
+      "text": "`expectedPool`: the pool after all modifiers; for a notation with several die expressions, their pools one after another in written order."
+    },
+    {
+      "id": "11.3#15",
+      "text": "`expectedTotal`: the total, or `null` where there is none (string faces)."
+    },
+    {
+      "id": "11.3#16",
+      "text": "`expectedResults`: on a repeated notation (`xN`), in place of `expectedPool` and `expectedTotal`: one `pool` and `total` for each evaluation, in order."
+    },
+    {
+      "id": "11.3#17",
+      "text": "`seedRolls` feeds the evaluations one after another."
+    },
+    {
+      "id": "11.3#18",
+      "text": "`expectedError`, `errorDescription`: present on vectors the implementation MUST reject."
+    },
+    {
+      "id": "11.3#19",
+      "text": "`section`: the section of this specification that defines the behavior."
+    },
+    {
+      "id": "11.3#20",
+      "text": "`conformanceLevel`: on a result vector, the lowest level that requires it; on an error vector, the level of the feature it exercises (every level requires every error vector)."
+    },
+    {
+      "id": "11.3#21",
+      "text": "`note`: an explanation where the result is not obvious."
+    },
+    {
+      "id": "11.3#22",
+      "text": "`unseeded`: on vectors whose result depends on how an implementation maps random numbers to faces and shuffles: the `faces` every pool value MUST be one of, and whether the values are `distinct`."
+    },
+    {
+      "id": "11.3#23",
+      "text": "The top-level `conformanceLevels` object lists the vector ids each level requires."
+    },
+    {
+      "id": "11.3#24",
+      "text": "The file follows a JSON Schema [JSON-SCHEMA] published beside it, at <https://notation.randsum.dev/conformance/conformance.schema.json>."
+    },
+    {
+      "id": "11.3#25",
+      "text": "To use the vectors, an implementation takes a deterministic random function and is fed each vector's rolls, and its pool and total are compared with the expected values."
+    },
+    {
+      "id": "11.3#26",
+      "text": "Vectors with string faces (31) or draw dice (33, 51) depend on how an implementation maps random numbers to faces and shuffles."
+    },
+    {
+      "id": "11.3#27",
+      "text": "Where an implementation cannot replay their rolls, it passes them when its pool has the expected size, every value is one of the vector's `unseeded.faces`, no value repeats when `unseeded.distinct` is true, and its total is the pool's sum, or absent where the vector has none."
+    },
+    {
+      "id": "11.3#28",
+      "text": "Such a pass shows the die works; it does not test a modifier on that die, so vector 51 checks that `3DD6L` is accepted and returns two dice, not which die Drop removed."
+    },
+    {
+      "id": "11.3#29",
+      "text": "An implementation rejects an error vector by signaling an error and returning no result (Section 9.5)."
+    },
+    {
+      "id": "11.3#30",
+      "text": "A repeated notation yields one result per evaluation (Section 6.8.3), and each MUST match its entry in `expectedResults`; a single combined pool or total does not pass."
+    },
+    {
+      "id": "11.4#1",
+      "text": "Section 10.6 defines a conformance claim, Appendix G.15 lists the vectors each level requires, and Section 10.7 describes the badges."
+    },
+    {
+      "id": "12#1",
+      "text": "RDN syntax is ASCII."
+    },
+    {
+      "id": "12#2",
+      "text": "Every token in the grammar (Appendix F) is ASCII; only annotation text and Custom Faces labels hold other characters, from the repertoire Section 8 names after [RFC9839]."
+    },
+    {
+      "id": "12#3",
+      "text": "Octets that carry RDN with no named encoding are UTF-8 [RFC3629], and ill-formed UTF-8 is rejected, never repaired (Section 8)."
+    },
+    {
+      "id": "12#4",
+      "text": "This section follows the guidance of [RFC2277]."
+    },
+    {
+      "id": "12#5",
+      "text": "The case-insensitivity of Section 8.1 applies to the ASCII letters only, as the `%i` strings of [RFC7405] do."
+    },
+    {
+      "id": "12#6",
+      "text": "Unicode case mapping can turn a non-ASCII character into an ASCII letter: U+212A KELVIN SIGN lowercases to `k`, and U+017F LATIN SMALL LETTER LONG S uppercases to `S`."
+    },
+    {
+      "id": "12#7",
+      "text": "Compatibility normalization (NFKC) turns U+FF14 FULLWIDTH DIGIT FOUR into `4`."
+    },
+    {
+      "id": "12#8",
+      "text": "Such input is outside the grammar and is rejected (Section 8.3), so an implementation does not apply Unicode case mapping or normalization to notation before it parses."
+    },
+    {
+      "id": "12#9",
+      "text": "Only the four characters of Section 8.2 are whitespace."
+    },
+    {
+      "id": "12#10",
+      "text": "U+00A0 NO-BREAK SPACE, U+FEFF ZERO WIDTH NO-BREAK SPACE (the byte order mark) and the other Unicode space characters are not, so they are not trimmed, and notation that begins or ends with one is rejected; a library trim function that removes them does not implement Section 8.2."
+    },
+    {
+      "id": "12#11",
+      "text": "An implementation that reads RDN from a UTF-8 file or stream removes a byte order mark there, before the notation string begins, if that format allows one."
+    },
+    {
+      "id": "12#12",
+      "text": "Annotation text and Custom Faces labels carry no language tag."
+    },
+    {
+      "id": "12#13",
+      "text": "RDN provides no way to identify their language or direction; a label is kept and shown as written."
+    },
+    {
+      "id": "13#1",
+      "text": "This section follows the guidance of [RFC3552]."
+    },
+    {
+      "id": "13#2",
+      "text": "RDN defines a string format and how it is evaluated."
+    },
+    {
+      "id": "13#3",
+      "text": "It defines no protocol, transport, authentication or stored state."
+    },
+    {
+      "id": "13#4",
+      "text": "The threats below arise where a process evaluates notation from a party it does not trust (a chat user, a web form, an application programming interface (API) client or a stored record), or shows a roll's result to people who rely on it."
+    },
+    {
+      "id": "13#5",
+      "text": "The attacker can choose the whole notation string and can see the results the process displays."
+    },
+    {
+      "id": "13#6",
+      "text": "An attacker who can change the evaluating process or its random source is out of scope."
+    },
+    {
+      "id": "13.1#1",
+      "text": "A short notation string can ask for a great deal of work."
+    },
+    {
+      "id": "13.1#2",
+      "text": "Sections 9.1 to 9.3 bound the work per die; quantity, the explosion limit and the repeat count multiply (Section 9.4)."
+    },
+    {
+      "id": "13.1#3",
+      "text": "`10000d1000000!x1000` stays within every per-die limit and still asks for up to about ten billion rolls, which is why Section 9.4 also bounds the die rolls of the whole notation."
+    },
+    {
+      "id": "13.1#4",
+      "text": "Implementations that evaluate untrusted notation SHOULD, in addition to the bounds of Section 9.4, limit the length of the input string and the time one evaluation may take, and SHOULD check those limits and the bound on die rolls before or while they roll, not after the pool is built."
+    },
+    {
+      "id": "13.2#1",
+      "text": "Totals grow with quantity, sides, explosions, Compound, Multiply and Multiply Total."
+    },
+    {
+      "id": "13.2#2",
+      "text": "Section 9.4 requires an error in place of a value that is not an exact integer."
+    },
+    {
+      "id": "13.2#3",
+      "text": "An implementation whose integers wrap (fixed-width two's complement) or lose precision (IEEE 754 doubles beyond 2^53) MUST detect the condition before it returns a result."
+    },
+    {
+      "id": "13.3#1",
+      "text": "Annotation text (Section 6.8.2) and Custom Faces labels (Section 4.2) are free text chosen by whoever wrote the notation."
+    },
+    {
+      "id": "13.3#2",
+      "text": "A string face is a roll's result, so it reaches every display of that result."
+    },
+    {
+      "id": "13.3#3",
+      "text": "Both are untrusted data:"
+    },
+    {
+      "id": "13.3#4",
+      "text": "Implementations that render annotation or face text in Hypertext Markup Language (HTML) MUST insert it as text, never as markup, or escape `&`, `<`, `>`, `\"` and `'`."
+    },
+    {
+      "id": "13.3#5",
+      "text": "Notation strings, annotation text and face text MUST NOT be interpolated into shell commands, database queries or other contexts that interpret them without encoding for that context."
+    },
+    {
+      "id": "13.3#6",
+      "text": "Annotation and face text in accepted notation hold no control character or line break (Section 8); rejected input can hold any."
+    },
+    {
+      "id": "13.3#7",
+      "text": "Implementations that place annotation or face text, or rejected input, in Markdown, a chat message, a log line or a terminal SHOULD encode it for that context, for example by suppressing chat mentions and escaping control characters."
+    },
+    {
+      "id": "13.3#8",
+      "text": "Annotation and face text can imitate a result: `1d20[= 20 (natural)]` can be displayed so that a reader takes the annotation for the total."
+    },
+    {
+      "id": "13.3#9",
+      "text": "A display SHOULD set annotation text visibly apart from the pool and the total."
+    },
+    {
+      "id": "13.3#10",
+      "text": "The Unicode bidirectional formatting characters (U+202A to U+202E, U+2066 to U+2069) are format characters, not control characters, and are allowed, since right-to-left text needs them."
+    },
+    {
+      "id": "13.3#11",
+      "text": "They can reorder how the text around them displays, so that a roll reads differently from what was rolled."
+    },
+    {
+      "id": "13.3#12",
+      "text": "Implementations that display annotation or face text beside a result SHOULD isolate it, for example in an HTML `bdi` element or between U+2068 FIRST STRONG ISOLATE and U+2069 POP DIRECTIONAL ISOLATE [UAX9]."
+    },
+    {
+      "id": "13.4#1",
+      "text": "RDN requires each die to be uniform over its faces (Section 4) and does not require a cryptographically secure random number generator."
+    },
+    {
+      "id": "13.4#2",
+      "text": "A pseudorandom number generator is acceptable for play."
+    },
+    {
+      "id": "13.4#3",
+      "text": "Mapping a random value to a face by remainder (`r mod S`) favors the low faces unless S divides the generator's range."
+    },
+    {
+      "id": "13.4#4",
+      "text": "Implementations SHOULD map with rejection sampling or another unbiased method [RFC4086]."
+    },
+    {
+      "id": "13.4#5",
+      "text": "An observer who sees enough results of a non-cryptographic pseudorandom generator can recover its state and predict later rolls."
+    },
+    {
+      "id": "13.4#6",
+      "text": "Implementations whose results matter to people who can see earlier results, such as a shared table, a bot, a tournament or a stream, SHOULD use a cryptographically secure pseudorandom number generator (CSPRNG) seeded as [RFC4086] describes, and SHOULD document their random source."
+    },
+    {
+      "id": "13.4#7",
+      "text": "Use where money changes hands is governed by regulation this document does not address."
+    },
+    {
+      "id": "13.4#8",
+      "text": "The conformance procedure (Section 11.3) replaces the random source with fixed values, and a caller that supplies the random function or the die values chooses every result."
+    },
+    {
+      "id": "13.4#9",
+      "text": "Implementations SHOULD NOT accept a random source or fixed die values from a party whose rolls other people rely on."
+    },
+    {
+      "id": "13.4#10",
+      "text": "A result reported by another party, such as a chat bot's message or a shared link, carries no proof that it was rolled; this specification defines none."
+    },
+    {
+      "id": "13.5#1",
+      "text": "RDN carries no identifier, address or credential, and evaluating a notation string sends nothing anywhere."
+    },
+    {
+      "id": "13.5#2",
+      "text": "Annotations and Custom Faces labels are free text, in which players put character names, campaign details and other personal text, and a result is often stored or shown beside the identity of the person who rolled it."
+    },
+    {
+      "id": "13.5#3",
+      "text": "Implementations that log, store or forward notation or results SHOULD treat annotation and face text as potentially sensitive, and SHOULD leave it out of diagnostics and telemetry they would not otherwise send."
+    },
+    {
+      "id": "13.6#1",
+      "text": "The limits of Section 9 make evaluation finite; they do not make it cheap."
+    },
+    {
+      "id": "13.6#2",
+      "text": "An implementation that evaluates untrusted notation on a shared server remains exposed to many requests that are each within limits, which rate limiting outside this specification addresses."
+    },
+    {
+      "id": "14#1",
+      "text": "This document has no IANA actions."
+    },
+    {
+      "id": "15.1#1",
+      "text": "**[RDN-VECTORS]** RANDSUM project, \"RANDSUM Dice Notation 0.10.0 Conformance Vectors\", <https://notation.randsum.dev/conformance/v0.10.0.json>."
+    },
+    {
+      "id": "15.1#2",
+      "text": "The file at this address is that of the version's current revision (Section 1.4); each revision is also tagged `v<version>-rev.<n>` in <https://github.com/RANDSUM/notation-spec>."
+    },
+    {
+      "id": "15.1#3",
+      "text": "**[RFC2119]** Bradner, S., \"Key words for use in RFCs to Indicate Requirement Levels\", BCP 14, RFC 2119, DOI 10.17487/RFC2119, March 1997, <https://www.rfc-editor.org/info/rfc2119>."
+    },
+    {
+      "id": "15.1#4",
+      "text": "**[RFC3629]** Yergeau, F., \"UTF-8, a transformation format of ISO 10646\", STD 63, RFC 3629, DOI 10.17487/RFC3629, November 2003, <https://www.rfc-editor.org/info/rfc3629>."
+    },
+    {
+      "id": "15.1#5",
+      "text": "**[RFC5234]** Crocker, D., Ed. and P. Overell, \"Augmented BNF for Syntax Specifications: ABNF\", STD 68, RFC 5234, DOI 10.17487/RFC5234, January 2008, <https://www.rfc-editor.org/info/rfc5234>."
+    },
+    {
+      "id": "15.1#6",
+      "text": "**[RFC7405]** Kyzivat, P., \"Case-Sensitive String Support in ABNF\", RFC 7405, DOI 10.17487/RFC7405, December 2014, <https://www.rfc-editor.org/info/rfc7405>."
+    },
+    {
+      "id": "15.1#7",
+      "text": "**[RFC8174]** Leiba, B., \"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words\", BCP 14, RFC 8174, DOI 10.17487/RFC8174, May 2017, <https://www.rfc-editor.org/info/rfc8174>."
+    },
+    {
+      "id": "15.1#8",
+      "text": "**[RFC8259]** Bray, T., Ed., \"The JavaScript Object Notation (JSON) Data Interchange Format\", STD 90, RFC 8259, DOI 10.17487/RFC8259, December 2017, <https://www.rfc-editor.org/info/rfc8259>."
+    },
+    {
+      "id": "15.1#9",
+      "text": "**[RFC9839]** Bray, T. and P. Hoffman, \"Unicode Character Repertoire Subsets\", RFC 9839, DOI 10.17487/RFC9839, August 2025, <https://www.rfc-editor.org/info/rfc9839>."
+    },
+    {
+      "id": "15.1#10",
+      "text": "**[UNICODE]** The Unicode Consortium, \"The Unicode Standard\", <https://www.unicode.org/versions/latest/>."
+    },
+    {
+      "id": "15.2#1",
+      "text": "**[AVRAE]** Avrae, \"d20\", the dice engine of the Avrae Discord bot, <https://github.com/avrae/d20>."
+    },
+    {
+      "id": "15.2#2",
+      "text": "**[DICEMAIDEN]** \"Dice Maiden\", <https://github.com/Humblemonk/DiceMaiden>."
+    },
+    {
+      "id": "15.2#3",
+      "text": "**[FOUNDRYVTT]** Foundry Gaming LLC, \"Basic Dice\", Foundry Virtual Tabletop Knowledge Base, <https://foundryvtt.com/article/dice/>."
+    },
+    {
+      "id": "15.2#4",
+      "text": "**[FOUNDRYVTT-MODIFIERS]** Foundry Gaming LLC, \"Dice Modifiers\", Foundry Virtual Tabletop Knowledge Base, <https://foundryvtt.com/article/dice-modifiers/>."
+    },
+    {
+      "id": "15.2#5",
+      "text": "**[GNOLL]** Hunter, I., \"GNOLL\", <https://github.com/ianfhunter/GNOLL>."
+    },
+    {
+      "id": "15.2#6",
+      "text": "**[JSON-SCHEMA]** Wright, A., Andrews, H., Hutton, B., and G. Dennis, \"JSON Schema: A Media Type for Describing JSON Documents\", Draft 2020-12, <https://json-schema.org/draft/2020-12>."
+    },
+    {
+      "id": "15.2#7",
+      "text": "**[KNUTH]** Knuth, D., \"The Art of Computer Programming, Volume 2: Seminumerical Algorithms\", Third Edition, Addison-Wesley, 1997, Section 3.4.2."
+    },
+    {
+      "id": "15.2#8",
+      "text": "**[RANDSUM-ROLLER]** RANDSUM project, \"@randsum/roller\", <https://github.com/RANDSUM/randsum/tree/main/packages/roller>."
+    },
+    {
+      "id": "15.2#9",
+      "text": "**[RDN-GUIDE]** RANDSUM project, \"RANDSUM Dice Notation\", <https://randsum.dev/notation/randsum-dice-notation/>."
+    },
+    {
+      "id": "15.2#10",
+      "text": "**[RDN-REPO]** RANDSUM project, \"RANDSUM Dice Notation specification repository\", <https://github.com/RANDSUM/notation-spec>."
+    },
+    {
+      "id": "15.2#11",
+      "text": "**[RFC2277]** Alvestrand, H., \"IETF Policy on Character Sets and Languages\", BCP 18, RFC 2277, DOI 10.17487/RFC2277, January 1998, <https://www.rfc-editor.org/info/rfc2277>."
+    },
+    {
+      "id": "15.2#12",
+      "text": "**[RFC3552]** Rescorla, E. and B. Korver, \"Guidelines for Writing RFC Text on Security Considerations\", BCP 72, RFC 3552, DOI 10.17487/RFC3552, July 2003, <https://www.rfc-editor.org/info/rfc3552>."
+    },
+    {
+      "id": "15.2#13",
+      "text": "**[RFC4086]** Eastlake 3rd, D., Schiller, J., and S. Crocker, \"Randomness Requirements for Security\", BCP 106, RFC 4086, DOI 10.17487/RFC4086, June 2005, <https://www.rfc-editor.org/info/rfc4086>."
+    },
+    {
+      "id": "15.2#14",
+      "text": "**[ROLL20]** Roll20, \"Dice Reference\", Roll20 Wiki, <https://wiki.roll20.net/Dice_Reference>."
+    },
+    {
+      "id": "15.2#15",
+      "text": "**[RPGDICEROLLER]** \"RPG Dice Roller documentation\", <https://dice-roller.github.io/documentation/>."
+    },
+    {
+      "id": "15.2#16",
+      "text": "**[SEMVER]** Preston-Werner, T., \"Semantic Versioning 2.0.0\", <https://semver.org/spec/v2.0.0.html>."
+    },
+    {
+      "id": "15.2#17",
+      "text": "**[SOPHIESDICE]** Houlden, S., \"Dice Notation\", <https://sophiehoulden.com/dice/documentation/notation.html>."
+    },
+    {
+      "id": "15.2#18",
+      "text": "**[UAX9]** The Unicode Consortium, \"Unicode Bidirectional Algorithm\", Unicode Standard Annex #9, <https://www.unicode.org/reports/tr9/>."
+    },
+    {
+      "id": "A#1",
+      "text": "Each primitive modifier, the macro, Sort, and the aliases whose priority differs from their primitive's (Keep, Minus, Multiply Total), with its priority label, stage, verb and channel."
+    },
+    {
+      "id": "A#2",
+      "text": "Appendix C lists every alias."
+    },
+    {
+      "id": "A#3",
+      "text": "The priority places a modifier in its stage; it does not order execution, which follows the notation (Section 6.3)."
+    },
+    {
+      "id": "A#4",
+      "text": "| 10 | Cap | 1 | Clamp | Pool | Primitive |"
+    },
+    {
+      "id": "A#5",
+      "text": "| 30 | Replace | 1 | Map | Pool | Primitive |"
+    },
+    {
+      "id": "A#6",
+      "text": "| 40 | Reroll | 2 | Substitute | Pool | Primitive |"
+    },
+    {
+      "id": "A#7",
+      "text": "| 50 | Explode | 2 | Generate | Pool | Primitive |"
+    },
+    {
+      "id": "A#8",
+      "text": "| 51 | Compound | 2 | Accumulate | Pool | Primitive |"
+    },
+    {
+      "id": "A#9",
+      "text": "| 52 | Penetrate | 2 | Accumulate | Pool | Primitive |"
+    },
+    {
+      "id": "A#10",
+      "text": "| 53 | Explode Sequence | 2 | Generate | Pool | Primitive |"
+    },
+    {
+      "id": "A#11",
+      "text": "| 55 | Wild Die | 2 | Dispatch | Pool | Macro |"
+    },
+    {
+      "id": "A#12",
+      "text": "| 60 | Unique | 2 | Substitute | Pool | Primitive |"
+    },
+    {
+      "id": "A#13",
+      "text": "| 65 | Drop | 2 | Filter | Pool | Primitive |"
+    },
+    {
+      "id": "A#14",
+      "text": "| 66 | Keep | 2 | Filter | Pool | Alias |"
+    },
+    {
+      "id": "A#15",
+      "text": "| 80 | Count | 3 | Reinterpret | Total | Primitive |"
+    },
+    {
+      "id": "A#16",
+      "text": "| 85 | Multiply | 3 | Scale | Total | Primitive |"
+    },
+    {
+      "id": "A#17",
+      "text": "| 90 | Plus | 3 | Scale | Total | Primitive |"
+    },
+    {
+      "id": "A#18",
+      "text": "| 91 | Minus | 3 | Scale | Total | Alias |"
+    },
+    {
+      "id": "A#19",
+      "text": "| 93 | Integer Divide | 3 | Scale | Total | Primitive |"
+    },
+    {
+      "id": "A#20",
+      "text": "| 94 | Modulo | 3 | Scale | Total | Primitive |"
+    },
+    {
+      "id": "A#21",
+      "text": "| 95 | Sort | 3 | None | Pool | Directive |"
+    },
+    {
+      "id": "A#22",
+      "text": "| 100 | Multiply Total | 3 | Scale | Total | Alias |"
+    },
+    {
+      "id": "B#1",
+      "text": "Q is the number of dice in the pool when the Keep runs, which an earlier modifier can make differ from the quantity written (Section 6.7.1)."
+    },
+    {
+      "id": "B#2",
+      "text": "| Keep | `KN` | Drop | `KN` on Q dice = Drop lowest (Q - N) |"
+    },
+    {
+      "id": "B#3",
+      "text": "| Keep lowest | `klN` | Drop | `klN` on Q dice = Drop highest (Q - N) |"
+    },
+    {
+      "id": "B#4",
+      "text": "| Keep Middle | `KMN` | Drop | Drop lowest N and highest N (N defaults to 1) |"
+    },
+    {
+      "id": "B#5",
+      "text": "| Reroll Once | `ro{...}` | Reroll | Reroll that rerolls each matching die once |"
+    },
+    {
+      "id": "B#6",
+      "text": "| Minus | `-N` | Plus | Plus with negated operand: `+(-N)` |"
+    },
+    {
+      "id": "B#7",
+      "text": "| Margin of Success | `ms{N}` | Plus | `-N`, which is `+(-N)` |"
+    },
+    {
+      "id": "B#8",
+      "text": "| Multiply Total | `**N` | Multiply | Multiply, run where written |"
+    },
+    {
+      "id": "B#9",
+      "text": "| Count Successes | `S{N}`, `S{N,B}` | Count | `#{>=N}`; with B, `#{>=N,<=B}`, less the dice at or below B |"
+    },
+    {
+      "id": "B#10",
+      "text": "| Count Failures | `F{N}` | Count | `#{<=N}` |"
+    },
+    {
+      "id": "B#11",
+      "text": "| Inflation | `!i` | Explode Sequence | Standard sizes above S, ascending |"
+    },
+    {
+      "id": "B#12",
+      "text": "| Reduction | `!r` | Explode Sequence | Standard sizes below S, descending |"
+    },
+    {
+      "id": "C#1",
+      "text": "The faceted classification of every modifier, alias and macro, and of Sort."
+    },
+    {
+      "id": "C#2",
+      "text": "| Cap | `C{...}` | Primitive | 1 | Clamp | Pool | 10 | Unchanged | ComparisonOptions | Value Transformers (E.1) |"
+    },
+    {
+      "id": "C#3",
+      "text": "| Replace | `V{...}` | Primitive | 1 | Map | Pool | 30 | Unchanged | ReplaceOptions | Value Transformers (E.1) |"
+    },
+    {
+      "id": "C#4",
+      "text": "| Reroll | `R{...}` | Primitive | 2 | Substitute | Pool | 40 | Unchanged | RerollOptions | Pool Shapers (E.2) |"
+    },
+    {
+      "id": "C#5",
+      "text": "| Reroll Once | `ro{...}` | Alias (Reroll) | 2 | Substitute | Pool | 40 | Unchanged | RerollOptions (once: true) | Pool Shapers (E.2) |"
+    },
+    {
+      "id": "C#6",
+      "text": "| Explode | `!` | Primitive | 2 | Generate | Pool | 50 | Grows | boolean \\| ComparisonOptions | Explosion Variants (E.3) |"
+    },
+    {
+      "id": "C#7",
+      "text": "| Compound | `!!` | Primitive | 2 | Accumulate | Pool | 51 | Preserved | boolean \\| number \\| ComparisonOptions | Explosion Variants (E.3) |"
+    },
+    {
+      "id": "C#8",
+      "text": "| Penetrate | `!p` | Primitive | 2 | Accumulate | Pool | 52 | Preserved | boolean \\| number \\| ComparisonOptions | Explosion Variants (E.3) |"
+    },
+    {
+      "id": "C#9",
+      "text": "| Explode Sequence | `!s{...}` | Primitive | 2 | Generate | Pool | 53 | Grows | number[] | Explosion Variants (E.3) |"
+    },
+    {
+      "id": "C#10",
+      "text": "| Inflation | `!i` | Alias (Explode Sequence) | 2 | Generate | Pool | 53 | Grows | number[] (standard sizes above S) | Explosion Variants (E.3) |"
+    },
+    {
+      "id": "C#11",
+      "text": "| Reduction | `!r` | Alias (Explode Sequence) | 2 | Generate | Pool | 53 | Grows | number[] (standard sizes below S) | Explosion Variants (E.3) |"
+    },
+    {
+      "id": "C#12",
+      "text": "| Wild Die | `W` | Macro | 2 | Dispatch | Pool | 55 | Varies | boolean | Explosion Variants (E.3) |"
+    },
+    {
+      "id": "C#13",
+      "text": "| Unique | `U`, `U{...}` | Primitive | 2 | Substitute | Pool | 60 | Unchanged | boolean \\| UniqueOptions | Pool Shapers (E.2) |"
+    },
+    {
+      "id": "C#14",
+      "text": "| Drop | `L`, `H`, `D{...}` | Primitive | 2 | Filter | Pool | 65 | Shrinks | DropOptions | Pool Shapers (E.2) |"
+    },
+    {
+      "id": "C#15",
+      "text": "| Keep | `K`, `kl` | Alias (Drop) | 2 | Filter | Pool | 66 | Shrinks | KeepOptions | Pool Shapers (E.2) |"
+    },
+    {
+      "id": "C#16",
+      "text": "| Keep Middle | `KM`, `KMN` | Alias (Drop) | 2 | Filter | Pool | 65 | Shrinks | DropOptions (lowest: N, highest: N) | Pool Shapers (E.2) |"
+    },
+    {
+      "id": "C#17",
+      "text": "| Count | `#{...}` | Primitive | 3 | Reinterpret | Total | 80 | N/A | CountOptions | Counting (E.5) |"
+    },
+    {
+      "id": "C#18",
+      "text": "| Count Successes | `S{N}` | Alias (Count) | 3 | Reinterpret | Total | 80 | N/A | CountOptions (greaterThanOrEqual: N) | Counting (E.5) |"
+    },
+    {
+      "id": "C#19",
+      "text": "| Count Failures | `F{N}` | Alias (Count) | 3 | Reinterpret | Total | 80 | N/A | CountOptions (lessThanOrEqual: N) | Counting (E.5) |"
+    },
+    {
+      "id": "C#20",
+      "text": "| Multiply | `*N` | Primitive | 3 | Scale | Total | 85 | N/A | number | Arithmetic (E.4) |"
+    },
+    {
+      "id": "C#21",
+      "text": "| Plus | `+N` | Primitive | 3 | Scale | Total | 90 | N/A | number | Arithmetic (E.4) |"
+    },
+    {
+      "id": "C#22",
+      "text": "| Minus | `-N` | Alias (Plus) | 3 | Scale | Total | 91 | N/A | number | Arithmetic (E.4) |"
+    },
+    {
+      "id": "C#23",
+      "text": "| Margin of Success | `ms{N}` | Alias (Plus, via Minus) | 3 | Scale | Total | 91 | N/A | number | Arithmetic (E.4) |"
+    },
+    {
+      "id": "C#24",
+      "text": "| Integer Divide | `//N` | Primitive | 3 | Scale | Total | 93 | N/A | number | Arithmetic (E.4) |"
+    },
+    {
+      "id": "C#25",
+      "text": "| Modulo | `%N` | Primitive | 3 | Scale | Total | 94 | N/A | number | Arithmetic (E.4) |"
+    },
+    {
+      "id": "C#26",
+      "text": "| Sort | `sa`/`sd` | Presentation Directive | 3 | None | Pool (display only) | 95 | Unchanged | 'asc' \\| 'desc' | Display (E.6) |"
+    },
+    {
+      "id": "C#27",
+      "text": "| Multiply Total | `**N` | Alias (Multiply) | 3 | Scale | Total | 100 | N/A | number | Arithmetic (E.4) |"
+    },
+    {
+      "id": "F#1",
+      "text": "This appendix gives the grammar of RDN in Augmented Backus-Naur Form (ABNF) [RFC5234], with the `%i` case-insensitive string syntax of [RFC7405]."
+    },
+    {
+      "id": "F#2",
+      "text": "Core rules (`DIGIT`) are those of [RFC5234], Appendix B.1."
+    },
+    {
+      "id": "F#3",
+      "text": "Its terminal values are Unicode scalar values [UNICODE], not octets; a `%x` value is a code point."
+    },
+    {
+      "id": "F#4",
+      "text": "Every alphabetic literal uses `%i`."
+    },
+    {
+      "id": "F#5",
+      "text": "The grammar describes input with leading and trailing whitespace removed (Section 8.2)."
+    },
+    {
+      "id": "F#6",
+      "text": "The following prose constraints supplement the grammar where ABNF cannot express negative lookahead, ordered alternation or counting."
+    },
+    {
+      "id": "F#7",
+      "text": "ABNF alternation is unordered; these constraints settle every overlap, P10 in general and P1 to P4 and P9 where they say otherwise."
+    },
+    {
+      "id": "F#8",
+      "text": "**P1:** `S` or `s` followed by `{` is `mod-count-successes`; followed by `a` or `d` it is `mod-sort`."
+    },
+    {
+      "id": "F#9",
+      "text": "**P2:** Where `**` is followed by digits, a parser MUST match `mod-multiply-total`, not `mod-multiply` followed by a stray `*`."
+    },
+    {
+      "id": "F#10",
+      "text": "**P3:** Where input begins with `!`, a parser MUST try matches in this order: `!!` (Compound), `!p` (Penetrate), `!s{` (Explode Sequence), `!i` (Inflation), `!r` (Reduction), then bare `!` (Explode)."
+    },
+    {
+      "id": "F#11",
+      "text": "The choice is committed (Section 8.3): after `!!` matches, the parser MUST NOT go back and read the first `!` as a bare Explode, so `4d6!!!` is Compound then Explode and `4d6!!p` MUST be rejected."
+    },
+    {
+      "id": "F#12",
+      "text": "`!!` immediately followed by `s{` MUST be rejected."
+    },
+    {
+      "id": "F#13",
+      "text": "`mod-reduction` MUST NOT match when `r` or `R` is immediately followed by `{` or `o{`: there the `!` is a bare Explode and the rest is Reroll or Reroll Once, so `4d6!R{<3}` is Explode then Reroll, while `1d20!RR{<3}` is Reduction then Reroll."
+    },
+    {
+      "id": "F#14",
+      "text": "**P4:** A sign followed by a `die-core` starts a new `die-expression`; a sign followed by digits that do not begin a `die-core` is `mod-plus` or `mod-minus`."
+    },
+    {
+      "id": "F#15",
+      "text": "`+3d6` is a die expression and `+3` is Plus."
+    },
+    {
+      "id": "F#16",
+      "text": "**P5:** A parser MUST reject a `die-expression` that holds more than one Count-family modifier (`#{}`, `S{}`, `F{}`)."
+    },
+    {
+      "id": "F#17",
+      "text": "**P6:** Within one `die-expression`, a modifier MUST NOT appear twice unless it is `mod-plus`, `mod-minus`, `mod-margin-of-success`, `mod-drop-lowest` or `mod-drop-highest`, or both occurrences are the same operand-free flag (Section 6.9)."
+    },
+    {
+      "id": "F#18",
+      "text": "`mod-explode-seq`, `mod-inflation` and `mod-reduction` count as one modifier, as do `mod-explode` with and without a condition block."
+    },
+    {
+      "id": "F#19",
+      "text": "A `die-expression` takes at most one `annotation`, and MUST NOT hold both `mod-keep` and `mod-keep-lowest`."
+    },
+    {
+      "id": "F#20",
+      "text": "**P7:** The `face-wsp` (spaces) before and after a `face-value`'s text is not part of the face (Sections 4.2, 8.2)."
+    },
+    {
+      "id": "F#21",
+      "text": "Whitespace elsewhere is not derivable (Section 8.2), and annotation and face text derive no tab, line break or other control character (Section 8)."
+    },
+    {
+      "id": "F#22",
+      "text": "**P8:** Some strings the grammar derives are errors for reasons the grammar does not carry, and MUST be rejected all the same."
+    },
+    {
+      "id": "F#23",
+      "text": "Among them: a modifier other than a Scale modifier on a geometric die (Section 4.3); an unconditioned `!`, `!!`, `!p`, `!s{}`, `!i`, `!r` or `W` on a Fate, Zero-Bias or Custom Faces die (Section 4.6); an exact Reroll value that is not a face of the die (Section 6.5.2); the quantity checks of Unique, Drop and Keep, including a positional Drop after a Keep that leaves none of the kept dice (Sections 6.5.3 to 6.5.5); a Count whose success and failure conditions overlap (Section 6.6.2); the order rules of written order: split repeats, a Margin of Success before a Count, a conditional Drop after `L`, `H` or Keep Middle, and Wild Die after a Drop or Keep (Sections 6.5.4, 6.5.10, 6.9); a Custom Faces die with string faces in a notation with another die expression or a repeat (Section 8.7); an operand that cannot be represented exactly (Section 9.4); and a notation whose die rolls pass the implementation's bound (Section 9.4)."
+    },
+    {
+      "id": "F#24",
+      "text": "The list is not exhaustive: a string that the prose says MUST be rejected is rejected even where the grammar derives it (Section 1.3)."
+    },
+    {
+      "id": "F#25",
+      "text": "**P9:** `mod-foundry` is matched only where no other `modifier` matches: `R{`, `ro{`, `D{`, `C{` and `ms{` keep their RDN meaning."
+    },
+    {
+      "id": "F#26",
+      "text": "An `x` followed by digits alone is `repeat` when nothing but further repeats follows it, and `foundry-x` when a `modifier`, `arithmetic` or `die-expression` follows it, after any `annotation`; an `x` and digits followed by an `annotation` and nothing else MUST be rejected (Section 8.8)."
+    },
+    {
+      "id": "F#27",
+      "text": "Each spelling is rewritten to the RDN modifier Table 8.9 gives, and P5, P6 and P8 then apply to that modifier, except that `min` with `max` is one Cap and `cs` with `df` is one Count."
+    },
+    {
+      "id": "F#28",
+      "text": "These MUST be rejected: a `foundry-x-once`, a `foundry-x-limit`, a `foundry-sf`, a `foundry-ms` with `<` or `<=`, an exact `x` face outside 1 to S, a spelling with no condition or `even` or `odd` on a die whose faces are not 1 to S, `even` or `odd` on a die of more than 100 sides, and a `df` that does not pair with an at-or-above `cs` (Section 8.9)."
+    },
+    {
+      "id": "F#29",
+      "text": "**P10:** Where one token is a prefix of another (`K`, `KH`, `kl`, `km`; `d`, `dh`, `dl`, `df`; `r`, `rr`; `*`, `**`; `x`, `xo`), a parser takes the longest token that can match at that position, and the choice is committed, as in P3."
+    },
+    {
+      "id": "F#30",
+      "text": "`4d6dl` is Drop lowest 1, never `d` then `L`."
+    },
+    {
+      "id": "F#31",
+      "text": "`4d6kh` is Keep highest, never `K` then `H`."
+    },
+    {
+      "id": "F#32",
+      "text": "`4d6kms{3}` is Keep Middle then Count Successes."
+    },
+    {
+      "id": "F#33",
+      "text": "`4d6kms3` and `4d6dF{3}` MUST be rejected, never read as `K` then `ms3` or `d` then `F{3}`."
+    },
+    {
+      "id": "F#34",
+      "text": ";; ============================================================== ;; RANDSUM Dice Notation (RDN) 0.10.0 ;; ABNF per RFC 5234 and RFC 7405 ;; =============================================================="
+    },
+    {
+      "id": "F#35",
+      "text": ";; Top Level"
+    },
+    {
+      "id": "F#36",
+      "text": "rdn-input = expression *repeat"
+    },
+    {
+      "id": "F#37",
+      "text": "expression = [sign] die-expression *( sign die-expression )"
+    },
+    {
+      "id": "F#38",
+      "text": "die-expression = die-core *( modifier / annotation ) *( arithmetic / annotation ) ; arithmetic comes last (6.9)"
+    },
+    {
+      "id": "F#39",
+      "text": "sign = \"+\" / \"-\""
+    },
+    {
+      "id": "F#40",
+      "text": ";; Core Die Types"
+    },
+    {
+      "id": "F#41",
+      "text": "die-core = draw-die / geometric-die / fate-die / zero-bias-die / custom-faces-die / percentile-die / standard-die"
+    },
+    {
+      "id": "F#42",
+      "text": "standard-die = [quantity] %i\"d\" positive-integer"
+    },
+    {
+      "id": "F#43",
+      "text": "custom-faces-die = [quantity] %i\"d\" \"{\" face-list \"}\""
+    },
+    {
+      "id": "F#44",
+      "text": "face-list = face-value *( \",\" face-value )"
+    },
+    {
+      "id": "F#45",
+      "text": "face-value = *face-wsp face-text *face-char ; at least one character that is not ; a space; spaces around the face are ; trimmed (P7)"
+    },
+    {
+      "id": "F#46",
+      "text": "face-char = face-wsp / face-text"
+    },
+    {
+      "id": "F#47",
+      "text": "face-wsp = %x20"
+    },
+    {
+      "id": "F#48",
+      "text": "face-text = %x21-2B / %x2D-7C / %x7E / text-non-ascii ; a text character (Section 8) but ; space, \",\" and \"}\""
+    },
+    {
+      "id": "F#49",
+      "text": "geometric-die = [quantity] %i\"g\" positive-integer"
+    },
+    {
+      "id": "F#50",
+      "text": "draw-die = [quantity] %i\"dd\" positive-integer"
+    },
+    {
+      "id": "F#51",
+      "text": "percentile-die = [quantity] %i\"d\" \"%\""
+    },
+    {
+      "id": "F#52",
+      "text": "fate-die = [quantity] %i\"dF\" [\".\" (\"1\" / \"2\")]"
+    },
+    {
+      "id": "F#53",
+      "text": "zero-bias-die = [quantity] %i\"z\" positive-integer"
+    },
+    {
+      "id": "F#54",
+      "text": "quantity = positive-integer"
+    },
+    {
+      "id": "F#55",
+      "text": ";; Condition Expressions"
+    },
+    {
+      "id": "F#56",
+      "text": "condition-block = \"{\" condition-list \"}\""
+    },
+    {
+      "id": "F#57",
+      "text": "condition-list = condition *( \",\" condition )"
+    },
+    {
+      "id": "F#58",
+      "text": "condition = [comparison-op] non-neg-integer"
+    },
+    {
+      "id": "F#59",
+      "text": "comparison-op = \">=\" / \"<=\" / \">\" / \"<\" / \"=\""
+    },
+    {
+      "id": "F#60",
+      "text": ";; Modifiers (alternation is unordered; P1 to P10 settle overlaps)"
+    },
+    {
+      "id": "F#61",
+      "text": "modifier = mod-cap / mod-replace / mod-reroll-once / mod-reroll / mod-explode-seq / mod-inflation / mod-reduction / mod-compound / mod-penetrate / mod-explode / mod-wild-die / mod-unique / mod-drop-conditional / mod-drop-highest / mod-drop-lowest / mod-keep-middle / mod-keep-lowest / mod-keep / mod-count-successes / mod-count-failures / mod-count / mod-margin-of-success / mod-sort / mod-foundry"
+    },
+    {
+      "id": "F#62",
+      "text": "arithmetic = mod-multiply-total / mod-multiply / mod-integer-divide / mod-modulo / mod-minus / mod-plus"
+    },
+    {
+      "id": "F#63",
+      "text": ";; Stage 1: Deterministic Value Shaping"
+    },
+    {
+      "id": "F#64",
+      "text": "mod-cap = %i\"C\" condition-block"
+    },
+    {
+      "id": "F#65",
+      "text": "mod-replace = %i\"V\" \"{\" replace-list \"}\""
+    },
+    {
+      "id": "F#66",
+      "text": "replace-list = replace-pair *( \",\" replace-pair )"
+    },
+    {
+      "id": "F#67",
+      "text": "replace-pair = [replace-op] non-neg-integer \"=\" non-neg-integer"
+    },
+    {
+      "id": "F#68",
+      "text": "replace-op = \">=\" / \"<=\" / \">\" / \"<\""
+    },
+    {
+      "id": "F#69",
+      "text": ";; Stage 2: Pool Dynamics"
+    },
+    {
+      "id": "F#70",
+      "text": "mod-reroll = %i\"R\" condition-block [positive-integer]"
+    },
+    {
+      "id": "F#71",
+      "text": "mod-reroll-once = %i\"ro\" condition-block"
+    },
+    {
+      "id": "F#72",
+      "text": "mod-explode = \"!\" [condition-block]"
+    },
+    {
+      "id": "F#73",
+      "text": "mod-compound = \"!!\" [non-neg-integer / condition-block]"
+    },
+    {
+      "id": "F#74",
+      "text": "mod-penetrate = \"!\" %i\"p\" [non-neg-integer / condition-block]"
+    },
+    {
+      "id": "F#75",
+      "text": "mod-explode-seq = \"!\" %i\"s\" \"{\" sides-list \"}\""
+    },
+    {
+      "id": "F#76",
+      "text": "mod-inflation = \"!\" %i\"i\""
+    },
+    {
+      "id": "F#77",
+      "text": "mod-reduction = \"!\" %i\"r\""
+    },
+    {
+      "id": "F#78",
+      "text": "mod-wild-die = %i\"W\""
+    },
+    {
+      "id": "F#79",
+      "text": "mod-unique = %i\"U\" [\"{\" non-neg-integer *(\",\" non-neg-integer) \"}\"]"
+    },
+    {
+      "id": "F#80",
+      "text": "mod-drop-lowest = %i\"L\" [non-neg-integer]"
+    },
+    {
+      "id": "F#81",
+      "text": "mod-drop-highest = %i\"H\" [non-neg-integer]"
+    },
+    {
+      "id": "F#82",
+      "text": "mod-drop-conditional = %i\"D\" condition-block"
+    },
+    {
+      "id": "F#83",
+      "text": "mod-keep = %i\"K\" [%i\"H\"] [positive-integer]"
+    },
+    {
+      "id": "F#84",
+      "text": "mod-keep-lowest = %i\"kl\" [positive-integer]"
+    },
+    {
+      "id": "F#85",
+      "text": "mod-keep-middle = %i\"km\" [positive-integer]"
+    },
+    {
+      "id": "F#86",
+      "text": ";; Stage 3: Total Derivation"
+    },
+    {
+      "id": "F#87",
+      "text": "mod-count = \"#\" condition-block"
+    },
+    {
+      "id": "F#88",
+      "text": "mod-count-successes = %i\"S\" \"{\" non-neg-integer [\",\" non-neg-integer] \"}\""
+    },
+    {
+      "id": "F#89",
+      "text": "mod-count-failures = %i\"F\" \"{\" non-neg-integer \"}\""
+    },
+    {
+      "id": "F#90",
+      "text": "mod-multiply = \"*\" non-neg-integer"
+    },
+    {
+      "id": "F#91",
+      "text": "mod-plus = \"+\" non-neg-integer"
+    },
+    {
+      "id": "F#92",
+      "text": "mod-minus = \"-\" non-neg-integer"
+    },
+    {
+      "id": "F#93",
+      "text": "mod-integer-divide = \"//\" positive-integer"
+    },
+    {
+      "id": "F#94",
+      "text": "mod-modulo = \"%\" positive-integer"
+    },
+    {
+      "id": "F#95",
+      "text": "mod-multiply-total = \"**\" non-neg-integer"
+    },
+    {
+      "id": "F#96",
+      "text": "mod-margin-of-success = %i\"ms\" \"{\" non-neg-integer \"}\""
+    },
+    {
+      "id": "F#97",
+      "text": ";; Foundry VTT spellings (Section 8.9, P9)"
+    },
+    {
+      "id": "F#98",
+      "text": "mod-foundry = foundry-drop / foundry-reroll / foundry-x / foundry-clamp / foundry-count / foundry-ms / foundry-x-once / foundry-x-limit / foundry-sf"
+    },
+    {
+      "id": "F#99",
+      "text": "bare-condition = [comparison-op] non-neg-integer"
+    },
+    {
+      "id": "F#100",
+      "text": "foundry-drop = ( %i\"dh\" / %i\"dl\" / %i\"d\" ) [non-neg-integer] ; not before \"{\""
+    },
+    {
+      "id": "F#101",
+      "text": "foundry-reroll = ( %i\"rr\" / %i\"r\" ) [bare-condition]"
+    },
+    {
+      "id": "F#102",
+      "text": "foundry-x = %i\"x\" [bare-condition] ; \"x\" and digits alone: P9"
+    },
+    {
+      "id": "F#103",
+      "text": "foundry-clamp = ( %i\"min\" / %i\"max\" ) non-neg-integer"
+    },
+    {
+      "id": "F#104",
+      "text": "foundry-count = ( %i\"cs\" / %i\"cf\" / %i\"df\" ) [bare-condition] / %i\"even\" / %i\"odd\""
+    },
+    {
+      "id": "F#105",
+      "text": "foundry-ms = %i\"ms\" bare-condition"
+    },
+    {
+      "id": "F#106",
+      "text": "foundry-x-once = %i\"xo\" [bare-condition]"
+    },
+    {
+      "id": "F#107",
+      "text": "foundry-x-limit = %i\"x\" positive-integer comparison-op non-neg-integer"
+    },
+    {
+      "id": "F#108",
+      "text": "foundry-sf = %i\"sf\" [bare-condition]"
+    },
+    {
+      "id": "F#109",
+      "text": ";; Non-Modifier Features"
+    },
+    {
+      "id": "F#110",
+      "text": "repeat = %i\"x\" positive-integer"
+    },
+    {
+      "id": "F#111",
+      "text": "mod-sort = %i\"sa\" / %i\"sd\" ; presentation directive (6.8.1)"
+    },
+    {
+      "id": "F#112",
+      "text": "annotation = \"[\" 1*annotation-char \"]\""
+    },
+    {
+      "id": "F#113",
+      "text": "annotation-char = %x20-5C / %x5E-7E / text-non-ascii ; a text character (Section 8) but \"]\""
+    },
+    {
+      "id": "F#114",
+      "text": "text-non-ascii = %xA0-2027 / %x202A-D7FF / %xE000-FDCF / %xFDF0-FFFD / %x10000-1FFFD / %x20000-2FFFD / %x30000-3FFFD / %x40000-4FFFD / %x50000-5FFFD / %x60000-6FFFD / %x70000-7FFFD / %x80000-8FFFD / %x90000-9FFFD / %xA0000-AFFFD / %xB0000-BFFFD / %xC0000-CFFFD / %xD0000-DFFFD / %xE0000-EFFFD / %xF0000-FFFFD / %x100000-10FFFD ; the Unicode Assignables of RFC 9839 ; above ASCII, less U+2028 and U+2029: ; no control, surrogate or noncharacter"
+    },
+    {
+      "id": "F#115",
+      "text": ";; Numeric Primitives"
+    },
+    {
+      "id": "F#116",
+      "text": "positive-integer = %x31-39 *DIGIT"
+    },
+    {
+      "id": "F#117",
+      "text": "non-neg-integer = 1*DIGIT"
+    },
+    {
+      "id": "F#118",
+      "text": "sides-list = positive-integer *( \",\" positive-integer )"
+    },
+    {
+      "id": "F#119",
+      "text": ";; DIGIT is the core rule of RFC 5234, Appendix B.1 (%x30-39)."
+    }
+  ],
+  "retired": []
+}
