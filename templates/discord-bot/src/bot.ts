@@ -20,9 +20,8 @@ import { notation as toNotation } from '@randsum/roller/validate'
 export const FOOTER = 'Dice by RANDSUM'
 
 // What fits in one Discord message: seven containers come to 37 of its 40
-// components, so six pools and the workings' container. The draw cap stops
-// exploding and rerolled dice from running away.
-const LIMITS = { maxTotalDice: 100, maxPools: 6, maxSides: 10_000 } as const
+// components. The draw cap stops exploding and rerolled dice from running away.
+const LIMITS = { maxTotalDice: 100, maxPools: 7, maxSides: 10_000 } as const
 const MAX_DRAWS = 1000
 
 const rollCommand: Command = {
@@ -46,21 +45,26 @@ const rollCommand: Command = {
     const rerollId = encodeReroll('roll', { notation, hidden })
     // How the pools reach the total, where they cannot show it themselves
     const workings = renderWorkings(result)
+    // The workings get a container of their own, so a long pool's body is
+    // never cut off with them, unless the message has no room for one more:
+    // then they go under the last pool, whose dice are few (at most 100 in all)
+    const own = workings.length > 0 && result.rolls.length < LIMITS.maxPools
+    const last = result.rolls.length - 1
     const pools = result.rolls.map((record, index) =>
       rollContainer({
         accent: 0x5865f2,
         headline: `${record.notation}  = ${record.total}`,
-        body: renderLanes(record) ?? renderTrace(record),
+        body: [
+          ...(renderLanes(record) ?? renderTrace(record)),
+          ...(!own && index === last ? workings : [])
+        ],
         footer: FOOTER,
         // One button rerolls the whole roll, and Discord refuses two with one id
         rerollId: index === 0 ? rerollId : undefined
       })
     )
-    // The workings get a container of their own, so a long pool's body is
-    // never cut off with them
-    return workings.length === 0
-      ? pools
-      : [
+    return own
+      ? [
           ...pools,
           rollContainer({
             accent: 0x5865f2,
@@ -69,6 +73,7 @@ const rollCommand: Command = {
             footer: FOOTER
           })
         ]
+      : pools
   }
 }
 
