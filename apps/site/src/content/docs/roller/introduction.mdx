@@ -35,7 +35,7 @@ head:
 import CodeExample from '../../../components/live-repl/CodeExample.astro'
 import NotationRoller from '../../../components/rollers/NotationRoller.astro'
 
-Roll dice with a single function call: numbers, notation strings, or options objects. `@randsum/roller` is the core engine that powers the entire RANDSUM ecosystem: full TypeScript types, strict input validation, and zero dependencies. Notation parsing is built in.
+Roll dice with a single function call: notation strings, or a number of sides. `@randsum/roller` is the core engine that powers the entire RANDSUM ecosystem: full TypeScript types, strict input validation, and zero dependencies. Notation parsing is built in.
 
 :::tip[RDN Conformant]
 `@randsum/roller` is **RDN v0.11.0 Level 4 (Full) Conformant** against the [RANDSUM Dice Notation Specification](https://notation.randsum.dev/): it passes every conformance vector.
@@ -43,7 +43,7 @@ Roll dice with a single function call: numbers, notation strings, or options obj
 
 ## Features
 
-- **Three input modes**: pass a number, a notation string, or a typed options object
+- **Notation in, records out**: pass a notation string or a number; every result describes itself in words, as a plain object, and step by step
 - **Advanced notation**: drop/keep, reroll, exploding, compounding, penetrating, cap, replace, unique, count successes/failures, wild die, integer division, modulo, annotations, and repeat
 - **Special dice**: geometric die (`gN`), draw die (`DDN`), percentile (`d%`), and Fate/Fudge (`dF`)
 - **Modifier pipeline**: modifiers run in the order you write them, composable and predictable
@@ -92,30 +92,7 @@ const wild = roll('4d6R{<3}!')
 
 <NotationRoller defaultNotation="4d6L" />
 
-### Options object
-
-Pass a typed object for full control over the roll without notation parsing.
-
-<CodeExample>
-
-```ts
-import { roll } from '@randsum/roller'
-
-const result = roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: {
-    drop: { lowest: 1 },
-    plus: 2
-  }
-})
-
-console.log(result.total)  // Sum of best 3d6 + 2
-```
-
-</CodeExample>
-
-All three input types produce the same `RollerRollResult`, so you can mix them in a single call:
+Both input types produce the same `RollerRollResult`, so you can mix them in a single call:
 
 <CodeExample>
 

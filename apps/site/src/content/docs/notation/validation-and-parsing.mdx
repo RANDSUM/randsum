@@ -125,80 +125,21 @@ notation('bad')             // throws NotationParseError
 
 ## Parsing
 
-### `notationToOptions(notation)`
-
-Parse a notation string into an array of `ParsedNotationOptions` objects, one per dice group in the expression:
+`validateNotation(notation).options` is the notation read as plain objects, one per dice group, the same object each roll record carries as `parameters`:
 
 <CodeExample>
 
 ```ts
-import { isDiceNotation, notationToOptions } from '@randsum/roller'
+import { validateNotation } from '@randsum/roller'
 
-if (isDiceNotation('4d6R{1}L+2')) {
-  const options = notationToOptions('4d6R{1}L+2')
-  // [
-  //   {
-  //     quantity: 4,
-  //     arithmetic: 'add',
-  //     sides: 6,
-  //     modifiers: {
-  //       reroll: { exact: [1] },
-  //       drop: { lowest: 1 },
-  //       plus: 2
-  //     }
-  //   }
-  // ]
+const result = validateNotation('4d6R{1}L+2')
+if (result.valid) {
+  result.options
+  // [{ quantity: 4, arithmetic: 'add', sides: 6,
+  //    modifiers: { reroll: { exact: [1] }, drop: { lowest: 1 }, plus: 2 } }]
+  result.description
+  // [['Roll 4 6-sided dice', 'Reroll 1', 'Drop lowest', 'Add 2']]
 }
-```
-
-</CodeExample>
-
-## Transformation
-
-### `optionsToNotation(options)`
-
-Convert a `RollOptions` object back into a notation string:
-
-<CodeExample>
-
-```ts
-import { optionsToNotation } from '@randsum/roller'
-
-optionsToNotation({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })
-// '4d6L'
-```
-
-</CodeExample>
-
-### `optionsToDescription(options)`
-
-Generate a human-readable description of the roll. Returns an array of description strings:
-
-<CodeExample>
-
-```ts
-import { optionsToDescription } from '@randsum/roller'
-
-optionsToDescription({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })
-// ['Roll 4 6-sided dice', 'Drop lowest']
-```
-
-</CodeExample>
-
-### `modifiersToNotation(modifiers)` / `modifiersToDescription(modifiers)`
-
-Convert just the modifier portion. `modifiersToNotation` returns a single string; `modifiersToDescription` returns an array of description strings:
-
-<CodeExample>
-
-```ts
-import { modifiersToNotation, modifiersToDescription } from '@randsum/roller'
-
-modifiersToNotation({ drop: { lowest: 1 }, plus: 3 })
-// 'L+3'
-
-modifiersToDescription({ drop: { lowest: 1 }, plus: 3 })
-// ['Drop lowest', 'Add 3']
 ```
 
 </CodeExample>

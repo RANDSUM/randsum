@@ -13,7 +13,7 @@ metadata:
 
 | The program needs | Use |
 |---|---|
-| Any dice roll from notation or options, in TypeScript/JavaScript | `@randsum/roller` |
+| Any dice roll from notation, in TypeScript/JavaScript | `@randsum/roller` |
 | A supported game's outcome (D&D 5e, Blades, Daggerheart, Fate, PbtA, Root RPG, Salvage Union) | `@randsum/games/<game>` |
 | Dice from Python, Go, Ruby, a shell script, or anything not JS | REST API, `https://api.randsum.dev/v1` |
 | To check notation as the user types, without the roll engine | `@randsum/roller/tokenize` or `@randsum/roller/validate` |
@@ -33,7 +33,6 @@ import { roll } from '@randsum/roller'
 
 roll(20)                     // 1d20
 roll('4d6L')                 // notation string
-roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })  // same as 4d6L
 roll('1d6+3', '3d6')         // several arguments, one combined total
 roll('4d6L', { randomFn })   // a RollConfig, always the LAST argument
 ```
@@ -136,7 +135,7 @@ const randomFn = createSeededRandom(42)
 roll('4d6L', { randomFn })   // same sequence for the same seed
 ```
 
-`createQueueRandom` from the same subpath plays back fixed values, for testing an exact outcome. Game `roll()` functions take no RNG, so test game code on the shape and range of the result, not on specific numbers.
+`createReplayRandom` from the same subpath plays back faces in order, such as a result's `draws` (`createReplayRandom(result.draws)` repeats that roll), for testing an exact outcome. Game `roll()` functions take no RNG, so test game code on the shape and range of the result, not on specific numbers.
 
 ## Keep bundles small
 
@@ -148,8 +147,7 @@ Import from the narrowest subpath in browser code:
 | `@randsum/roller/validate` | `validateNotation`, `isDiceNotation`, `notation` |
 | `@randsum/roller/tokenize` | Tokenizer for syntax highlighting, no roll engine |
 | `@randsum/roller/errors` | Error classes and `ERROR_CODES` |
-| `@randsum/roller/random` | `createSeededRandom`, `createQueueRandom` |
-| `@randsum/roller/trace` | `traceRoll`: a `RollRecord` as display steps |
+| `@randsum/roller/random` | `createSeededRandom`, `createReplayRandom` (repeat a roll from its `draws`) |
 | `@randsum/roller/docs` | Static docs for every die and modifier |
 
 Each game subpath (`@randsum/games/fifth` and so on) pulls in only that game.

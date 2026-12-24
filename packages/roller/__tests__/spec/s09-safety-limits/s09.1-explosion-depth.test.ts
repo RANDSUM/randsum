@@ -8,10 +8,7 @@ const alwaysMax: RandomFn = () => 0.99
 describe('S09.1 — Explosion Depth Safety Limit', () => {
   describe('basic explode (!)', () => {
     test('1d6! with always-max RNG terminates and has a finite total', () => {
-      const result = roll(
-        { sides: 6, quantity: 1, modifiers: { explode: true } },
-        { randomFn: alwaysMax }
-      )
+      const result = roll('1d6!', { randomFn: alwaysMax })
       expect(result).toBeDefined()
       expect(Number.isFinite(result.total)).toBe(true)
     })
@@ -23,10 +20,7 @@ describe('S09.1 — Explosion Depth Safety Limit', () => {
     })
 
     test('3d6! terminates and result exists', () => {
-      const result = roll(
-        { sides: 6, quantity: 3, modifiers: { explode: true } },
-        { randomFn: alwaysMax }
-      )
+      const result = roll('3d6!', { randomFn: alwaysMax })
       expect(result).toBeDefined()
       expect(result.total).toBeGreaterThan(0)
     })
@@ -34,10 +28,7 @@ describe('S09.1 — Explosion Depth Safety Limit', () => {
 
   describe('compound explode (!!)', () => {
     test('1d6!! unlimited (depth=0) terminates with always-max RNG', () => {
-      const result = roll(
-        { sides: 6, quantity: 1, modifiers: { compound: 0 } },
-        { randomFn: alwaysMax }
-      )
+      const result = roll('1d6!!', { randomFn: alwaysMax })
       expect(result).toBeDefined()
       expect(Number.isFinite(result.total)).toBe(true)
       // Capped at DEFAULT_EXPLOSION_DEPTH (1000) iterations
@@ -45,10 +36,7 @@ describe('S09.1 — Explosion Depth Safety Limit', () => {
     })
 
     test('1d6!! with depth=5 terminates and total is bounded', () => {
-      const result = roll(
-        { sides: 6, quantity: 1, modifiers: { compound: 5 } },
-        { randomFn: alwaysMax }
-      )
+      const result = roll('1d6!!5', { randomFn: alwaysMax })
       expect(result).toBeDefined()
       expect(result.total).toBeLessThanOrEqual(6 * 6)
     })
@@ -56,19 +44,13 @@ describe('S09.1 — Explosion Depth Safety Limit', () => {
 
   describe('penetrate explode (!p)', () => {
     test('1d6!p unlimited (depth=0) terminates with always-max RNG', () => {
-      const result = roll(
-        { sides: 6, quantity: 1, modifiers: { penetrate: 0 } },
-        { randomFn: alwaysMax }
-      )
+      const result = roll('1d6!p', { randomFn: alwaysMax })
       expect(result).toBeDefined()
       expect(Number.isFinite(result.total)).toBe(true)
     })
 
     test('1d6!p with depth=3 terminates and total is bounded', () => {
-      const result = roll(
-        { sides: 6, quantity: 1, modifiers: { penetrate: 3 } },
-        { randomFn: alwaysMax }
-      )
+      const result = roll('1d6!p3', { randomFn: alwaysMax })
       expect(result).toBeDefined()
       // 6 + (6-1) + (6-1) + (6-1) = 21 max with penetrate (each continuation -1)
       expect(result.total).toBeLessThanOrEqual(21)

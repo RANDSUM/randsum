@@ -139,7 +139,7 @@ salvageunion.io publishes the tables), `loadTables()` (fetches them) and
 import { rollColumnsTable, rollTable } from "@randsum/games/tables"
 
 rollTable({ "1": "Cascade", "2-10": "Setback", "11-20": "Success" }) // one d20
-rollTable(loot, { dice: { quantity: 3, sides: 12 } })                 // summed dice
+rollTable(loot, { dice: '3d12' })                                      // summed dice
 rollColumnsTable(callsigns)                                            // column, then row
 ```
 

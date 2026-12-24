@@ -1,7 +1,6 @@
 import { RANDSUM_DICE_SCHEMAS } from '../dice/index'
 import { MODIFIER_NOTATION_DOCS } from './modifierDocData'
 import type { ModifierCategory } from '../notation/tokenize'
-import type { RollOptions } from '../notation/types'
 
 export type { ModifierCategory }
 
@@ -11,8 +10,6 @@ export interface NotationDoc {
   readonly title: string
   readonly description: string
   readonly displayBase: string
-  readonly color: string
-  readonly colorLight: string
   readonly forms: readonly {
     readonly notation: string
     readonly note: string
@@ -24,7 +21,6 @@ export interface NotationDoc {
   readonly examples: readonly {
     readonly description: string
     readonly notation: string
-    readonly options?: RollOptions<string | number>
   }[]
 }
 
@@ -44,8 +40,6 @@ const syntaxDocs: readonly NotationDoc[] = [
   {
     key: 'xN',
     category: 'Special',
-    color: '#a3a3aa',
-    colorLight: '#63636a',
     title: 'Repeat',
     description:
       'Evaluate the whole expression N times, each with its own pool and total. Resolved at parse time.',
@@ -56,8 +50,6 @@ const syntaxDocs: readonly NotationDoc[] = [
   {
     key: '( )',
     category: 'Special',
-    color: '#a3a3aa',
-    colorLight: '#63636a',
     title: 'Parentheses',
     description: 'Group arithmetic so it is evaluated first.',
     displayBase: '( )',
@@ -67,8 +59,6 @@ const syntaxDocs: readonly NotationDoc[] = [
   {
     key: '{ , }',
     category: 'Special',
-    color: '#a3a3aa',
-    colorLight: '#63636a',
     title: 'Pool Group',
     description:
       'Roll several expressions and treat each total as one value, so Keep, Drop and Count act on whole rolls.',
@@ -79,8 +69,6 @@ const syntaxDocs: readonly NotationDoc[] = [
   {
     key: 'label',
     category: 'Special',
-    color: '#a3a3aa',
-    colorLight: '#63636a',
     title: 'Annotation',
     description: 'Attach a label to an expression. Annotations never change the roll.',
     displayBase: '[text]',

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { RANDSUM_MODIFIERS } from '../../../src/modifiers'
+import { RANDSUM_MODIFIERS } from '../support'
 import type { ModifierOptions } from '../../../src/notation/types'
 
 // Spec Appendix A: modifier priority table.

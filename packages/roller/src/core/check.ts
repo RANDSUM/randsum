@@ -11,21 +11,7 @@ import type {
   ModifierType,
   Notation
 } from './ast'
-import { reject } from './reject'
-
-/** The reference implementation's limits (Section 11.5). */
-export const LIMITS: {
-  readonly quantity: number
-  readonly sides: number
-  readonly repeat: number
-  readonly dice: number
-} = {
-  quantity: 10_000,
-  sides: 1_000_000,
-  repeat: 1000,
-  /** Dice across every die expression and every evaluation of a repeat. */
-  dice: 1_000_000
-}
+import { LIMITS, reject } from './reject'
 
 const TOTAL_PHASE: ReadonlySet<ModifierType> = new Set([
   'count',
@@ -165,6 +151,9 @@ function checkRepeats(notation: string, modifiers: readonly Modifier[]): void {
         'A die expression takes at most one Count-family modifier (Section 6.9, P5)'
       )
     }
+    if (m.type === 'keep' && earlier.type === 'keep' && m.end !== earlier.end) {
+      fail(notation, m, 'Keep highest and Keep lowest cannot be combined (Section 6.9)')
+    }
     const adds = m.type === 'drop' || m.type === 'margin'
     const sameFlag = m.flag !== undefined && m.flag === earlier.flag
     if (!adds && !sameFlag) {
@@ -210,10 +199,6 @@ function checkOrder(notation: string, modifiers: readonly Modifier[]): void {
       fail(notation, m, 'Wild Die is written before any Drop or Keep (Section 6.9)')
     }
   })
-  const keeps = modifiers.filter(m => m.type === 'keep')
-  if (new Set(keeps.map(m => (m.type === 'keep' ? m.end : ''))).size > 1) {
-    reject(notation, 'Keep highest and Keep lowest cannot be combined (Section 6.9)')
-  }
 }
 
 /** Drop, Keep and Unique against the quantity (Sections 6.5.3 to 6.5.5, 6.7.1). */
@@ -341,6 +326,9 @@ export function checkNotation(parsed: Notation): void {
   }
   const total = dice.reduce((n, d) => n + d.core.quantity, 0) * repeat
   if (total > LIMITS.dice) {
-    reject(source, `The notation rolls more than ${LIMITS.dice} dice (Section 9.4)`)
+    reject(
+      source,
+      `The notation rolls ${total} dice, more than the ${LIMITS.dice} allowed (Section 9.4)`
+    )
   }
 }

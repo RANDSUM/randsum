@@ -54,10 +54,10 @@ describe('timeline', () => {
     const t = timeline(record('4d6R{1}!L+3', 6, [1, 6, 3, 4, 5, 6, 2]))
     expect(t.rows.map(r => [r.notation, r.label, r.ink])).toEqual([
       ['4d6', 'Roll 4 6-sided dice', 'plain'],
-      ['R{1}', 'Reroll Exactly 1', 'substitute'],
-      ['!', 'Explode', 'generate'],
-      ['L', 'Drop Lowest 1', 'filter'],
-      ['+3', 'Add', 'add']
+      ['R{1}', 'Reroll 1', 'substitute'],
+      ['!', 'Exploding Dice', 'generate'],
+      ['L', 'Drop lowest', 'filter'],
+      ['+3', 'Add 3', 'add']
     ])
     expect(t.rows[4]?.math).toBe('+3')
     expect(t.lanes.map(l => l.nodes.map(n => `${n.row}:${n.kind}:${n.value}`))).toEqual([
@@ -103,10 +103,10 @@ describe('lanes', () => {
     ])
     expect(labels.map(el => el.getAttribute('title'))).toEqual([
       'Roll 4 6-sided dice',
-      'Reroll Exactly 1',
-      'Explode',
-      'Drop Lowest 1',
-      'Add',
+      'Reroll 1',
+      'Exploding Dice',
+      'Drop lowest',
+      'Add 3',
       'Total 27'
     ])
     const result = [...host.querySelectorAll('.rsui-lane[data-row="result"] .rsui-die')]
@@ -187,7 +187,7 @@ describe('stacks', () => {
 
 describe('pool names', () => {
   const labelled = (label: string): RollRecord => {
-    const [only] = roll({ sides: 12, quantity: 1, label }).rolls
+    const [only] = roll(`1d12[${label}]`).rolls
     if (only === undefined) throw new Error('no record')
     return only
   }

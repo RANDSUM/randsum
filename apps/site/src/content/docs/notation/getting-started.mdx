@@ -6,7 +6,7 @@ description: "Validate and parse dice notation from user input with @randsum/rol
 import { Tabs, TabItem } from '@astrojs/starlight/components'
 import CodeExample from '../../../components/live-repl/CodeExample.astro'
 
-Notation validation and parsing are built into `@randsum/roller`, so there is no separate package to install. Install roller to get `isDiceNotation`, `validateNotation`, `notationToOptions`, `optionsToNotation`, and the full notation toolkit.
+Notation validation and parsing are built into `@randsum/roller`, so there is no separate package to install. Install roller to get `isDiceNotation`, `validateNotation`, `notation`, `tokenize` and the full notation toolkit.
 
 ## Quick notation examples
 
@@ -68,40 +68,22 @@ if (result.valid) {
 
 </CodeExample>
 
-## Parse notation into options
+## Read notation as plain objects
 
-Convert a notation string into structured `ParsedNotationOptions`. Returns an array (one entry per roll group):
+`validateNotation` reads a notation string without rolling it: one plain object, notation string and description per roll group.
 
 <CodeExample>
 
 ```ts
-import { isDiceNotation, notationToOptions } from '@randsum/roller'
+import { validateNotation } from '@randsum/roller'
 
-const notation = '2d6+3'
-
-if (isDiceNotation(notation)) {
-  const [options] = notationToOptions(notation)
-  console.log(options.sides)       // 6
-  console.log(options.quantity)    // 2
-  console.log(options.modifiers)   // { plus: 3 }
+const result = validateNotation('2d6+3')
+if (result.valid) {
+  const [options] = result.options
+  console.log(options?.sides)       // 6
+  console.log(options?.quantity)    // 2
+  console.log(options?.modifiers)   // { plus: 3 }
 }
-```
-
-</CodeExample>
-
-## Convert options back to notation
-
-<CodeExample>
-
-```ts
-import { optionsToNotation } from '@randsum/roller'
-
-const notation = optionsToNotation({
-  sides: 6,
-  quantity: 4,
-  modifiers: { drop: { lowest: 1 } }
-})
-console.log(notation) // '4d6L'
 ```
 
 </CodeExample>

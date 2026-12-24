@@ -1,13 +1,14 @@
-/** The shape of @randsum/notation-spec's lexicon file (schema/lexicon.schema.json). */
+/**
+ * The lexer's part of @randsum/notation-spec's lexicon file
+ * (schema/lexicon.schema.json), as scripts/gen-lexicon.ts writes it: the file's
+ * `tokens` are `lexemes` here.
+ */
 export interface Lexicon {
-  readonly $schema?: string
-  readonly $id?: string
   readonly specVersion: string
-  readonly description: string
   readonly whitespace: readonly string[]
   readonly operands: Readonly<Record<string, { readonly abnf: string; readonly pattern: string }>>
   readonly features: readonly LexiconFeature[]
-  readonly tokens: readonly LexiconToken[]
+  readonly lexemes: readonly LexiconEntry[]
 }
 
 export interface LexiconFeature {
@@ -20,13 +21,13 @@ export interface LexiconFeature {
   readonly priority: number
 }
 
-export type TokenKind =
+export type LexemeKind =
   'die' | 'modifier' | 'alternative' | 'operator' | 'group' | 'directive' | 'annotation'
 
-export interface LexiconToken {
+export interface LexiconEntry {
   readonly rule: string
   readonly abnfRule?: string
-  readonly kind: TokenKind
+  readonly kind: LexemeKind
   readonly feature: string
   readonly literals: readonly string[]
   readonly operand: string

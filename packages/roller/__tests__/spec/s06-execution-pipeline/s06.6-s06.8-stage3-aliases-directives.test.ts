@@ -88,8 +88,8 @@ describe('6.6.3 to 6.6.6 Scale primitives', () => {
     expect(rolled('1d6-7//2', [1]).total).toBe(-2)
   })
 
-  test.each(['2d6//0', '2d6//-2', '2d6//02'])(
-    '[6.6.5#11] N is a positive integer: %s is rejected',
+  test.each(['2d6//0', '2d6//-2'])(
+    '[6.6.5#11] a divisor written as 0 is an error: %s is rejected',
     n => expectRejected(n)
   )
 

@@ -31,29 +31,46 @@ const TRIALS = 3
 export function checkNotation(notation: string): NotationCheck {
   if (notation.trim().length === 0) return { kind: 'empty' }
   const validated = validateNotation(notation)
-  if (!validated.valid) {
-    const { position, code } = validated.error
-    // It parsed but cannot roll (2d6L3): say why, without the error class preamble.
-    if (code !== undefined && code !== 'INVALID_NOTATION') {
-      return { kind: 'invalid', message: withoutPreamble(validated.error.message) }
-    }
-    if (position === undefined) return { kind: 'invalid', message: 'That isn’t dice notation yet.' }
-    const char = notation.charAt(position)
-    const message =
-      char.length === 0
-        ? 'The roll ends too soon.'
-        : /\s/.test(char)
-          ? `Take out the space at character ${position + 1}.`
-          : `Can’t read “${char}” at character ${position + 1}.`
-    return { kind: 'invalid', message, position }
-  }
+  if (!validated.valid) return invalid(notation, validated.error)
   const failure = trialRoll(validated.argument)
   if (failure !== null) return { kind: 'invalid', message: failure }
   return { kind: 'valid', description: describe(validated.description) }
 }
 
-/** Drops the error class's 'Modifier error for "drop": ' preamble. */
-function withoutPreamble(message: string): string {
+/**
+ * Why notation is invalid, in words. The roller says why and names the spec
+ * section; the field keeps the why. A character the lexer cannot read, and
+ * whitespace where none may fall, are named by their place instead.
+ */
+function invalid(
+  notation: string,
+  error: { readonly message: string; readonly position?: number }
+): NotationCheck {
+  const { position } = error
+  const reason = withoutPreamble(error.message, notation).replace(/ \(Sections? [^)]*\)$/, '')
+  if (position === undefined) return { kind: 'invalid', message: reason }
+  if (reason.startsWith('Whitespace')) {
+    const space = { at: position }
+    while (space.at > 0 && /\s/.test(notation.charAt(space.at - 1))) space.at -= 1
+    return {
+      kind: 'invalid',
+      message: `Take out the space at character ${space.at + 1}.`,
+      position
+    }
+  }
+  if (!reason.startsWith('Unexpected')) return { kind: 'invalid', message: reason, position }
+  const char = notation.charAt(position)
+  const message =
+    char.length === 0
+      ? 'The roll ends too soon.'
+      : `Can’t read “${char}” at character ${position + 1}.`
+  return { kind: 'invalid', message, position }
+}
+
+/** Drops the error's 'Invalid notation "4d6": ' or 'Modifier error for "drop": ' preamble. */
+function withoutPreamble(message: string, notation?: string): string {
+  const prefix = `Invalid notation "${notation ?? ''}": `
+  if (notation !== undefined && message.startsWith(prefix)) return message.slice(prefix.length)
   return message.replace(/^[^:]*: /, '')
 }
 

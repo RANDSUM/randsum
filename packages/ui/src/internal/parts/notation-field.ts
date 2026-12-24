@@ -9,7 +9,7 @@ import { styleMap } from 'lit/directives/style-map.js'
 import type { Token } from '@randsum/roller/tokenize'
 import type { RollerState } from '../../roller-state'
 import { tightenSigns } from '../edits'
-import { tokenInk } from '../ink'
+import { docColours, tokenInk } from '../ink'
 
 const MARKS = { empty: '', valid: '✓', invalid: '✕' } as const
 const MARK_LABELS = { empty: 'Empty', valid: 'Valid', invalid: 'Invalid' } as const
@@ -38,7 +38,9 @@ function overlay(tokens: readonly Token[]): TemplateResult {
         'rsui-tok--bad': token.category === 'unknown'
       })
       const style = styleMap(
-        doc === undefined ? {} : { '--_tok-dark': doc.color, '--_tok-light': doc.colorLight }
+        doc === undefined
+          ? {}
+          : { '--_tok-dark': docColours(doc).dark, '--_tok-light': docColours(doc).light }
       )
       return html`<span class=${classes} data-ink=${ifDefined(ink)} style=${style}>${token.text}</span>`
     }

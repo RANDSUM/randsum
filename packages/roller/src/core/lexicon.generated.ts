@@ -2,10 +2,7 @@
 import type { Lexicon } from './lexiconTypes'
 
 export const LEXICON: Lexicon = {
-  "$schema": "../schema/lexicon.schema.json",
-  "$id": "https://notation.randsum.dev/conformance/lexicon-v0.11.0.json",
   "specVersion": "0.11.0",
-  "description": "The vocabulary of RDN 0.11.0 as data: every token the grammar (Appendix F) derives, the operand it takes, the feature it spells, and each modifier's faceted record (Appendix C). Literals are case-insensitive (Section 8.1). Where tokens overlap, the longest whole token (literal plus operand) wins and is committed (P3, P10); between two of equal length the one listed first wins. notBefore, rejectBefore, after and trailing record the exceptions the grammar's prose adds. Each operand gives its ABNF and an equivalent regular expression, written for a Unicode-aware engine with case-insensitive matching (\\u{...} escapes, no lookaround), such as JavaScript with the u and i flags or Rust's regex crate. The specification text is normative; this file is checked against it.",
   "whitespace": [
     " ",
     "\t",
@@ -358,7 +355,7 @@ export const LEXICON: Lexicon = {
       "priority": 100
     }
   ],
-  "tokens": [
+  "lexemes": [
     {
       "rule": "standard-die",
       "kind": "die",

@@ -5,7 +5,7 @@ import { validateFinite, validateInteger, validateRange } from '@randsum/roller/
 import type { RollRecord } from '@randsum/roller'
 import type { GameRollOptions, GameRollResult } from './types'
 import { SchemaError } from './lib/errors'
-import { rollConfig } from './lib/rollOptions'
+import { rollConfig, signed } from './lib/rollOptions'
 import type { SchemaErrorCode } from './lib/errors'
 
 export type PbtaRollResult = 'miss' | 'strong_hit' | 'weak_hit'
@@ -54,14 +54,7 @@ export function roll(
     )
   if (input.rollingWith === 'Advantage') {
     const r = executeRoll(
-      {
-        sides: 6,
-        quantity: 3,
-        modifiers: {
-          keep: { highest: 2 },
-          plus: input.stat + (input.forward ?? 0) + (input.ongoing ?? 0)
-        }
-      },
+      `3d6K2${signed(input.stat + (input.forward ?? 0) + (input.ongoing ?? 0))}`,
       rollConfig(options)
     )
     const diceTotal = r.rolls.flatMap(x => x.rolls).reduce((a, b) => a + b, 0)
@@ -79,14 +72,7 @@ export function roll(
   }
   if (input.rollingWith === 'Disadvantage') {
     const r = executeRoll(
-      {
-        sides: 6,
-        quantity: 3,
-        modifiers: {
-          keep: { lowest: 2 },
-          plus: input.stat + (input.forward ?? 0) + (input.ongoing ?? 0)
-        }
-      },
+      `3d6KL2${signed(input.stat + (input.forward ?? 0) + (input.ongoing ?? 0))}`,
       rollConfig(options)
     )
     const diceTotal = r.rolls.flatMap(x => x.rolls).reduce((a, b) => a + b, 0)
@@ -103,11 +89,7 @@ export function roll(
     throw new SchemaError(`No table entry matches total ${total}`, 'NO_TABLE_MATCH')
   }
   const r = executeRoll(
-    {
-      sides: 6,
-      quantity: 2,
-      modifiers: { plus: input.stat + (input.forward ?? 0) + (input.ongoing ?? 0) }
-    },
+    `2d6${signed(input.stat + (input.forward ?? 0) + (input.ongoing ?? 0))}`,
     rollConfig(options)
   )
   const diceTotal = r.rolls.flatMap(x => x.rolls).reduce((a, b) => a + b, 0)

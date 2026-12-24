@@ -7,7 +7,7 @@ import { Platform, Text, TextInput, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { inkColour } from '../internal/native/ink'
 import { useStyles } from '../internal/native/styles'
-import { tokenInk } from '../internal/ink'
+import { docColours, tokenInk } from '../internal/ink'
 import { useWatch } from '../internal/native/watch'
 import type { RollerState } from '../roller-state'
 
@@ -46,8 +46,8 @@ export function NotationField({
         : doc === undefined
           ? undefined
           : theme.scheme === 'dark'
-            ? doc.color
-            : doc.colorLight
+            ? docColours(doc).dark
+            : docColours(doc).light
     return h(
       Text,
       {

@@ -8,7 +8,6 @@ export default defineConfig({
     'src/validate.ts',
     'src/tokenize.ts',
     'src/docs/index.ts',
-    'src/trace/index.ts',
     'src/random.ts',
     'src/results.ts'
   ],

@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { optionsToNotation } from '../../../src'
-import { validateNotation } from '../../../src/validate'
+import { roll } from '../../../src/roll'
 import { expectAccepted, expectRejected, expectSameRoll, rolled } from '../support'
 
 const D10 = [7, 1, 9, 2, 10, 4, 3, 8, 5, 6]
@@ -14,11 +13,7 @@ describe('8.9 Alternative spellings', () => {
 
   test('[8.9#3] each spelling is an alias, and the roller renders the RDN form', () => {
     expectSameRoll('4d10d2', '4d10L2', D10)
-    const parsed = validateNotation('4d10dh2')
-    if (!parsed.valid) throw new Error(parsed.error.message)
-    expect(
-      optionsToNotation({ sides: 10, quantity: 4, modifiers: parsed.options[0]?.modifiers ?? {} })
-    ).toBe('4d10H2')
+    expect(String(roll('4d10dh2').rolls[0]?.notation)).toBe('4d10H2')
   })
 
   test('[8.9#37] kh and khN are KH and KHN', () => {

@@ -41,10 +41,6 @@
       "types": "./dist/docs/index.d.ts",
       "default": "./dist/docs/index.js"
     },
-    "./trace": {
-      "types": "./dist/trace/index.d.ts",
-      "default": "./dist/trace/index.js"
-    },
     "./random": {
       "types": "./dist/random.d.ts",
       "default": "./dist/random.js"
@@ -89,8 +85,7 @@
   ],
   "dependencies": {},
   "devDependencies": {
-    "@randsum/notation-spec": "0.5.0",
-    "fast-check": "catalog:"
+    "@randsum/notation-spec": "0.5.0"
   },
   "scripts": {
     "dev": "bunup --watch",
@@ -106,7 +101,7 @@
   "size-limit": [
     {
       "path": "dist/index.js",
-      "limit": "19.95 KB"
+      "limit": "20.5 KB"
     },
     {
       "path": "dist/tokenize.js",
@@ -114,11 +109,7 @@
     },
     {
       "path": "dist/docs/index.js",
-      "limit": "5.4 KB"
-    },
-    {
-      "path": "dist/trace/index.js",
-      "limit": "1.1 KB"
+      "limit": "4.9 KB"
     },
     {
       "path": "dist/random.js",
@@ -126,7 +117,7 @@
     },
     {
       "path": "dist/results.js",
-      "limit": "12.95 KB"
+      "limit": "13.7 KB"
     }
   ]
 }

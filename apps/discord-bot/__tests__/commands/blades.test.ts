@@ -8,7 +8,7 @@ import type { RollView } from '../../src/types.js'
 const mockRoll = mock((): { result: string; total: number; rolls: unknown[] } => ({
   result: 'success',
   total: 5,
-  rolls: [{ initialRolls: [5, 3], rolls: [5], modifierLogs: [] }]
+  rolls: [{ initialRolls: [5, 3], rolls: [5], steps: [] }]
 }))
 
 void mock.module('@randsum/games/blades', () => ({
@@ -26,7 +26,7 @@ beforeEach(() => {
   mockRoll.mockReset().mockImplementation(() => ({
     result: 'success',
     total: 5,
-    rolls: [{ initialRolls: [5, 3], rolls: [5], modifierLogs: [] }]
+    rolls: [{ initialRolls: [5, 3], rolls: [5], steps: [] }]
   }))
 })
 
@@ -42,7 +42,7 @@ describe('bladesCommand', () => {
     mockRoll.mockImplementationOnce(() => ({
       result: 'critical' as const,
       total: 6,
-      rolls: [{ initialRolls: [6, 6], rolls: [6, 6], modifierLogs: [] }]
+      rolls: [{ initialRolls: [6, 6], rolls: [6, 6], steps: [] }]
     }))
     const view = render(2)
     expect(textOf(view)).toContain('## ✸ Critical')
@@ -53,7 +53,7 @@ describe('bladesCommand', () => {
     mockRoll.mockImplementationOnce(() => ({
       result: 'partial' as const,
       total: 4,
-      rolls: [{ initialRolls: [4, 3], rolls: [4], modifierLogs: [] }]
+      rolls: [{ initialRolls: [4, 3], rolls: [4], steps: [] }]
     }))
     const view = render(2)
     expect(textOf(view)).toContain('## ◈ Partial Success')
@@ -65,7 +65,7 @@ describe('bladesCommand', () => {
     mockRoll.mockImplementationOnce(() => ({
       result: 'failure' as const,
       total: 2,
-      rolls: [{ initialRolls: [2, 1], rolls: [2], modifierLogs: [] }]
+      rolls: [{ initialRolls: [2, 1], rolls: [2], steps: [] }]
     }))
     const view = render(1)
     expect(textOf(view)).toContain('## ✕ Bad Outcome')
@@ -83,7 +83,7 @@ describe('bladesCommand', () => {
     mockRoll.mockImplementationOnce(() => ({
       result: 'failure' as const,
       total: 2,
-      rolls: [{ initialRolls: [2, 5], rolls: [2], modifierLogs: [] }]
+      rolls: [{ initialRolls: [2, 5], rolls: [2], steps: [] }]
     }))
     expect(textOf(render(0))).toContain('0 dice — roll two, take the worst')
   })
@@ -95,7 +95,7 @@ describe('bladesCommand', () => {
     mockRoll.mockImplementationOnce(() => ({
       result: 'failure' as const,
       total: 2,
-      rolls: [{ initialRolls: [2, 5], rolls: [2], modifierLogs: [] }]
+      rolls: [{ initialRolls: [2, 5], rolls: [2], steps: [] }]
     }))
     const text = textOf(render(0))
     expect(text).toContain('**2**')

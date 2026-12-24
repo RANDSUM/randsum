@@ -134,7 +134,6 @@
       "version": "8.0.0",
       "devDependencies": {
         "@randsum/notation-spec": "0.5.0",
-        "fast-check": "catalog:",
       },
     },
     "packages/ui": {

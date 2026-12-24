@@ -1,30 +1,19 @@
 import { describe, expect, test } from 'bun:test'
-import { RANDSUM_MODIFIERS } from '../../src/modifiers/definitions'
 import { MODIFIER_DOCS } from '../../src/docs/modifierDocs'
 import { MODIFIER_DOCS_BY_NAME, MODIFIER_NOTATION_DOCS } from '../../src/docs/modifierDocData'
-import { MODIFIER_SCHEMAS } from '../../src/notation/definitions'
+import { TEXT } from '../../src/core/modifiers'
+import { RANDSUM_MODIFIERS } from '../spec/support'
 
 describe('modifier doc sync', () => {
-  test('RANDSUM_MODIFIERS registers exactly 24 modifiers', () => {
+  test('roller takes exactly 24 modifier options', () => {
     expect(RANDSUM_MODIFIERS.length).toBe(24)
   })
 
-  test('RANDSUM_MODIFIERS follows MODIFIER_SCHEMAS, sorted by priority', () => {
-    expect(RANDSUM_MODIFIERS.map(mod => mod.name)).toEqual(MODIFIER_SCHEMAS.map(s => s.name))
-    const priorities = MODIFIER_SCHEMAS.map(s => s.priority)
-    expect(priorities).toEqual([...priorities].sort((a, b) => a - b))
-  })
-
-  test('the docs list modifiers in MODIFIER_SCHEMAS order, with matching categories', () => {
-    expect(Object.keys(MODIFIER_DOCS_BY_NAME)).toEqual(MODIFIER_SCHEMAS.map(s => s.name))
-    for (const schema of MODIFIER_SCHEMAS) {
-      expect(MODIFIER_DOCS_BY_NAME[schema.name]?.[0]?.category).toBe(schema.category)
+  test("the docs list modifiers in spec priority order, each in its module's category", () => {
+    expect(Object.keys(MODIFIER_DOCS_BY_NAME)).toEqual(RANDSUM_MODIFIERS.map(m => m.name))
+    for (const { name } of RANDSUM_MODIFIERS) {
+      expect(MODIFIER_DOCS_BY_NAME[name]?.[0]?.category).toBe(TEXT[name].category)
     }
-  })
-
-  test('every modifier name is unique', () => {
-    const names = RANDSUM_MODIFIERS.map(mod => mod.name)
-    expect(new Set(names).size).toBe(names.length)
   })
 
   test('every doc surface in MODIFIER_NOTATION_DOCS has a non-empty key', () => {

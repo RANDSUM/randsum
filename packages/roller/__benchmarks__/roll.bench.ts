@@ -4,7 +4,6 @@ import { roll, validateNotation } from '../src'
 group('roll() - basic', () => {
   bench('roll(20)', () => roll(20))
   bench('roll("1d20")', () => roll('1d20'))
-  bench('roll({ sides: 20 })', () => roll({ sides: 20 }))
 })
 
 group('roll() - with modifiers', () => {

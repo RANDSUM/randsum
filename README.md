@@ -59,16 +59,12 @@ Give Claude or any other agent the real engine instead of made-up numbers. Every
 ```typescript
 import { roll } from "@randsum/roller"
 
-// Argument types: number, notation string, or options object
+// Argument types: notation string, or a number of sides
 roll(20) // Number: 1d20 (returns 1-20)
 roll("1d20") // Notation: same as above
-roll({ sides: 20, quantity: 1 }) // Object: same as above
 
 // Complex dice notation
 roll("4d6L") // Roll 4d6, drop lowest
-
-// Options object (equivalent to 4d6L)
-roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })
 
 // Advantage and disadvantage
 roll("2d20L") // Roll with advantage (2d20, drop lowest)

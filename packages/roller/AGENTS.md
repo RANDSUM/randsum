@@ -1,46 +1,36 @@
 # @randsum/roller — Core Dice Engine
 
-The `roll()` function, native notation parsing, validation, tokenization, and the modifier roll pipeline. Every other package depends on this one. Zero runtime dependencies, ESM-only output.
+The `roll()` function, notation parsing, validation, tokenization, and the modifier roll pipeline. Every other package depends on this one. Zero runtime dependencies, ESM-only output.
 
-Notation parsing lives in this package (`src/notation/`). There is no separate `@randsum/notation` package; it was merged in (ADR-005), so any reference to it is stale. The lexer's internals are in `src/notation/AGENTS.md`.
+Roller is written spec first. The RANDSUM Dice Notation (RDN) spec, its lexicon (the notation's tokens as data), its conformance vectors and its claims live in github.com/RANDSUM/notation-spec and arrive as the `@randsum/notation-spec` devDependency. The engine in `src/core/` reads its tokens from that lexicon and is tested by that suite, the same one the Rust port in RANDSUM/randsum-rs runs. There is no separate `@randsum/notation` package (ADR-005), and no second parser: ADR-020 records the design.
 
 ## What belongs here
 
-Everything dice-notation and dice-rolling: notation parsing, validation, formatting and tokenization; modifier schemas and behaviors; RNG; roll execution; static notation docs; roll-result traces.
+Everything dice-notation and dice-rolling: notation parsing, validation, formatting and tokenization; modifier behaviors, descriptions and notation; RNG; roll execution; static notation docs; roll records and their steps.
 
-Game-specific interpretation (outcome tables, pool conditions, critical thresholds) belongs in `packages/games/`. Evaluate any new notation primitive against ADR-006 (Notation Scope Boundary) first.
+Game-specific interpretation (outcome tables, pool conditions, critical thresholds) belongs in `packages/games/`. Evaluate any new notation primitive against ADR-006 (Notation Scope Boundary) first, then add it to the spec before the roller (`.claude/skills/add-modifier/SKILL.md`).
 
 ## Public API
 
-- `roll(...args)` accepts a number (`roll(20)`), a notation string (`roll("4d6L")`), an options object, or several combined into one total (`roll("1d6+3", "3d6")`). An optional `RollConfig` (`{ randomFn }`) goes **last**; placed earlier it is treated as a roll argument and fails validation. Returns `{ total, values, rolls }`. Throws on invalid input.
-- Subpaths are declared in `package.json` `exports`: `.`, `./roll`, `./errors`, `./validate`, `./tokenize`, `./docs`, `./trace`, `./random`, `./results`. There is **no `./comparison` subpath**: the comparison helpers in `src/notation/comparison/` are internal.
-- `./docs` is pure static `NotationDoc` data and pulls in no roll-engine or parse code. Keys are case-sensitive canonical shorthand (`'L'`, not `'l'`), even though the parser is case-insensitive.
-- `./trace` (`traceRoll`, `formatAsMath`) uses no Node-specific APIs and works in browsers.
-- Errors (`./errors`): `RandsumError` and its subclasses `NotationParseError` (with optional `suggestion`), `ModifierError`, `ValidationError`, `RollError`. There is **no `SchemaError`** here; it lives in `@randsum/games`.
-- All type exports use `export type`. Shared types live in `src/types/`; `NotationSchema` in `src/notation/schema.ts`.
+- `roll(...args)` accepts a number of sides (`roll(20)`) or a notation string (`roll("4d6L")`), several combined into one total (`roll("1d6+3", "3d6")`); there is no options-object input. An optional `RollConfig` (`{ randomFn }`) goes **last**. Returns `{ total, values, rolls, draws }`: each record holds its `notation`, `description`, `parameters` (a plain object) and `steps` (the dice as rolled, each modifier as it ran, then the arithmetic), each field once; `createReplayRandom(result.draws)` repeats the roll. Throws on invalid input.
+- Errors (`./errors`): `RandsumError` and its subclasses. Invalid notation always throws `NotationParseError` (with the spec section in its message, a `context.position` and an optional `suggestion`); an argument that is neither notation nor a whole number of sides throws `ValidationError`; a failure only rolling shows (a source answering outside [0, 1), too many draws, Unique running out) throws `RollError`. There is **no `SchemaError`** here; it lives in `@randsum/games`.
+- Subpaths are declared in `package.json` `exports`: `.`, `./roll`, `./errors`, `./validate`, `./tokenize`, `./docs`, `./random`, `./results`.
+- `./docs` is pure static `NotationDoc` data and pulls in no roll-engine or parse code. Keys are case-sensitive canonical shorthand (`'L'`, not `'l'`), even though the parser is case-insensitive; `tokenize` gives each token its docs key.
+- All type exports use `export type`. Shared types live in `src/types/` and `src/notation/types.ts`.
 
-## Modifier system
+## The engine (`src/core/`)
 
-`MODIFIER_SCHEMAS` in `src/notation/definitions/index.ts` is the single source of truth for which modifiers exist: a record keyed by option name (so a missing modifier is a type error), sorted by each schema's `priority`, which orders the lexer's matchers. Execution follows the options object's key order, which parsing fills left to right, pool modifiers before total ones (`modifiersInOrder`, RDN 6.3). The lexer specs, `modifiersToNotation` / `modifiersToDescription` and `RANDSUM_MODIFIERS` in `src/modifiers/definitions.ts` all derive from it.
+- `lexer.ts` reads every token, operand and overlap rule from `lexicon.generated.ts`, generated from the installed `@randsum/notation-spec` by `bun scripts/gen-lexicon.ts`; `bun run lexicon:check`, part of `check`, fails when they differ. Never edit it by hand. The lexer holds only the state machine (what may follow what, where whitespace may fall).
+- `parser.ts` builds one expression tree (`ast.ts`) with spans, rewriting alternative spellings to RDN modifiers; `check.ts` holds every rule the grammar cannot carry, each message citing its section.
+- `evaluate.ts` runs the tree against a `DiceSource`, which answers which face a die shows (a position from 1 to its sides), through `roller.ts`. `roll.ts` is `roll()`: it maps a `RandomFn` onto a source (recording each face drawn as `draws`), plans each argument into a tree, and builds the records and their steps from the evaluation (`records.ts`, with `layout.ts` placing arithmetic in them).
+- `notation.ts` (`validateNotation`, `isDiceNotation`), `describe.ts` (a record's object form as notation and words) and `tokenize.ts` read notation through the same parser, so every public function agrees with `roll()`.
+- `conformance/` (beside `src/`) answers the conformance runner's requests with the evaluator and a face source (`respond.ts`, wrapped by `adapter.ts`); `__tests__/core/conformance.test.ts` requires every vector at Level 4 and every claim test through it. `bun run conformance` runs the same suite through `roll()` and `createReplayRandom` instead (`__tests__/spec/adapter/`).
 
-Each modifier is single-sourced across two files, which keeps the tokenize path free of roll-engine code:
+## Modifier modules
 
-- **`<mod>Schema`** in `src/notation/definitions/<mod>.ts`: the behavior-free pattern, `parse`, `toNotation` and `toDescription`. The parse, validate and tokenize paths import it through `MODIFIER_SCHEMAS`.
-- **`<mod>Modifier`** in `src/modifiers/<mod>.ts`: imports `<mod>Schema`, spreads it, and adds only the dice-pool behavior (`apply`, `validate`, `requires*`, `mutatesRolls`). Only the roll path uses it.
+Each modifier is one module in `src/core/modifiers/`, grouped by family (`clamp.ts`, `substitute.ts`, `explode.ts`, `filter.ts`, `total.ts`; arithmetic in `arithmetic.ts`). A `ModifierModule` (`modifiers/types.ts`) names the lexicon features it implements and holds the behavior (`pool` or `total`, returning the detail of its step) and its object form for records (`toOptions`); its `<key>Text` beside it holds its category, notation and description. `MODULES` and `TEXT` in `modifiers/index.ts` register them; `TEXT` covers every `ModifierOptions` key, so a missing one is a type error, and `__tests__/core/modules.test.ts` fails while a lexicon feature has no module.
 
-Never copy schema fields into the modifier file. Static notation docs are pure data in `src/docs/modifierDocData.ts`, grouped per modifier and linked by `MODIFIER_DOCS_BY_NAME`; they are never carried on schema or modifier objects.
-
-Adding a modifier touches the schema, the behavior, the doc data and the spec. Follow `.claude/skills/add-modifier/SKILL.md` (in Claude Code, `/add-modifier`), which lists every file and the tests that guard each step.
-
-### Tokenize isolation invariant
-
-The `./tokenize` subpath must never pull in modifier behaviors. Isolation rests on directory boundaries plus ESM tree-shaking:
-
-- The tokenize path imports schemas only from `src/notation/definitions/`, never from `src/modifiers/`.
-- A `notation/definitions/<mod>.ts` schema must not import anything from `src/modifiers/**` or the roll pipeline. The `no-tokenize-modifier-import` Biome plugin enforces this.
-- Doc data must stay in `src/docs/modifierDocData.ts`. Attaching a `docs` array to a schema puts the whole doc dataset into `dist/tokenize.js`.
-
-The `size-limit` gate on `dist/tokenize.js` is the backstop. After any modifier change, run `bun run --filter @randsum/roller size`. A jump in `dist/tokenize.js` means a behavior leaked into the tokenize path: trace the import graph from `src/tokenize.ts`.
+Modifiers run in the order written, pool modifiers before total ones (RDN Section 6.3). Adding one starts in the spec repository: follow `.claude/skills/add-modifier/SKILL.md` (in Claude Code, `/add-modifier`).
 
 ## Bundle size limits
 
@@ -56,14 +46,7 @@ The RDN spec, its conformance vectors, its claims and the `rdn-conformance` runn
 
 `__tests__/spec/` backs every claim of the spec with a test (Jrvs: every claim, even one a vector covers). The claims are listed in the package's `claims/v0.11.0.json`, one per sentence, table row, example line or ABNF rule of the normative text, each with an id such as `6.5.2#4`; a test cites the ids it checks in brackets in its title (`[6.5.2#4]`), and `coverage.test.ts` fails on a claim no test cites and on a citation of a claim the spec no longer makes. The spec changes in its own repository; when roller moves to a release of the package that adds claims, back each new one here. Tests of Sections 10 and 11.3 are in `__tests__/spec/s10-conformance-levels/conformance-claims.test.ts`.
 
-## The new core (`src/core/`)
-
-The next major version's engine, built from the RDN conformance suite rather than from the current code, and not yet exported. `roll()` still runs on the current engine until the switch.
-
-- `lexer.ts` reads every token, operand and overlap rule from `lexicon.generated.ts`, the lexicon that `@randsum/notation-spec` publishes (the Rust port generates its lexer from the same file). Regenerate it with `bun scripts/gen-lexicon.ts` (from the installed package, or from a path given); `bun run lexicon:check`, part of `check`, fails when it differs from the installed package. Never edit it by hand.
-- `parser.ts` builds one expression tree (`ast.ts`) with spans, rewriting alternative spellings to RDN modifiers; `check.ts` holds every rule the grammar cannot carry, each message citing its section.
-- `evaluate.ts` runs the tree against a `DiceSource`, which answers which face a die shows (a position from 1 to its sides), so a roll replays exactly from a list of faces.
-- `conformance/respond.ts` answers the conformance runner's requests, `conformance/adapter.ts` wraps it in the stdio protocol, and `__tests__/core/conformance.test.ts` requires every vector at Level 4 and every claim test to pass.
+The conformance suite is the engine's test suite (Jrvs: "we can delete all the core tests except for the conformance ones, assuming those confomance ones also include corner case and coverage tests"). Corner cases of the public functions that no vector reaches (options objects, tokens, validation messages, random sources, traces) are in `__tests__/core/surface.test.ts`; keep line coverage of `src/` near complete with `bun test --coverage` when adding code.
 
 ## Commands
 
@@ -72,7 +55,8 @@ bun run test        # bun:test
 bun run build       # bunup: ESM + DTS
 bun run typecheck   # bun check
 bun run size        # size-limit
-bun run check       # build + typecheck + test
+bun run conformance # rdn-conformance --level 4 --require-claims through roll()
+bun run check       # build + typecheck + test + conformance + lexicon:check
 ```
 
 From the repo root: `bun run --filter @randsum/roller <script>`.

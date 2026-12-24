@@ -1,13 +1,4 @@
-import type { DiceNotation, RollOptions } from '../notation/types'
-
-/**
- * RollOptions with required numeric fields.
- * Used internally when sides must be numeric and quantity is known.
- */
-export interface RequiredNumericRollParameters {
-  quantity: number
-  sides: number
-}
+import type { DiceNotation } from '../notation/types'
 
 /**
  * String literal type for percentile dice (d%).
@@ -101,8 +92,9 @@ export type ExpressionNotation =
   | `${number}${'*' | '+' | '-' | '%' | '//'}${string}`
   | `${number | ''}${'d' | 'D'}${number}${'+' | '-' | '*' | '%' | '//'}${'(' | '{'}${string}`
 
-export type RollArgument<T = string> =
-  | RollOptions<T>
+/** One argument of `roll()`: dice notation, or a number of sides for one die. */
+// T is kept so `RollArgument<T>` lines up with `RollRecord<T>`.
+export type RollArgument<_T = string> =
   | DiceNotation
   | ExpressionNotation
   | FateDieNotation

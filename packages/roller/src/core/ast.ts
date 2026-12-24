@@ -25,6 +25,8 @@ export type DieCore =
       readonly quantity: number
       readonly sides: number
       readonly draw: boolean
+      /** Written `d%`. */
+      readonly percentile?: true
     }
   | {
       /** Custom Faces and the dice that de-alias to them (Fate, Zero-Bias, Coin). */

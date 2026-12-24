@@ -35,7 +35,7 @@ describe('emitModifiers: cap modifier codegen', () => {
       }
     }
     const code = await generateCode(spec)
-    expect(code).toContain('cap: { lessThan: 2 }')
+    expect(code).toContain('executeRoll(`4d6C{<2}`')
   })
 
   test('generates cap with max only', async () => {
@@ -51,7 +51,7 @@ describe('emitModifiers: cap modifier codegen', () => {
       }
     }
     const code = await generateCode(spec)
-    expect(code).toContain('cap: { greaterThan: 5 }')
+    expect(code).toContain('executeRoll(`4d6C{>5}`')
   })
 
   test('generates cap with both min and max', async () => {
@@ -67,7 +67,7 @@ describe('emitModifiers: cap modifier codegen', () => {
       }
     }
     const code = await generateCode(spec)
-    expect(code).toContain('cap: { lessThan: 2, greaterThan: 5 }')
+    expect(code).toContain('executeRoll(`4d6C{<2,>5}`')
   })
 })
 
@@ -177,7 +177,7 @@ describe('emitBody: when branch with dice override', () => {
     }
     const code = await generateCode(spec)
     expect(code).toContain("input.mode === 'advantage'")
-    expect(code).toContain('keep: { highest: 1 }')
+    expect(code).toContain('executeRoll(`2d20K1`')
   })
 })
 

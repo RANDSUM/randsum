@@ -8,7 +8,7 @@ import type { RollView } from '../../src/types.js'
 const good = (): { result: string; total: number; rolls: unknown[] } => ({
   result: 'good',
   total: 3,
-  rolls: [{ initialRolls: [1, 0, -1, 1], rolls: [1, 0, -1, 1], modifierLogs: [] }]
+  rolls: [{ initialRolls: [1, 0, -1, 1], rolls: [1, 0, -1, 1], steps: [] }]
 })
 
 const mockRoll = mock(good)
@@ -98,7 +98,7 @@ describe('fateCommand', () => {
     mockRoll.mockImplementationOnce(() => ({
       result: 'legendary',
       total: 8,
-      rolls: [{ initialRolls: [1, 1, 1, 0], rolls: [1, 1, 1, 0], modifierLogs: [] }]
+      rolls: [{ initialRolls: [1, 1, 1, 0], rolls: [1, 1, 1, 0], steps: [] }]
     }))
     const view = render([{ name: 'opposition', value: 10 }])
     expect(textOf(view)).toContain('Fail')
@@ -110,7 +110,7 @@ describe('fateCommand', () => {
     mockRoll.mockImplementationOnce(() => ({
       result: 'poor',
       total: -1,
-      rolls: [{ initialRolls: [-1, 0, 0, 0], rolls: [-1, 0, 0, 0], modifierLogs: [] }]
+      rolls: [{ initialRolls: [-1, 0, 0, 0], rolls: [-1, 0, 0, 0], steps: [] }]
     }))
     const view = render([{ name: 'opposition', value: -4 }])
     expect(textOf(view)).toContain('Succeed with Style')

@@ -1,47 +1,52 @@
 import { SchemaError } from '../errors'
 import type { NormalizedDiceConfig, NormalizedRollDefinition } from '../normalizedTypes'
-import type { InputDeclaration, IntegerOrInput, ModifyOperation } from '../types'
+import type { InputDeclaration, ModifyOperation } from '../types'
 import { integerOrInputCode, toDiceConfig } from './emitHelpers'
 
-function buildModifiersCode(
+/** Code for one value inside a template literal: a literal number, or an input's expression. */
+export function templateSlot(code: string): string {
+  return /^-?\d+$/.test(code) ? code : `\${${code}}`
+}
+
+/**
+ * The spec's modify operations as RDN notation after the die (`C{<2,>5}K1+3`),
+ * in the order RDN runs them: Cap before Keep, the sum of every add last. An
+ * added value can be negative, so it goes through `signed()` (`+3`, `-2`).
+ */
+function modifiersNotation(
   modify: readonly ModifyOperation[],
   inputs: NormalizedRollDefinition['inputs'],
   optional: boolean
-): string | null {
-  const mods: string[] = []
+): string {
+  const parts: string[] = []
   for (const op of modify) {
-    // Modifiers run in key order (RDN 6.3): cap the dice before keeping any.
     if (op.cap !== undefined) {
-      const capParts: string[] = []
-      if (op.cap.min !== undefined)
-        capParts.push(`lessThan: ${integerOrInputCode(op.cap.min, inputs, optional)}`)
-      if (op.cap.max !== undefined)
-        capParts.push(`greaterThan: ${integerOrInputCode(op.cap.max, inputs, optional)}`)
-      mods.push(`cap: { ${capParts.join(', ')} }`)
+      const bounds = [
+        ...(op.cap.min === undefined
+          ? []
+          : [`<${templateSlot(integerOrInputCode(op.cap.min, inputs, optional))}`]),
+        ...(op.cap.max === undefined
+          ? []
+          : [`>${templateSlot(integerOrInputCode(op.cap.max, inputs, optional))}`])
+      ]
+      parts.push(`C{${bounds.join(',')}}`)
     }
     if (op.keepHighest !== undefined) {
-      mods.push(`keep: { highest: ${integerOrInputCode(op.keepHighest, inputs, optional)} }`)
+      parts.push(`K${templateSlot(integerOrInputCode(op.keepHighest, inputs, optional))}`)
     }
     if (op.keepLowest !== undefined) {
-      mods.push(`keep: { lowest: ${integerOrInputCode(op.keepLowest, inputs, optional)} }`)
+      parts.push(`KL${templateSlot(integerOrInputCode(op.keepLowest, inputs, optional))}`)
     }
   }
-  // Accumulate all add ops into a single plus to avoid duplicate keys
-  const addOps = modify.filter(
-    (op): op is ModifyOperation & { readonly add: IntegerOrInput } => op.add !== undefined
+  const adds = modify.flatMap(op =>
+    op.add === undefined ? [] : [integerOrInputCode(op.add, inputs, optional)]
   )
-  const firstAddOp = addOps[0]
-  if (addOps.length === 1 && firstAddOp !== undefined) {
-    mods.push(`plus: ${integerOrInputCode(firstAddOp.add, inputs, optional)}`)
-  } else if (addOps.length > 1) {
-    const sum = addOps.map(op => integerOrInputCode(op.add, inputs, optional)).join(' + ')
-    mods.push(`plus: ${sum}`)
-  }
-  if (mods.length === 0) return null
-  return `modifiers: { ${mods.join(', ')} }`
+  if (adds.length > 0) parts.push(`\${signed(${adds.join(' + ')})}`)
+  return parts.join('')
 }
 
-export function buildDiceOptionsCode(
+/** Code for the notation a spec's dice and modify operations roll, as a template literal. */
+export function buildDiceNotationCode(
   dice: NormalizedDiceConfig | readonly NormalizedDiceConfig[],
   modify: readonly ModifyOperation[] | undefined,
   inputs: Readonly<Record<string, InputDeclaration>> | undefined,
@@ -62,8 +67,8 @@ export function buildDiceOptionsCode(
   const qty =
     quantitySource !== undefined ? integerOrInputCode(quantitySource, inputs, optional) : '1'
 
-  // Custom-faces pool: roller's options object ignores `faces`, so emit `<qty>d{f1,f2,...}`
-  // notation instead. Numeric faces sum/compare as their values; string faces resolve to labels.
+  // Custom-faces pool: `<qty>d{f1,f2,...}`. Numeric faces sum/compare as their
+  // values; string faces resolve to labels.
   if (pool.faces !== undefined) {
     if (modify && modify.length > 0) {
       throw new SchemaError(
@@ -81,8 +86,6 @@ export function buildDiceOptionsCode(
     typeof pool.sides === 'number'
       ? String(pool.sides)
       : integerOrInputCode(pool.sides, inputs, optional)
-  const modsStr = modify && modify.length > 0 ? buildModifiersCode(modify, inputs, optional) : null
-  const fields = [`sides: ${sides}`, `quantity: ${qty}`]
-  if (modsStr) fields.push(modsStr)
-  return `{ ${fields.join(', ')} }`
+  const modifiers = modify && modify.length > 0 ? modifiersNotation(modify, inputs, optional) : ''
+  return `\`${templateSlot(qty)}d${templateSlot(sides)}${modifiers}\``
 }

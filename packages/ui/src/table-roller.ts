@@ -96,7 +96,7 @@ export class RandsumTableRoller extends LitElement {
   /** Rolls once, shows the row and fires `randsum-table-roll`. Undefined without a table. */
   roll(): TableRollerResult | undefined {
     const options: RollTableOptions = {
-      dice: { sides: this.sides, quantity: this.quantity },
+      dice: `${this.quantity}d${this.sides}`,
       ...(this.randomFn === undefined ? {} : { randomFn: this.randomFn })
     }
     const result =

@@ -43,8 +43,8 @@ exploring the API.
 
 | Endpoint                                    | Does                                                                      | Guide                         |
 | ------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- |
-| `GET` `POST` `/v1/roll`                     | Roll dice, in short form (notation) or long form (an options object)      | [Rolling dice](/api/rolling/) |
-| `GET` `POST` `/v1/validate`                 | Check a roll without rolling it, and get it back in both forms            | [Rolling dice](/api/rolling/#validate-a-roll) |
+| `GET` `POST` `/v1/roll`                     | Roll dice notation                                                        | [Rolling dice](/api/rolling/) |
+| `GET` `POST` `/v1/validate`                 | Check notation without rolling it, and read it as plain objects          | [Rolling dice](/api/rolling/#validate-a-roll) |
 | `GET` `/v1/games`                           | List the supported game systems and the inputs each one takes             | [Game systems](/api/games/)   |
 | `GET` `POST` `/v1/games/{game}/roll`        | Roll for a game, interpreted by its rules                                 | [Game systems](/api/games/)   |
 | `GET` `/v1/random`                          | Uniform random integers in a range, from a cryptographic source           | [Random numbers](/api/random/) |
@@ -57,10 +57,8 @@ Every parameter, response field, status code and limit is in the
 - **`GET` or `POST`, same fields.** A `GET` takes its fields as query
   parameters; a `POST` takes the same fields as a JSON object body. Use `GET`
   for quick calls and links, `POST` when the input is nested or long.
-- **One roll, two spellings.** A roll can be notation (`4d6L+3`, the short
-  form) or the options object `roll()` takes (`sides`, `quantity`,
-  `modifiers`, the long form). Both give identical results. See
-  [Short form and long form](/api/rolling/#short-form-and-long-form).
+- **Notation in.** A roll is [RANDSUM Dice Notation](https://notation.randsum.dev/)
+  (`4d6L+3`); `/v1/validate` reads it back as plain objects.
 - **Reproducible on request.** Add an integer `seed` to a roll and the same
   request always gives the same dice.
 - **Errors you can act on.** Bad input is a `400` whose `error` names the

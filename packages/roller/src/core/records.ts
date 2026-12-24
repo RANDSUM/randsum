@@ -1,0 +1,287 @@
+// A die expression's roll record (RollRecord): what was rolled, its notation and
+// description, a plain object of its parameters, and its steps, recorded as the
+// roll ran: each modifier's effect on the dice, and the arithmetic after them.
+import type { ModifierOptions, ParsedNotationOptions, RollOptions } from '../notation/types'
+import { formatNotation, geometricDescription, optionsToDescription } from './describe'
+import { modifiersToDescription, modifiersToNotation } from './text'
+import type { DiceNotation, RollArgument, RollParams, RollRecord, RollStep } from '../types'
+import type { DiceNode } from './ast'
+import type { DiceOutcome, ModifierStep } from './evaluate'
+import { type ArithmeticStep, applyArithmetic } from './layout'
+import { TEXT, moduleOf } from './modifiers'
+import type { OptionKey, OptionText } from './modifiers/types'
+import { exact } from './roller'
+
+/** The options object a die expression's modifiers and arithmetic write. */
+export function modifiersOf(
+  node: DiceNode,
+  arithmetic: readonly ArithmeticStep[]
+): ModifierOptions {
+  const options: Record<string, unknown> = {}
+  for (const m of node.modifiers) {
+    const module = moduleOf(m)
+    const key = module.option(m as never)
+    options[key] = module.toOptions(m as never, options[key], node.core)
+  }
+  for (const step of arithmetic) {
+    // Margin of Success is written into `minus` too, so a written `-N` adds to it.
+    const current = options[step.option]
+    options[step.option] =
+      step.option === 'minus' && typeof current === 'number' ? current + step.value : step.value
+  }
+  return options as ModifierOptions
+}
+
+/** The special-die form a record names its die by, or undefined for a numbered die. */
+export function special(node: DiceNode): ParsedNotationOptions | undefined {
+  const { core } = node
+  const base = { quantity: core.quantity, arithmetic: 'add' as const }
+  if (core.type === 'geometric') return { ...base, sides: core.sides, dieType: 'geometric' }
+  if (core.type === 'numbered') {
+    return core.draw ? { ...base, sides: core.sides, dieType: 'draw' } : undefined
+  }
+  const sides = core.faces.length
+  switch (core.alias) {
+    case 'fate':
+      return { ...base, sides, dieType: 'fate', fateVariant: sides === 5 ? 2 : 1 }
+    case 'zero-bias':
+      return { ...base, sides, dieType: 'zeroBias' }
+    case 'coin':
+      return { ...base, sides, dieType: 'coin' }
+    default:
+      return { ...base, sides, dieType: 'custom', customFaces: core.faces.map(String) }
+  }
+}
+
+function keyFor(position: number, index: number): string {
+  return `Roll ${position}${index === 0 ? '' : `-${index + 1}`}`
+}
+
+/** What a record says about its die expression besides its dice: notation, words and parameters. */
+interface Described<T> {
+  /** The die alone, as the first step shows it: `4d6`, `2dF` */
+  readonly die: string
+  readonly notation: DiceNotation
+  readonly description: string[]
+  readonly parameters: RollParams<T>
+}
+
+/** A die expression's notation, description and parameters. */
+function describe<T>(
+  node: DiceNode,
+  arithmetic: readonly ArithmeticStep[],
+  subtract: boolean,
+  key: string,
+  index: number
+): Described<T> {
+  const modifiers = modifiersOf(node, arithmetic)
+  const label = node.annotation === undefined ? {} : { label: node.annotation }
+  const base = {
+    quantity: node.core.quantity,
+    arithmetic: subtract ? ('subtract' as const) : ('add' as const),
+    modifiers,
+    key
+  }
+  const die = special(node)
+  const { core } = node
+  if (die === undefined && core.type === 'numbered') {
+    // A subtracted die expression after the first is written without its sign.
+    const render: RollOptions = {
+      quantity: core.quantity,
+      sides: core.sides,
+      arithmetic: subtract && index === 0 ? 'subtract' : 'add',
+      modifiers,
+      ...label
+    }
+    return {
+      die: formatNotation({ quantity: core.quantity, sides: core.sides }),
+      notation: formatNotation(render),
+      description: optionsToDescription(render),
+      parameters: { ...base, sides: core.sides }
+    }
+  }
+  const q = core.quantity
+  const prefix = q > 1 ? String(q) : ''
+  const suffix = modifiersToNotation(modifiers)
+  const described = modifiersToDescription(modifiers)
+  const faces = core.type === 'faces' ? core.faces : []
+  const numeric = faces.every(face => typeof face === 'number')
+  const read = (die: string, first: string, parameters: RollParams<T>): Described<T> => ({
+    die,
+    notation: `${die}${suffix}` as DiceNotation,
+    description: [first, ...described],
+    parameters
+  })
+  switch (die?.dieType) {
+    case 'fate': {
+      const variant = die.fateVariant === 2 ? '.2' : ''
+      return read(`${q}dF${variant}`, `Roll ${q}dF${variant}`, {
+        ...base,
+        sides: faces.length,
+        numericFaces: faces.map(Number)
+      })
+    }
+    case 'zeroBias':
+      return read(`${prefix}z${faces.length}`, `Roll ${q}z${faces.length}`, {
+        ...base,
+        sides: faces.length,
+        numericFaces: faces.map(Number)
+      })
+    case 'coin':
+      return read(`${prefix}dc`, `Flip ${q} ${q === 1 ? 'coin' : 'coins'}`, {
+        ...base,
+        sides: 2,
+        numericFaces: faces.map(Number)
+      })
+    case 'custom': {
+      const list = faces.join(',')
+      return read(`${prefix}d{${list}}`, `Roll ${q}d{${list}}`, {
+        ...base,
+        sides: faces.length,
+        ...(numeric ? { numericFaces: faces.map(Number) } : { faces: faces.map(f => f as T) })
+      })
+    }
+    case 'draw':
+      return read(`${prefix}DD${die.sides}`, `Draw ${q} from d${die.sides}`, {
+        ...base,
+        sides: die.sides,
+        draw: true
+      })
+    default:
+      return read(`${prefix}g${die?.sides ?? 0}`, geometricDescription(q, die?.sides ?? 0), {
+        ...base,
+        sides: die?.sides ?? 0,
+        geometric: true
+      })
+  }
+}
+
+/** The values in `from` that `minus` does not account for, as multisets. */
+function without(from: readonly number[], minus: readonly number[]): number[] {
+  // Counts, not indexOf and splice, so a large pool's diff stays linear
+  const counts = new Map<number, number>()
+  for (const value of minus) counts.set(value, (counts.get(value) ?? 0) + 1)
+  return from.filter(value => {
+    const left = counts.get(value) ?? 0
+    if (left === 0) return true
+    counts.set(value, left - 1)
+    return false
+  })
+}
+
+/** What a step changed: the dice it removed and added, and the dice it left. */
+function changes(
+  before: readonly number[],
+  after: readonly number[]
+): { removed: number[]; added: number[]; unchanged: number[] } {
+  // Most steps on a large pool (counting, a total) change no die: skip the diff
+  if (before.length === after.length && before.every((value, i) => value === after[i])) {
+    return { removed: [], added: [], unchanged: [...after] }
+  }
+  const added = without(after, before)
+  return { removed: without(before, after), added, unchanged: without(after, added) }
+}
+
+/** A modifier's own notation and words, as its options key writes them. */
+function wording(key: OptionKey, value: unknown): { notation: string; description: string } {
+  const text = TEXT[key] as OptionText<unknown>
+  return {
+    notation: text.notation(value) ?? '',
+    description: text.describe(value).join(', ')
+  }
+}
+
+/** One modifier's step: the dice it removed, the dice it added and the rest. */
+function modifierStep(
+  step: ModifierStep,
+  numbers: (faces: readonly (number | string)[]) => number[],
+  node: DiceNode
+): RollStep {
+  const module = moduleOf(step.modifier)
+  const modifier = module.option(step.modifier as never)
+  const options = module.toOptions(step.modifier as never, undefined, node.core)
+  const after = numbers(step.after)
+  const { removed, added, unchanged } = changes(numbers(step.before), after)
+  return {
+    kind: 'rolls',
+    modifier,
+    // The notation as written (`kh3`, `KM`), the words from the modifier's meaning
+    notation: step.modifier.text,
+    description: wording(modifier, options).description,
+    unchanged,
+    removed,
+    added,
+    ...(step.replacements !== undefined && step.replacements.length > 0
+      ? { replacements: step.replacements }
+      : {}),
+    ...(step.explosions !== undefined && step.explosions.length > 0
+      ? { explosions: step.explosions }
+      : {})
+  }
+}
+
+/** A die expression's roll record. */
+export function recordOf<T>(
+  outcome: DiceOutcome,
+  arithmetic: readonly ArithmeticStep[],
+  subtract: boolean,
+  argument: RollArgument<T>,
+  position: number,
+  index: number
+): RollRecord<T> {
+  const { node } = outcome
+  const { core } = node
+  const { die, notation, description, parameters } = describe<T>(
+    node,
+    arithmetic,
+    subtract,
+    keyFor(position, index),
+    index
+  )
+  const words = core.type === 'faces' && parameters.faces !== undefined
+  // Word faces are recorded by position, the words themselves in `customResults`.
+  // Numbered and numeric-faced dice already hold numbers: the arrays are the
+  // evaluation's own copies, so they are used as they are
+  const numbers = (faces: readonly (number | string)[]): number[] =>
+    words && core.type === 'faces'
+      ? faces.map(face => core.faces.indexOf(face) + 1)
+      : (faces as number[])
+  const initialRolls = numbers(outcome.initial)
+  const rolls = numbers(outcome.pool)
+  const diceTotal = outcome.total ?? rolls.reduce((sum, v) => sum + v, 0)
+  const total = exact(applyArithmetic(diceTotal, arithmetic), `The total of "${notation}"`)
+  const first: RollStep = {
+    kind: 'rolls',
+    notation: die,
+    description: description[0] ?? notation,
+    unchanged: [...initialRolls],
+    removed: [],
+    added: []
+  }
+  const steps: RollStep[] = [
+    first,
+    ...outcome.steps.map(step => modifierStep(step, numbers, node)),
+    ...arithmetic.map(
+      (step): RollStep => ({
+        kind: 'arithmetic',
+        modifier: step.option,
+        ...wording(step.option, step.value),
+        value: step.value
+      })
+    )
+  ]
+  const faces = parameters.faces
+  return {
+    argument,
+    notation,
+    description,
+    ...(node.annotation !== undefined ? { label: node.annotation } : {}),
+    parameters,
+    initialRolls,
+    rolls,
+    ...(faces !== undefined ? { customResults: initialRolls.map(p => faces[p - 1] as T) } : {}),
+    steps,
+    appliedTotal: subtract ? -total : total,
+    total
+  }
+}

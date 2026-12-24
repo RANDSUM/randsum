@@ -88,7 +88,14 @@ function buildCodeString(nspec: NormalizedSpec): string {
 
   parts.push(``)
 
-  const code = parts.join('\n')
+  const joined = parts.join('\n')
+  // A spec's added values can be negative, so the notation writes them with signed().
+  const code = joined.includes('signed(')
+    ? joined.replace(
+        `import { rollConfig } from './lib/rollOptions'`,
+        `import { rollConfig, signed } from './lib/rollOptions'`
+      )
+    : joined
   // Import only the readers the emitted body calls.
   const readers = ['tablePath', 'tableText'].filter(name => code.includes(`${name}(`))
   const names = ['fetchRemoteTables', 'findRemoteTable', 'tableNames', ...readers].join(', ')

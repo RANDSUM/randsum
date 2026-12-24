@@ -43,10 +43,11 @@ export {
   isRerollId,
   optionsFromParams
 } from './reroll'
-export type { RollContainerOptions, ViewFact } from './view'
+export type { RollContainerOptions, TraceableRollRecord, ViewFact } from './view'
 export {
   clampContent,
   DEFAULT_FOOTER,
+  formatAsMath,
   measureContainer,
   renderFacts,
   renderTrace,

@@ -27,7 +27,7 @@ Modifiers transform dice results after rolling. They can drop dice, reroll value
 
 Modifiers run left to right, with one rule on top: every modifier that changes the dice (the pool) runs before any modifier that changes the total. Arithmetic (`+`, `-`, `*`, `//`, `%`) is written last, so `4d6L+2` is valid and `4d6+2L` is an error. Arithmetic follows the usual precedence: `*`, `//` and `%` before `+` and `-`, so `2d6+3*2` adds 6. Parentheses group it, so `(2d6+3)*2` adds 3 and then doubles. `**` multiplies everything written before it, so `2d6+3**2` is also (sum + 3) × 2.
 
-In an options object, the modifiers run in the order of the object's keys, with the same rule. `{ drop: { lowest: 1 }, explode: true }` drops and then explodes.
+A roll's record names each modifier by its record key, in `parameters.modifiers` and on each of its `steps`: `roll('4d6L').rolls[0].parameters.modifiers` is `{ drop: { lowest: 1 } }`.
 
 These kinds of notation are rejected because they would not roll as written:
 
@@ -68,7 +68,7 @@ These kinds of notation are rejected because they would not roll as written:
 | Multiply total | `**N` | total | `multiplyTotal` |
 
 :::note
-`S{...}` (count successes) and `F{...}` (count failures) are sugar parsed onto the `count` modifier. They are not separate `ModifierOptions` keys. In an options object, `plus`, `minus`, `multiply`, `integerDivide`, `modulo` and `multiplyTotal` run in the order of their keys; in notation, arithmetic follows precedence.
+`S{...}` (count successes) and `F{...}` (count failures) are sugar parsed onto the `count` modifier. They are not separate record keys. Arithmetic follows precedence.
 :::
 
 ## ModifierOptions interface
@@ -110,7 +110,7 @@ interface ModifierOptions {
 
 Limit roll values to a specific range. Values outside the range are clamped to the boundary.
 
-**Options key:** `cap`
+**Record key:** `cap`
 
 <CodeExample>
 
@@ -120,23 +120,6 @@ import { roll } from '@randsum/roller'
 roll('4d20C{>18}') // caps at 18
 roll('4d20C{<3}')      // Cap under 3 to 3
 roll('4d20C{<2,>19}')  // Cap both ends
-
-// Options object
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    cap: { greaterThan: 18 }
-  }
-})
-
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    cap: { greaterThan: 19, lessThan: 2 }
-  }
-})
 ```
 
 </CodeExample>
@@ -163,7 +146,7 @@ interface ComparisonOptions {
 
 Remove dice from the result pool.
 
-**Options key:** `drop`
+**Record key:** `drop`
 
 <CodeExample>
 
@@ -179,23 +162,6 @@ roll('4d6H2')   // Drop highest 2
 roll('4d20D{>17}')   // Drop results over 17
 roll('4d20D{<5}')    // Drop results under 5
 roll('4d20D{8,12}')  // Drop exact values
-
-// Options object
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: {
-    drop: { lowest: 1 }
-  }
-})
-
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    drop: { greaterThan: 17 }
-  }
-})
 ```
 
 </CodeExample>
@@ -220,7 +186,7 @@ interface DropOptions extends ComparisonOptions {
 
 Keep specific dice from the result (complement of drop).
 
-**Options key:** `keep`
+**Record key:** `keep`
 
 <CodeExample>
 
@@ -233,15 +199,6 @@ roll('4d6K')   // Keep highest 1
 // Keep lowest
 roll('4d6kl2') // Keep lowest 2
 roll('4d6kl')  // Keep lowest 1
-
-// Options object
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: {
-    keep: { highest: 3 }
-  }
-})
 ```
 
 </CodeExample>
@@ -269,7 +226,7 @@ Keeping N highest is dropping the rest from the bottom: `4d6K3` is the same as `
 
 Replace specific results with new values.
 
-**Options key:** `replace`
+**Record key:** `replace`
 
 <CodeExample>
 
@@ -282,23 +239,6 @@ roll('4d20V{8=12}')    // Replace 8s with 12s
 // Replace by comparison
 roll('4d20V{>17=20}')  // Replace results over 17 with 20
 roll('4d20V{<5=1}')    // Replace results under 5 with 1
-
-// Options object
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    replace: { from: 8, to: 12 }
-  }
-})
-
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    replace: { from: { greaterThan: 17 }, to: 20 }
-  }
-})
 ```
 
 </CodeExample>
@@ -324,7 +264,7 @@ You can pass an array of `ReplaceOptions` to perform multiple replacements.
 
 Reroll dice matching certain conditions.
 
-**Options key:** `reroll`
+**Record key:** `reroll`
 
 <CodeExample>
 
@@ -342,15 +282,6 @@ roll('4d20R{<5}3')    // Reroll under 5, at most 3 dice
 
 // Reroll once: each matching die is rerolled a single time
 roll('4d6ro{1}')      // Reroll each 1 once, keep the new result
-
-// Options object
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    reroll: { lessThan: 5, max: 3 }
-  }
-})
 ```
 
 </CodeExample>
@@ -376,7 +307,7 @@ interface RerollOptions extends ComparisonOptions {
 
 Roll additional dice when a die shows its maximum value.
 
-**Options key:** `explode`
+**Record key:** `explode`
 
 <CodeExample>
 
@@ -384,19 +315,6 @@ Roll additional dice when a die shows its maximum value.
 import { roll } from '@randsum/roller'
 
 roll('4d20!') // Exploding d20s
-
-// Options object
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: { explode: true }
-})
-
-roll({
-  sides: 6,
-  quantity: 3,
-  modifiers: { explode: 5 }     // Max depth 5 (options only)
-})
 ```
 
 </CodeExample>
@@ -409,7 +327,7 @@ When a die shows its maximum value, a new die is rolled and added as a separate 
 
 Each die showing its maximum value, or matching the condition, adds one new die, and the new dice never explode. `xo` is the same modifier.
 
-**Options key:** `explodeOnce`
+**Record key:** `explodeOnce`
 
 <CodeExample>
 
@@ -418,8 +336,6 @@ import { roll } from '@randsum/roller'
 
 roll('6d10!o')      // each 10 adds one d10
 roll('6d10!o{>8}')  // each 9 or 10 adds one d10
-
-roll({ sides: 10, quantity: 6, modifiers: { explodeOnce: true } })
 ```
 
 </CodeExample>
@@ -430,7 +346,7 @@ roll({ sides: 10, quantity: 6, modifiers: { explodeOnce: true } })
 
 Explode as `!` does, chains included, until N new dice have joined the pool. `x5=10` is the same as `!5{=10}`.
 
-**Options key:** `explodeLimit`
+**Record key:** `explodeLimit`
 
 <CodeExample>
 
@@ -439,8 +355,6 @@ import { roll } from '@randsum/roller'
 
 roll('6d10!2')        // at most 2 new dice
 roll('6d10!5{=10}')   // explode on 10, at most 5 new dice
-
-roll({ sides: 10, quantity: 6, modifiers: { explodeLimit: { limit: 2 } } })
 ```
 
 </CodeExample>
@@ -451,7 +365,7 @@ roll({ sides: 10, quantity: 6, modifiers: { explodeLimit: { limit: 2 } } })
 
 Compounding exploding dice add to the triggering die instead of creating new dice.
 
-**Options key:** `compound`
+**Record key:** `compound`
 
 <CodeExample>
 
@@ -461,13 +375,6 @@ import { roll } from '@randsum/roller'
 roll('3d6!!')    // Compound while the added roll is a max
 roll('3d6!!5')   // Max depth 5
 roll('3d6!!0')   // Unlimited (capped at 1000)
-
-// Options object
-roll({
-  sides: 6,
-  quantity: 3,
-  modifiers: { compound: true }
-})
 ```
 
 </CodeExample>
@@ -480,7 +387,7 @@ Unlike regular exploding, compound does not create new dice: it adds to the exis
 
 Penetrating exploding dice count each added roll as 1 less (Hackmaster-style).
 
-**Options key:** `penetrate`
+**Record key:** `penetrate`
 
 <CodeExample>
 
@@ -490,13 +397,6 @@ import { roll } from '@randsum/roller'
 roll('3d6!p')    // Penetrate while the added roll is a max
 roll('3d6!p5')   // Max depth 5
 roll('3d6!p0')   // Unlimited (capped at 1000)
-
-// Options object
-roll({
-  sides: 6,
-  quantity: 3,
-  modifiers: { penetrate: true }
-})
 ```
 
 </CodeExample>
@@ -509,7 +409,7 @@ Each added roll has 1 subtracted before it is added, with no minimum.
 
 Roll additional dice using a custom die-size sequence when the current die shows its maximum value. Each step in the sequence uses the next die size; the last size repeats until max depth is reached.
 
-**Options key:** `explodeSequence`
+**Record key:** `explodeSequence`
 
 | Notation | Description |
 |---|---|
@@ -528,13 +428,6 @@ roll('1d4!s{6,8,10}')   // On a 4, roll a d6, then a d8, then d10s
 roll('1d6!s{8,12}')     // Explode to d8, then d12
 roll('1d4!i')           // Same as 1d4!s{6,8,10,12,20,100}
 roll('1d20!r')          // Same as 1d20!s{12,10,8,6,4}
-
-// Options object
-roll({
-  sides: 4,
-  quantity: 1,
-  modifiers: { explodeSequence: [6, 8, 10] }
-})
 ```
 
 </CodeExample>
@@ -549,7 +442,7 @@ When the die shows its maximum, a new die of the next size in the sequence is ro
 
 The D6 System wild die modifier (West End Games). The last die in the pool is designated as the "wild die" with special behavior. All notation is **case-insensitive**.
 
-**Options key:** `wildDie`
+**Record key:** `wildDie`
 
 | Notation | Description |
 |---|---|
@@ -561,13 +454,6 @@ The D6 System wild die modifier (West End Games). The last die in the pool is de
 import { roll } from '@randsum/roller'
 
 roll('5d6W') // Last die is wild
-
-// Options object
-roll({
-  sides: 6,
-  quantity: 5,
-  modifiers: { wildDie: true }
-})
 ```
 
 </CodeExample>
@@ -588,7 +474,7 @@ roll({
 
 Force all dice in a pool to show different values.
 
-**Options key:** `unique`
+**Record key:** `unique`
 
 <CodeExample>
 
@@ -597,21 +483,6 @@ import { roll } from '@randsum/roller'
 
 roll('4d20U') // 4-80
 roll('4d20U{5,10}')  // Unique except 5s and 10s
-
-// Options object
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: { unique: true }
-})
-
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    unique: { notUnique: [5, 10] }
-  }
-})
 ```
 
 </CodeExample>
@@ -634,7 +505,7 @@ interface UniqueOptions {
 
 Multiply by a number, before any `+` or `-`: `2d6*2+3` doubles and then adds 3, and `2d6+3*2` adds 6. Write `(2d6+3)*2` to add 3 and then double.
 
-**Options key:** `multiply`
+**Record key:** `multiply`
 
 <CodeExample>
 
@@ -642,13 +513,6 @@ Multiply by a number, before any `+` or `-`: `2d6*2+3` doubles and then adds 3, 
 import { roll } from '@randsum/roller'
 
 roll('2d6*2+3')  // (dice sum * 2) + 3
-
-// Options object
-roll({
-  sides: 6,
-  quantity: 2,
-  modifiers: { multiply: 2, plus: 3 }
-})
 ```
 
 </CodeExample>
@@ -668,19 +532,6 @@ import { roll } from '@randsum/roller'
 
 roll('4d6+5')  // Notation
 roll('2d8-2')  // Notation
-
-// Options object
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { plus: 5 }
-})
-
-roll({
-  sides: 8,
-  quantity: 2,
-  modifiers: { minus: 2 }
-})
 ```
 
 </CodeExample>
@@ -693,7 +544,7 @@ roll({
 
 Sort dice results for display purposes without changing the total. All notation is **case-insensitive**.
 
-**Options key:** `sort`
+**Record key:** `sort`
 
 | Notation | Description |
 |---|---|
@@ -707,19 +558,6 @@ import { roll } from '@randsum/roller'
 
 roll('4d6sa') // Sort results ascending
 roll('4d6sd') // Sort results descending
-
-// Options object
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { sort: 'asc' }
-})
-
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { sort: 'desc' }
-})
 ```
 
 </CodeExample>
@@ -732,7 +570,7 @@ Sort reorders the dice results for display without changing the total. Useful fo
 
 Integer divide the total, truncating toward zero. All notation is **case-insensitive**.
 
-**Options key:** `integerDivide`
+**Record key:** `integerDivide`
 
 | Notation | Description |
 |---|---|
@@ -745,13 +583,6 @@ import { roll } from '@randsum/roller'
 
 roll('4d6//2') // Integer divide total by 2
 roll('10d10//3') // Integer divide total by 3
-
-// Options object
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { integerDivide: 2 }
-})
 ```
 
 </CodeExample>
@@ -766,7 +597,7 @@ roll({
 
 Apply modulo to the total. All notation is **case-insensitive**.
 
-**Options key:** `modulo`
+**Record key:** `modulo`
 
 | Notation | Description |
 |---|---|
@@ -779,13 +610,6 @@ import { roll } from '@randsum/roller'
 
 roll('4d6%3') // Total modulo 3
 roll('1d20%5') // Total modulo 5
-
-// Options object
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { modulo: 3 }
-})
 ```
 
 </CodeExample>
@@ -800,7 +624,7 @@ roll({
 
 Count dice matching a condition instead of summing values. Used in dice pool systems (World of Darkness, Shadowrun, and similar). The total becomes the count of matching dice.
 
-**Options key:** `count`
+**Record key:** `count`
 
 | Notation | Description |
 |---|---|
@@ -830,31 +654,6 @@ roll('5d10S{7,1}')      // Count >= 7, subtract <= 1 (botches)
 
 // Sugar: F{} for failures
 roll('5d10F{3}')        // Count dice <= 3
-
-// Options object (always uses 'count' key, never countSuccesses/countFailures)
-roll({
-  sides: 10,
-  quantity: 5,
-  modifiers: {
-    count: { greaterThanOrEqual: 7 }
-  }
-})
-
-roll({
-  sides: 10,
-  quantity: 5,
-  modifiers: {
-    count: { greaterThanOrEqual: 7, lessThanOrEqual: 1, deduct: true }
-  }
-})
-
-roll({
-  sides: 10,
-  quantity: 5,
-  modifiers: {
-    count: { lessThanOrEqual: 3 }
-  }
-})
 ```
 
 </CodeExample>
@@ -891,7 +690,7 @@ interface ComparisonOptions {
 
 The dice that match the conditions are failures, and each counts as its negative value: the total is the other dice less the failures. `sf` alone takes the lowest face as the failure, and `sf<3` is `sf{<3}`.
 
-**Options key:** `subtractFailures`
+**Record key:** `subtractFailures`
 
 <CodeExample>
 
@@ -899,8 +698,6 @@ The dice that match the conditions are failures, and each counts as its negative
 import { roll } from '@randsum/roller'
 
 roll('3d6sf{<3}') // [1, 4, 6] is 4 + 6 - 1 = 9
-
-roll({ sides: 6, quantity: 3, modifiers: { subtractFailures: { lessThan: 3 } } })
 ```
 
 </CodeExample>
@@ -911,7 +708,7 @@ roll({ sides: 6, quantity: 3, modifiers: { subtractFailures: { lessThan: 3 } } }
 
 The dice that match the conditions are failures, and each counts as -1 in place of its value. `df` alone takes the lowest face, and `df1` is `df{=1}`.
 
-**Options key:** `deductFailures`
+**Record key:** `deductFailures`
 
 <CodeExample>
 
@@ -919,8 +716,6 @@ The dice that match the conditions are failures, and each counts as -1 in place 
 import { roll } from '@randsum/roller'
 
 roll('4d6df{=1}') // [6, 6, 1, 3] is 6 + 6 - 1 + 3 = 14
-
-roll({ sides: 6, quantity: 4, modifiers: { deductFailures: { exact: [1] } } })
 ```
 
 </CodeExample>
@@ -931,7 +726,7 @@ roll({ sides: 6, quantity: 4, modifiers: { deductFailures: { exact: [1] } } })
 
 The total becomes N less the total: how far below a target the roll landed. `ms<15` is `ms{<15}`.
 
-**Options key:** `marginBelow`
+**Record key:** `marginBelow`
 
 <CodeExample>
 
@@ -939,8 +734,6 @@ The total becomes N less the total: how far below a target the roll landed. `ms<
 import { roll } from '@randsum/roller'
 
 roll('1d20ms{<15}') // a 10 gives 5
-
-roll({ sides: 20, modifiers: { marginBelow: 15 } })
 ```
 
 </CodeExample>
@@ -951,7 +744,7 @@ roll({ sides: 20, modifiers: { marginBelow: 15 } })
 
 Multiply everything written before it in its expression: `2d6+3**2` is (sum + 3) × 2, and `2d6*2+3**2` is ((sum × 2) + 3) × 2. Inside parentheses or a pool group, it multiplies what comes before it there.
 
-**Options key:** `multiplyTotal`
+**Record key:** `multiplyTotal`
 
 <CodeExample>
 
@@ -960,13 +753,6 @@ import { roll } from '@randsum/roller'
 
 roll('2d6+3**2')     // (dice + 3) * 2
 roll('4d6L+2**3')    // ((drop lowest) + 2) * 3
-
-// Options object
-roll({
-  sides: 6,
-  quantity: 2,
-  modifiers: { plus: 3, multiplyTotal: 2 }
-})
 ```
 
 </CodeExample>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { RANDSUM_MODIFIERS } from '../../src/modifiers/definitions'
-import { MODIFIER_SCHEMAS } from '../../src/notation/definitions'
+import { TEXT } from '../../src/core/modifiers'
+import { RANDSUM_MODIFIERS } from '../spec/support'
 
 // The site's roller/modifiers "Application order" table is the one published
 // list of which modifiers run with the pool and which with the total (RDN 6.3),
@@ -17,8 +17,8 @@ describe('site application order table', () => {
       ([, phase, name]) => `${name} ${phase}`
     )
     const phaseOf = (name: string): string => {
-      const schema = MODIFIER_SCHEMAS.find(s => s.name === name)
-      return AFTER_POOL.has(schema?.category ?? '') ? 'total' : 'pool'
+      const category = TEXT[name as keyof typeof TEXT]?.category
+      return AFTER_POOL.has(category ?? '') ? 'total' : 'pool'
     }
     expect(rows).toEqual(RANDSUM_MODIFIERS.map(mod => `${mod.name} ${phaseOf(mod.name)}`))
   })

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { roll } from '../../../src/roll'
 import { validateNotation } from '../../../src/validate'
-import { RollError, ValidationError } from '../../../src/errors'
+import { NotationParseError, RollError, ValidationError } from '../../../src/errors'
 import { MAX_TOTAL_ROLLS } from '../../../src/lib/utils/validation'
 
 // RDN 9.4: one notation's die rolls are bounded across pools, repeats,
@@ -15,17 +15,17 @@ describe('S09.4 — total die rolls', () => {
     '%s is rejected before rolling',
     notation => {
       expect(validateNotation(notation).valid).toBe(false)
-      expect(() => roll(notation)).toThrow(ValidationError)
+      expect(() => roll(notation)).toThrow(NotationParseError)
     }
   )
 
   test('the bound counts every argument of one roll() call', () => {
     expect(() => roll('10000d6x60', '10000d6x60')).toThrow(ValidationError)
-    expect(() => roll({ quantity: 10000, sides: 6 }, '10000d6x100')).toThrow(ValidationError)
+    expect(() => roll('10000d6', '10000d6x100')).toThrow(ValidationError)
   })
 
   test('the message names the dice asked for and the bound', () => {
-    expect(() => roll('10000d6x101')).toThrow(/1010000 dice.*1000000/)
+    expect(() => roll('10000d6x101')).toThrow(/1010000 dice, more than the 1000000/)
   })
 
   test('explosions past the bound are an error at evaluation', () => {

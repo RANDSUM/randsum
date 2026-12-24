@@ -2,10 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import { isDiceNotation, validateNotation } from '../../../src/validate'
 import { roll } from '../../../src/roll'
 import { suggestNotationFix } from '../../../src/notation/suggestions'
-import { NotationParseError, ValidationError } from '../../../src/errors'
+import { NotationParseError } from '../../../src/errors'
 import { trimWhitespace } from '../../../src/notation/text'
 import type { DiceNotation } from '../../../src/notation/types'
-import { notationToOptions } from '../../../src/notation/parse/notationToOptions'
+import { notationToOptions } from '../../../src/core/notation'
 
 // RDN 8 and 8.2: the characters a notation string may hold, and what is whitespace.
 describe('S08 — characters and whitespace', () => {
@@ -24,7 +24,7 @@ describe('S08 — characters and whitespace', () => {
       const result = validateNotation(notation)
       expect(result.valid).toBe(false)
       if (!result.valid) expect(result.error.position).toBe(position)
-      expect(() => roll(notation as DiceNotation)).toThrow(ValidationError)
+      expect(() => roll(notation as DiceNotation)).toThrow(NotationParseError)
     })
 
     test('a no-break space inside a face is kept as text', () => {
@@ -68,7 +68,7 @@ describe('S08 — characters and whitespace', () => {
       const result = validateNotation(notation)
       expect(result.valid).toBe(false)
       if (!result.valid) expect(result.error.position).toBe(position)
-      expect(() => roll(notation as DiceNotation)).toThrow(ValidationError)
+      expect(() => roll(notation as DiceNotation)).toThrow(NotationParseError)
     })
 
     test('the parse error names the code point', () => {
@@ -99,7 +99,7 @@ describe('S08 — characters and whitespace', () => {
       const result = validateNotation(notation)
       expect(result.valid).toBe(false)
       if (!result.valid) expect(result.error.position).toBe(position)
-      expect(() => roll(notation as DiceNotation)).toThrow(ValidationError)
+      expect(() => roll(notation as DiceNotation)).toThrow(NotationParseError)
     })
 
     test('a paired surrogate is one scalar value and is accepted', () => {

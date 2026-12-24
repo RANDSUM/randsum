@@ -45,7 +45,7 @@ Dice notation is a compact way to represent dice rolls and their modifications. 
 
 RANDSUM extends standard dice notation with modifiers like dropping the lowest rolls, rerolling specific values, and ensuring unique results. This reference covers the common features; the [Notation Syntax Guide](https://randsum.dev/notation/randsum-dice-notation/) and the [specification](https://notation.randsum.dev/) cover the rest, including Fate, percentile, zero-bias and custom-faced dice, reroll once (`ro{..}`), explode sequences (`!s{..}`, `!i`, `!r`), keep middle (`KM`), margin of success (`ms{..}`) and sort (`sa`, `sd`).
 
-The core `roll()` function accepts several argument types: a **number** (sides for a single die, e.g. `roll(20)` for 1d20), a **notation string** (e.g. `roll("4d6L")`), an **options object** (e.g. `roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })`), or **multiple arguments** combined into one total (e.g. `roll("1d6+3", "3d6")`).
+The core `roll()` function accepts a **number** (sides for a single die, e.g. `roll(20)` for 1d20), a **notation string** (e.g. `roll("4d6L")`), or **multiple arguments** combined into one total (e.g. `roll("1d6+3", "3d6")`).
 
 ## Basic Syntax
 
@@ -57,17 +57,9 @@ All RANDSUM notation is case-insensitive (`2d8` = `2D8`).
 // Roll one d20
 roll(20) // number argument
 roll("1d20") // notation string
-roll({
-  sides: 20,
-  quantity: 1
-})
 
 // Roll four d6
 roll("4d6")
-roll({
-  sides: 6,
-  quantity: 4
-})
 ```
 
 ## Special Dice
@@ -98,18 +90,8 @@ roll("8DD6")  // Full permutation + 2 more (reshuffles after exhaustion)
 
 ```typescript
 roll("4d6+2") // Add 2 to total
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { plus: 2 }
-})
 
 roll("4d6-1") // Subtract 1 from total
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { minus: 1 }
-})
 
 roll("1d8+4*2") // * before +: the roll plus 8
 roll("(1d8+4)*2") // Parentheses group: (roll + 4) * 2
@@ -125,34 +107,10 @@ Limit roll values to specific ranges:
 
 ```typescript
 roll("4d20C{>18}") // Cap rolls over 18 to 18
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    cap: { greaterThan: 18 }
-  }
-})
 
 roll("4d20C{<3}") // Cap rolls under 3 to 3
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    cap: { lessThan: 3 }
-  }
-})
 
 roll("4d20C{<2,>19}") // Cap rolls under 2 to 2 and over 19 to 19
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    cap: {
-      greaterThan: 19,
-      lessThan: 2
-    }
-  }
-})
 ```
 
 ### Drop Modifiers
@@ -161,61 +119,21 @@ Drop specific dice from the results:
 
 ```typescript
 roll("4d6L") // Drop lowest
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { drop: { lowest: 1 } }
-})
 
 roll("4d6L2") // Drop 2 lowest
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { drop: { lowest: 2 } }
-})
 
 roll("4d6H") // Drop highest
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { drop: { highest: 1 } }
-})
 
 roll("4d6H2") // Drop 2 highest
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { drop: { highest: 2 } }
-})
 
 roll("4d6LH") // Drop both lowest and highest
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { drop: { lowest: 1, highest: 1 } }
-})
 
 // Drop by value
 roll("4d20D{>17}") // Drop rolls over 17
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: { drop: { greaterThan: 17 } }
-})
 
 roll("4d20D{<5}") // Drop rolls under 5
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: { drop: { lessThan: 5 } }
-})
 
 roll("4d20D{8,12}") // Drop 8s and 12s
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: { drop: { exact: [8, 12] } }
-})
 ```
 
 ### Reroll Modifiers
@@ -224,37 +142,12 @@ Reroll dice matching certain conditions:
 
 ```typescript
 roll("4d20R{>17}") // Reroll results over 17
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: { reroll: { greaterThan: 17 } }
-})
 
 roll("4d20R{<5}") // Reroll results under 5
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: { reroll: { lessThan: 5 } }
-})
 
 roll("4d20R{8,12}") // Reroll 8s and 12s
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: { reroll: { exact: [8, 12] } }
-})
 
 roll("4d20R{<5}3") // Reroll under 5, rerolling at most 3 dice
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    reroll: {
-      lessThan: 5,
-      max: 3
-    }
-  }
-})
 ```
 
 ### Replace Modifiers
@@ -263,40 +156,10 @@ Replace specific results with new values:
 
 ```typescript
 roll("4d20V{8=12}") // Replace 8s with 12s
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    replace: {
-      from: 8,
-      to: 12
-    }
-  }
-})
 
 roll("4d20V{>17=20}") // Replace results over 17 with 20
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    replace: {
-      from: { greaterThan: 17 },
-      to: 20
-    }
-  }
-})
 
 roll("4d20V{<5=1}") // Replace results under 5 with 1
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    replace: {
-      from: { lessThan: 5 },
-      to: 1
-    }
-  }
-})
 ```
 
 ### Unique Results
@@ -305,20 +168,8 @@ Force unique rolls within a pool:
 
 ```typescript
 roll("4d20U") // All results must be unique
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: { unique: true }
-})
 
 roll("4d20U{5,10}") // Unique except 5s and 10s can repeat
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: {
-    unique: { notUnique: [5, 10] }
-  }
-})
 ```
 
 ### Keep Modifiers
@@ -327,32 +178,12 @@ Keep specific dice from the result (complement to drop):
 
 ```typescript
 roll("4d6K3") // Keep highest 3
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { keep: { highest: 3 } }
-})
 
 roll("4d6K") // Keep highest 1
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { keep: { highest: 1 } }
-})
 
 roll("4d6kl2") // Keep lowest 2
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { keep: { lowest: 2 } }
-})
 
 roll("4d6kl") // Keep lowest 1
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { keep: { lowest: 1 } }
-})
 ```
 
 **Note:** Keeping N highest is dropping the rest from the bottom: `4d6K3` is the same as `4d6L1`. The count is of the dice in the pool when the keep runs, so `4d6!K3` keeps 3 of the 4 or more dice the explosion left.
@@ -365,11 +196,6 @@ Roll additional dice on maximum results:
 
 ```typescript
 roll("4d20!") // Roll an extra d20 for each 20 rolled
-roll({
-  sides: 20,
-  quantity: 4,
-  modifiers: { explode: true }
-})
 ```
 
 Plain explode takes no depth: `3d6!5` and `3d6!0` are rejected. Use compound (`!!N`) or penetrate (`!pN`) when you need a depth.
@@ -384,25 +210,10 @@ Exploding dice that add to the triggering die instead of creating new dice:
 
 ```typescript
 roll("3d6!!") // Compound explode: add to die instead of new dice
-roll({
-  sides: 6,
-  quantity: 3,
-  modifiers: { compound: true }
-})
 
 roll("3d6!!5") // Compound explode with max depth of 5
-roll({
-  sides: 6,
-  quantity: 3,
-  modifiers: { compound: 5 }
-})
 
 roll("3d6!!0") // Compound explode unlimited (capped at 1000)
-roll({
-  sides: 6,
-  quantity: 3,
-  modifiers: { compound: 0 }
-})
 ```
 
 **How it works:** When a die shows its maximum value, it compounds - a new roll is added **directly to that die's value**. Unlike regular exploding, this doesn't create new dice; it modifies the existing die.
@@ -422,25 +233,10 @@ Exploding dice where each subsequent explosion subtracts 1 (Hackmaster-style):
 
 ```typescript
 roll("3d6!p") // Penetrate explode: subtract 1 from subsequent rolls
-roll({
-  sides: 6,
-  quantity: 3,
-  modifiers: { penetrate: true }
-})
 
 roll("3d6!p5") // Penetrate with max depth of 5
-roll({
-  sides: 6,
-  quantity: 3,
-  modifiers: { penetrate: 5 }
-})
 
 roll("3d6!p0") // Penetrate unlimited (capped at 1000)
-roll({
-  sides: 6,
-  quantity: 3,
-  modifiers: { penetrate: 0 }
-})
 ```
 
 **How it works:** When a die shows its maximum value, it penetrates - a new roll is made, but 1 is subtracted from the result before adding. Each subsequent penetration also subtracts 1. This creates a diminishing return effect.
@@ -461,21 +257,8 @@ Multiply the total where it is written:
 
 ```typescript
 roll("2d6*2+3") // (dice sum * 2) + 3
-roll({
-  sides: 6,
-  quantity: 2,
-  modifiers: {
-    multiply: 2,
-    plus: 3
-  }
-})
 
 roll("4d6*3") // Multiply dice sum by 3
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { multiply: 3 }
-})
 ```
 
 **How it works:** The multiplier is applied after every dice modifier (drop, keep, explode, etc.), and before any `+` or `-`: `2d6*2+3` doubles then adds 3, `2d6+3*2` adds 6.
@@ -490,25 +273,8 @@ Multiply the total where it is written, like `*`; written last, it multiplies th
 
 ```typescript
 roll("2d6+3**2") // (dice + 3) * 2
-roll({
-  sides: 6,
-  quantity: 2,
-  modifiers: {
-    plus: 3,
-    multiplyTotal: 2
-  }
-})
 
 roll("4d6L+2**3") // ((drop lowest) + 2) * 3
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: {
-    drop: { lowest: 1 },
-    plus: 2,
-    multiplyTotal: 3
-  }
-})
 ```
 
 **How it works:** `**` multiplies everything written before it (inside parentheses or a pool group, everything before it there), and the roll continues from the product.
@@ -529,27 +295,9 @@ Count dice meeting a threshold instead of summing values. Used in dice pool syst
 
 ```typescript
 roll("5d10S{7}") // Count how many dice rolled >= 7
-roll({
-  sides: 10,
-  quantity: 5,
-  modifiers: {
-    count: { greaterThanOrEqual: 7 }
-  }
-})
 
 // With botch threshold (successes - botches)
 roll("5d10S{7,1}") // Count successes >= 7, subtract botches <= 1
-roll({
-  sides: 10,
-  quantity: 5,
-  modifiers: {
-    count: {
-      greaterThanOrEqual: 7,
-      lessThanOrEqual: 1,
-      deduct: true
-    }
-  }
-})
 ```
 
 **How it works:** Instead of summing dice values, the total becomes a count of dice that meet or exceed the threshold. If a botch threshold is specified, dice at or below that value are subtracted from the success count.
@@ -564,11 +312,6 @@ Integer divide the total (truncates toward zero via `Math.trunc`):
 
 ```typescript
 roll("4d6//2") // Integer divide total by 2
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { integerDivide: 2 }
-})
 ```
 
 ### Modulo (%N)
@@ -577,11 +320,6 @@ Apply modulo to the total:
 
 ```typescript
 roll("4d6%3") // Total modulo 3
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { modulo: 3 }
-})
 ```
 
 ### Count Failures (F{N})
@@ -590,13 +328,6 @@ Count how many dice rolled at or below a threshold. Requires curly braces to avo
 
 ```typescript
 roll("5d10F{3}") // Count dice that rolled <= 3
-roll({
-  sides: 10,
-  quantity: 5,
-  modifiers: {
-    count: { lessThanOrEqual: 3 }
-  }
-})
 ```
 
 ### Explode Once and Explode Limit (!o, !N)
@@ -649,11 +380,6 @@ D6 System wild die (West End Games). Last die is "wild":
 
 ```typescript
 roll("5d6W") // Last die is wild
-roll({
-  sides: 6,
-  quantity: 5,
-  modifiers: { wildDie: true }
-})
 ```
 
 ### Annotations/Labels ([text])
@@ -679,7 +405,7 @@ A repeat comes last, after any label (`4d6L[str]x6`). An `xN` with a modifier or
 
 ### Combining Modifiers
 
-Modifiers can be chained together, and they run in the order you write them, with one rule on top: every modifier on the dice (cap, replace, reroll, explode, wild die, unique, drop, keep) runs before any modifier on the total (count, multiply, plus, minus, divide, modulo, sort). In an options object, the key order is the order.
+Modifiers can be chained together, and they run in the order you write them, with one rule on top: every modifier on the dice (cap, replace, reroll, explode, wild die, unique, drop, keep) runs before any modifier on the total (count, multiply, plus, minus, divide, modulo, sort).
 
 These kinds of notation are rejected because they would not roll as written: any modifier after arithmetic (`4d6+2L`, `5d10+2S{7}`; write `4d6L+2`, `5d10S{7}+2`), a modifier written twice with another between (`4d6!L!`, `2d6+1*2+3`), a drop by condition after a drop by position (`4d6HD{>5}`; write `4d6D{>5}H`), a wild die after a drop or keep (`5d6LW`; write `5d6WL`), a keep or a drop by value written twice (`4d6K3K2`, `4d6D{1}D{2}`), and keep highest with keep lowest (`4d6K2kl`).
 

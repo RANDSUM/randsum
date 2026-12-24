@@ -13,7 +13,7 @@
  *   +2    │     │  │  │  │  │  +2
  *   ─────────────────────────────
  *   = 29  4     3  3  6  6  5  +2
- *   -# `R{1}` Reroll Exactly 1 · `!` Explode · `L` Drop Lowest 1 · `+2` Add
+ *   -# `R{1}` Reroll 1 · `!` Exploding Dice · `L` Drop lowest · `+2` Add 2
  *
  * The grid is `lanesText()` from `@randsum/ui/lanes-text`, drawn from
  * `timeline()`, the model the site draws,

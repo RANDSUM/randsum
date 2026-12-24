@@ -5,13 +5,13 @@ description: Reference for every function, type and error class exported by @ran
 
 import CodeExample from '../../../components/live-repl/CodeExample.astro'
 
-Everything exported from `@randsum/roller`. Notation parsing is built in, so there is no separate package to install. The notation helpers (`notationToOptions`, `optionsToNotation`, `tokenize`, `suggestNotationFix` and the description functions) are covered in the [Notation API Reference](/notation/api-reference/).
+Everything exported from `@randsum/roller`. Notation parsing is built in, so there is no separate package to install. The notation helpers (`tokenize`, `suggestNotationFix` and `validateNotation`) are covered in the [Notation API Reference](/notation/api-reference/).
 
 ## Functions
 
 ### `roll(...args)`
 
-Roll dice. Accepts numbers, notation strings, options objects, or any combination. An optional `RollConfig` object can be passed as the last argument to customize the random function.
+Roll dice. Accepts notation strings and numbers (a number `n` rolls `1dn`), or several of them. An optional `RollConfig` object can be passed as the last argument to customize the random function.
 
 <CodeExample>
 
@@ -20,7 +20,6 @@ import { roll } from '@randsum/roller'
 
 roll(20)                    // number: 1d20
 roll('4d6L')                // notation string
-roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })
 roll('1d6+3', '3d6')       // multiple groups
 roll('2d6', { randomFn: () => 0.5 })  // custom RNG
 roll('5d6W')                // D6 System wild die
@@ -53,7 +52,7 @@ import { validateNotation } from '@randsum/roller'
 const result = validateNotation('4d6L')
 if (result.valid) {
   console.log(result.notation)     // ['4d6L']: one DiceNotation per pool
-  console.log(result.options)      // [{ quantity: 4, sides: 6, ... }]: one options object per pool
+  console.log(result.options)      // [{ quantity: 4, sides: 6, ... }]: each pool as a plain object
   console.log(result.description)  // [['Roll 4 6-sided dice', 'Drop lowest']]
 } else {
   console.log(result.error)        // { message, argument, position? }
@@ -119,10 +118,10 @@ Validators for numeric input. Used by the roller engine and game packages. Each 
 | Class | Extends | Code | Thrown when |
 |---|---|---|---|
 | `RandsumError` | `Error` | (varies) | Base class for roller errors |
-| `ValidationError` | `RandsumError` | `VALIDATION_ERROR` | Invalid input: a string that is not notation, zero sides, a negative quantity |
-| `ModifierError` | `RandsumError` | `MODIFIER_ERROR` | Modifier produces invalid state (e.g. dropping all dice) |
+| `ValidationError` | `RandsumError` | `VALIDATION_ERROR` | `roll()` gets something that is not notation or a whole number of sides |
+| `ModifierError` | `RandsumError` | `MODIFIER_ERROR` | A modifier cannot apply to the dice it gets |
 | `RollError` | `RandsumError` | `ROLL_ERROR` | General roll execution failure |
-| `NotationParseError` | `RandsumError` | `INVALID_NOTATION` | `notation()` or `notationToOptions()` rejects a string, or a repeat (`xN`) exceeds its limit |
+| `NotationParseError` | `RandsumError` | `INVALID_NOTATION` | `roll()` or `notation()` rejects a string, or a repeat (`xN`) exceeds its limit |
 
 ### `ERROR_CODES`
 
@@ -148,6 +147,8 @@ Return type of `roll()`.
 | `total` | `number` | Combined total of all roll groups |
 | `values` | `(number \| T)[]` | Every die value across all groups: numbers for numeric dice, faces for custom-faced dice |
 | `rolls` | `RollRecord<T>[]` | Full record for each roll group |
+| `draws` | `number[]` | Every face drawn, in order, explosions and rerolls included: `createReplayRandom(draws)` repeats the roll |
+| `evaluations` | (optional) | For a repeat (`4d6Lx6`): each evaluation's records and total |
 
 ### `RollRecord<T>`
 
@@ -155,13 +156,13 @@ Detailed record of a single roll group.
 
 | Property | Type | Description |
 |---|---|---|
-| `argument` | `RollArgument<T>` | Original input for this group |
-| `notation` | `DiceNotation` | Dice notation string |
-| `description` | `string[]` | Human-readable descriptions |
-| `parameters` | `RollParams<T>` | Fully resolved roll parameters |
+| `argument` | `RollArgument<T>` | The argument of `roll()` this group came from |
+| `notation` | `DiceNotation` | The group as notation, with its modifiers |
+| `description` | `string[]` | The group in words: the dice, then each modifier |
+| `parameters` | `RollParams<T>` | The group as a plain object: `quantity`, `sides`, `arithmetic`, `modifiers`, `key`, and `faces`, `numericFaces`, `draw` or `geometric` for special dice |
 | `rolls` | `number[]` | Die values after modifiers |
 | `initialRolls` | `number[]` | Die values before modifiers |
-| `modifierLogs` | `ModifierLog[]` | Log of each modifier application |
+| `steps` | `RollStep[]` | What happened, step by step: the dice as rolled, each modifier in the order it ran, then the arithmetic |
 | `appliedTotal` | `number` | Total including arithmetic modifiers |
 | `total` | `number` | Final total for this group |
 | `label` | `string` (optional) | Annotation label from notation |
@@ -171,8 +172,7 @@ Detailed record of a single roll group.
 
 | Type | Description |
 |---|---|
-| `RollArgument<T>` | `RollOptions<T>`, a `number`, or any of the notation types below |
-| `RollOptions<T>` | Options object with `sides`, `quantity`, `arithmetic`, `modifiers`, `key` and `label` |
+| `RollArgument<T>` | A `number` of sides, or any of the notation types below |
 | `RollConfig` | `{ randomFn?: RandomFn }`, passed as the last argument to `roll()` |
 | `RandomFn` | `(die?: RandomDie) => number`, returning a number in `[0, 1)` |
 | `RandomDie` | `{ sides, faces? }`: the die a draw is for, which `roll()` passes to its `RandomFn` (`faces` on a Fate or zero-bias die) |
@@ -187,7 +187,7 @@ Detailed record of a single roll group.
 
 ## Modifier types
 
-All modifier option types are exported from `@randsum/roller`.
+These describe `parameters.modifiers` on a record and `validateNotation().options`: output only, since `roll()` takes notation.
 
 | Type | Description |
 |---|---|
@@ -201,16 +201,13 @@ All modifier option types are exported from `@randsum/roller`.
 | `ExplodeLimitOptions` | Explode Limit: `{ limit: number, on?: ComparisonOptions }` |
 | `CountOptions` | Count dice that meet a condition (successes, failures, botches) |
 
-## Internal types
-
-These appear inside result objects but are not exported.
+## Step types
 
 | Type | Description |
 |---|---|
-| `RollParams<T>` | Fully resolved parameters (extends `RollOptions`, adds `faces`, `argument`, `description`, `notation`) |
-| `RequiredNumericRollParameters` | `{ quantity: number, sides: number }` |
-| `ModifierLog` | `{ modifier, options, added, removed, replacements?, explosions? }`: the log entry for one modifier; `explosions` lists each die that exploded and the dice its chain rolled |
-| `NumericRollBonus` | `{ rolls: number[], logs: ModifierLog[] }`: intermediate modifier state |
+| `RollStep` | One step of a record. `kind: 'rolls'` has `notation`, `description`, `unchanged`, `removed`, `added`, and for a modifier its `modifier` name, `replacements` (dice changed one for one) and `explosions`; `kind: 'arithmetic'` has `modifier`, `notation`, `description` and `value` |
+| `ExplosionChain` | `{ from, rolls, to? }`: a die that exploded and the dice its chain rolled; `to` is the one die a compounding chain became |
+| `RollParams<T>` | The type of `parameters` |
 
 ## Validation result types
 
@@ -229,11 +226,10 @@ These appear inside result objects but are not exported.
 | `@randsum/roller/roll` | `roll()` only | The game packages use this to avoid bundling the full notation toolkit |
 | `@randsum/roller/validate` | `validateNotation()`, `isDiceNotation()`, `notation()`, validation helpers | When you only need input validation without rolling |
 | `@randsum/roller/errors` | `RandsumError`, `ValidationError`, `ModifierError`, `RollError`, `NotationParseError`, `ERROR_CODES` | Error handling only, no roll logic |
-| `@randsum/roller/random` | `createSeededRandom(seed)`, `createQueueRandom(options)`, `createReplayRandom(values)` | Deterministic `RandomFn`s for tests and replays: a seeded sequence, fixed values played back on one die size, or die values played back on whatever die each draw is for |
+| `@randsum/roller/random` | `createSeededRandom(seed)`, `createReplayRandom(values)` | Deterministic `RandomFn`s: a seeded sequence, or a roll's `draws` played back to repeat it exactly |
 | `@randsum/roller/tokenize` | `tokenize()` | Low-level notation tokenization |
 | `@randsum/roller/docs` | `NOTATION_DOCS`, `MODIFIER_DOCS`, `DICE_DOCS` and types `NotationDoc`, `ModifierCategory` | Build-time docs generation, introspection tooling |
-| `@randsum/roller/trace` | `traceRoll()`, `formatAsMath()` and type `RollTraceStep` | Step-by-step roll debugging and math display |
-| `@randsum/roller/results` | `removedDice()`, `wordFaces()`, `diceMaximum()`, `exceedsLimits()`, `cappedRandom()` and type `NotationLimits` | Showing dropped dice, critical damage, and capping notation on a public surface |
+| `@randsum/roller/results` | `wordFaces()`, `exceedsLimits()`, `cappedRandom()` and type `NotationLimits` | Showing word faces, and capping notation on a public surface |
 
 ### `/docs` subpath
 
@@ -247,17 +243,21 @@ import type { NotationDoc, ModifierCategory } from '@randsum/roller/docs'
 ### `/results` subpath
 
 ```typescript
-import { cappedRandom, diceMaximum, exceedsLimits, removedDice } from '@randsum/roller/results'
+import { cappedRandom, exceedsLimits, wordFaces } from '@randsum/roller/results'
 import type { NotationLimits } from '@randsum/roller/results'
 ```
 
-`removedDice(record)` lists the dice a modifier took away (dropped dice, rerolled faces), to show struck through beside `record.rolls`. `wordFaces(record)` lists what dice with words on their faces show (`2d{fire,ice}` gives `['ice', 'fire']`), to put in place of a total that means nothing, and is `undefined` for dice with numbers. `diceMaximum(result)` is the most the roll's dice could show, each pool's quantity times its highest face with flat numbers left out: add it to a total for a critical that maximises the dice. `exceedsLimits(notation, limits)` returns why a notation is over the limits, or `undefined`, so a bot or an API can refuse a million dice before it rolls. `maxDice` and `maxSides` apply to each pool, `maxTotalDice` and `maxPools` to the whole roll with its repeats, and `maxLength` to the text. `cappedRandom(maxDraws)` covers what notation cannot show, the dice that explosions and rerolls add: pass it as `randomFn` and the roll throws a `RollError` past that many draws.
+`wordFaces(record)` lists what dice with words on their faces show (`2d{fire,ice}` gives `['ice', 'fire']`), to put in place of a total that means nothing, and is `undefined` for dice with numbers. `exceedsLimits(notation, limits)` returns why a notation is over the limits, or `undefined`, so a bot or an API can refuse a million dice before it rolls. `maxDice` and `maxSides` apply to each pool, `maxTotalDice` and `maxPools` to the whole roll with its repeats, and `maxLength` to the text. `cappedRandom(maxDraws)` covers what notation cannot show, the dice that explosions and rerolls add: pass it as `randomFn` and the roll throws a `RollError` past that many draws.
 
-### `/trace` subpath
+### Reproducing a roll
 
 ```typescript
-import { traceRoll, formatAsMath } from '@randsum/roller/trace'
-import type { RollTraceStep } from '@randsum/roller/trace'
+import { roll } from '@randsum/roller'
+import { createReplayRandom } from '@randsum/roller/random'
+
+const first = roll('4d6L+2')
+const again = roll('4d6L+2', { randomFn: createReplayRandom(first.draws) })
+// again deep-equals first
 ```
 
-`traceRoll(record)` takes a `RollRecord` (from `result.rolls[n]`) and returns `readonly RollTraceStep[]`, a discriminated union with `kind: 'rolls' | 'divider' | 'arithmetic' | 'finalRolls'` that shows each stage of the roll. `formatAsMath(rolls, delta?)` takes a `readonly number[]` and optional numeric delta and returns a human-readable math string (e.g. `"2 + 4 = 6"`). Useful for verbose output displays and debugging.
+A result's `draws` are the faces drawn in order. Played back with the same notation, they repeat the roll, steps and all. A draw die (`DD`) shuffle is the one roll they cannot replay.

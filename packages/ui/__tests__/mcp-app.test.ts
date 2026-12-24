@@ -154,10 +154,7 @@ describe('toRollResult', () => {
   })
 
   test('names labelled game pools by their labels', () => {
-    const records = [
-      ...roll({ sides: 12, quantity: 1, label: 'Hope' }).rolls,
-      ...roll({ sides: 12, quantity: 1, label: 'Fear' }).rolls
-    ]
+    const records = [...roll('1d12[Hope]').rolls, ...roll('1d12[Fear]').rolls]
     const result = toRollResult({
       structuredContent: { game: 'daggerheart', total: 9, result: 'hope' },
       _meta: { [RECORDS_META_KEY]: records }

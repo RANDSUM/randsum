@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { notationToOptions } from '../../../src'
+import { notationToOptions } from '../../../src/core/notation'
 import { expectAccepted, expectRejected, expectSameRoll, rolled } from '../support'
 
 describe('6.5.11 Explode Once', () => {

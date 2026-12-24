@@ -1,6 +1,6 @@
-import type { RandomDie, RandomFn } from './lib/random'
+import type { RandomDie, RandomFn } from './types/core'
 
-export type { RandomFn } from './lib/random'
+export type { RandomFn } from './types/core'
 
 /**
  * Creates a deterministic random number generator from a seed.
@@ -38,76 +38,15 @@ export function createSeededRandom(seed: number): RandomFn {
 }
 
 /**
- * Options describing a pre-determined sequence of die values for
- * {@link createQueueRandom}.
- */
-export interface QueueRandomOptions {
-  readonly sides: number
-  readonly rolls: readonly number[]
-  readonly rerollRolls?: readonly number[]
-  readonly explodeRolls?: readonly number[]
-  readonly compoundRolls?: readonly number[]
-  readonly penetrateRolls?: readonly number[]
-  readonly sequenceRolls?: readonly number[]
-}
-
-/**
- * Creates a deterministic random function from pre-determined die values.
- *
- * Accepts literal die values (e.g. `[3, 5, 2]`) and returns a `RandomFn` that
- * maps each value back to the correct `[0, 1)` range for use with `roll()`.
- * Ideal for replaying an exact sequence of rolls.
- *
- * The roller converts `randomFn()` to a die value via
- * `Math.floor(rng() * sides) + 1`, so to produce die value `v` on a die with
- * `sides` sides, `rng()` must return `(v - 1) / sides`.
- *
- * Roll arrays form one queue, consumed in this order (a modifier written earlier
- * draws earlier, so list values in the order they are drawn):
- *   rolls → rerollRolls → explodeRolls → compoundRolls → penetrateRolls → sequenceRolls
- *
- * @throws Error if the queue is exhausted before all calls are satisfied
- *
- * @public Published on the ./random subpath for external replay/audit consumers;
- * in-repo, roller's conformance adapter and tests use it.
- */
-export function createQueueRandom(options: QueueRandomOptions): RandomFn {
-  const { sides, rolls, rerollRolls, explodeRolls, compoundRolls, penetrateRolls, sequenceRolls } =
-    options
-
-  const queue = [
-    ...rolls,
-    ...(rerollRolls ?? []),
-    ...(explodeRolls ?? []),
-    ...(compoundRolls ?? []),
-    ...(penetrateRolls ?? []),
-    ...(sequenceRolls ?? [])
-  ]
-
-  const state = { index: 0 }
-
-  return (): number => {
-    const value = queue[state.index]
-    if (value === undefined) {
-      throw new Error(
-        `createQueueRandom: queue exhausted after ${queue.length} call(s). Provide more rolls.`
-      )
-    }
-    state.index += 1
-    return (value - 1) / sides
-  }
-}
-
-/**
  * Creates a random function that replays die values in the order they are drawn,
  * whatever die each is for. The roller tells its random source which die it draws
  * for (`RandomDie`), so each value maps to the right fraction: on a Fate or
  * zero-bias die a value is one of its faces, and on any other die it counts from 1
  * (a Custom Faces value is its face's position in the list, from 1).
- *
- * Unlike {@link createQueueRandom}, one queue serves notation whose dice differ in
- * size (`1d20+4dF`, `{1d6,1d8}kh`). A draw dice shuffle asks for no die, so it
- * cannot be replayed.
+ * One queue serves notation whose dice differ in size (`1d20+4dF`,
+ * `{1d6,1d8}kh`). A roll's `draws` is such a queue:
+ * `roll(notation, { randomFn: createReplayRandom(result.draws) })` repeats it.
+ * A draw dice shuffle asks for no die, so it cannot be replayed.
  *
  * @throws Error when the queue runs out, a value is not a face of its die, or a
  *   draw names no die

@@ -46,20 +46,14 @@ export function roll(
     )
   }
   if (input?.rating === 0) {
-    const r = executeRoll(
-      { sides: 6, quantity: 2, modifiers: { keep: { lowest: 1 } } },
-      rollConfig(options)
-    )
+    const r = executeRoll(`2d6KL1`, rollConfig(options))
     const total = r.total
     if (total === 6) return { total, result: 'success', rolls: r.rolls }
     if (total >= 4 && total <= 5) return { total, result: 'partial', rolls: r.rolls }
     if (total >= 1 && total <= 3) return { total, result: 'failure', rolls: r.rolls }
     throw new SchemaError(`No table entry matches total ${total}`, 'NO_TABLE_MATCH')
   }
-  const r = executeRoll(
-    { sides: 6, quantity: input?.rating ?? 1, modifiers: { keep: { highest: 1 } } },
-    rollConfig(options)
-  )
+  const r = executeRoll(`${input?.rating ?? 1}d6K1`, rollConfig(options))
   const preModify = r.rolls.flatMap(x => x.initialRolls)
   const total = r.total
   if (preModify.filter(v => v === 6).length >= 2)

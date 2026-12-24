@@ -73,7 +73,7 @@ function inkVar(side: 'in' | 'out', ink: string | undefined): string {
 
 /**
  * A row's label: the notation that made it (`R{1}`, `!`, `+2`), with what it
- * did in words (`Reroll Exactly 1`) on hover and for screen readers.
+ * did in words (`Reroll 1`) on hover and for screen readers.
  */
 function label(
   text: string,

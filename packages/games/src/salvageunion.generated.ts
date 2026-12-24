@@ -36,7 +36,7 @@ export function roll(
       'Salvage Union roll() takes an input object, received: ' + String(input),
       'INVALID_INPUT_TYPE'
     )
-  const r = executeRoll({ sides: 20, quantity: 1 }, rollConfig(options))
+  const r = executeRoll(`1d20`, rollConfig(options))
   const total = r.total
   const found = findRemoteTable(input.tables, 'name', input.tableName, 'table')
   if (!found)

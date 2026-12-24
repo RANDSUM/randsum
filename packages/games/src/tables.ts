@@ -1,7 +1,7 @@
 // The ./tables subpath: roll on a table the caller owns. RANDSUM rolls the dice
 // and finds the row; the rows, and their text, stay the app's own data.
 import { roll as executeRoll } from '@randsum/roller/roll'
-import type { RollRecord } from '@randsum/roller'
+import type { RollArgument, RollRecord } from '@randsum/roller'
 import type { GameRollOptions } from './types'
 import { rollConfig } from './lib/rollOptions'
 
@@ -12,14 +12,9 @@ import { rollConfig } from './lib/rollOptions'
  */
 export type TableRows<TRow> = Readonly<Record<string, TRow>>
 
-/** The dice a table is rolled with. Default: one d20. */
-export interface TableDice {
-  readonly sides: number
-  readonly quantity?: number
-}
-
 export interface RollTableOptions extends GameRollOptions {
-  readonly dice?: TableDice
+  /** The dice the table is rolled with, as notation (`'3d6'`). Default: `'1d20'`. */
+  readonly dice?: RollArgument
 }
 
 export type TableRollResult<TRow> =
@@ -81,9 +76,7 @@ export function rollTable<TRow>(
   rows: TableRows<TRow>,
   options?: RollTableOptions
 ): TableRollResult<TRow> {
-  const sides = options?.dice?.sides ?? 20
-  const quantity = options?.dice?.quantity ?? 1
-  const r = executeRoll({ sides, quantity }, rollConfig(options))
+  const r = executeRoll(options?.dice ?? '1d20', rollConfig(options))
   const dice = r.rolls.flatMap(record => record.rolls)
   const found = findRow(rows, r.total)
   return found === undefined
@@ -116,9 +109,8 @@ export function rollColumnsTable<TRow>(
   columns: TableRows<TableRows<TRow>>,
   options?: RollTableOptions
 ): ColumnsRollResult<TRow> {
-  const sides = options?.dice?.sides ?? 20
-  const quantity = options?.dice?.quantity ?? 1
-  const first = executeRoll({ sides, quantity }, rollConfig(options))
+  const dice = options?.dice ?? '1d20'
+  const first = executeRoll(dice, rollConfig(options))
   const column = findRow(columns, first.total)
   if (column === undefined) {
     return {
@@ -128,7 +120,7 @@ export function rollColumnsTable<TRow>(
       rolls: first.rolls
     }
   }
-  const second = executeRoll({ sides, quantity }, rollConfig(options))
+  const second = executeRoll(dice, rollConfig(options))
   const rolls = [...first.rolls, ...second.rolls]
   const entry = findRow(column.row, second.total)
   if (entry === undefined) {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { roll } from '../../../src/roll'
 import type { DiceNotation } from '../../../src'
-import { RANDSUM_MODIFIERS } from '../../../src/modifiers'
+import { RANDSUM_MODIFIERS } from '../support'
 import { expectSameRoll, queue, rolled } from '../support'
 
 const STAGE_1 = ['cap', 'replace']
@@ -154,19 +154,9 @@ describe('6.3 Execution order', () => {
     expectSameRoll('4d6UU!', '4d6U!', [1, 2, 6, 3, 5])
   })
 
-  test('[6.3#8] structured options apply in the order given, total modifiers last', () => {
-    const random = queue(6, [1, 6, 3, 4, 2])
-    const dropFirst = roll(
-      { sides: 6, quantity: 4, modifiers: { plus: 2, drop: { lowest: 1 }, explode: true } },
-      { randomFn: random }
-    )
-    expect(dropFirst.rolls[0]?.rolls).toEqual([6, 3, 4, 2])
-    expect(dropFirst.total).toBe(17)
-    const explodeFirst = roll(
-      { sides: 6, quantity: 4, modifiers: { explode: true, drop: { lowest: 1 } } },
-      { randomFn: queue(6, [2, 6, 3, 4, 1]) }
-    )
-    expect(explodeFirst.rolls[0]?.rolls).toEqual([2, 6, 3, 4])
+  test('[6.3#8] roller takes no structured options, only notation, so written order is the only order', () => {
+    const options: unknown = { sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } }
+    expect(() => roll(options as never)).toThrow(/dice notation or a whole number of sides/)
   })
 
   test('[6.3#9] [2#22] priority does not order execution: Keep (66) before Explode (50) runs first', () => {

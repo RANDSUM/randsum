@@ -1,30 +1,15 @@
 // The ./results subpath: plain readings of a roll that apps otherwise dig out
 // of records by hand, and the size limits a public surface puts on notation.
-import { notationToOptions } from './notation/parse/notationToOptions'
+import { notationToOptions } from './core/notation'
 import { RollError } from './errors'
 import type { RandomFn } from './types/core'
-import type { RollRecord, RollerRollResult } from './types/results'
+import type { RollRecord } from './types/results'
 
 /**
- * The dice a modifier took away, in the order they went: dropped dice, and the
- * first faces of rerolled ones. Show them struck through beside `record.rolls`,
- * the dice that count.
- *
- * @example
- * ```ts
- * const [pool] = roll('4d6L').rolls
- * removedDice(pool) // [2]
- * ```
- */
-export function removedDice(record: RollRecord): number[] {
-  return record.modifierLogs.flatMap(log => log.removed)
-}
-
-/**
- * The faces shown by the dice that count, for a die with words on it
- * (`2d{fire,ice}`), or `undefined` when the record's total is worth showing: the
- * dice are numbers, or a modifier counts them (`4d{fire,ice}S{2}`). A sum of
- * words means nothing, so show these in place of `record.total`.
+ * The faces shown, for a die with words on it (`2d{fire,ice}`), or `undefined`
+ * when the dice are numbers and the record's total is worth showing. A sum of
+ * words means nothing, so show these in place of `record.total`. Word faces take
+ * no modifiers (RDN Section 4.2), so every die shown counts.
  *
  * @example
  * ```ts
@@ -33,31 +18,9 @@ export function removedDice(record: RollRecord): number[] {
  * ```
  */
 export function wordFaces<T>(record: RollRecord<T>): string[] | undefined {
-  const { faces, numericFaces, modifiers } = record.parameters
+  const { faces, numericFaces } = record.parameters
   if (faces === undefined || numericFaces !== undefined) return undefined
-  if (modifiers.count !== undefined) return undefined
   return record.rolls.map(value => String(faces[value - 1] ?? value))
-}
-
-/**
- * The most a roll's dice could have shown: each pool's quantity times its
- * sides, less the fewest a subtracted pool can take away. Modifiers and flat
- * numbers are left out. Daggerheart adds this to a critical's damage.
- *
- * @example
- * ```ts
- * const damage = roll('2d8+3')
- * damage.total + diceMaximum(damage) // critical damage
- * ```
- */
-export function diceMaximum(result: RollerRollResult | readonly RollRecord[]): number {
-  const records = 'rolls' in result && !Array.isArray(result) ? result.rolls : result
-  return (records as readonly RollRecord[]).reduce((sum, record) => {
-    const { quantity, sides, arithmetic, numericFaces } = record.parameters
-    const high = numericFaces !== undefined ? Math.max(...numericFaces) : sides
-    const low = numericFaces !== undefined ? Math.min(...numericFaces) : 1
-    return arithmetic === 'subtract' ? sum - quantity * low : sum + quantity * high
-  }, 0)
 }
 
 /** How large a notation a public surface (a bot, an API) accepts. */

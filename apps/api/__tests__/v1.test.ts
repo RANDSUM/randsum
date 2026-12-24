@@ -56,78 +56,16 @@ describe('/v1/roll', () => {
   })
 })
 
-describe('long form', () => {
-  test('matches the short form: same notation, same seeded dice', async () => {
-    const short = await get('/v1/roll', { notation: '4d6L+3', seed: '9' })
-    const dotted = await get('/v1/roll', {
-      sides: '6',
-      quantity: '4',
-      'modifiers.drop.lowest': '1',
-      'modifiers.plus': '3',
-      seed: '9'
-    })
-    const bracketed = await get('/v1/roll', {
-      sides: '6',
-      quantity: '4',
-      'modifiers[drop][lowest]': '1',
-      'modifiers[plus]': '3',
-      seed: '9'
-    })
-    const nested = await post('/v1/roll', {
-      sides: 6,
-      quantity: 4,
-      modifiers: { drop: { lowest: 1 }, plus: 3 },
-      seed: 9
-    })
-    expect(short.status).toBe(200)
-    expect(dotted.body).toEqual(short.body)
-    expect(bracketed.body).toEqual(short.body)
-    expect(nested.body).toEqual(short.body)
-  })
-
-  test('reads JSON values out of query strings', async () => {
-    expect(
-      await get('/v1/roll', { sides: '6', quantity: '3', 'modifiers.reroll.exact': '[1,2]' })
-    ).toMatchObject({ status: 200, body: { notation: '3d6R{1,2}' } })
-  })
-
-  test('a list of sides rolls those faces', async () => {
-    const numbers = await get('/v1/roll', { sides: '[2,3,5]', quantity: '20' })
-    expect(numbers).toMatchObject({ status: 200, body: { notation: '20d{2,3,5}' } })
-    expect(numbers.body).not.toHaveProperty('pools.0.faces')
-
-    expect(await post('/v1/roll', { sides: ['fire', 'fire'], quantity: 2 })).toMatchObject({
-      status: 200,
-      body: { notation: '2d{fire,fire}', pools: [{ faces: ['fire', 'fire'] }] }
-    })
-    expect(await post('/v1/roll', { sides: ['a,b', 'c'] })).toMatchObject({ status: 400 })
-  })
-
-  test('validate answers in both forms', async () => {
+describe('notation only', () => {
+  test('validate returns each roll as a plain object', async () => {
     expect((await get('/v1/validate', { notation: '4d6L' })).body).toMatchObject({
       valid: true,
       options: [{ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } }]
     })
-    expect(
-      (await get('/v1/validate', { sides: '6', quantity: '4', 'modifiers.drop.lowest': '1' })).body
-    ).toMatchObject({ notation: '4d6L', valid: true })
   })
 
-  test('refuses unknown modifiers, missing sides, and mixing forms', async () => {
-    expect(await get('/v1/roll', { sides: '6', 'modifiers.bogus': '1' })).toMatchObject({
-      status: 400,
-      body: { error: 'Unknown or unusable modifier "bogus".' }
-    })
-    expect(
-      (await get('/v1/validate', { sides: '6', 'modifiers.plus': '3', 'modifiers.multiply': '2' }))
-        .body
-    ).toMatchObject({ notation: '(1d6+3)*2', valid: true })
-    expect(
-      (await get('/v1/roll', { sides: '6', 'modifiers.plus': '3', 'modifiers.bogus': '2' })).status
-    ).toBe(400)
-    expect((await get('/v1/roll', { quantity: '4' })).status).toBe(400)
-    expect((await get('/v1/roll', { sides: 'banana' })).status).toBe(400)
-    expect((await get('/v1/roll', { notation: '1d6', sides: '6' })).status).toBe(400)
+  test('the options object is not a roll', async () => {
+    expect((await get('/v1/roll', { sides: '6', quantity: '4' })).status).toBe(400)
   })
 })
 
