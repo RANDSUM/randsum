@@ -47,6 +47,8 @@ The conformance vectors are hand-authored and live with the engine they specify.
 
 **Addendum (2026-10-31): the spec gets its own package.** The spec Markdown, the conformance vectors and a conformance runner moved to `packages/notation-spec` (`@randsum/notation-spec`), which is mirrored to github.com/RANDSUM/notation-spec as the spec's standalone home. The paths above are historical. Now: the `specs` collection's glob loader reads `packages/notation-spec/spec/`; the vectors are a hand-edited JSON file, `packages/notation-spec/vectors/v0.9.0.json`, and its tests check the stored `conformanceLevels` against each vector's level; the site serves that file verbatim from `src/pages/conformance/[file].ts`, so there is no generator or `conformance:check` to drift; and the engine check runs every vector through the runner's reference adapter for `@randsum/roller` (`packages/notation-spec/__tests__/runner.test.ts`). The per-version page contract above is unchanged.
 
+**Addendum (2026-12-24): the spec moves to its own repository.** github.com/RANDSUM/notation-spec is now the spec's source of truth: spec text, vectors, claims and runner are edited, tested and released there as `@randsum/notation-spec`, and `packages/notation-spec` and its mirror sync are gone. The site reads the published package from `node_modules`, and roller runs `rdn-conformance` against itself in its `check`.
+
 ## Consequences
 
 ### Positive
@@ -65,8 +67,8 @@ The conformance vectors are hand-authored and live with the engine they specify.
 ## References
 
 - ADR-017: Vanilla TypeScript for Client Interactivity
-- `packages/notation-spec/spec/` — versioned spec storage (currently `v0.9.0.md`)
+- github.com/RANDSUM/notation-spec `spec/` — versioned spec storage, published in `@randsum/notation-spec`
 - `apps/site/src/content.config.ts` — `specs` content collection and ID generation
-- `packages/notation-spec/vectors/v0.9.0.json` — the conformance vectors
+- github.com/RANDSUM/notation-spec `vectors/` — the conformance vectors
 - `apps/site/src/pages/conformance/[file].ts` — serves the vectors and their schema
 - ADR-015 addendum — why the spec moved from `apps/rdn` into `apps/site`

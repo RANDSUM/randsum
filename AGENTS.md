@@ -11,7 +11,6 @@ Bun workspace monorepo for a dice rolling ecosystem targeting tabletop RPGs. All
 - **`@randsum/mcp`** (`packages/mcp/`): MCP server exposing `roll`, `validate` and `roll_game`.
 - **`@randsum/ui`** (`packages/ui/`): the roller as Lit Web Components (`<randsum-roller size="mini|compact|max">` plus each part as its own element), one subpath per element (lodash style), with `react/`, `vue/`, `native/` (React Native), `svelte` types and `ssr`; no root entry. It stands alone: Kith.town uses RANDSUM, never the reverse, so no published RANDSUM package names a Kith.town package. It reads Kith.town's `--st-*` theme roles where its own `--rsui-*` tokens are unset (a CSS variable name, not an import). Depends on roller, games and lit; React, React Native, Vue, Svelte and `@lit-labs/ssr` are optional peers.
 - **`@randsum/discord`** (`packages/discord/`): the Discord dice bot kit: request verification, dispatch, reroll buttons, the reply renderer and `gameCommand`, which makes a slash command from a game's spec. `apps/discord-bot` is built on it; `templates/discord-bot/` is the starter a new bot copies.
-- **`@randsum/notation-spec`** (`packages/notation-spec/`): the RANDSUM Dice Notation spec, its conformance vectors (JSON) and the `rdn-conformance` runner. Source of truth for all three; mirrored to github.com/RANDSUM/notation-spec.
 - **`@randsum/api`** (`apps/api/`, private): Cloudflare Worker at api.randsum.dev serving the `/v1` REST API and `/mcp`, the hosted `@randsum/mcp` behind the Claude connector.
 - **`@randsum/discord-bot`** (`apps/discord-bot/`, private): Discord bot, a Cloudflare Worker at bot.randsum.dev.
 - **`@randsum/site`** (`apps/site/`, private): Astro + Starlight docs site at randsum.dev. It builds the notation spec, served at notation.randsum.dev (randsum.dev 301s `/spec` there), and the Roller app at app.randsum.dev, whose product page is `/app`. Its rollers are `@randsum/ui` components, wrapped in `src/components/rollers/` and server-rendered by `ServerRoller.astro`.
@@ -71,7 +70,7 @@ Publishable packages produce ESM only: `dist/<entry>.js` plus `dist/<entry>.d.ts
 
 ## Releases
 
-Releases are automated with changesets and npm Trusted Publishing. Your part is one step: when a published package (`roller`, `games`, `mcp`, `ui`, `discord`, `notation-spec`) changes, add a changeset. Write `.changeset/<short-name>.md` by hand (`bun run changeset` is an interactive menu, for people), then run `bun run check:changesets`:
+Releases are automated with changesets and npm Trusted Publishing. Your part is one step: when a published package (`roller`, `games`, `mcp`, `ui`, `discord`) changes, add a changeset. Write `.changeset/<short-name>.md` by hand (`bun run changeset` is an interactive menu, for people), then run `bun run check:changesets`:
 
 ```markdown
 ---
@@ -91,7 +90,7 @@ Never run `npm publish` or `bun publish` yourself: npm would ship the literal `w
 
 - **Code-generated games**: each game is a `.randsum.json` spec compiled by `packages/games/codegen.ts` into `packages/games/src/<game>.generated.ts`. Edit the spec, then `bun run --filter @randsum/games gen`; never edit generated files.
 - **Modifier registry**: `MODIFIER_SCHEMAS` in `packages/roller/src/notation/definitions/index.ts` is the single source of truth for which modifiers exist. Modifiers run in the order written (an options object's key order), pool modifiers before total ones (RDN 0.10.0, Section 6.3). Each modifier is split into a schema (`src/notation/definitions/<mod>.ts`) and a behavior (`src/modifiers/<mod>.ts`). See `packages/roller/AGENTS.md`.
-- **Notation spec**: https://notation.randsum.dev/ is the formal specification (taxonomy, pipeline, conformance, syntax). Its source is `packages/notation-spec/spec/`; the conformance vectors are `packages/notation-spec/vectors/`.
+- **Notation spec**: https://notation.randsum.dev/ is the formal specification (taxonomy, pipeline, conformance, syntax). It lives in its own repository, github.com/RANDSUM/notation-spec, with its conformance vectors, claims and the `rdn-conformance` runner; spec changes are made and released there as `@randsum/notation-spec`. This repo reads the published package: the site renders it, and roller's `conformance` script runs the runner against roller (`packages/roller/__tests__/spec/adapter/`).
 
 ```typescript
 roll(20) // Number: 1d20

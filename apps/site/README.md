@@ -27,7 +27,7 @@ src/
   content/docs/   # Starlight docs (.mdx), auto-routed
   pages/          # Custom landing page (index.astro) + /spec + /conformance
   spec/           # /spec layout and components (not Starlight); the spec text and
-                  # vectors live in packages/notation-spec
+                  # vectors come from @randsum/notation-spec
   components/     # Starlight overrides + React/Astro components
     landing/      # Landing page sections
   utils/          # packageData.ts (package metadata)

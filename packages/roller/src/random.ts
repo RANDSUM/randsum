@@ -69,7 +69,7 @@ export interface QueueRandomOptions {
  * @throws Error if the queue is exhausted before all calls are satisfied
  *
  * @public Published on the ./random subpath for external replay/audit consumers;
- * in-repo, the notation-spec reference adapter and roller's tests use it.
+ * in-repo, roller's conformance adapter and tests use it.
  */
 export function createQueueRandom(options: QueueRandomOptions): RandomFn {
   const { sides, rolls, rerollRolls, explodeRolls, compoundRolls, penetrateRolls, sequenceRolls } =

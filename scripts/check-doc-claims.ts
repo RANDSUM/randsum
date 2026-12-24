@@ -65,7 +65,11 @@ const ROOT = join(import.meta.dir, '..')
  * entry no scanned doc mentions fails the check, so a stale one cannot linger.
  */
 const UNKNOWN_PACKAGE_ALLOWLIST = new Map<string, string>([
-  ['notation', 'merged into roller (ADR-005); roller AGENTS.md warns against reviving it']
+  ['notation', 'merged into roller (ADR-005); roller AGENTS.md warns against reviving it'],
+  [
+    'notation-spec',
+    'the spec, released from github.com/RANDSUM/notation-spec; roller and the site install it from npm'
+  ]
 ])
 
 /** Allowlist entries some scanned doc still mentions; an unused entry is itself a failure. */

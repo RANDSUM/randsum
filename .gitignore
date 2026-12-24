@@ -82,7 +82,6 @@ tsconfig.tsbuildinfo
 
 # TypeScript project references artifacts
 packages/*/dist/
-packages/notation-spec/dist-bin/
 packages/*/lib/
 
 # moon

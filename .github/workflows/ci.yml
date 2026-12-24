@@ -27,7 +27,6 @@ jobs:
       mcp: ${{ steps.filter.outputs.mcp }}
       ui: ${{ steps.filter.outputs.ui }}
       discord: ${{ steps.filter.outputs.discord }}
-      notation-spec: ${{ steps.filter.outputs.notation-spec }}
       site: ${{ steps.filter.outputs.site }}
       skill: ${{ steps.filter.outputs.skill }}
       discord-bot: ${{ steps.filter.outputs.discord-bot }}
@@ -92,17 +91,6 @@ jobs:
               - 'apps/site/src/content/docs/**'
               - 'plugins/randsum/skills/**'
               - '.github/workflows/ci.yml'
-            notation-spec:
-              # The spec, its vectors and runner, proved against roller through
-              # the reference adapter.
-              - 'packages/notation-spec/**'
-              - 'packages/roller/**'
-              # The mirror tree and the check that proves it before a sync.
-              - 'scripts/sync-notation-spec.ts'
-              - 'scripts/check-notation-mirror.ts'
-              - 'scripts/notation-spec-mirror/**'
-              - '.bun-version'
-              - '.github/workflows/ci.yml'
             site:
               - 'packages/**'
               - 'apps/site/**'
@@ -157,7 +145,6 @@ jobs:
             {"pkg":"mcp"},
             {"pkg":"ui","size":true},
             {"pkg":"discord","size":true},
-            {"pkg":"notation-spec"},
             {"pkg":"discord-bot"},
             {"pkg":"api"},
             {"pkg":"site","node":"24"}
@@ -167,7 +154,7 @@ jobs:
             '$all | map(select($changed[.pkg] == "true" or $changed.shared == "true"))')
           echo "matrix={\"include\":$include}" >> "$GITHUB_OUTPUT"
 
-  # The per-package jobs (roller, games, mcp, ui, discord, notation-spec, discord-bot, api, site) were
+  # The per-package jobs (roller, games, mcp, ui, discord, discord-bot, api, site) were
   # near-identical, differing only in filter name, node version and
   # size gate. They are folded into one matrix, populated dynamically by the
   # `changes` job so only changed packages get a leg. The `include` entries
@@ -213,12 +200,6 @@ jobs:
         # Check has just built it. The runner's own Chrome, so nothing downloads.
         if: matrix.pkg == 'site'
         run: bun run --filter '@randsum/site' check:browser
-      - name: Check the notation-spec mirror
-        # The mirror's own CI (bun install, bun run check) on the tree the sync
-        # would push, so main never syncs a commit the mirror's required
-        # `check` fails.
-        if: matrix.pkg == 'notation-spec'
-        run: bun run check:notation-mirror
       - name: Check bundle size
         if: matrix.size
         env:
@@ -414,7 +395,7 @@ jobs:
     name: CI Success
     if: always()
     # `package` is the consolidated matrix job: its single `result` aggregates
-    # every leg (roller, games, mcp, ui, discord, notation-spec, discord-bot, api, site) — if
+    # every leg (roller, games, mcp, ui, discord, discord-bot, api, site) — if
     # any leg fails, the aggregate is `failure`, so listing it once still covers
     # all eight packages. `repo` runs the repo-wide gates, including the
     # `ci-aggregator` step that guards this very list.

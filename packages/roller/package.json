@@ -89,6 +89,7 @@
   ],
   "dependencies": {},
   "devDependencies": {
+    "@randsum/notation-spec": "0.4.0",
     "fast-check": "catalog:"
   },
   "scripts": {
@@ -98,7 +99,8 @@
     "test": "bun test --parallel --randomize",
     "typecheck": "bun check --no-script",
     "size": "size-limit",
-    "check": "bun run build && bun run typecheck && bun run test"
+    "conformance": "rdn-conformance --level 4 --require-claims -- bun __tests__/spec/adapter/adapter.ts",
+    "check": "bun run build && bun run typecheck && bun run test && bun run conformance"
   },
   "size-limit": [
     {

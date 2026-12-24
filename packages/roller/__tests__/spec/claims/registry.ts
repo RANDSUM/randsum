@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /**
  * One claim of the spec. A test backs it by citing its id in brackets in its title
@@ -18,13 +19,20 @@ export interface ClaimRegistry {
 }
 
 export const ROOT: string = join(import.meta.dir, '../../../../..')
-export const REGISTRY_PATH: string = join(ROOT, 'packages/notation-spec/claims/v0.11.0.json')
+export const REGISTRY_PATH: string = fileURLToPath(
+  import.meta.resolve('@randsum/notation-spec/claims/v0.11.0.json')
+)
 
 /** Where a test that backs a claim may live: every test that runs in CI on roller's spec. */
-export const TEST_ROOTS: readonly string[] = [
-  'packages/roller/__tests__/spec',
-  'packages/notation-spec/__tests__'
-]
+export const TEST_ROOTS: readonly string[] = ['packages/roller/__tests__/spec']
+
+/** A version of the spec text, as `@randsum/notation-spec` publishes it (`'v0.11.0'`). */
+export function specText(version: string): string {
+  return readFileSync(
+    fileURLToPath(import.meta.resolve(`@randsum/notation-spec/spec/${version}.md`)),
+    'utf8'
+  )
+}
 
 export function loadRegistry(): ClaimRegistry {
   return JSON.parse(readFileSync(REGISTRY_PATH, 'utf8')) as ClaimRegistry

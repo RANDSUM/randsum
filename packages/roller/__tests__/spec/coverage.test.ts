@@ -5,15 +5,14 @@
  * document itself (a definition, a reference, a cross-reference) is tested
  * against the spec text, in s00-document.test.ts.
  *
- * The claims live in packages/notation-spec/claims/v0.11.0.json, whose own
- * tests hold it to the spec text. When the spec text changes, run
- * `bun packages/notation-spec/scripts/claims-sync.ts` and back each new claim
- * it lists here and with a claim test there.
+ * The claims live in @randsum/notation-spec's claims/v0.11.0.json, made and held
+ * to the spec text in the spec's own repository, github.com/RANDSUM/notation-spec.
+ * When a release of that package adds claims, back each one here.
  */
 import { describe, expect, test } from 'bun:test'
 import { citations, loadRegistry } from './claims/registry'
 
-const SYNC = 'bun packages/notation-spec/scripts/claims-sync.ts'
+const SOURCE = '@randsum/notation-spec claims/v0.11.0.json'
 
 const registry = loadRegistry()
 const cited = citations()
@@ -37,6 +36,8 @@ describe('RDN spec claim coverage', () => {
     const stale = [...cited]
       .filter(([id]) => !ids.has(id))
       .map(([id, files]) => `${id} in ${files.join(', ')}`)
-    expect(stale, `The spec no longer makes these claims: re-point the tests (${SYNC})`).toEqual([])
+    expect(stale, `The spec no longer makes these claims: re-point the tests (${SOURCE})`).toEqual(
+      []
+    )
   })
 })

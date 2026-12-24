@@ -52,9 +52,9 @@ The Claude Code plugin's `/roll` mod rolls with `plugins/randsum/hooks/roller.ge
 
 ## Conformance vectors
 
-The RDN conformance vectors live in `packages/notation-spec/vectors/` and run against roller in `packages/notation-spec/__tests__/runner.test.ts`; a roller change that breaks one fails there. notation.randsum.dev/conformance/ serves them.
+The RDN spec, its conformance vectors, its claims and the `rdn-conformance` runner live in github.com/RANDSUM/notation-spec and reach this repo as the `@randsum/notation-spec` devDependency. `bun run conformance` (part of `check`) runs every vector and claim test against roller through `__tests__/spec/adapter/adapter.ts` and requires Level 4; a roller change that breaks one fails there.
 
-`__tests__/spec/` backs every claim of the spec with a test (Jrvs: every claim, even one a vector covers). The claims are listed in `packages/notation-spec/claims/v0.11.0.json`, one per sentence, table row, example line or ABNF rule of the normative text, each with an id such as `6.5.2#4`; a test cites the ids it checks in brackets in its title (`[6.5.2#4]`), and `coverage.test.ts` fails on a claim no test cites and on a citation of a claim the spec no longer makes. After editing the spec, run `bun packages/notation-spec/scripts/claims-sync.ts` and back each new claim it lists, here and with a claim test in that file (see `packages/notation-spec/AGENTS.md`). Tests of Sections 10 and 11.3 live in `packages/notation-spec/__tests__/spec-claims.test.ts` and count too.
+`__tests__/spec/` backs every claim of the spec with a test (Jrvs: every claim, even one a vector covers). The claims are listed in the package's `claims/v0.11.0.json`, one per sentence, table row, example line or ABNF rule of the normative text, each with an id such as `6.5.2#4`; a test cites the ids it checks in brackets in its title (`[6.5.2#4]`), and `coverage.test.ts` fails on a claim no test cites and on a citation of a claim the spec no longer makes. The spec changes in its own repository; when roller moves to a release of the package that adds claims, back each new one here. Tests of Sections 10 and 11.3 are in `__tests__/spec/s10-conformance-levels/conformance-claims.test.ts`.
 
 ## Commands
 

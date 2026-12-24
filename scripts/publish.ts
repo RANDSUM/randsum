@@ -41,9 +41,7 @@ const PUBLISH_ORDER: readonly string[] = [
   // React components over roller; nothing depends on it.
   'packages/ui',
   // The Discord bot kit: roller at runtime, ui bundled in.
-  'packages/discord',
-  // Depends on roller only for its tests and reference adapter, so its place is free.
-  'packages/notation-spec'
+  'packages/discord'
 ]
 
 interface PublishablePackage {
