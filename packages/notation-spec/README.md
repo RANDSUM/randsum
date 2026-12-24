@@ -28,12 +28,12 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 3. The runner prints each level's result, the failing vectors and why, and the badge for the highest level reached:
 
    ```
-   RDN 0.10.0 conformance: 126/126 vectors pass
+   RDN 0.10.0 conformance: 136/136 vectors pass
 
      Level 1 (Core)           pass   51 vectors
      Level 2 (VTT Baseline)   pass   72 vectors
      Level 3 (Extended)       pass  104 vectors
-     Level 4 (Full)           pass  126 vectors
+     Level 4 (Full)           pass  136 vectors
 
    RDN 0.10.0 Level 4 (Full) conformant.
 
@@ -60,7 +60,7 @@ You don't have to use the runner: the vectors file stands alone, and spec Sectio
 
 ## Adapter protocol
 
-The runner starts the adapter command once and talks to it in [JSON Lines](https://jsonlines.org/): one request per line on the adapter's stdin, one response per line on its stdout, in order. Anything the adapter writes to stderr is shown, not parsed.
+The runner starts the adapter command once and talks to it in [JSON Lines](https://jsonlines.org/): one request per line on the adapter's stdin, one response per line on its stdout, in order. Anything the adapter writes to stderr is shown, not parsed. Escape U+2028 and U+2029 as `\u2028` and `\u2029` in what you write: JSON allows them raw, but some line readers end a line at them.
 
 **Request:** the vector's `id` and `notation`, and the die values to replay in place of the random number generator. They are consumed in this order: `seedRolls` (the initial pool), then `rerollRolls`, `explodeRolls`, `compoundRolls`, `penetrateRolls`, and last `sequenceRolls`, each of which is the value on its own explode-sequence die. Only the fields a vector uses are present. A value is the face as shown on the die: `-1` for a Fate minus, `0` on a zero-bias die. On a custom faces die it is the 1-based position of the face in the list. When the notation has several pools (`2d6+1d8`), `seedRolls` feeds them in notation order.
 

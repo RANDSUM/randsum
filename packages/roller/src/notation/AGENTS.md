@@ -15,4 +15,4 @@ The public surfaces are views of that one pass:
 - `roll()`'s `parseArguments` parses each string once and hands that result to `parsedToOptions`; the notation it renders back is not re-validated. Special dice are built from the additive `dieType` / `fateVariant` / `customFaces` fields and carry their modifiers (`4dF+1`, `d%+5`, `3DD6L`). Max-face explosions (`!`, `!!`, `!p`, `!s`, `W`) without a condition are a parse error on `dF`, `zN` and `d{...}`, whose faces are not 1..N.
 - Modifiers are validated in `parseArguments.optionsToParams`, so notation and options objects share one check.
 
-Input over 1000 characters throws on every surface. The lexer is linear, so it is ReDoS-free; keep it that way.
+Input over 1000 characters throws on every surface. Character rules (RDN 8, 8.2) live in `text.ts`: trim notation only with `trimWhitespace` (space, tab, CR, LF), never `String.prototype.trim()`, which also strips U+FEFF and U+00A0; `parseNotation` rejects lone surrogates and any control character, line break or noncharacter in annotation or face text. The lexer is linear, so it is ReDoS-free; keep it that way.

@@ -25,7 +25,7 @@
     ],
     "errorCases": [
       28, 29, 30, 46, 47, 48, 52, 53, 54, 60, 61, 98, 99, 100, 101, 102, 103, 104, 105, 115, 116,
-      117, 118, 121, 122, 123, 124, 125, 126
+      117, 118, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136
     ]
   },
   "vectors": [
@@ -456,7 +456,7 @@
       "expectedTotal": 17,
       "section": "6.9",
       "conformanceLevel": 3,
-      "note": "Cap (10) runs before explode (50), drop (65) and plus (90): [5, 1, 5, 5] leaves no 6 to explode, then drop lowest and add 2."
+      "note": "Modifiers run as written: the cap gives [5, 1, 5, 5], the 1 is dropped, no 6 is left to explode, then 2 is added."
     },
     {
       "id": 43,
@@ -1359,6 +1359,96 @@
       "conformanceLevel": 4,
       "expectedError": true,
       "errorDescription": "Margin of Success written after arithmetic: arithmetic comes last"
+    },
+    {
+      "id": 127,
+      "notation": "4d6[a\u0000b]",
+      "category": "error_cases",
+      "section": "8",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Annotation text cannot hold a control character (U+0000)"
+    },
+    {
+      "id": 128,
+      "notation": "4d6[a\nb]",
+      "category": "error_cases",
+      "section": "8.6",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Annotation text cannot hold a line feed"
+    },
+    {
+      "id": 129,
+      "notation": "2d6[a\tb]",
+      "category": "error_cases",
+      "section": "8",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Annotation text cannot hold a tab"
+    },
+    {
+      "id": 130,
+      "notation": "d{a\u0085,b}",
+      "category": "error_cases",
+      "section": "8",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "A face cannot hold a C1 control character (U+0085)"
+    },
+    {
+      "id": 131,
+      "notation": "d{a,\tb}",
+      "category": "error_cases",
+      "section": "8.2",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "A tab cannot appear inside a Custom Faces list, even around a face"
+    },
+    {
+      "id": 132,
+      "notation": "2d6[\uffff]",
+      "category": "error_cases",
+      "section": "8",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Annotation text cannot hold a noncharacter (U+FFFF)"
+    },
+    {
+      "id": 133,
+      "notation": "2d6[a\u2028b]",
+      "category": "error_cases",
+      "section": "8",
+      "conformanceLevel": 3,
+      "expectedError": true,
+      "errorDescription": "Annotation text cannot hold U+2028 LINE SEPARATOR"
+    },
+    {
+      "id": 134,
+      "notation": "\ufeff2d6",
+      "category": "error_cases",
+      "section": "8.2",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "U+FEFF is not whitespace, so it is not trimmed"
+    },
+    {
+      "id": 135,
+      "notation": "4d6L\u00a0",
+      "category": "error_cases",
+      "section": "8.2",
+      "conformanceLevel": 1,
+      "expectedError": true,
+      "errorDescription": "U+00A0 NO-BREAK SPACE is not whitespace, so it is not trimmed"
+    },
+    {
+      "id": 136,
+      "notation": "10000d6x1001",
+      "category": "error_cases",
+      "section": "9.4",
+      "conformanceLevel": 4,
+      "expectedError": true,
+      "errorDescription": "More than 10,000,000 die rolls, past every conforming bound"
     }
   ]
 }

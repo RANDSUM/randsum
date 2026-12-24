@@ -51,6 +51,49 @@ class RollError extends RandsumError {
   }
 }
 
+// packages/roller/src/lib/utils/validation.ts
+var MAX_QUANTITY = 1e4;
+var MAX_SIDES = 1e6;
+var MAX_TOTAL_ROLLS = 1e6;
+function validateTotalRolls(quantities) {
+  const total = quantities.reduce((sum, quantity) => sum + quantity, 0);
+  if (total > MAX_TOTAL_ROLLS) {
+    throw new ValidationError(`the roll asks for ${total} dice across its pools and repeats, over the maximum of ${MAX_TOTAL_ROLLS}`, { path: "quantity", value: total });
+  }
+}
+function validateInteger(value, name) {
+  if (!Number.isInteger(value)) {
+    throw new ValidationError(`${name} must be an integer, received: ${value}`, {
+      path: name,
+      value
+    });
+  }
+}
+function validateMaxQuantity(value) {
+  if (value > MAX_QUANTITY) {
+    throw new ValidationError(`quantity ${value} exceeds maximum of ${MAX_QUANTITY}`, {
+      path: "quantity",
+      value
+    });
+  }
+}
+function validateMaxSides(value) {
+  if (value > MAX_SIDES) {
+    throw new ValidationError(`sides ${value} exceeds maximum of ${MAX_SIDES}`, {
+      path: "sides",
+      value
+    });
+  }
+}
+function validateGreaterThan(value, threshold, name) {
+  if (value <= threshold) {
+    throw new ValidationError(`${name} must be greater than ${threshold}, received: ${value}`, {
+      path: name,
+      value
+    });
+  }
+}
+
 // packages/roller/src/notation/lexer/foundry.ts
 var CMP = "(>=|<=|>|<|=)?(\\d+)";
 function spec(code, category, docKey, source) {
@@ -308,7 +351,7 @@ function formatHumanList(values) {
 // packages/roller/src/notation/comparison/index.ts
 function parseComparisonNotation(conditionString) {
   const content = conditionString.replace(/[{}]/g, "");
-  const parts = content.split(",").map((s) => s.trim()).filter(Boolean);
+  const parts = content.split(",").filter(Boolean);
   const result = {};
   const exact = [];
   for (const part of parts) {
@@ -991,7 +1034,7 @@ var replaceSchema = defineNotationSchema({
     const content = match[1];
     if (!content)
       return {};
-    const parts = content.split(",").map((s) => s.trim());
+    const parts = content.split(",");
     const replacements = parts.map((part) => {
       const fromToMatch = /^((?:>=|<=|>|<)?\d+)=(\d+)$/.exec(part);
       if (!fromToMatch?.[1] || !fromToMatch[2])
@@ -1147,7 +1190,7 @@ var uniqueSchema = defineNotationSchema({
     if (!match[1]) {
       return { unique: true };
     }
-    const exceptions = match[1].split(",").map((s) => Number(s.trim())).filter((n) => !isNaN(n));
+    const exceptions = match[1].split(",").map(Number).filter((n) => !isNaN(n));
     return { unique: { notUnique: exceptions } };
   },
   toNotation: (options) => {
@@ -1412,6 +1455,25 @@ function lexModifier(text) {
   return mod && mod.end === text.length ? { key: mod.key, category: mod.category } : null;
 }
 
+// packages/roller/src/notation/text.ts
+function leadingWhitespace(text) {
+  return text.length - text.replace(/^[ \t\r\n]+/, "").length;
+}
+function isWhitespace(code) {
+  return code === 32 || code === 9 || code === 13 || code === 10;
+}
+function trimWhitespace(text) {
+  const start = leadingWhitespace(text);
+  const scan = (end) => end > start && isWhitespace(text.charCodeAt(end - 1)) ? scan(end - 1) : end;
+  return text.slice(start, scan(text.length));
+}
+function loneSurrogateAt(text) {
+  return text.search(/\p{Cs}/u);
+}
+function disallowedInText(text) {
+  return text.search(/[\p{Cc}\u2028\u2029\p{Cs}\p{Noncharacter_Code_Point}]/u);
+}
+
 // packages/roller/src/notation/lexer/parse.ts
 var MAX_NOTATION_LENGTH = 1000;
 var COUNT_FAMILY_KEYS = new Set(["#{..}", "S{..}", "F{..}"]);
@@ -1559,8 +1621,12 @@ function buildPool(head, bound) {
   };
 }
 function parseNotation(input) {
-  const trimOffset = input.length - input.trimStart().length;
-  const trimmed = input.trim();
+  const surrogate = loneSurrogateAt(input);
+  if (surrogate >= 0) {
+    return invalid("A lone surrogate is not Unicode text", surrogate);
+  }
+  const trimOffset = leadingWhitespace(input);
+  const trimmed = trimWhitespace(input);
   if (trimmed.length === 0)
     return invalid("Empty notation", 0);
   if (trimmed.length > MAX_NOTATION_LENGTH) {
@@ -1570,6 +1636,11 @@ function parseNotation(input) {
   const unknown = scanned.find((t) => t.role === "unknown");
   if (unknown)
     return invalid(`Unexpected "${unknown.text}"`, unknown.start + trimOffset);
+  const badText = scanned.find((t) => (t.role === "annotation" || t.poolKind === "custom") && disallowedInText(t.text) >= 0);
+  if (badText) {
+    const at = disallowedInText(badText.text);
+    return invalid(`${badText.role === "annotation" ? "Annotation" : "Face"} text cannot hold U+${(badText.text.codePointAt(at) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`, badText.start + at + trimOffset);
+  }
   const poolStarts = scanned.flatMap((t, i) => t.role === "pool" ? [i] : []);
   const late = poolStarts.map((at, n) => afterArithmetic(scanned.slice(at, poolStarts[n + 1]))).find((t) => t !== undefined);
   if (late) {
@@ -1600,7 +1671,7 @@ function parseNotation(input) {
   if (maxFace) {
     return invalid(`"${maxFace.text}" needs a condition on dF, zN and d{...}`, maxFace.start + trimOffset);
   }
-  const emptyFace = lexemes.find((t) => t.role === "pool" && t.poolKind === "custom" && (/\{([^}]*)\}/.exec(t.text)?.[1] ?? "").split(",").some((face) => face.trim() === ""));
+  const emptyFace = lexemes.find((t) => t.role === "pool" && t.poolKind === "custom" && (/\{([^}]*)\}/.exec(t.text)?.[1] ?? "").split(",").some((face) => trimWhitespace(face) === ""));
   if (emptyFace) {
     return invalid(`"${emptyFace.text}" has an empty face`, emptyFace.start + trimOffset);
   }
@@ -1675,7 +1746,7 @@ function readHead(kind, marker) {
     case "fate":
       return marker.endsWith("2") ? { sides: 5, fateVariant: 2 } : { sides: 3, fateVariant: 1 };
     case "custom": {
-      const customFaces = marker.slice(2, -1).split(",").map((face) => face.trim());
+      const customFaces = marker.slice(2, -1).split(",").map(trimWhitespace);
       return { sides: customFaces.length, customFaces };
     }
     case "draw":
@@ -1874,42 +1945,6 @@ function checkedNotation(options) {
     });
   }
   return proposed;
-}
-
-// packages/roller/src/lib/utils/validation.ts
-var MAX_QUANTITY = 1e4;
-var MAX_SIDES = 1e6;
-function validateInteger(value, name) {
-  if (!Number.isInteger(value)) {
-    throw new ValidationError(`${name} must be an integer, received: ${value}`, {
-      path: name,
-      value
-    });
-  }
-}
-function validateMaxQuantity(value) {
-  if (value > MAX_QUANTITY) {
-    throw new ValidationError(`quantity ${value} exceeds maximum of ${MAX_QUANTITY}`, {
-      path: "quantity",
-      value
-    });
-  }
-}
-function validateMaxSides(value) {
-  if (value > MAX_SIDES) {
-    throw new ValidationError(`sides ${value} exceeds maximum of ${MAX_SIDES}`, {
-      path: "sides",
-      value
-    });
-  }
-}
-function validateGreaterThan(value, threshold, name) {
-  if (value <= threshold) {
-    throw new ValidationError(`${name} must be greater than ${threshold}, received: ${value}`, {
-      path: name,
-      value
-    });
-  }
 }
 
 // packages/roller/src/lib/optionsValidation.ts
@@ -2656,7 +2691,7 @@ function validateModifiers(modifiers, rollContext) {
 var FATE_STANDARD_FACES = [-1, 0, 1];
 var FATE_EXTENDED_FACES = [-2, -1, 0, 1, 2];
 function isAllNumeric(values) {
-  return values.every((v) => /^-?\d+$/.test(v.trim()));
+  return values.every((v) => /^-?\d+$/.test(trimWhitespace(v)));
 }
 var GEOMETRIC_MODIFIERS = new Set([
   "plus",
@@ -2835,7 +2870,16 @@ function notationOptionsToParams(argument, allOptions, position) {
     validateMaxQuantity(options.quantity);
     validateMaxSides(options.sides);
   }
-  return allOptions.map((options, index) => optionsToParams(options, argument, position, index));
+  validateTotalRolls(allOptions.map((options) => options.quantity));
+  const params = allOptions.map((options, index) => optionsToParams(options, argument, position, index));
+  validateStringFacesAlone(params);
+  return params;
+}
+function validateStringFacesAlone(params) {
+  const stringFaces = params.some((p) => p.faces !== undefined && p.numericFaces === undefined);
+  if (params.length > 1 && stringFaces) {
+    throw new ValidationError("Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.");
+  }
 }
 function parseArguments(argument, position) {
   if (typeof argument === "string") {
@@ -2934,17 +2978,26 @@ function executeRollPipeline(parameters, rng = Math.random) {
 function isRollConfig(arg) {
   return arg !== null && typeof arg === "object" && "randomFn" in arg && !("sides" in arg) && !("quantity" in arg);
 }
+function boundedRandom(randomFn) {
+  const drawn = { count: 0 };
+  return () => {
+    drawn.count += 1;
+    if (drawn.count > MAX_TOTAL_ROLLS) {
+      throw new RollError(`This roll needs more than ${MAX_TOTAL_ROLLS} die rolls, counting explosions and rerolls`);
+    }
+    return randomFn();
+  };
+}
 function roll(...args) {
   const lastArg = args[args.length - 1];
   const hasConfig = lastArg !== undefined && isRollConfig(lastArg);
   const config = hasConfig ? lastArg : undefined;
   const rollArgs = hasConfig ? args.slice(0, -1) : args;
   const parameters = rollArgs.flatMap((arg, index) => parseArguments(arg, index + 1));
-  const rolls = parameters.map((parameter) => executeRollPipeline(parameter, config?.randomFn));
-  const hasStringFaces = rolls.length > 1 && rolls.some((r) => r.customResults !== undefined && r.parameters.faces !== undefined && r.parameters.numericFaces === undefined);
-  if (hasStringFaces) {
-    throw new ValidationError("Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.");
-  }
+  validateTotalRolls(parameters.map((parameter) => parameter.quantity));
+  validateStringFacesAlone(parameters);
+  const randomFn = boundedRandom(config?.randomFn ?? Math.random);
+  const rolls = parameters.map((parameter) => executeRollPipeline(parameter, randomFn));
   const total = rolls.reduce((acc, cur) => {
     const factor = cur.parameters.arithmetic === "subtract" ? -1 : 1;
     return acc + cur.total * factor;

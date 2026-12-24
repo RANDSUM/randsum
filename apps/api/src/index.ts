@@ -57,13 +57,48 @@ function json(body: unknown, status: number, cacheable = false): Response {
   })
 }
 
+const ILL_FORMED = 'Input must be well-formed UTF-8.'
+const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true })
+
+/**
+ * The body as UTF-8 text, or undefined when its bytes are ill-formed. RDN
+ * rejects ill-formed UTF-8 rather than repairing it (spec Section 8), and
+ * `request.text()` would repair it with U+FFFD.
+ */
+async function strictText(request: {
+  arrayBuffer(): Promise<ArrayBuffer>
+}): Promise<string | undefined> {
+  try {
+    return STRICT_UTF8.decode(await request.arrayBuffer())
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Whether every query parameter decodes to well-formed UTF-8. `URLSearchParams`
+ * turns an ill-formed percent-encoding into U+FFFD; `decodeURIComponent` throws.
+ */
+function wellFormedQuery(url: URL): boolean {
+  try {
+    for (const part of url.search.slice(1).split('&')) decodeURIComponent(part.replaceAll('+', ' '))
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Query parameters for a GET, or the top-level fields of a JSON POST body. */
 async function readInput(
   request: Request,
   url: URL
 ): Promise<Readonly<Record<string, unknown>> | Response> {
-  if (request.method !== 'POST') return Object.fromEntries(url.searchParams)
-  const raw = await request.text()
+  if (request.method !== 'POST') {
+    if (!wellFormedQuery(url)) return json({ error: ILL_FORMED }, 400)
+    return Object.fromEntries(url.searchParams)
+  }
+  const raw = await strictText(request)
+  if (raw === undefined) return json({ error: ILL_FORMED }, 400)
   if (raw.length > MAX_BODY_LENGTH) return json({ error: 'Request body is too large.' }, 413)
   if (raw.trim() === '') return {}
   try {
@@ -86,6 +121,10 @@ async function route(request: Request): Promise<Response> {
     if (request.method !== 'POST') {
       return new Response('Method not allowed', { status: 405, headers: { Allow: 'POST' } })
     }
+    // Checked here, since the MCP transport reads the body with `request.json()`,
+    // which repairs ill-formed UTF-8 instead of rejecting it.
+    const body = await strictText(request.clone())
+    if (body === undefined) return new Response(ILL_FORMED, { status: 400 })
     return handleMcpRequest(request)
   }
 

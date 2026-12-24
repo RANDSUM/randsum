@@ -13,16 +13,17 @@ import {
 import type { ModifierOptions, ParsedNotationOptions } from '../notation/types'
 import { validateRollOptions } from '../lib/optionsValidation'
 import { validateModifiers } from '../modifiers/registry'
-import { validateMaxQuantity, validateMaxSides } from '../lib/utils/validation'
+import { validateMaxQuantity, validateMaxSides, validateTotalRolls } from '../lib/utils/validation'
 import { ModifierError, ValidationError } from '../errors'
 import type { DiceNotation } from '../types'
 import type { RollArgument, RollOptions, RollParams } from '../types'
+import { trimWhitespace } from '../notation/text'
 
 const FATE_STANDARD_FACES = [-1, 0, 1]
 const FATE_EXTENDED_FACES = [-2, -1, 0, 1, 2]
 
 function isAllNumeric(values: readonly string[]): boolean {
-  return values.every(v => /^-?\d+$/.test(v.trim()))
+  return values.every(v => /^-?\d+$/.test(trimWhitespace(v)))
 }
 
 /**
@@ -283,9 +284,26 @@ export function notationOptionsToParams<T>(
     validateMaxQuantity(options.quantity)
     validateMaxSides(options.sides)
   }
-  return allOptions.map((options, index) =>
+  validateTotalRolls(allOptions.map(options => options.quantity))
+  const params = allOptions.map((options, index) =>
     optionsToParams<T>(options, argument as RollArgument<T>, position, index)
   )
+  validateStringFacesAlone(params)
+  return params
+}
+
+/**
+ * Reject string faces (`d{H,T}`) beside any other pool, a repeat included: such a
+ * pool has no numeric total, so a summed result would read as a genuine zero.
+ * Checked before rolling, so `validateNotation` reports what `roll()` refuses.
+ */
+export function validateStringFacesAlone<T>(params: readonly RollParams<T>[]): void {
+  const stringFaces = params.some(p => p.faces !== undefined && p.numericFaces === undefined)
+  if (params.length > 1 && stringFaces) {
+    throw new ValidationError(
+      'Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.'
+    )
+  }
 }
 
 /**

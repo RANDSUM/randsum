@@ -129,7 +129,7 @@ Define dice with arbitrary face values. All notation is **case-insensitive**.
 <NotationRoller defaultNotation="d{2,3,5,7}" />
 <NotationRoller defaultNotation="d{fire,ice,lightning}" />
 
-Duplicate values create weighted distributions: `d{1,1,2}` has a 2/3 chance of rolling 1 and a 1/3 chance of rolling 2. When faces are non-numeric strings, the roll result contains string values rather than numbers.
+Duplicate values create weighted distributions: `d{1,1,2}` has a 2/3 chance of rolling 1 and a 1/3 chance of rolling 2. When faces are non-numeric strings, the roll result contains string values rather than numbers. A face can't contain a line break or other control character.
 
 Custom faces dice take modifiers like any other die: `2d{1,2,3}+1`, `3d{a,b,c}L`. `!`, `!!` and `!p` need a condition, as in `3d{1,2,3}!{>2}`, and `!s{...}`, `!i`, `!r` and `W` are not available.
 
@@ -187,8 +187,10 @@ Keep specific dice from the result (complement of drop).
 <NotationRoller defaultNotation="2d20kl" />
 
 :::note
-Keeping N highest is equivalent to dropping (quantity - N) lowest. For example, `4d6K3` is the same as `4d6L`.
+Keeping N highest is dropping the rest from the bottom: `4d6K3` is the same as `4d6L`. The count is of the dice in the pool when the keep runs, so `4d6!K3` keeps 3 of the 4 or more dice the explosion left.
 :::
+
+A roll group takes one keep and one drop by condition (`D{...}`): `4d6K3K2` and `4d6D{1}D{2}` are errors, so write `4d6D{1,2}`. Keep highest and keep lowest can't be combined (`4d6K2kl`). Drops by position add up (`4d6LL` is `4d6L2`), and a keep adds to them.
 
 ## Cap
 
@@ -317,9 +319,9 @@ The D6 System wild die modifier (West End Games). The last die in the pool is de
 
 **Example (wild 1):** `5d6W` rolls [4, 3, 5, 2, 1]. The wild die (1) triggers removal: remove the 1 (wild) and the 5 (highest non-wild). Result: [4, 3, 2] = 9.
 
-## Pre-Arithmetic Multiply
+## Multiply
 
-Multiply the dice sum before adding/subtracting arithmetic modifiers.
+Multiply the total where it is written: before a later `+`, after an earlier one.
 
 | Notation | Description |
 |---|---|
@@ -404,7 +406,7 @@ Apply modulo to the total. All notation is **case-insensitive**.
 
 ## Total Multiply
 
-Multiply the entire final total after all other modifiers.
+Multiply the total where it is written, like `*`. Written last, it multiplies the final total.
 
 | Notation | Description |
 |---|---|
@@ -413,9 +415,7 @@ Multiply the entire final total after all other modifiers.
 <NotationRoller defaultNotation="2d6+3**2" />
 <NotationRoller defaultNotation="4d6L+2**3" />
 
-**Difference from pre-arithmetic multiplier:**
-- **Pre-arithmetic (`*`)**: `2d6*2+3` = (sum x 2) + 3
-- **Total (`**`)**: `2d6+3**2` = (sum + 3) x 2
+Both run in the order written, so `2d6*2+3` = (sum x 2) + 3 and `2d6+3**2` = (sum + 3) x 2. A roll may hold one of each: `2d6*2+3**2` = ((sum x 2) + 3) x 2.
 
 ## Repeat operator
 
@@ -433,7 +433,7 @@ The `xN` suffix is detected during notation parsing. It strips the suffix, then 
 
 **Use cases:** D&D ability score generation (`4d6Lx6`), rolling multiple identical damage dice groups, batch stat generation.
 
-A repeat always ends the notation. An `xN` with another modifier or die after it is Foundry's explode on N (see below), so `5d10x10cs>=8` explodes on 10.
+A repeat always ends the notation, after any label (`4d6L[str]x6`). Repeats in a row multiply: `4d6x2x3` is six rolls. An `xN` with another modifier or die after it is Foundry's explode on N (see below), so `2d6x2+3` explodes on 2 and adds 3, and `5d10x10cs>=8` explodes on 10. An `xN` followed only by a label (`4d6Lx6[stats]`) is an error.
 
 ## Annotations
 
@@ -446,7 +446,7 @@ Attach labels to dice terms. Labels are flavor text with no mechanical effect, a
 
 <NotationRoller defaultNotation="2d6+3[fire]" />
 
-Labels are enclosed in square brackets and attached to the preceding dice term. They are stripped before modifier parsing and stored in the roll result. Labels are valid notation: `isDiceNotation` accepts notation with labels.
+Labels are enclosed in square brackets and attached to the preceding dice term. A dice term takes at most one, after its dice or any of its modifiers: `2d6[fire]+3` is `2d6+3[fire]`, and `2d6[a][b]` is an error. A label can't contain a line break or other control character; spaces are kept (`[fire damage]`). Labels are stripped before modifier parsing and stored in the roll result. Labels are valid notation: `isDiceNotation` accepts notation with labels.
 
 **Use cases:** Tracking damage types in D&D, labeling ability score rolls, annotating complex multi-group rolls for display purposes.
 
@@ -513,7 +513,7 @@ roll('2d12-1d6') // Roll 2d12, subtract 1d6
 <NotationRoller defaultNotation="2d20kl" />
 
 ### Critical hits (double base damage)
-<NotationRoller defaultNotation="2d6+3*2" />
+<NotationRoller defaultNotation="2d6*2+3" />
 <NotationRoller defaultNotation="2d6+3**2" />
 
 ### Hackmaster penetrating dice

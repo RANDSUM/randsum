@@ -1,4 +1,5 @@
 import { validateNotation } from './validateNotation'
+import { trimWhitespace } from './text'
 
 /** Braced conditions and bracketed labels hold the caller's own text. */
 const PROTECTED = /(\{[^{}]*\}|\[[^[\]]*\])/
@@ -47,7 +48,7 @@ function repair(notation: string): string {
  * @returns Suggested correction, or undefined if no suggestion
  */
 export function suggestNotationFix(notation: string): string | undefined {
-  const trimmed = notation.trim()
+  const trimmed = trimWhitespace(notation)
   if (validateNotation(trimmed).valid) return undefined
 
   const repaired = repair(trimmed)

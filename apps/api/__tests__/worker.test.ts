@@ -130,4 +130,30 @@ describe('/mcp', () => {
     expect(response.status).toBe(405)
     expect(response.headers.get('Allow')).toBe('POST')
   })
+
+  test('ill-formed UTF-8 is rejected, never repaired (RDN Section 8)', async () => {
+    const query = await call('/v1/roll?notation=2d6%5B%FF%5D')
+    expect(query.status).toBe(400)
+    const bytes = new Uint8Array([
+      ...new TextEncoder().encode('{"notation":"2d6['),
+      0xff,
+      ...new TextEncoder().encode(']"}')
+    ])
+    const post = await call('/v1/roll', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: bytes
+    })
+    expect(post.status).toBe(400)
+    const tool = await call('/mcp', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream'
+      },
+      body: bytes
+    })
+    expect(tool.status).toBe(400)
+    expect((await call('/v1/roll?notation=2d6%5B%C3%A9%5D')).status).toBe(200)
+  })
 })

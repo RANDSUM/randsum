@@ -3,6 +3,7 @@ import { NotationParseError } from '../../errors'
 import { parseNotation } from '../lexer/parse'
 import { modifiersToNotation } from './modifiersToStrings'
 import { optionsToSidesFaces } from './optionsToSidesFaces'
+import { trimWhitespace } from '../text'
 
 /** What the parser records about a special die, beside the plain roll options. */
 interface ParsedDie {
@@ -65,7 +66,7 @@ export function checkedNotation<T = string>(options: RollOptions<T> & ParsedDie)
 /** A face as `d{...}` writes it, or an error when the notation cannot hold it. */
 function faceText(face: unknown): string {
   const text = typeof face === 'string' || typeof face === 'number' ? String(face) : ''
-  if (text === '' || text !== text.trim() || /[,{}]/.test(text)) {
+  if (text === '' || text !== trimWhitespace(text) || /[,{}]/.test(text)) {
     throw new NotationParseError(
       String(face),
       'A die face in notation is text or a number, without commas, braces or outer spaces',

@@ -18,7 +18,7 @@ export const replaceSchema: NotationSchema<ReplaceOptions | ReplaceOptions[]> =
 
       const content = match[1]
       if (!content) return {}
-      const parts = content.split(',').map(s => s.trim())
+      const parts = content.split(',')
 
       const replacements = parts.map(part => {
         const fromToMatch = /^((?:>=|<=|>|<)?\d+)=(\d+)$/.exec(part)

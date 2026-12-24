@@ -11,9 +11,14 @@
  */
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { createInterface } from 'node:readline'
 import { LEVELS } from './levels'
-import { type AdapterResponse, type Evaluate, formatReport, runConformance } from './runner'
+import {
+  type AdapterResponse,
+  type Evaluate,
+  formatReport,
+  jsonLine,
+  runConformance
+} from './runner'
 import type { ConformanceFile } from './types'
 import bundled from '../vectors/v0.10.0.json' with { type: 'json' }
 
@@ -74,7 +79,6 @@ function adapterProcess(
   const [bin, ...args] = command
   if (bin === undefined) usage('Give the adapter command after --')
   const child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'inherit'] })
-  const lines = createInterface({ input: child.stdout })
   const waiting: ((line: string | Error) => void)[] = []
   const buffered: string[] = []
   const exited: { error?: Error } = {}
@@ -84,8 +88,17 @@ function adapterProcess(
     if (next !== undefined) next(line)
     else if (typeof line === 'string') buffered.push(line)
   }
-  lines.on('line', line => {
-    if (line.trim() !== '') deliver(line)
+  // Lines end at LF (JSON Lines), never at U+2028 or U+2029, which JSON allows raw
+  // and which some line readers, Bun's readline among them, treat as line ends.
+  const pending = { text: '' }
+  child.stdout.setEncoding('utf8')
+  child.stdout.on('data', (chunk: string) => {
+    const parts = (pending.text + chunk).split('\n')
+    pending.text = parts.pop() ?? ''
+    for (const part of parts) {
+      const line = part.endsWith('\r') ? part.slice(0, -1) : part
+      if (line.trim() !== '') deliver(line)
+    }
   })
   const fail = (error: Error): void => {
     exited.error = error
@@ -119,7 +132,7 @@ function adapterProcess(
 
   const evaluate: Evaluate = async request => {
     if (exited.error !== undefined) throw exited.error
-    child.stdin.write(`${JSON.stringify(request)}\n`)
+    child.stdin.write(jsonLine(request))
     const line = await nextLine()
     const parsed: unknown = JSON.parse(line)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {

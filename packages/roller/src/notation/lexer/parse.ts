@@ -4,6 +4,7 @@ import type { FoundryForm, FoundryPool } from './foundry'
 import { rewriteFoundry } from './foundry'
 import { lexModifier, scan } from './scan'
 import { MODIFIER_SPECS } from './specs'
+import { disallowedInText, leadingWhitespace, loneSurrogateAt, trimWhitespace } from '../text'
 
 /** Maximum notation length accepted by every public surface (RDN safety limit). */
 const MAX_NOTATION_LENGTH = 1000
@@ -258,8 +259,16 @@ function buildPool(head: Lexeme, bound: readonly Lexeme[]): PoolNode {
 export function parseNotation(input: string): ParseResult {
   // The lexer positions lexemes relative to the trimmed string; track the leading
   // whitespace so every reported error offset is in the caller's coordinates.
-  const trimOffset = input.length - input.trimStart().length
-  const trimmed = input.trim()
+  // Ill-formed input is rejected, never repaired (RDN 8): a lone surrogate is not
+  // a Unicode scalar value.
+  const surrogate = loneSurrogateAt(input)
+  if (surrogate >= 0) {
+    return invalid('A lone surrogate is not Unicode text', surrogate)
+  }
+  // Only space, tab, CR and LF are whitespace (RDN 8.2); trim() would also strip
+  // U+FEFF and U+00A0, which are errors.
+  const trimOffset = leadingWhitespace(input)
+  const trimmed = trimWhitespace(input)
   if (trimmed.length === 0) return invalid('Empty notation', 0)
   if (trimmed.length > MAX_NOTATION_LENGTH) {
     return invalid(
@@ -273,6 +282,20 @@ export function parseNotation(input: string): ParseResult {
   // Every lexeme must be known.
   const unknown = scanned.find(t => t.role === 'unknown')
   if (unknown) return invalid(`Unexpected "${unknown.text}"`, unknown.start + trimOffset)
+
+  // Annotation and face text hold no control character, line break or
+  // noncharacter (RDN 8). The syntax around them is ASCII, so the whole lexeme
+  // is checked.
+  const badText = scanned.find(
+    t => (t.role === 'annotation' || t.poolKind === 'custom') && disallowedInText(t.text) >= 0
+  )
+  if (badText) {
+    const at = disallowedInText(badText.text)
+    return invalid(
+      `${badText.role === 'annotation' ? 'Annotation' : 'Face'} text cannot hold U+${(badText.text.codePointAt(at) ?? 0).toString(16).toUpperCase().padStart(4, '0')}`,
+      badText.start + at + trimOffset
+    )
+  }
 
   // Arithmetic comes last in each pool. Checked before the Foundry rewrite too,
   // which folds a `df` into its pool's count and leaves no lexeme where it was.
@@ -357,7 +380,7 @@ export function parseNotation(input: string): ParseResult {
     t =>
       t.role === 'pool' &&
       t.poolKind === 'custom' &&
-      (/\{([^}]*)\}/.exec(t.text)?.[1] ?? '').split(',').some(face => face.trim() === '')
+      (/\{([^}]*)\}/.exec(t.text)?.[1] ?? '').split(',').some(face => trimWhitespace(face) === '')
   )
   if (emptyFace) {
     return invalid(`"${emptyFace.text}" has an empty face`, emptyFace.start + trimOffset)

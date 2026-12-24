@@ -16,10 +16,7 @@ import { formatHumanList } from '../formatHumanList'
  */
 export function parseComparisonNotation(conditionString: string): ComparisonOptions {
   const content = conditionString.replace(/[{}]/g, '')
-  const parts = content
-    .split(',')
-    .map(s => s.trim())
-    .filter(Boolean)
+  const parts = content.split(',').filter(Boolean)
 
   const result: ComparisonOptions = {}
   const exact: number[] = []
