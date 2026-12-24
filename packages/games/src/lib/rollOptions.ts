@@ -8,3 +8,8 @@ import type { GameRollOptions } from '../types'
 export function rollConfig(options: GameRollOptions | undefined): RollConfig {
   return { randomFn: options?.randomFn ?? Math.random }
 }
+
+/** A number as an added term of notation: `+3`, `-2`, `+0`. */
+export function signed(value: number): string {
+  return value === 0 ? '' : value < 0 ? String(value) : `+${value}`
+}

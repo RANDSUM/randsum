@@ -38,29 +38,6 @@ Assert a string is valid notation or throw `NotationParseError`, whose `suggesti
 function notation(value: string): DiceNotation
 ```
 
-### `notationToOptions(notation)`
-
-Parse a notation string into structured options. Throws `NotationParseError` (with `context.position`) on invalid notation, so check with `isDiceNotation` first to branch instead. Returns an array (one entry per roll group).
-
-<CodeExample>
-
-```ts
-import { notationToOptions, isDiceNotation } from '@randsum/roller'
-
-if (isDiceNotation('4d6L+2')) {
-  const [options] = notationToOptions('4d6L+2')
-  // { quantity: 4, arithmetic: 'add', sides: 6, modifiers: { drop: { lowest: 1 }, plus: 2 } }
-}
-```
-
-</CodeExample>
-
-**Signature:**
-
-```typescript
-function notationToOptions(notation: string): ParsedNotationOptions[]
-```
-
 ### `validateNotation(notation)`
 
 Validate with a detailed result. Returns a `ValidationResult`.
@@ -107,53 +84,6 @@ suggestNotationFix('xyz')   // undefined
 
 ```typescript
 function suggestNotationFix(notation: string): string | undefined
-```
-
-## Transform functions
-
-### `optionsToNotation(options)`
-
-Convert a `RollOptions` object to a notation string.
-
-<CodeExample>
-
-```ts
-import { optionsToNotation } from '@randsum/roller'
-
-optionsToNotation({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } })
-// '4d6L'
-```
-
-</CodeExample>
-
-```typescript
-function optionsToNotation<T = string>(options: RollOptions<T>): DiceNotation
-```
-
-Throws `NotationParseError` if the options cannot be written as valid notation.
-
-### `optionsToDescription(options)`
-
-Generate a human-readable description. Returns an array of description strings.
-
-```typescript
-function optionsToDescription<T = string>(options: RollOptions<T>): string[]
-```
-
-### `modifiersToNotation(modifiers)`
-
-Convert modifier options to their notation suffix.
-
-```typescript
-function modifiersToNotation(modifiers: ModifierOptions | undefined): string
-```
-
-### `modifiersToDescription(modifiers)`
-
-Convert modifier options to an array of human-readable description strings.
-
-```typescript
-function modifiersToDescription(modifiers: ModifierOptions | undefined): string[]
 ```
 
 ## Tokenization
@@ -203,7 +133,7 @@ type ModifierCategory =
 
 ### `NotationParseError`
 
-Thrown by `notation()` and `notationToOptions()` when a string is not valid dice notation, and by `optionsToNotation()` when options cannot be written as notation. Extends `RandsumError`; its `code` is `INVALID_NOTATION`.
+Thrown by `roll()` and `notation()` when a string is not valid dice notation. Extends `RandsumError`; its `code` is `INVALID_NOTATION`.
 
 | Property     | Type                  | Description                                              |
 | ------------ | --------------------- | ------------------------------------------------------- |
@@ -217,13 +147,15 @@ Thrown by `notation()` and `notationToOptions()` when a string is not valid dice
 | Type                | Description                                                                       |
 | ------------------- | -------------------------------------------------------------------------------- |
 | `DiceNotation`      | Template literal type for notation strings                                       |
-| `RollOptions<T>`    | Configuration object for a roll (`sides`, `quantity`, `modifiers`, `key`, `label`, `arithmetic`) |
-| `RollArgument<T>`   | Any accepted `roll()` argument: a number, notation string, or `RollOptions`      |
-| `ModifierOptions`   | Top-level modifier configuration with all modifier keys                          |
-| `RollRecord<T>`     | Full record of a single roll: parameters, raw rolls, modifier logs, and total    |
-| `RollerRollResult<T>` | Result of `roll()`: `rolls`, `values`, and `total`                             |
+| `RollArgument<T>`   | Any accepted `roll()` argument: a notation string, or a number of sides          |
+| `ModifierOptions`   | A record's modifiers as a plain object, keyed by name                            |
+| `RollRecord<T>`     | Full record of a single roll: notation, description, parameters, dice, steps and total |
+| `RollStep`          | One step of a record: the dice as rolled, a modifier, or arithmetic              |
+| `RollerRollResult<T>` | Result of `roll()`: `rolls`, `values`, `total` and `draws`                     |
 
-### Modifier option types
+### Modifier types
+
+The shapes inside `ModifierOptions`, as records and `validateNotation` show them.
 
 | Type               | Description                                                                    |
 | ------------------ | ----------------------------------------------------------------------------- |

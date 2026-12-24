@@ -41,10 +41,6 @@
       "types": "./dist/docs/index.d.ts",
       "default": "./dist/docs/index.js"
     },
-    "./trace": {
-      "types": "./dist/trace/index.d.ts",
-      "default": "./dist/trace/index.js"
-    },
     "./random": {
       "types": "./dist/random.d.ts",
       "default": "./dist/random.js"
@@ -105,7 +101,7 @@
   "size-limit": [
     {
       "path": "dist/index.js",
-      "limit": "21.9 KB"
+      "limit": "20.5 KB"
     },
     {
       "path": "dist/tokenize.js",
@@ -113,11 +109,7 @@
     },
     {
       "path": "dist/docs/index.js",
-      "limit": "5.4 KB"
-    },
-    {
-      "path": "dist/trace/index.js",
-      "limit": "1.1 KB"
+      "limit": "4.9 KB"
     },
     {
       "path": "dist/random.js",
@@ -125,7 +117,7 @@
     },
     {
       "path": "dist/results.js",
-      "limit": "14.05 KB"
+      "limit": "13.7 KB"
     }
   ]
 }

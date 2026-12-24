@@ -61,8 +61,7 @@ describe('@randsum/roller (dist)', () => {
   test('notation functions exported from main entry', async () => {
     const mod = await import('../../roller/dist/index.js')
     expect(typeof mod.isDiceNotation).toBe('function')
-    expect(typeof mod.notationToOptions).toBe('function')
-    expect(typeof mod.optionsToNotation).toBe('function')
+    expect(typeof mod.validateNotation).toBe('function')
     expect(typeof mod.tokenize).toBe('function')
   })
 
@@ -72,11 +71,10 @@ describe('@randsum/roller (dist)', () => {
     expect(isDiceNotation('not dice')).toBe(false)
   })
 
-  test('notationToOptions parses notation from dist', async () => {
-    const { notationToOptions } = await import('../../roller/dist/index.js')
-    const options = notationToOptions('4d6L')
-    expect(Array.isArray(options)).toBe(true)
-    expect(options.length).toBeGreaterThan(0)
+  test('validateNotation reads notation from dist', async () => {
+    const { validateNotation } = await import('../../roller/dist/index.js')
+    const result = validateNotation('4d6L')
+    expect(result.valid).toBe(true)
   })
 
   test('tokenize returns tokens from dist', async () => {

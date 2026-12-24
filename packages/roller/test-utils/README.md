@@ -8,8 +8,6 @@ barrel: import each module by path.
 - **Deterministic RNG**: `createSeededRandom(seed)` (`src/seededRandom.ts`) and
   `createQueueRandom(...)` (`src/queueRandom.ts`) return a `RandomFn` you can
   pass to `roll()` as a `RollConfig`. Both re-export `src/random.ts`.
-- **Fixtures**: `createRollOptions` and `createRollParams` (`src/fixtures.ts`),
-  factories with defaults and overrides.
 
 ## Usage
 

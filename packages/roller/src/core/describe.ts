@@ -1,13 +1,10 @@
-// Options objects as notation and as descriptions.
-import { NotationParseError } from '../errors'
+// A die expression's object form as notation and as descriptions, for roll records.
 import type {
   DiceNotation,
   ParsedDieType,
   ParsedNotationOptions,
   RollOptions
 } from '../notation/types'
-import { trimWhitespace } from '../notation/text'
-import { parse } from './parser'
 import { modifiersToDescription, modifiersToNotation } from './text'
 
 export function optionsToSidesFaces<T>({ sides }: RollOptions<T>): {
@@ -197,57 +194,4 @@ export function formatNotation<T = string>(options: RollOptions<T> & ParsedDie):
         : `-${grouped.text}`
       : grouped.text
   return `${signed}${annotation}` as DiceNotation
-}
-
-/** Render options as notation and check that it parses. Internal: `roll()` labels its records with it. */
-export function checkedNotation<T = string>(options: RollOptions<T> & ParsedDie): DiceNotation {
-  const proposed = formatNotation(options)
-  if (!parses(proposed)) {
-    throw new NotationParseError(proposed, 'Generated notation is invalid', undefined, {
-      value: options
-    })
-  }
-  return proposed
-}
-
-/** A face as `d{...}` writes it, or an error when the notation cannot hold it. */
-function faceText(face: unknown): string {
-  const text = typeof face === 'string' || typeof face === 'number' ? String(face) : ''
-  if (text === '' || text !== trimWhitespace(text) || /[,{}]/.test(text)) {
-    throw new NotationParseError(
-      String(face),
-      'A die face in notation is text or a number, without commas, braces or outer spaces',
-      undefined,
-      { value: face }
-    )
-  }
-  return text
-}
-
-/**
- * Converts roll options to RANDSUM dice notation string.
- *
- * A `sides` array becomes a custom die: `{ sides: ['fire', 'ice'] }` is
- * `1d{fire,ice}`. Numeric faces add up as their own values in notation.
- *
- * @template T - Type for custom dice faces
- * @param options - Roll options to convert
- * @returns Dice notation string (e.g., "4d6L", "2d20H+5")
- * @throws NotationParseError if the generated notation is invalid, or a face cannot be written
- */
-export function optionsToNotation<T = string>(options: RollOptions<T>): DiceNotation {
-  return checkedNotation(
-    Array.isArray(options.sides)
-      ? { ...options, dieType: 'custom', customFaces: options.sides.map(faceText) }
-      : options
-  )
-}
-
-function parses(notation: string): boolean {
-  try {
-    parse(notation)
-    return true
-  } catch {
-    return false
-  }
 }

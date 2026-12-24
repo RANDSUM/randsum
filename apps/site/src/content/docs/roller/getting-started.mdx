@@ -1,6 +1,6 @@
 ---
 title: Getting started with the roller
-description: "Install @randsum/roller with bun, npm or yarn and roll your first dice in TypeScript in under a minute: numbers, notation strings and options objects."
+description: "Install @randsum/roller with bun, npm or yarn and roll your first dice in TypeScript in under a minute: notation strings and numbers."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components'
@@ -76,27 +76,22 @@ roll('g6')       // geometric die (roll again on each 6, sum all)
 
 Try changing the notation in the playground above. See the [Notation Syntax Guide](/notation/randsum-dice-notation/) for the full syntax.
 
-## Options object
+## Notation from values
 
-Every notation string has an equivalent options object. Use this when you need programmatic control:
+`roll()` takes notation, so build it with a template string when the numbers come from code:
 
 <CodeExample>
 
 ```ts
 import { roll } from '@randsum/roller'
 
-// These are equivalent:
-roll('4d6L')
-roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { drop: { lowest: 1 } }
-})
+const dice = 4
+roll(`${dice}d6L`)
 ```
 
 </CodeExample>
 
-See [Roll Options](/roller/roll-options/) for the full options API.
+Each roll record still shows its dice as a plain object, in `parameters`. See [Roll Options](/roller/roll-options/).
 
 ## Result object
 
@@ -165,7 +160,7 @@ The `randomFn` must return a number in `[0, 1)`, the same contract as `Math.rand
 
 ## What's next
 
-- [Roll Options](/roller/roll-options/): all options object fields and argument types
+- [Roll Options](/roller/roll-options/): arguments, results, steps and replaying a roll
 - [Modifiers](/roller/modifiers/): drop, keep, reroll, explode, cap, and more
 - [Error Handling](/roller/error-handling/): how `roll()` validates input and what errors to expect
 - [API Reference](/roller/api-reference/): complete list of exports from `@randsum/roller`

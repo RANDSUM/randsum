@@ -62,7 +62,7 @@ describe('rollTable', () => {
 
   test('sums several dice for a summed table', () => {
     const loot = { '3-12': 'Common', '13-24': 'Uncommon', '25-36': 'Rare' }
-    const r = rollTable(loot, { dice: { quantity: 3, sides: 12 }, randomFn: top })
+    const r = rollTable(loot, { dice: '3d12', randomFn: top })
     expect(r.dice).toEqual([12, 12, 12])
     expect(r).toMatchObject({ total: 36, kind: 'row', row: 'Rare' })
   })

@@ -27,14 +27,13 @@ describe('#990: duplicate plus bug', () => {
 
   test('emits single plus with summed adds', async () => {
     const code = await generateCode(MULTI_ADD_SPEC)
-    const plusMatches = code.match(/plus:/g)
-    expect(plusMatches).toHaveLength(1)
+    expect(code.match(/signed\(/g)).toHaveLength(1)
   })
 
   test('emits add expressions joined with +', async () => {
     const code = await generateCode(MULTI_ADD_SPEC)
     expect(code).toContain(
-      'plus: (input?.stat ?? 0) + (input?.forward ?? 0) + (input?.ongoing ?? 0)'
+      'signed((input?.stat ?? 0) + (input?.forward ?? 0) + (input?.ongoing ?? 0))'
     )
   })
 })

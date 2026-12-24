@@ -1,11 +1,11 @@
 // The shape every modifier module has. A module implements one or more lexicon
 // features (`features`, as @randsum/notation-spec's lexicon names them) and the
 // AST modifiers the parser makes of them (`types`): how it runs, what it records
-// in the roll's trace, and its options-object form (`option`, a key of
-// ModifierOptions), which the descriptions and notation are written from.
+// in the roll's trace, and the object form a roll record shows it in (`option`,
+// a key of ModifierOptions), which the descriptions and notation are written from.
 import type { ComparisonOptions, ModifierOptions } from '../../notation/types'
 import type { ExplosionChain } from '../../types/modifiers'
-import type { Condition, DieCore, Modifier, ModifierKind, ModifierType } from '../ast'
+import type { Condition, DieCore, Modifier, ModifierType } from '../ast'
 import type { DieDraw, Face, Roller } from '../roller'
 
 /** The modifiers whose type is one of `T` (a variant can carry several types). */
@@ -44,10 +44,6 @@ export interface ModifierModule<T extends ModifierType = ModifierType> {
   readonly pool?: (m: ModifierOf<T>, pool: Face[], ctx: PoolContext) => PoolStep | undefined
   /** Runs it in the total phase (Section 6.6): the new total. */
   readonly total?: (m: ModifierOf<T>, pool: Face[], total: number) => number
-  /** The options keys it reads (`fromOptions`). */
-  readonly options: readonly OptionKey[]
-  /** An options key's value as the modifiers it runs, in order. */
-  readonly fromOptions: (key: OptionKey, value: unknown) => ModifierKind[]
   /** Its options-object form, merged into what the key holds already. */
   readonly toOptions: (
     m: ModifierOf<T>,
@@ -81,23 +77,6 @@ export function comparison(
     }
   }
   return out
-}
-
-/** ComparisonOptions as a condition list (Section 5): any one of them matches. */
-export function conditionsOf(options: ComparisonOptions): Condition[] {
-  return [
-    ...(options.exact ?? []).map(value => ({ op: '=' as const, value })),
-    ...(options.greaterThan === undefined
-      ? []
-      : [{ op: '>' as const, value: options.greaterThan }]),
-    ...(options.greaterThanOrEqual === undefined
-      ? []
-      : [{ op: '>=' as const, value: options.greaterThanOrEqual }]),
-    ...(options.lessThan === undefined ? [] : [{ op: '<' as const, value: options.lessThan }]),
-    ...(options.lessThanOrEqual === undefined
-      ? []
-      : [{ op: '<=' as const, value: options.lessThanOrEqual }])
-  ]
 }
 
 /** The RDN faceted category of a modifier (Appendix C). */

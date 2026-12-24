@@ -28,25 +28,20 @@ with its parameters and a working example. Cacheable for 5 minutes.
 
 | Parameter                     | Type    | Notes                                                                   |
 | ----------------------------- | ------- | ----------------------------------------------------------------------- |
-| `notation`                    | string  | Short form. 1 to 1000 characters.                                       |
-| `sides`                       | integer or array | Long form: faces per die. Required in long form.               |
-| `quantity`                    | integer | Long form: number of dice, default 1                                    |
-| `arithmetic`                  | string  | Long form: `add` (default) or `subtract`                                |
-| `modifiers` / `modifiers.<name>[.<option>]` | object / any | Long form: modifiers as in `roll()`'s options       |
+| `notation`                    | string  | Required. 1 to 1000 characters.                                         |
 | `seed`                        | integer | Optional. Makes the roll reproducible.                                  |
 
-Send `notation` or the long-form fields, not both. Response: `notation`,
+Response: `notation`,
 `total`, `pools[]` (`notation`, `initialRolls`, `rolls`, `total`, `description`, and
 `faces` for dice with words on them), `description`.
 
 ## `/v1/validate`
 
-`GET`, `POST`. Checks a roll without rolling. Takes `notation` or the long-form
-fields. Notation is always a `200`, valid or not; a long-form roll that cannot
-be converted is a `400`.
+`GET`, `POST`. Checks notation without rolling. Takes `notation`, and answers
+`200` whether it is valid or not.
 
-Response: `notation`, `valid`, and either `options` (long form, one entry per
-pool) and `description` when valid, or `error` and an optional `suggestion`
+Response: `notation`, `valid`, and either `options` (each pool as a plain
+object) and `description` when valid, or `error` and an optional `suggestion`
 when not.
 
 ## `GET /v1/games`

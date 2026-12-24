@@ -44,7 +44,7 @@ Pass `dice` for anything other than one d20, such as a loot table read off the s
 ```ts
 import { rollTable } from '@randsum/games/tables'
 
-const rare = rollTable(lootTable, { dice: { quantity: 3, sides: 12 } })
+const rare = rollTable(lootTable, { dice: '3d12' })
 rare.dice  // [7, 11, 4]
 rare.total // 22
 ```

@@ -3,7 +3,7 @@
 import { RollError } from '../../errors'
 import type { RerollOptions, UniqueOptions } from '../../notation/types'
 import { type Face, REROLL_LIMIT, anyMatch } from '../roller'
-import { type ModifierModule, comparison, conditionsOf } from './types'
+import { type ModifierModule, comparison } from './types'
 import type { OptionText } from './types'
 import { formatComparisonNotation, formatHumanList } from './words'
 
@@ -27,18 +27,6 @@ export const reroll: ModifierModule<'reroll'> = {
       pool[i] = value.face
     })
     return { replacements }
-  },
-  options: ['reroll'],
-  fromOptions: (_key, value) => {
-    const options = value as RerollOptions
-    return [
-      {
-        type: 'reroll',
-        conditions: conditionsOf(options),
-        once: options.once === true,
-        ...(options.max === undefined ? {} : { limit: options.max })
-      }
-    ]
   },
   toOptions: (m, current) => {
     const options: RerollOptions = comparison(m.conditions, current as RerollOptions | undefined)
@@ -81,16 +69,6 @@ export const unique: ModifierModule<'unique'> = {
     })
     return { replacements }
   },
-  options: ['unique'],
-  fromOptions: (_key, value) =>
-    value === false
-      ? []
-      : [
-          {
-            type: 'unique',
-            except: typeof value === 'object' ? [...(value as UniqueOptions).notUnique] : []
-          }
-        ],
   toOptions: m =>
     m.except.length === 0 ? true : ({ notUnique: [...m.except] } satisfies UniqueOptions)
 }

@@ -89,13 +89,12 @@ Never run `npm publish` or `bun publish` yourself: npm would ship the literal `w
 ## Key Patterns
 
 - **Code-generated games**: each game is a `.randsum.json` spec compiled by `packages/games/codegen.ts` into `packages/games/src/<game>.generated.ts`. Edit the spec, then `bun run --filter @randsum/games gen`; never edit generated files.
-- **Spec-first modifiers**: a modifier is defined in the RDN spec first (github.com/RANDSUM/notation-spec: rules, lexicon, conformance tests), then implemented here as one module in `packages/roller/src/core/modifiers/` (behavior, roll-record step, notation and description). Roller's lexer reads its tokens from the spec's lexicon. Modifiers run in the order written (an options object's key order), pool modifiers before total ones (RDN Section 6.3). See `packages/roller/AGENTS.md` and the `add-modifier` skill.
+- **Spec-first modifiers**: a modifier is defined in the RDN spec first (github.com/RANDSUM/notation-spec: rules, lexicon, conformance tests), then implemented here as one module in `packages/roller/src/core/modifiers/` (behavior, roll-record step, notation and description). Roller's lexer reads its tokens from the spec's lexicon. Modifiers run in the order written, pool modifiers before total ones (RDN Section 6.3). See `packages/roller/AGENTS.md` and the `add-modifier` skill.
 - **Notation spec**: https://notation.randsum.dev/ is the formal specification (taxonomy, pipeline, conformance, syntax). It lives in its own repository, github.com/RANDSUM/notation-spec, with its conformance vectors, claims and the `rdn-conformance` runner; spec changes are made and released there as `@randsum/notation-spec`. This repo reads the published package: the site renders it, and roller's `conformance` script runs the runner against roller (`packages/roller/__tests__/spec/adapter/`).
 
 ```typescript
 roll(20) // Number: 1d20
 roll("4d6L") // Notation string
-roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } }) // Options object
 roll("1d6+3", "3d6") // Multiple arguments combined
 roll("d%") // Percentile: 1d100
 roll("4dF") // Fate Core: 4 Fate dice (-4 to +4)

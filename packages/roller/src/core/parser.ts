@@ -15,7 +15,7 @@ import type {
 } from './ast'
 import { checkDiceNode, checkGroupNode, checkNotation, isTotalPhase, mergeFlags } from './check'
 import { lex, type Lexeme } from './lexer'
-import { MAX_SIDES, reject } from './reject'
+import { LIMITS, reject } from './reject'
 
 const OPERATORS = new Set(['add-op', 'mul-op', 'mod-multiply-total'])
 
@@ -360,12 +360,12 @@ export function dieCore(
       return { type: 'faces', quantity, faces: operand === '.2' ? FUDGE_2 : FATE, alias: 'fate' }
     case 'zero-bias-die': {
       const sides = integer(notation, operand, lexeme)
-      if (sides > MAX_SIDES) reject(notation, `A die has at most ${MAX_SIDES} sides`, lexeme)
+      if (sides > LIMITS.sides) reject(notation, `A die has at most ${LIMITS.sides} sides`, lexeme)
       faces.listed += sides
-      if (faces.listed > MAX_SIDES) {
+      if (faces.listed > LIMITS.sides) {
         reject(
           notation,
-          `The notation's dice list more than ${MAX_SIDES} faces in all (Section 9.4)`,
+          `The notation's dice list more than ${LIMITS.sides} faces in all (Section 9.4)`,
           lexeme
         )
       }

@@ -37,10 +37,10 @@ Node, use `import()` or a bundler.
 ```typescript
 import { roll } from "@randsum/roller"
 
-// Number, notation string, or options object
+// Notation, or a number of sides
 roll(20) // 1d20
 roll("4d6L") // 4d6, drop lowest
-roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } }) // same as 4d6L
+roll(`${4}d6L+${2}`) // notation built from values
 
 // Combine multiple arguments into one total
 roll("1d6+3", "3d6") // weapon + sneak attack, one total
@@ -99,16 +99,13 @@ import {
 } from "@randsum/roller"
 ```
 
-### Validation and conversion
+### Validation
 
 ```typescript
 import {
   validateNotation, // (s: string) => ValidationResult — detailed result/errors
   isDiceNotation, // (s: string) => s is DiceNotation — type guard
   notation, // (s: string) => DiceNotation — assert valid or throw NotationParseError
-  notationToOptions, // notation -> RollOptions
-  optionsToNotation, // RollOptions -> notation string
-  optionsToDescription, // RollOptions -> human-readable text
   suggestNotationFix // (s: string) => string | undefined — suggest a correction
 } from "@randsum/roller"
 ```
@@ -134,18 +131,31 @@ import {
 Modifiers run in the order they are written, except that every modifier on the
 dice runs before any modifier on the total: `4d6L!` drops and then explodes,
 `4d6!L` explodes and then drops. Arithmetic is written last: `4d6L+2`,
-not `4d6+2L`. An options object's
-modifiers run in its key order, with the same rule. See the
+not `4d6+2L`. See the
 [RANDSUM Dice Notation Specification](https://notation.randsum.dev/) for the
 complete reference, taxonomy, conformance levels, and modifier pipeline.
 
 All of these functions — `isDiceNotation`, `validateNotation`,
-`notationToOptions`, `tokenize`, and `roll()` itself — are views over a single
-cursor-based lexer. Validation, tokenization, options conversion, and rolling
-therefore always agree on what a string means; `validateNotation` errors report
-the exact character offset that failed, and special dice (`4dF`, `d{fire,ice}`,
-`3DD6`, `g6`, `z6`) keep their face semantics through `notationToOptions` rather
-than degrading to plain numeric pools.
+`tokenize`, and `roll()` itself — read notation through one lexer, built from
+the spec's lexicon. Validation, tokenization and rolling therefore always agree
+on what a string means, and `validateNotation` errors report the exact
+character offset that failed.
+
+## What a roll returns
+
+Each record in `roll().rolls` describes itself: its `notation`, its
+`description` in words, its `parameters` as a plain object (`{ quantity: 4,
+sides: 6, modifiers: { drop: { lowest: 1 } }, ... }`), and its `steps`, recorded
+as the roll ran: the dice as rolled, each modifier in the order it ran with the
+dice it removed and added, then the arithmetic. The result's `draws` are every
+face drawn, in order, so a roll can be repeated exactly:
+
+```typescript
+import { createReplayRandom } from "@randsum/roller/random"
+
+const first = roll("4d6L+2")
+const again = roll("4d6L+2", { randomFn: createReplayRandom(first.draws) }) // same roll
+```
 
 ## Subpath exports
 
@@ -153,15 +163,14 @@ The package exposes focused subpaths so you can import only what you need:
 
 | Subpath                    | Provides                                                                |
 | -------------------------- | ----------------------------------------------------------------------- |
-| `@randsum/roller`          | Barrel — `roll`, validation, conversion, errors, types                  |
+| `@randsum/roller`          | Barrel — `roll`, validation, errors, types                              |
 | `@randsum/roller/roll`     | `roll` only                                                             |
 | `@randsum/roller/errors`   | Error classes and `ERROR_CODES`                                         |
 | `@randsum/roller/validate` | `validateNotation`, `isDiceNotation`, `notation`, numeric validators    |
 | `@randsum/roller/tokenize` | `tokenize` — notation tokenizer, no roll engine                         |
 | `@randsum/roller/docs`     | Static notation/modifier documentation data                             |
-| `@randsum/roller/trace`    | Turn a `RollRecord` into a step-by-step display trace                   |
-| `@randsum/roller/random`   | `createSeededRandom`, `createQueueRandom` — deterministic RNG factories |
-| `@randsum/roller/results`  | `removedDice`, `wordFaces`, `diceMaximum`, `exceedsLimits`, `cappedRandom` — readings and size limits |
+| `@randsum/roller/random`   | `createSeededRandom`, `createReplayRandom` — deterministic RNG factories |
+| `@randsum/roller/results`  | `wordFaces`, `exceedsLimits`, `cappedRandom` — readings and size limits |
 
 **`@randsum/roller/tokenize`** — tokenizes notation without pulling in the roll
 engine, RNG, or modifier behaviors. Use it in UI components and form validators.
@@ -184,47 +193,28 @@ const dropLowest = NOTATION_DOCS["L"] // keyed by canonical notation shorthand
 `NOTATION_DOCS` covers everything; `MODIFIER_DOCS` and `DICE_DOCS` are the
 modifier-only and dice-only subsets.
 
-**`@randsum/roller/trace`** — transform a `RollRecord` (from `roll().rolls[n]`)
-into an ordered array of display steps.
-
-```typescript
-import { traceRoll, formatAsMath } from "@randsum/roller/trace"
-import type { RollTraceStep } from "@randsum/roller/trace"
-
-const result = roll("4d6L")
-const steps = traceRoll(result.rolls[0]!)
-
-formatAsMath([3, 4, 5]) // "3 + 4 + 5"
-formatAsMath([3, 4, 5], -1) // "3 + 4 + 5 - 1"
-```
-
-`RollTraceStep` is a discriminated union on `kind`: `'rolls' | 'divider' | 'arithmetic' | 'finalRolls'`.
-
 **`@randsum/roller/random`** — deterministic RNG factories for reproducible
 rolls, seeded tests, and replayable sessions. Pass the result as `randomFn`.
 
 ```typescript
 import { roll } from "@randsum/roller/roll"
-import { createSeededRandom, createQueueRandom } from "@randsum/roller/random"
+import { createReplayRandom, createSeededRandom } from "@randsum/roller/random"
 
 // Same seed → same sequence (negative seeds are normalized to valid faces).
 roll("1d20", { randomFn: createSeededRandom(42) })
 
-// Replay an exact sequence of die values.
-roll("3d6", { randomFn: createQueueRandom({ sides: 6, rolls: [3, 5, 2] }) })
+// Replay an exact sequence of faces, such as a result's draws.
+roll("3d6", { randomFn: createReplayRandom([3, 5, 2]) })
 ```
 
 **`@randsum/roller/results`** — plain readings of a roll, and the size limits a
 public surface (a bot, an API) puts on notation.
 
 ```typescript
-import { cappedRandom, diceMaximum, exceedsLimits, removedDice } from "@randsum/roller/results"
+import { cappedRandom, exceedsLimits, wordFaces } from "@randsum/roller/results"
 
-const [pool] = roll("4d6L").rolls
-removedDice(pool!) // [2]: the dropped die, beside pool.rolls (the dice that count)
-
-const damage = roll("2d8+3")
-damage.total + diceMaximum(damage) // a critical that adds the dice's maximum
+const [pool] = roll("2d{fire,ice}").rolls
+wordFaces(pool!) // ["ice", "fire"]: what word dice show, in place of a total
 
 exceedsLimits("500d6", { maxDice: 100, maxSides: 1000, maxLength: 40 })
 // "At most 100 dice in a pool."

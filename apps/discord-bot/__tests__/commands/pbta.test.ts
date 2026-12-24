@@ -16,7 +16,7 @@ const strongHit = (): PbtaResult => ({
   result: 'strong_hit',
   total: 10,
   details: { diceTotal: 8 },
-  rolls: [{ initialRolls: [4, 4], rolls: [4, 4], modifierLogs: [] }]
+  rolls: [{ initialRolls: [4, 4], rolls: [4, 4], steps: [] }]
 })
 
 const mockRoll = mock(strongHit)
@@ -50,7 +50,7 @@ describe('pbtaCommand', () => {
       result: 'weak_hit',
       total: 8,
       details: { diceTotal: 6 },
-      rolls: [{ initialRolls: [3, 3], rolls: [3, 3], modifierLogs: [] }]
+      rolls: [{ initialRolls: [3, 3], rolls: [3, 3], steps: [] }]
     }))
     const view = render([{ name: 'stat', value: 2 }])
     expect(textOf(view)).toContain('## ◈ 7-9  ·  Weak Hit')
@@ -62,7 +62,7 @@ describe('pbtaCommand', () => {
       result: 'miss',
       total: 5,
       details: { diceTotal: 3 },
-      rolls: [{ initialRolls: [1, 2], rolls: [1, 2], modifierLogs: [] }]
+      rolls: [{ initialRolls: [1, 2], rolls: [1, 2], steps: [] }]
     }))
     const view = render([{ name: 'stat', value: 2 }])
     expect(textOf(view)).toContain('## ✕ 6-  ·  Miss')
@@ -93,7 +93,7 @@ describe('pbtaCommand', () => {
       result: 'strong_hit',
       total: 12,
       details: { diceTotal: 10 },
-      rolls: [{ initialRolls: [2, 4, 6], rolls: [4, 6], modifierLogs: [] }]
+      rolls: [{ initialRolls: [2, 4, 6], rolls: [4, 6], steps: [] }]
     }))
     const text = textOf(
       render([

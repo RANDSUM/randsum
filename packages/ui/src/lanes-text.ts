@@ -29,7 +29,7 @@ export interface LanesTextOptions {
 export interface LanesText {
   /** The block's lines, each row labelled by the notation that made it, ending `= 29`. */
   readonly lines: readonly string[]
-  /** Each step's notation and its words, for a key under the block: `R{1}` Reroll Exactly 1. */
+  /** Each step's notation and its words, for a key under the block: `R{1}` Reroll 1. */
   readonly key: readonly { readonly notation: string; readonly label: string }[]
 }
 

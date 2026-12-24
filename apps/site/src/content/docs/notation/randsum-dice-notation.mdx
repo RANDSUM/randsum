@@ -111,7 +111,7 @@ Zero-indexed dice that roll 0 to N-1 instead of 1 to N. All notation is **case-i
 <NotationRoller defaultNotation="z6" />
 <NotationRoller defaultNotation="3z10" />
 
-Zero-bias dice are notation-only: there is no options object equivalent. Use the notation string form `roll('z6')` or construct faces manually: `roll({ sides: [0, 1, 2, 3, 4, 5] })`.
+Write zero-bias dice as `z6`, or list the faces yourself: `d{0,1,2,3,4,5}`.
 
 **Use cases:** Zero-indexed random table lookups, percentile systems that use 0-99, programming-friendly dice for array index selection.
 

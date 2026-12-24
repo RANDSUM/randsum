@@ -9,12 +9,7 @@ exports[`public surface . 1`] = `
   "RollError",
   "ValidationError",
   "isDiceNotation",
-  "modifiersToDescription",
-  "modifiersToNotation",
   "notation",
-  "notationToOptions",
-  "optionsToDescription",
-  "optionsToNotation",
   "roll",
   "suggestNotationFix",
   "tokenize",
@@ -29,9 +24,7 @@ exports[`public surface . 1`] = `
 exports[`public surface ./results 1`] = `
 [
   "cappedRandom",
-  "diceMaximum",
   "exceedsLimits",
-  "removedDice",
   "wordFaces",
 ]
 `;
@@ -79,16 +72,8 @@ exports[`public surface ./docs 1`] = `
 ]
 `;
 
-exports[`public surface ./trace 1`] = `
-[
-  "formatAsMath",
-  "traceRoll",
-]
-`;
-
 exports[`public surface ./random 1`] = `
 [
-  "createQueueRandom",
   "createReplayRandom",
   "createSeededRandom",
 ]

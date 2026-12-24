@@ -1,37 +1,16 @@
-// roll(): notation, numbers and options objects, run on the RDN core.
-import { ModifierError, NotationParseError, RollError, ValidationError } from '../errors'
-import { validateRollOptions } from '../lib/optionsValidation'
+// roll(): notation and numbers, run on the RDN core.
+import { RollError, ValidationError } from '../errors'
 import { MAX_TOTAL_ROLLS, validateTotalRolls } from '../lib/utils/validation'
-import { optionsToDescription } from '../notation/transformers/optionsToDescription'
-import { formatNotation } from '../notation/transformers/optionsToNotation'
-import { modifiersToNotation } from '../notation/transformers/modifiersToStrings'
-import { optionsToSidesFaces } from '../notation/transformers/optionsToSidesFaces'
-import type { ModifierOptions, RollOptions } from '../notation/types'
-import type {
-  RandomFn,
-  RollArgument,
-  RollConfig,
-  RollParams,
-  RollRecord,
-  RollerRollResult
-} from '../types'
-import type { DiceNode, DieCore, Modifier, ModifierKind, Notation } from './ast'
-import { checkDiceNode } from './check'
-import { moduleOfOption } from './modifiers'
+import type { RandomFn, RollArgument, RollConfig, RollRecord, RollerRollResult } from '../types'
+import type { DiceNode, Notation } from './ast'
 import { type DiceOutcome, type Evaluation, evaluate } from './evaluate'
-import { type ArithmeticStep, type PoolLayout, layout, subtracted } from './layout'
+import { type PoolLayout, layout, subtracted } from './layout'
 import { parse } from './parser'
-import { paramsOf, recordOf } from './records'
+import { recordOf } from './records'
 import type { DiceSource } from './roller'
 
 function isRollConfig(arg: unknown): arg is RollConfig {
-  return (
-    arg !== null &&
-    typeof arg === 'object' &&
-    'randomFn' in arg &&
-    !('sides' in arg) &&
-    !('quantity' in arg)
-  )
+  return arg !== null && typeof arg === 'object' && 'randomFn' in arg
 }
 
 /**
@@ -40,7 +19,7 @@ function isRollConfig(arg: unknown): arg is RollConfig {
  * known values can map each to its fraction. Every call of `roll()` shares one
  * count of draws, the bound of RDN 9.4.
  */
-function sourceOf(randomFn: RandomFn): DiceSource {
+function sourceOf(randomFn: RandomFn, draws: number[]): DiceSource {
   const drawn = { count: 0 }
   return die => {
     drawn.count += 1
@@ -53,16 +32,12 @@ function sourceOf(randomFn: RandomFn): DiceSource {
     const fraction = randomFn(
       listed === undefined ? { sides: die.sides } : { sides: die.sides, faces: listed }
     )
-    return Math.floor(fraction * die.sides) + 1
+    const position = Math.floor(fraction * die.sides) + 1
+    // What createReplayRandom takes back: the face a named die shows, else its position.
+    draws.push(listed === undefined ? position : (listed[position - 1] ?? position))
+    return position
   }
 }
-
-const TOTAL_KEYS: ReadonlySet<string> = new Set([
-  'count',
-  'subtractFailures',
-  'deductFailures',
-  'marginBelow'
-])
 
 /** What one argument rolls: its die expressions as records, or its expression. */
 interface Plan<T> {
@@ -71,8 +46,6 @@ interface Plan<T> {
   /** Records with the arithmetic on them, or undefined when the expression totals the dice. */
   readonly pools: readonly PoolLayout[] | undefined
   readonly dice: readonly DiceNode[]
-  /** An options object's own parameters and faces. */
-  readonly options?: { readonly params: RollParams<T>; readonly faces?: readonly T[] }
 }
 
 function diceNodes(notation: Notation): DiceNode[] {
@@ -109,149 +82,16 @@ function notationPlan<T>(argument: RollArgument<T> & string): Plan<T> {
   return { argument, notation, pools: layout(notation.expression), dice: diceNodes(notation) }
 }
 
-/**
- * An options object runs as the notation of its die and modifiers, its
- * arithmetic after them in key order. Its record keeps the object's own
- * parameters.
- */
-function optionsPlan<T>(argument: RollOptions<T> | number, position: number): Plan<T> {
-  const options: RollOptions<T> =
-    typeof argument === 'number' ? { quantity: 1, sides: argument } : argument
-  validateRollOptions(options)
-  const { sides, faces } = optionsToSidesFaces(options)
-  const quantity = options.quantity ?? 1
-  const modifiers = options.modifiers ?? {}
-  const keys = Object.keys(modifiers) as (keyof ModifierOptions)[]
-  // String faces have no order or total, so they take no modifiers (RDN 4.2).
-  const word = faces?.find(face => typeof face !== 'number')
-  if (word !== undefined && keys.length > 0) {
-    throw new ModifierError(
-      keys[0] ?? 'modifiers',
-      'A die with string faces takes no modifiers (Section 4.2)',
-      {
-        path: 'modifiers'
-      }
-    )
-  }
-  // A word die's positions have no total to subtract or combine (RDN 4.2).
-  if (word !== undefined && options.arithmetic === 'subtract') {
-    throw new ValidationError('A die with string faces has no total to subtract', {
-      path: 'arithmetic'
-    })
-  }
-  const written: Modifier[] = []
-  const arithmetic: ArithmeticStep[] = []
-  keys.forEach((key, i) => {
-    const value = modifiers[key]
-    if (value === undefined) return
-    const module = moduleOfOption(key)
-    if (module === undefined) {
-      // A total-phase modifier after arithmetic would run before it.
-      const later = keys.slice(i + 1).find(k => TOTAL_KEYS.has(k))
-      if (later !== undefined) {
-        throw new ModifierError(key, `"${key}" comes before ${later}, which would replace it`, {
-          path: `modifiers.${key}`
-        })
-      }
-      if ((key === 'integerDivide' || key === 'modulo') && value === 0) {
-        throw new ModifierError(key, `${key} by 0 has no result (Section 9.5)`, {
-          path: `modifiers.${key}`,
-          value
-        })
-      }
-      arithmetic.push({ option: key as ArithmeticStep['option'], value: value as number })
-      return
-    }
-    // Keep holds at least one die (Section 6.7.1).
-    if (key === 'keep' && Object.values(value).some(count => count === 0)) {
-      throw new ModifierError(key, 'Keep holds at least one die', { path: `modifiers.${key}` })
-    }
-    const text = modifiersToNotation({ [key]: value }) || key
-    for (const kind of module.fromOptions(key, value)) {
-      checkCounts(key, kind)
-      written.push({ ...kind, span: { start: 0, end: 0 }, text } as Modifier)
-    }
-  })
-  const core: DieCore = { type: 'numbered', quantity, sides, draw: false }
-  const source = `${quantity}d${sides}`
-  checkOptions(source, core, written, keys)
-  const node: DiceNode = {
-    type: 'dice',
-    core,
-    modifiers: written,
-    span: { start: 0, end: source.length }
-  }
-  const notation: Notation = { source, expression: node, repeat: 1 }
-  const params: RollParams<T> = {
-    ...options,
-    sides,
-    ...(faces !== undefined ? { faces } : {}),
-    key: options.key ?? `Roll ${position}`,
-    modifiers,
-    quantity,
-    arithmetic: options.arithmetic ?? 'add',
-    argument: argument as RollArgument<T>,
-    ...(options.label !== undefined ? { label: options.label } : {}),
-    notation: formatNotation(options),
-    description: optionsToDescription(options)
-  } as RollParams<T>
-  return {
-    argument: argument as RollArgument<T>,
-    notation,
-    pools: [{ node, subtract: options.arithmetic === 'subtract', arithmetic }],
-    dice: [node],
-    options: { params, ...(faces !== undefined ? { faces } : {}) }
-  }
-}
-
-/**
- * The counts notation can only write as whole numbers (Sections 6.5 to 6.7):
- * an options object's must be whole too, and at least what notation allows.
- */
-function checkCounts(key: string, kind: ModifierKind): void {
-  const counts: readonly { readonly value: number | undefined; readonly least: number }[] =
-    kind.type === 'explodeLimit'
-      ? [{ value: kind.limit, least: 1 }]
-      : kind.type === 'reroll'
-        ? [{ value: kind.limit, least: 1 }]
-        : kind.type === 'compound' || kind.type === 'penetrate'
-          ? [{ value: kind.depth, least: 0 }]
-          : kind.type === 'drop' || kind.type === 'keep' || kind.type === 'keepMiddle'
-            ? [{ value: kind.count, least: 0 }]
-            : kind.type === 'explodeSequence' && Array.isArray(kind.sizes)
-              ? kind.sizes.map(value => ({ value, least: 1 }))
-              : []
-  const bad = counts.find(
-    ({ value, least }) => value !== undefined && (!Number.isInteger(value) || value < least)
-  )
-  if (bad !== undefined) {
-    throw new ModifierError(
-      key,
-      `${key} takes a whole number of at least ${bad.least}, not ${String(bad.value)}`,
-      { path: `modifiers.${key}`, value: bad.value }
-    )
-  }
-}
-
-/** Checks an options object's modifiers; what the rules reject is a modifier error of the object. */
-function checkOptions(
-  source: string,
-  core: DieCore,
-  modifiers: readonly Modifier[],
-  keys: readonly string[]
-): void {
-  try {
-    checkDiceNode(source, core, modifiers)
-  } catch (error) {
-    if (!(error instanceof NotationParseError)) throw error
-    const reason = error.message.replace(/^Invalid notation "[^"]*": /, '')
-    throw new ModifierError(keys.join(', ') || 'options', reason, { value: source })
-  }
-}
-
-function planOf<T>(argument: RollArgument<T>, position: number): Plan<T> {
+/** A number is that many sides on one die (`roll(20)` is `1d20`). */
+function planOf<T>(argument: RollArgument<T>): Plan<T> {
   if (typeof argument === 'string') return notationPlan(argument)
-  return optionsPlan(argument as RollOptions<T> | number, position)
+  if (typeof argument !== 'number' || !Number.isSafeInteger(argument) || argument < 1) {
+    throw new ValidationError(
+      `roll() takes dice notation or a whole number of sides, not ${String(argument)}`,
+      { value: argument }
+    )
+  }
+  return { ...notationPlan(`1d${argument}`), argument }
 }
 
 function outcomeOf(evaluation: Evaluation, node: DiceNode): DiceOutcome {
@@ -271,27 +111,17 @@ function rollPlan<T>(
   source: DiceSource
 ): { rolls: RollRecord<T>[]; total: number }[] {
   return evaluate(plan.notation, source).map(evaluation => {
-    if (plan.options !== undefined) {
-      const [pool] = plan.pools ?? []
-      const node = plan.dice[0]
-      if (pool === undefined || node === undefined)
-        throw new RollError('An options object rolls no dice')
-      const record = recordOf(
-        plan.options.params,
-        outcomeOf(evaluation, node),
-        pool.arithmetic,
-        plan.options.faces
-      )
-      return { rolls: [record], total: record.appliedTotal }
-    }
     const minus = plan.pools === undefined ? subtracted(plan.notation.expression) : new Set()
     const pools: readonly PoolLayout[] =
       plan.pools ?? plan.dice.map(node => ({ node, subtract: minus.has(node), arithmetic: [] }))
     const rolls = pools.map((pool, index) =>
-      recordOf(
-        paramsOf<T>(pool.node, pool.arithmetic, pool.subtract, plan.argument, position, index),
+      recordOf<T>(
         outcomeOf(evaluation, pool.node),
-        pool.arithmetic
+        pool.arithmetic,
+        pool.subtract,
+        plan.argument,
+        position,
+        index
       )
     )
     const total = evaluation.total ?? rolls.reduce((sum, r) => sum + r.appliedTotal, 0)
@@ -312,17 +142,16 @@ function assertExact(value: number, notation: string): void {
  * Rolls dice according to RANDSUM notation.
  *
  * Accepts multiple roll arguments and an optional configuration object. Each argument
- * can be a dice notation string, a number (sides), or a roll options object.
+ * is a dice notation string or a number (the sides of one die).
  *
- * Throws on invalid input (bad notation, nonsensical options).
+ * Throws on invalid input.
  *
  * @typeParam T - Type for custom dice faces. Defaults to `string`.
  *   - For standard numeric dice (notation strings or numbers), `values` contains
  *     the actual numeric roll values (e.g., `[5, 3, 6]`).
- *   - For custom faces (options with `sides: T[]`), `values` contains the actual
- *     face values of type T.
+ *   - For custom faces (`3d{fire,ice}`), `values` contains the faces themselves.
  *
- * @param args - One or more roll arguments (notation strings, numbers, or options objects),
+ * @param args - One or more roll arguments (notation strings or numbers),
  *               optionally followed by a RollConfig object
  * @returns Roll result containing individual rolls, total, values array, and error (if any)
  *
@@ -336,11 +165,6 @@ function assertExact(value: number, notation: string): void {
  * const result = roll("2d6")
  * result.total // => Sum of 2d6
  * result.values // => [3, 5] - numeric roll values
- * ```
- *
- * @example Options object
- * ```ts
- * const result = roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } }) // same as 4d6L
  * ```
  *
  * @example Percentile die (d%)
@@ -358,8 +182,8 @@ function assertExact(value: number, notation: string): void {
  *
  * @example Custom faces
  * ```ts
- * const result = roll({ sides: ['+', '+', ' ', ' ', '-', '-'], quantity: 4 })
- * result.values // => ["+", "-", " ", "+"] - actual face values
+ * const result = roll('4d{hit,miss,miss}')
+ * result.values // => ["hit", "miss", "miss", "hit"] - the faces themselves
  * ```
  *
  * @example With custom RNG
@@ -371,7 +195,7 @@ function assertExact(value: number, notation: string): void {
  * ## Config object must be last
  *
  * The optional `RollConfig` must be the **last** argument. If placed earlier,
- * it is treated as a roll argument and will fail validation.
+ * it is treated as a roll argument and fails.
  *
  * ```ts
  * roll('1d20', { randomFn: seeded })     // ✅ config is last
@@ -402,26 +226,20 @@ export function roll<T = string>(
   const config = lastArg !== undefined && isRollConfig(lastArg) ? lastArg : undefined
   const rollArgs = (config === undefined ? args : args.slice(0, -1)) as RollArgument<T>[]
 
-  const plans = rollArgs.map((arg, index) => planOf(arg, index + 1))
+  const plans = rollArgs.map(arg => planOf<T>(arg))
   // The dice of every argument and repeat count towards one bound (RDN 9.4).
   validateTotalRolls(
     plans.flatMap(plan => plan.dice.map(node => node.core.quantity * plan.notation.repeat))
   )
   // String faces have no total, so nothing may combine with them (RDN 4.2).
-  if (
-    plans.length > 1 &&
-    plans.some(
-      plan =>
-        plan.dice.some(hasStringFaces) ||
-        plan.options?.faces?.some(face => typeof face !== 'number') === true
-    )
-  ) {
+  if (plans.length > 1 && plans.some(plan => plan.dice.some(hasStringFaces))) {
     throw new ValidationError(
       'Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.'
     )
   }
 
-  const source = sourceOf(config?.randomFn ?? Math.random)
+  const draws: number[] = []
+  const source = sourceOf(config?.randomFn ?? Math.random, draws)
   const perArgument = plans.map((plan, index) => rollPlan(plan, index + 1, source))
   const rolls = perArgument.flatMap(evaluations => evaluations.flatMap(e => e.rolls))
   const total = perArgument.flat().reduce((sum, e) => sum + e.total, 0)
@@ -431,5 +249,5 @@ export function roll<T = string>(
   const [only] = perArgument
   const evaluations =
     perArgument.length === 1 && only !== undefined && only.length > 1 ? only : undefined
-  return { rolls, values, total, ...(evaluations !== undefined ? { evaluations } : {}) }
+  return { rolls, values, total, draws, ...(evaluations !== undefined ? { evaluations } : {}) }
 }

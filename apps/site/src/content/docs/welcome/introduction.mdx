@@ -41,7 +41,7 @@ console.log(result.total) // => a number between 1 and 20
 
 <NotationRoller defaultNotation="1d20" />
 
-`roll()` accepts numbers, [notation strings](/notation/randsum-dice-notation/), or options objects. Mix and match freely:
+`roll()` accepts [notation strings](/notation/randsum-dice-notation/) and numbers. Mix and match freely:
 
 <CodeExample>
 
@@ -49,12 +49,8 @@ console.log(result.total) // => a number between 1 and 20
 // Notation string: 4d6, drop the lowest
 const abilityScore = roll('4d6L')
 
-// Options object: the same thing
-const abilityScore2 = roll({
-  sides: 6,
-  quantity: 4,
-  modifiers: { drop: { lowest: 1 } }
-})
+// A number of sides: 1d20
+const check = roll(20)
 
 // Multiple arguments: combine rolls into one total
 const sneakAttack = roll('1d6+3', '3d6')

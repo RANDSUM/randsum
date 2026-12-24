@@ -66,34 +66,22 @@ export function roll(
         'The Difficulty the total must meet; sets success and margin'
       )
     }
-    const hopeResult = executeRoll(
-      { sides: input?.amplifyHope ? 20 : 12, quantity: 1, label: 'Hope' },
-      rollConfig(options)
-    )
+    const hopeResult = executeRoll(`1d${input?.amplifyHope ? 20 : 12}[Hope]`, rollConfig(options))
     const hopeTotal = hopeResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
-    const fearResult = executeRoll(
-      { sides: input?.amplifyFear ? 20 : 12, quantity: 1, label: 'Fear' },
-      rollConfig(options)
-    )
+    const fearResult = executeRoll(`1d${input?.amplifyFear ? 20 : 12}[Fear]`, rollConfig(options))
     const fearTotal = fearResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
     const rolls: RollRecord[] = [...hopeResult.rolls, ...fearResult.rolls]
     const acc = { total: hopeTotal + fearTotal }
     const conditionalPoolTotals: Record<string, number> = {}
     if (input?.rollingWith === 'Advantage') {
-      const cpResult = executeRoll(
-        { sides: 6, quantity: 1, label: 'Advantage' },
-        rollConfig(options)
-      )
+      const cpResult = executeRoll(`1d6[Advantage]`, rollConfig(options))
       const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
       conditionalPoolTotals['advantage'] = cpTotal
       acc.total += cpTotal
       rolls.push(...cpResult.rolls)
     }
     if (input?.rollingWith === 'Disadvantage') {
-      const cpResult = executeRoll(
-        { sides: 6, quantity: 1, label: 'Disadvantage' },
-        rollConfig(options)
-      )
+      const cpResult = executeRoll(`1d6[Disadvantage]`, rollConfig(options))
       const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
       conditionalPoolTotals['disadvantage'] = cpTotal
       acc.total -= cpTotal

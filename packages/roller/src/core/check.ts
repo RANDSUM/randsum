@@ -11,21 +11,7 @@ import type {
   ModifierType,
   Notation
 } from './ast'
-import { reject } from './reject'
-
-/** The reference implementation's limits (Section 11.5). */
-export const LIMITS: {
-  readonly quantity: number
-  readonly sides: number
-  readonly repeat: number
-  readonly dice: number
-} = {
-  quantity: 10_000,
-  sides: 1_000_000,
-  repeat: 1000,
-  /** Dice across every die expression and every evaluation of a repeat. */
-  dice: 1_000_000
-}
+import { LIMITS, reject } from './reject'
 
 const TOTAL_PHASE: ReadonlySet<ModifierType> = new Set([
   'count',

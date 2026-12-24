@@ -11,8 +11,7 @@ import {
   rollNotation,
   validateNotationInput
 } from '@randsum/mcp/remote'
-import { notationToOptions } from '@randsum/roller'
-import { isLongform, longformToNotation } from './longform'
+import { validateNotation } from '@randsum/roller'
 import { MAX_COUNT, randomIntProblem, randomInts } from './random'
 import type { WordSource } from './random'
 
@@ -74,25 +73,11 @@ export async function handleV1(request: V1Request, fill?: WordSource): Promise<V
   return fail(404, `No route for ${method} ${path}.`, { see: `${origin}/v1` })
 }
 
-/**
- * The roll a request asks for, as short-form notation: the `notation` field, or
- * the long-form options (`sides`, `quantity`, `modifiers`...) converted to it.
- */
+/** The roll a request asks for: its `notation` field. */
 function notationOf(input: Readonly<Record<string, unknown>>): string | V1Result {
-  const longform = isLongform(input)
-  if (longform && input['notation'] !== undefined) {
-    return fail(400, 'Send "notation" (short form) or "sides"/"modifiers" (long form), not both.')
-  }
-  if (longform) {
-    const converted = longformToNotation(input)
-    return 'error' in converted ? fail(400, converted.error) : converted.notation
-  }
   const notation = input['notation']
   if (typeof notation !== 'string' || notation.trim().length === 0) {
-    return fail(
-      400,
-      'Request must include a non-empty "notation" string, or a long-form roll with "sides".'
-    )
+    return fail(400, 'Request must include a non-empty "notation" string.')
   }
   if (notation.length > MAX_NOTATION_LENGTH) {
     return fail(400, `Notation exceeds the maximum length of ${MAX_NOTATION_LENGTH} characters.`)
@@ -122,6 +107,12 @@ function roll(input: Readonly<Record<string, unknown>>): V1Result {
   return attempt(() => rollNotation({ notation, seed }))
 }
 
+/** Each roll's parameters as plain objects, as `validateNotation` reads them. */
+function optionsOf(notation: string): unknown {
+  const checked = validateNotation(notation)
+  return checked.valid ? checked.options : []
+}
+
 function validate(input: Readonly<Record<string, unknown>>): V1Result {
   const notation = notationOf(input)
   if (typeof notation !== 'string') return notation
@@ -129,7 +120,7 @@ function validate(input: Readonly<Record<string, unknown>>): V1Result {
   return ok({
     notation,
     valid,
-    ...(valid ? { options: notationToOptions(notation) } : {}),
+    ...(valid ? { options: optionsOf(notation) } : {}),
     ...(description === undefined ? {} : { description }),
     ...(suggestion === undefined ? {} : { suggestion }),
     ...(error === undefined ? {} : { error })
@@ -263,24 +254,19 @@ function index(origin: string): unknown {
       {
         path: '/v1/roll',
         methods: ['GET', 'POST'],
-        description:
-          'Roll RANDSUM dice, in short form (notation) or long form (the roll() options object: sides, quantity, modifiers). Optional integer seed for a reproducible roll.',
+        description: 'Roll RANDSUM dice notation. Optional integer seed for a reproducible roll.',
         params: {
-          notation: 'string: short form, e.g. 4d6L',
-          sides: 'long form: integer',
-          quantity: 'long form: integer, default 1',
-          'modifiers.<name>[.<option>]': 'long form, e.g. modifiers.drop.lowest=1',
+          notation: 'string, e.g. 4d6L',
           seed: 'integer, optional'
         },
-        example: `${origin}/v1/roll?notation=4d6L`,
-        longformExample: `${origin}/v1/roll?sides=6&quantity=4&modifiers.drop.lowest=1`
+        example: `${origin}/v1/roll?notation=4d6L`
       },
       {
         path: '/v1/validate',
         methods: ['GET', 'POST'],
         description:
-          'Check a roll without rolling, in short or long form. Valid rolls come back in both forms with a description; invalid ones with a fix.',
-        params: { notation: 'string, or the long-form fields /v1/roll takes' },
+          'Check notation without rolling. Valid rolls come back with a description and each roll as a plain object; invalid ones with a fix.',
+        params: { notation: 'string' },
         example: `${origin}/v1/validate?notation=2d20H%2B5`
       },
       {

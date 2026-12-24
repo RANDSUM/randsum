@@ -31,7 +31,7 @@ import {
   emitAnnounceFunction,
   validateAnnounce
 } from './emitAnnounce'
-import { buildDiceOptionsCode } from './emitModifiers'
+import { buildDiceNotationCode, templateSlot } from './emitModifiers'
 import { generateOutcomeLines, resultMappingLeafExpr, resultMappingLeafTsType } from './emitOutcome'
 
 /** A pool's name as the label on its roll record: `hope` → `Hope`, `extraDie` → `Extra die`. */
@@ -67,7 +67,7 @@ function generateMultiPoolBody(rollDef: NormalizedRollDefinition): string[] {
         ? integerOrInputCode(quantitySource, rollDef.inputs, optional)
         : '1'
     lines.push(
-      `  const ${poolName}Result = executeRoll({ sides: ${sides}, quantity: ${qty}, label: '${poolLabel(poolName)}' }, rollConfig(options))`
+      `  const ${poolName}Result = executeRoll(\`${templateSlot(qty)}d${templateSlot(sides)}[${poolLabel(poolName)}]\`, rollConfig(options))`
     )
     lines.push(
       `  const ${poolName}Total = ${poolName}Result.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)`
@@ -110,7 +110,7 @@ function generateMultiPoolBody(rollDef: NormalizedRollDefinition): string[] {
       const sign = cp.arithmetic === 'add' ? '+=' : '-='
       lines.push(`  if (${cond}) {`)
       lines.push(
-        `    const cpResult = executeRoll({ sides: ${cpSides}, quantity: ${cpQty}, label: '${poolLabel(name)}' }, rollConfig(options))`
+        `    const cpResult = executeRoll(\`${templateSlot(cpQty)}d${templateSlot(cpSides)}[${poolLabel(name)}]\`, rollConfig(options))`
       )
       lines.push(
         `    const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)`
@@ -204,7 +204,7 @@ function generateFunctionBody(
     if (overrideDice === undefined) {
       throw new SchemaError('when branch has no dice and no override.dice', 'INVALID_SPEC')
     }
-    const diceCode = buildDiceOptionsCode(overrideDice, overrideMod, rollDef.inputs, optional)
+    const diceCode = buildDiceNotationCode(overrideDice, overrideMod, rollDef.inputs, optional)
     const needsPre = overrideRanges.some(
       r => r.poolCondition !== undefined && r.poolCondition.pool !== 'postModify'
     )
@@ -244,7 +244,7 @@ function generateFunctionBody(
   if (rollDef.dice === undefined) {
     throw new SchemaError('rollDef.dice is required for single-pool roll', 'INVALID_SPEC')
   }
-  const defaultDiceCode = buildDiceOptionsCode(
+  const defaultDiceCode = buildDiceNotationCode(
     rollDef.dice,
     rollDef.modify ?? [],
     rollDef.inputs,

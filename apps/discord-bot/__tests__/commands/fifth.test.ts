@@ -16,7 +16,7 @@ const plain = (): FifthResult => ({
   result: 12,
   total: 12,
   details: { criticals: { isNatural1: false, isNatural20: false } },
-  rolls: [{ initialRolls: [12], rolls: [12], modifierLogs: [] }]
+  rolls: [{ initialRolls: [12], rolls: [12], steps: [] }]
 })
 
 const mockRoll = mock(plain)
@@ -56,7 +56,7 @@ describe('fifthCommand', () => {
       result: 20,
       total: 20,
       details: { criticals: { isNatural1: false, isNatural20: true } },
-      rolls: [{ initialRolls: [20], rolls: [20], modifierLogs: [] }]
+      rolls: [{ initialRolls: [20], rolls: [20], steps: [] }]
     }))
     const view = render()
     expect(textOf(view)).toContain('## ✸ Natural 20  ·  20')
@@ -69,7 +69,7 @@ describe('fifthCommand', () => {
       result: 1,
       total: 1,
       details: { criticals: { isNatural1: true, isNatural20: false } },
-      rolls: [{ initialRolls: [1], rolls: [1], modifierLogs: [] }]
+      rolls: [{ initialRolls: [1], rolls: [1], steps: [] }]
     }))
     const view = render()
     expect(textOf(view)).toContain('## ☠ Natural 1  ·  1')
@@ -90,7 +90,7 @@ describe('fifthCommand', () => {
       result: 18,
       total: 18,
       details: { criticals: { isNatural1: false, isNatural20: false } },
-      rolls: [{ initialRolls: [18, 4], rolls: [18], modifierLogs: [] }]
+      rolls: [{ initialRolls: [18, 4], rolls: [18], steps: [] }]
     }))
     const text = textOf(render([{ name: 'rolling_with', value: 'Advantage' }]))
     expect(text).toContain('**2d20, Advantage**')
@@ -103,7 +103,7 @@ describe('fifthCommand', () => {
       result: 9,
       total: 9,
       details: { criticals: { isNatural1: false, isNatural20: false } },
-      rolls: [{ initialRolls: [9, 9], rolls: [9], modifierLogs: [] }]
+      rolls: [{ initialRolls: [9, 9], rolls: [9], steps: [] }]
     }))
     const text = textOf(render([{ name: 'rolling_with', value: 'Advantage' }]))
     expect(text).toContain('**9**, ~~9~~')
@@ -138,7 +138,7 @@ describe('fifthCommand', () => {
       result: 31,
       total: 31,
       details: { criticals: { isNatural1: true, isNatural20: false } },
-      rolls: [{ initialRolls: [1], rolls: [1], modifierLogs: [] }]
+      rolls: [{ initialRolls: [1], rolls: [1], steps: [] }]
     }))
     const view = render([
       { name: 'modifier', value: 30 },
@@ -154,7 +154,7 @@ describe('fifthCommand', () => {
       result: 15,
       total: 15,
       details: { criticals: { isNatural1: false, isNatural20: true } },
-      rolls: [{ initialRolls: [20], rolls: [20], modifierLogs: [] }]
+      rolls: [{ initialRolls: [20], rolls: [20], steps: [] }]
     }))
     const view = render([
       { name: 'modifier', value: -5 },

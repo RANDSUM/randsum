@@ -51,92 +51,27 @@ class RollError extends RandsumError {
   }
 }
 
-// packages/roller/src/lib/utils/validation.ts
-var MAX_QUANTITY = 1e4;
-var MAX_SIDES = 1e6;
-var MAX_TOTAL_ROLLS = 1e6;
-function validateTotalRolls(quantities) {
-  const total = quantities.reduce((sum, quantity) => sum + quantity, 0);
-  if (total > MAX_TOTAL_ROLLS) {
-    throw new ValidationError(`the roll asks for ${total} dice across its pools and repeats, over the maximum of ${MAX_TOTAL_ROLLS}`, { path: "quantity", value: total });
-  }
-}
-function validateInteger(value, name) {
-  if (!Number.isInteger(value)) {
-    throw new ValidationError(`${name} must be an integer, received: ${value}`, {
-      path: name,
-      value
-    });
-  }
-}
-function validateMaxQuantity(value) {
-  if (value > MAX_QUANTITY) {
-    throw new ValidationError(`quantity ${value} exceeds maximum of ${MAX_QUANTITY}`, {
-      path: "quantity",
-      value
-    });
-  }
-}
-function validateMaxSides(value) {
-  if (value > MAX_SIDES) {
-    throw new ValidationError(`sides ${value} exceeds maximum of ${MAX_SIDES}`, {
-      path: "sides",
-      value
-    });
-  }
-}
-function validateGreaterThan(value, threshold, name) {
-  if (value <= threshold) {
-    throw new ValidationError(`${name} must be greater than ${threshold}, received: ${value}`, {
-      path: name,
-      value
-    });
-  }
-}
-
-// packages/roller/src/lib/optionsValidation.ts
-function validateRollOptions(options) {
-  if (typeof options.sides === "number") {
-    validateGreaterThan(options.sides, 0, "sides");
-    validateInteger(options.sides, "sides");
-    validateMaxSides(options.sides);
-  } else if (Array.isArray(options.sides)) {
-    if (options.sides.length === 0) {
-      throw new ValidationError("sides array must not be empty", {
-        path: "sides",
-        value: options.sides
-      });
-    }
-    validateMaxSides(options.sides.length);
-  }
-  if (options.quantity !== undefined) {
-    validateGreaterThan(options.quantity, 0, "quantity");
-    validateInteger(options.quantity, "quantity");
-    validateMaxQuantity(options.quantity);
-  }
-}
-
-// packages/roller/src/notation/text.ts
-function loneSurrogateAt(text) {
-  return text.search(/\p{Cs}/u);
-}
-function disallowedInText(text) {
-  return text.search(/[\p{Cc}\u2028\u2029\p{Cs}\p{Noncharacter_Code_Point}]/u);
-}
-
 // packages/roller/src/core/reject.ts
-var MAX_SIDES2 = 1e6;
-function reject(notation, reason, span) {
-  throw new NotationParseError(notation, reason, undefined, span === undefined ? { notation } : { notation, position: span.start });
-}
-
-// packages/roller/src/core/check.ts
 var LIMITS = {
   quantity: 1e4,
   sides: 1e6,
   repeat: 1000,
   dice: 1e6
 };
+function reject(notation, reason, span) {
+  throw new NotationParseError(notation, reason, undefined, span === undefined ? { notation } : { notation, position: span.start });
+}
+
+// packages/roller/src/lib/utils/validation.ts
+var MAX_TOTAL_ROLLS = LIMITS.dice;
+function validateTotalRolls(quantities) {
+  const total = quantities.reduce((sum, quantity) => sum + quantity, 0);
+  if (total > MAX_TOTAL_ROLLS) {
+    throw new ValidationError(`the roll asks for ${total} dice across its pools and repeats, over the maximum of ${MAX_TOTAL_ROLLS}`, { path: "quantity", value: total });
+  }
+}
+
+// packages/roller/src/core/check.ts
 var TOTAL_PHASE = new Set([
   "count",
   "subtractFailures",
@@ -362,6 +297,1367 @@ function checkNotation(parsed) {
   if (total > LIMITS.dice) {
     reject(source, `The notation rolls ${total} dice, more than the ${LIMITS.dice} allowed (Section 9.4)`);
   }
+}
+
+// packages/roller/src/core/roller.ts
+var MAX_DRAWS = 1e6;
+var EXPLOSION_LIMIT = 1000;
+var REROLL_LIMIT = 99;
+function exact(value, what) {
+  if (!Number.isSafeInteger(value)) {
+    throw new RollError(`${what} is not an exact integer (Section 9.4)`);
+  }
+  return value;
+}
+function matches(condition, value) {
+  switch (condition.op) {
+    case ">":
+      return value > condition.value;
+    case ">=":
+      return value >= condition.value;
+    case "<":
+      return value < condition.value;
+    case "<=":
+      return value <= condition.value;
+    default:
+      return value === condition.value;
+  }
+}
+var anyMatch = (conditions, value) => typeof value === "number" && conditions.some((c) => matches(c, value));
+function extreme(pool, end) {
+  const state = { index: -1, value: 0 };
+  pool.forEach((face, i) => {
+    const value = Number(face);
+    const better = end === "lowest" ? value < state.value : value > state.value;
+    if (state.index === -1 || better) {
+      state.index = i;
+      state.value = value;
+    }
+  });
+  return state.index;
+}
+function removeExtremes(pool, end, count) {
+  for (const _ of Array.from({ length: Math.min(count, pool.length) })) {
+    pool.splice(extreme(pool, end), 1);
+  }
+}
+function drawOf(core) {
+  if (core.type === "faces") {
+    return {
+      sides: core.faces.length,
+      faces: core.faces,
+      ...core.alias === undefined ? {} : { alias: core.alias }
+    };
+  }
+  return { sides: core.sides };
+}
+function maxOf(core) {
+  if (core.type !== "faces")
+    return core.sides;
+  return core.faces.reduce((max, face) => Math.max(max, Number(face)), Number.NEGATIVE_INFINITY);
+}
+
+class Roller {
+  source;
+  draws = 0;
+  constructor(source) {
+    this.source = source;
+  }
+  face(die) {
+    this.draws += 1;
+    if (this.draws > MAX_DRAWS) {
+      throw new RollError(`The roll draws more than ${MAX_DRAWS} dice (Section 9.4)`);
+    }
+    const position = this.source(die);
+    if (!Number.isInteger(position) || position < 1 || position > die.sides) {
+      throw new RollError(`The dice source answered ${position} for a die of ${die.sides} sides`);
+    }
+    return die.faces === undefined ? position : die.faces[position - 1] ?? position;
+  }
+  number(die) {
+    return Number(this.face(die));
+  }
+  pass(sides, count) {
+    const swapped = new Map;
+    const at = (i) => swapped.get(i) ?? i + 1;
+    return Array.from({ length: Math.min(count, sides) }, (_, i) => {
+      const j = i + this.number({ sides: sides - i }) - 1;
+      const value = at(j);
+      swapped.set(j, at(i));
+      return value;
+    });
+  }
+}
+
+// packages/roller/src/core/modifiers/types.ts
+function comparison(conditions, into = {}) {
+  const out = { ...into };
+  for (const c of conditions) {
+    switch (c.op) {
+      case ">":
+        out.greaterThan = c.value;
+        break;
+      case ">=":
+        out.greaterThanOrEqual = c.value;
+        break;
+      case "<":
+        out.lessThan = c.value;
+        break;
+      case "<=":
+        out.lessThanOrEqual = c.value;
+        break;
+      default:
+        out.exact = [...out.exact ?? [], c.value];
+    }
+  }
+  return out;
+}
+
+// packages/roller/src/core/modifiers/words.ts
+function formatHumanList(values) {
+  if (!values.length)
+    return "";
+  if (values.length === 1)
+    return `${values[0]}`;
+  const items = values.map((item) => `${item}`);
+  const last = items.pop();
+  return `${items.join(" ")} and ${last}`;
+}
+function formatComparisonDescription({
+  greaterThan,
+  greaterThanOrEqual,
+  lessThan,
+  lessThanOrEqual,
+  exact
+}) {
+  const descriptions = [];
+  if (exact?.length)
+    descriptions.push(formatHumanList(exact));
+  if (greaterThanOrEqual !== undefined)
+    descriptions.push(`greater than or equal to ${greaterThanOrEqual}`);
+  if (greaterThan !== undefined)
+    descriptions.push(`greater than ${greaterThan}`);
+  if (lessThanOrEqual !== undefined)
+    descriptions.push(`less than or equal to ${lessThanOrEqual}`);
+  if (lessThan !== undefined)
+    descriptions.push(`less than ${lessThan}`);
+  return descriptions;
+}
+function formatComparisonNotation({
+  greaterThan,
+  greaterThanOrEqual,
+  lessThan,
+  lessThanOrEqual,
+  exact
+}) {
+  const notations = [];
+  if (exact?.length)
+    notations.push(...exact.map(String));
+  if (greaterThanOrEqual !== undefined)
+    notations.push(`>=${greaterThanOrEqual}`);
+  if (greaterThan !== undefined)
+    notations.push(`>${greaterThan}`);
+  if (lessThanOrEqual !== undefined)
+    notations.push(`<=${lessThanOrEqual}`);
+  if (lessThan !== undefined)
+    notations.push(`<${lessThan}`);
+  return notations;
+}
+function parseComparisonNotation(conditionString) {
+  const content = conditionString.replace(/[{}]/g, "");
+  const parts = content.split(",").filter(Boolean);
+  const result = {};
+  const exact = [];
+  for (const part of parts) {
+    if (part.startsWith(">=")) {
+      const num = Number(part.slice(2));
+      if (!isNaN(num))
+        result.greaterThanOrEqual = Math.min(num, result.greaterThanOrEqual ?? num);
+    } else if (part.startsWith("<=")) {
+      const num = Number(part.slice(2));
+      if (!isNaN(num))
+        result.lessThanOrEqual = Math.max(num, result.lessThanOrEqual ?? num);
+    } else if (part.startsWith(">")) {
+      const num = Number(part.slice(1));
+      if (!isNaN(num))
+        result.greaterThan = Math.min(num, result.greaterThan ?? num);
+    } else if (part.startsWith("<")) {
+      const num = Number(part.slice(1));
+      if (!isNaN(num))
+        result.lessThan = Math.max(num, result.lessThan ?? num);
+    } else if (part.startsWith("=")) {
+      const num = Number(part.slice(1));
+      if (!isNaN(num))
+        exact.push(num);
+    } else {
+      const num = Number(part);
+      if (!isNaN(num)) {
+        exact.push(num);
+      }
+    }
+  }
+  if (exact.length > 0) {
+    result.exact = exact;
+  }
+  return result;
+}
+
+// packages/roller/src/core/modifiers/clamp.ts
+function swaps(before, after) {
+  return before.flatMap((from, i) => {
+    const to = after[i];
+    return to !== undefined && to !== from ? [{ from: Number(from), to: Number(to) }] : [];
+  });
+}
+var cap = {
+  features: ["Cap"],
+  types: ["cap"],
+  option: () => "cap",
+  pool: (m, pool) => {
+    const before = [...pool];
+    const upper = m.conditions.filter((c) => c.op !== "<" && c.op !== "<=");
+    const lower = m.conditions.filter((c) => c.op === "<" || c.op === "<=");
+    pool.forEach((face, i) => {
+      const value = Number(face);
+      const capped = upper.reduce((v, c) => Math.min(v, c.value), value);
+      pool[i] = lower.reduce((v, c) => Math.max(v, c.value), capped);
+    });
+    return { replacements: swaps(before, pool) };
+  },
+  toOptions: (m, current) => {
+    const braces = /\{(.*)\}/.exec(m.text)?.[1];
+    const written = braces === undefined ? comparison(m.conditions) : parseComparisonNotation(braces);
+    return { ...current, ...written };
+  }
+};
+var replace = {
+  features: ["Replace"],
+  types: ["replace"],
+  option: () => "replace",
+  pool: (m, pool) => {
+    const replacements = [];
+    for (const rule of m.rules) {
+      pool.forEach((face, i) => {
+        if (anyMatch([rule.from], face) && face !== rule.to) {
+          replacements.push({ from: Number(face), to: rule.to });
+          pool[i] = rule.to;
+        }
+      });
+    }
+    return { replacements };
+  },
+  toOptions: (m, current) => {
+    const rules = m.rules.map((rule) => ({
+      from: rule.from.op === "=" ? rule.from.value : comparison([rule.from]),
+      to: rule.to
+    }));
+    return [...current ?? [], ...rules];
+  }
+};
+var capText = {
+  category: "Clamp",
+  notation: (options) => {
+    const capList = formatComparisonNotation(options);
+    return capList.length ? `C{${capList.join(",")}}` : undefined;
+  },
+  describe: (options) => {
+    const { exact, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual } = options;
+    const upper = [greaterThanOrEqual, greaterThan].filter((v) => v !== undefined);
+    const lower = [lessThanOrEqual, lessThan].filter((v) => v !== undefined);
+    return [
+      ...upper.map((v) => `No Rolls greater than ${v}`),
+      ...(exact ?? []).map((v) => `No Rolls Greater Than ${v}`),
+      ...lower.map((v) => `No Rolls less than ${v}`)
+    ];
+  }
+};
+var replaceText = {
+  category: "Map",
+  notation: (options) => {
+    const rules = Array.isArray(options) ? options : [options];
+    const notations = rules.map(({ from, to }) => {
+      if (typeof from === "object") {
+        const comparisons = formatComparisonNotation(from);
+        return comparisons.map((comp) => `${comp}=${to}`).join(",");
+      }
+      return `${from}=${to}`;
+    });
+    return notations.length ? `V{${notations.join(",")}}` : undefined;
+  },
+  describe: (options) => {
+    const rules = Array.isArray(options) ? options : [options];
+    return rules.map(({ from, to }) => {
+      if (typeof from === "object") {
+        const comparisons = formatComparisonDescription(from);
+        return `Replace ${comparisons.join(" and ")} with ${to}`;
+      }
+      return `Replace ${from} with ${to}`;
+    });
+  }
+};
+
+// packages/roller/src/core/modifiers/explode.ts
+var INFLATION_SIZES = [4, 6, 8, 10, 12, 20, 100];
+function trigger(conditions, max) {
+  return (value) => conditions === undefined ? value === max : anyMatch(conditions, value);
+}
+var on = (conditions) => conditions === undefined ? true : comparison(conditions);
+var explode = {
+  features: ["Explode", "Explode Limit"],
+  types: ["explode", "explodeLimit"],
+  option: (m) => m.type === "explodeLimit" ? "explodeLimit" : "explode",
+  pool: (m, pool, { draw, max, roller }) => {
+    const triggers = trigger(m.conditions, max);
+    const budget = { left: m.type === "explodeLimit" ? m.limit : Number.POSITIVE_INFINITY };
+    const explosions = [];
+    for (const i of Array.from({ length: pool.length }, (_, k) => k)) {
+      const from = pool[i] ?? 0;
+      const rolls = [];
+      const chain = { value: from };
+      while (triggers(chain.value) && rolls.length < EXPLOSION_LIMIT && budget.left > 0) {
+        chain.value = roller.face(draw);
+        rolls.push(Number(chain.value));
+        budget.left -= 1;
+      }
+      if (rolls.length > 0)
+        explosions.push({ from: Number(from), rolls });
+    }
+    for (const e of explosions)
+      pool.push(...e.rolls);
+    return { explosions };
+  },
+  toOptions: (m) => m.type === "explodeLimit" ? {
+    limit: m.limit,
+    ...m.conditions === undefined ? {} : { on: comparison(m.conditions) }
+  } : on(m.conditions)
+};
+var explodeOnce = {
+  features: ["Explode Once"],
+  types: ["explodeOnce"],
+  option: () => "explodeOnce",
+  pool: (m, pool, { draw, max, roller }) => {
+    const triggers = trigger(m.conditions, max);
+    const explosions = pool.filter(triggers).map((from) => ({ from: Number(from), rolls: [Number(roller.face(draw))] }));
+    for (const e of explosions)
+      pool.push(...e.rolls);
+    return { explosions };
+  },
+  toOptions: (m) => on(m.conditions)
+};
+var compound = {
+  features: ["Compound", "Penetrate"],
+  types: ["compound", "penetrate"],
+  option: (m) => m.type,
+  pool: (m, pool, { draw, max, roller }) => {
+    const triggers = trigger(m.conditions, max);
+    const limit = m.depth > 0 ? Math.min(m.depth, EXPLOSION_LIMIT) : EXPLOSION_LIMIT;
+    const explosions = [];
+    pool.forEach((face, i) => {
+      if (!triggers(face))
+        return;
+      const rolls = [];
+      const state = { total: Number(face) };
+      for (;; ) {
+        const added = roller.number(draw);
+        rolls.push(added);
+        state.total = exact(state.total + (m.type === "penetrate" ? added - 1 : added), "A die");
+        if (!triggers(added) || rolls.length >= limit)
+          break;
+      }
+      explosions.push({ from: Number(face), rolls, to: state.total });
+      pool[i] = state.total;
+    });
+    return { explosions };
+  },
+  toOptions: (m) => m.conditions !== undefined ? comparison(m.conditions) : /\d$/.test(m.text) ? m.depth : true
+};
+function sequenceSizes(sizes, sides) {
+  if (sizes === "inflation")
+    return INFLATION_SIZES.filter((s) => s > sides);
+  if (sizes === "reduction")
+    return INFLATION_SIZES.filter((s) => s < sides).reverse();
+  return sizes;
+}
+var explodeSequence = {
+  features: ["Explode Sequence", "Inflation", "Reduction"],
+  types: ["explodeSequence"],
+  option: () => "explodeSequence",
+  pool: (m, pool, { core, max, roller }) => {
+    const sizes = sequenceSizes(m.sizes, core.type === "faces" ? 0 : core.sides);
+    if (sizes.length === 0)
+      return;
+    const explosions = [];
+    for (const from of pool) {
+      if (from !== max)
+        continue;
+      const rolls = [];
+      for (const step of Array.from({ length: sizes.length + EXPLOSION_LIMIT }, (_, k) => k)) {
+        const size = sizes[Math.min(step, sizes.length - 1)] ?? 1;
+        const value = roller.number({ sides: size });
+        rolls.push(value);
+        if (value !== size)
+          break;
+      }
+      explosions.push({ from: Number(from), rolls });
+    }
+    for (const e of explosions)
+      pool.push(...e.rolls);
+    return { explosions };
+  },
+  toOptions: (m, _current, core) => [
+    ...sequenceSizes(m.sizes, core.type === "faces" ? 0 : core.sides)
+  ]
+};
+var wild = {
+  features: ["Wild Die"],
+  types: ["wild"],
+  option: () => "wildDie",
+  pool: (_m, pool, { draw, max, roller }) => {
+    const last = pool.length - 1;
+    const value = pool[last];
+    if (value === max) {
+      const rolls = [];
+      const state = { total: max };
+      for (;; ) {
+        const added = roller.number(draw);
+        rolls.push(added);
+        state.total = exact(state.total + added, "A die");
+        if (added !== max || rolls.length >= EXPLOSION_LIMIT)
+          break;
+      }
+      pool[last] = state.total;
+      return { explosions: [{ from: max, rolls, to: state.total }] };
+    }
+    if (value === 1) {
+      pool.splice(last, 1);
+      if (pool.length > 0)
+        pool.splice(extreme(pool, "highest"), 1);
+    }
+    return;
+  },
+  toOptions: () => true
+};
+var explodeText = {
+  category: "Generate",
+  notation: (options) => {
+    if (options === true)
+      return "!";
+    if (typeof options === "object") {
+      const parts = formatComparisonNotation(options);
+      if (!parts.length)
+        return "!";
+      return `!{${parts.join(",")}}`;
+    }
+    return;
+  },
+  describe: (options) => {
+    if (!options)
+      return [];
+    if (options === true)
+      return ["Exploding Dice"];
+    if (typeof options === "object") {
+      const conditions = formatComparisonDescription(options);
+      if (conditions.length === 0)
+        return ["Exploding Dice"];
+      return [`Exploding Dice on ${conditions.join(" or ")}`];
+    }
+    return ["Exploding Dice"];
+  }
+};
+var explodeLimitText = {
+  category: "Generate",
+  notation: (options) => {
+    const parts = options.on === undefined ? [] : formatComparisonNotation(options.on);
+    return parts.length === 0 ? `!${options.limit}` : `!${options.limit}{${parts.join(",")}}`;
+  },
+  describe: (options) => {
+    const conditions = options.on === undefined ? [] : formatComparisonDescription(options.on);
+    const dice = options.limit === 1 ? "die" : "dice";
+    return conditions.length === 0 ? [`Exploding Dice, at most ${options.limit} new ${dice}`] : [`Exploding Dice on ${conditions.join(" or ")}, at most ${options.limit} new ${dice}`];
+  }
+};
+var explodeOnceText = {
+  category: "Generate",
+  notation: (options) => {
+    if (options === true)
+      return "!o";
+    if (typeof options === "object") {
+      const parts = formatComparisonNotation(options);
+      return parts.length === 0 ? "!o" : `!o{${parts.join(",")}}`;
+    }
+    return;
+  },
+  describe: (options) => {
+    if (!options)
+      return [];
+    const conditions = typeof options === "object" ? formatComparisonDescription(options) : [];
+    return conditions.length === 0 ? ["Explode each die once"] : [`Explode each die once on ${conditions.join(" or ")}`];
+  }
+};
+var compoundText = {
+  category: "Accumulate",
+  notation: (options) => {
+    if (options === true)
+      return "!!";
+    if (typeof options === "number")
+      return `!!${options}`;
+    if (typeof options === "object") {
+      const parts = formatComparisonNotation(options);
+      if (!parts.length)
+        return "!!";
+      return `!!{${parts.join(",")}}`;
+    }
+    return;
+  },
+  describe: (options) => {
+    if (options === true)
+      return ["Compounding Dice"];
+    if (options === 0)
+      return ["Compounding Dice (unlimited)"];
+    if (typeof options === "number")
+      return [`Compounding Dice (max ${options} times)`];
+    if (typeof options === "object") {
+      const conditions = formatComparisonDescription(options);
+      if (conditions.length === 0)
+        return ["Compounding Dice"];
+      return [`Compounding Dice on ${conditions.join(" or ")}`];
+    }
+    return [];
+  }
+};
+var penetrateText = {
+  category: "Accumulate",
+  notation: (options) => {
+    if (options === true)
+      return "!p";
+    if (typeof options === "number")
+      return `!p${options}`;
+    if (typeof options === "object") {
+      const parts = formatComparisonNotation(options);
+      if (!parts.length)
+        return "!p";
+      return `!p{${parts.join(",")}}`;
+    }
+    return;
+  },
+  describe: (options) => {
+    if (options === true)
+      return ["Penetrating Dice"];
+    if (options === 0)
+      return ["Penetrating Dice (unlimited)"];
+    if (typeof options === "number")
+      return [`Penetrating Dice (max ${options} times)`];
+    if (typeof options === "object") {
+      const conditions = formatComparisonDescription(options);
+      if (conditions.length === 0)
+        return ["Penetrating Dice"];
+      return [`Penetrating Dice on ${conditions.join(" or ")}`];
+    }
+    return [];
+  }
+};
+var explodeSequenceText = {
+  category: "Generate",
+  notation: (options) => {
+    if (!Array.isArray(options) || options.length === 0)
+      return;
+    return `!s{${options.join(",")}}`;
+  },
+  describe: (options) => {
+    if (!Array.isArray(options) || options.length === 0)
+      return [];
+    const parts = options.map((s) => `d${s}`);
+    return [`Explode through sequence: ${parts.join(", ")}`];
+  }
+};
+var wildDieText = {
+  category: "Dispatch",
+  notation: (options) => {
+    if (options)
+      return "W";
+    return;
+  },
+  describe: (options) => {
+    if (options)
+      return ["Wild Die (compound on max, penalty on 1)"];
+    return [];
+  }
+};
+
+// packages/roller/src/core/modifiers/filter.ts
+var drop = {
+  features: ["Drop"],
+  types: ["drop", "dropWhere"],
+  option: () => "drop",
+  pool: (m, pool) => {
+    if (m.type === "drop") {
+      removeExtremes(pool, m.end, m.count);
+      return;
+    }
+    const kept = pool.filter((face) => !anyMatch(m.conditions, face));
+    pool.length = 0;
+    pool.push(...kept);
+    return;
+  },
+  toOptions: (m, current) => {
+    const options = { ...current };
+    if (m.type === "dropWhere")
+      return comparison(m.conditions, options);
+    options[m.end] = (options[m.end] ?? 0) + m.count;
+    return options;
+  }
+};
+var keep = {
+  features: ["Keep", "Keep Middle"],
+  types: ["keep", "keepMiddle"],
+  option: (m) => m.type === "keepMiddle" ? "drop" : "keep",
+  pool: (m, pool) => {
+    if (m.type === "keep") {
+      removeExtremes(pool, m.end === "highest" ? "lowest" : "highest", pool.length - m.count);
+      return;
+    }
+    removeExtremes(pool, "lowest", m.count);
+    removeExtremes(pool, "highest", m.count);
+    return;
+  },
+  toOptions: (m, current) => {
+    if (m.type === "keepMiddle") {
+      const drop = { ...current };
+      return {
+        ...drop,
+        lowest: (drop.lowest ?? 0) + m.count,
+        highest: (drop.highest ?? 0) + m.count
+      };
+    }
+    const keep = { ...current };
+    keep[m.end] = (keep[m.end] ?? 0) + m.count;
+    return keep;
+  }
+};
+var dropText = {
+  category: "Filter",
+  notation: (options) => {
+    const { highest, lowest, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } = options;
+    const parts = [];
+    const dropList = [];
+    if (greaterThanOrEqual !== undefined)
+      dropList.push(`>=${greaterThanOrEqual}`);
+    if (greaterThan !== undefined)
+      dropList.push(`>${greaterThan}`);
+    if (lessThanOrEqual !== undefined)
+      dropList.push(`<=${lessThanOrEqual}`);
+    if (lessThan !== undefined)
+      dropList.push(`<${lessThan}`);
+    if (exact)
+      exact.forEach((roll) => dropList.push(`${roll}`));
+    if (dropList.length > 0) {
+      parts.push(`D{${dropList.join(",")}}`);
+    }
+    if (lowest) {
+      parts.push(lowest === 1 ? "L" : `L${lowest}`);
+    }
+    if (highest) {
+      parts.push(highest === 1 ? "H" : `H${highest}`);
+    }
+    return parts.length ? parts.join("") : undefined;
+  },
+  describe: (options) => {
+    const { highest, lowest, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } = options;
+    const descriptions = [];
+    if (exact) {
+      descriptions.push(`Drop ${formatHumanList(exact)}`);
+    }
+    if (greaterThanOrEqual !== undefined) {
+      descriptions.push(`Drop greater than or equal to ${greaterThanOrEqual}`);
+    }
+    if (greaterThan !== undefined) {
+      descriptions.push(`Drop greater than ${greaterThan}`);
+    }
+    if (lessThanOrEqual !== undefined) {
+      descriptions.push(`Drop less than or equal to ${lessThanOrEqual}`);
+    }
+    if (lessThan !== undefined) {
+      descriptions.push(`Drop less than ${lessThan}`);
+    }
+    if (lowest) {
+      descriptions.push(lowest > 1 ? `Drop lowest ${lowest}` : "Drop lowest");
+    }
+    if (highest) {
+      descriptions.push(highest > 1 ? `Drop highest ${highest}` : "Drop highest");
+    }
+    return descriptions;
+  }
+};
+var keepText = {
+  category: "Filter",
+  notation: (options) => {
+    const { highest, lowest } = options;
+    const parts = [];
+    if (highest) {
+      parts.push(highest === 1 ? "K" : `K${highest}`);
+    }
+    if (lowest) {
+      parts.push(lowest === 1 ? "kl" : `kl${lowest}`);
+    }
+    return parts.length ? parts.join("") : undefined;
+  },
+  describe: (options) => {
+    const { highest, lowest } = options;
+    const descriptions = [];
+    if (highest) {
+      descriptions.push(highest > 1 ? `Keep highest ${highest}` : "Keep highest");
+    }
+    if (lowest) {
+      descriptions.push(lowest > 1 ? `Keep lowest ${lowest}` : "Keep lowest");
+    }
+    return descriptions;
+  }
+};
+
+// packages/roller/src/core/modifiers/substitute.ts
+var reroll = {
+  features: ["Reroll", "Reroll Once"],
+  types: ["reroll"],
+  option: () => "reroll",
+  pool: (m, pool, { draw, roller }) => {
+    const replacements = [];
+    const rerolled = { dice: 0 };
+    pool.forEach((face, i) => {
+      if (!anyMatch(m.conditions, face))
+        return;
+      if (m.limit !== undefined && rerolled.dice >= m.limit)
+        return;
+      rerolled.dice += 1;
+      const value = { face: roller.face(draw), attempts: 1 };
+      while (!m.once && anyMatch(m.conditions, value.face) && value.attempts < REROLL_LIMIT) {
+        value.face = roller.face(draw);
+        value.attempts += 1;
+      }
+      if (value.face !== face)
+        replacements.push({ from: Number(face), to: Number(value.face) });
+      pool[i] = value.face;
+    });
+    return { replacements };
+  },
+  toOptions: (m, current) => {
+    const options = comparison(m.conditions, current);
+    if (m.once)
+      options.once = true;
+    if (m.limit !== undefined)
+      options.max = m.limit;
+    return options;
+  }
+};
+var unique = {
+  features: ["Unique"],
+  types: ["unique"],
+  option: () => "unique",
+  pool: (m, pool, { core, max, draw, roller }) => {
+    const faces = core.type === "faces" ? core.faces : undefined;
+    const exempt = faces?.some((f) => m.except.includes(Number(f))) ?? m.except.some((v) => v >= 1 && v <= max);
+    const distinct = faces === undefined ? max : new Set(faces).size;
+    if (!exempt && pool.length > distinct) {
+      throw new RollError(`${pool.length} dice cannot all differ on a die of ${distinct} faces (Section 6.5.3)`);
+    }
+    const replacements = [];
+    pool.forEach((face, i) => {
+      const taken = (value) => !m.except.includes(Number(value)) && pool.slice(0, i).includes(value);
+      if (!taken(face))
+        return;
+      const value = { face, attempts: 0 };
+      while (taken(value.face) && value.attempts < REROLL_LIMIT) {
+        value.face = roller.face(draw);
+        value.attempts += 1;
+      }
+      if (taken(value.face)) {
+        throw new RollError("Unique found no unique value within the reroll limit (Section 6.5.3)");
+      }
+      replacements.push({ from: Number(face), to: Number(value.face) });
+      pool[i] = value.face;
+    });
+    return { replacements };
+  },
+  toOptions: (m) => m.except.length === 0 ? true : { notUnique: [...m.except] }
+};
+var rerollText = {
+  category: "Substitute",
+  notation: (options) => {
+    const parts = formatComparisonNotation(options);
+    if (!parts.length)
+      return;
+    if (options.once && options.max === undefined) {
+      return `ro{${parts.join(",")}}`;
+    }
+    const maxSuffix = options.max ? `${options.max}` : "";
+    return `R{${parts.join(",")}}${maxSuffix}`;
+  },
+  describe: (options) => {
+    const { exact, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, max, once } = options;
+    const rerollList = [];
+    if (exact) {
+      exact.forEach((roll) => rerollList.push(`${roll}`));
+    }
+    const greaterLessList = [];
+    if (greaterThanOrEqual !== undefined) {
+      greaterLessList.push(`greater than or equal to ${greaterThanOrEqual}`);
+    }
+    if (greaterThan !== undefined) {
+      greaterLessList.push(`greater than ${greaterThan}`);
+    }
+    if (lessThanOrEqual !== undefined) {
+      greaterLessList.push(`less than or equal to ${lessThanOrEqual}`);
+    }
+    if (lessThan !== undefined) {
+      greaterLessList.push(`less than ${lessThan}`);
+    }
+    const exactList = formatHumanList(rerollList.map(Number));
+    const greaterLess = greaterLessList.join(" or ");
+    const conditions = [exactList, greaterLess].filter(Boolean).join(", ");
+    if (!conditions)
+      return [];
+    if (once && max === undefined) {
+      return [`Reroll once ${conditions}`];
+    }
+    const maxText = max !== undefined ? ` (up to ${max} dice)` : "";
+    return [`Reroll ${conditions}${maxText}`];
+  }
+};
+var uniqueText = {
+  category: "Substitute",
+  notation: (options) => {
+    if (options === true)
+      return "U";
+    if (typeof options === "object") {
+      return `U{${options.notUnique.join(",")}}`;
+    }
+    return;
+  },
+  describe: (options) => {
+    if (options === true)
+      return ["No Duplicate Rolls"];
+    if (typeof options === "object") {
+      return [`No Duplicates (except ${formatHumanList(options.notUnique)})`];
+    }
+    return [];
+  }
+};
+
+// packages/roller/src/core/modifiers/total.ts
+var count = {
+  features: ["Count", "Count Successes", "Count Failures"],
+  types: ["count"],
+  option: () => "count",
+  total: (m, pool) => {
+    const numbers = pool.map(Number);
+    const upper = m.conditions.filter((c) => c.op === ">" || c.op === ">=");
+    const lower = m.conditions.filter((c) => c.op === "<" || c.op === "<=");
+    if (upper.length > 0 && lower.length > 0) {
+      const failures = numbers.filter((v) => lower.some((c) => matches(c, v))).length;
+      const successes = numbers.filter((v) => !lower.some((c) => matches(c, v)) && m.conditions.some((c) => matches(c, v))).length;
+      return successes - failures;
+    }
+    return numbers.filter((v) => m.conditions.some((c) => matches(c, v))).length;
+  },
+  toOptions: (m, current) => {
+    const deduct = m.conditions.some((c) => c.op === ">" || c.op === ">=") && m.conditions.some((c) => c.op === "<" || c.op === "<=");
+    const foundry = deduct && /^c[sf]/i.test(m.text);
+    const conditions = foundry ? m.conditions.map((c) => c.op === ">" ? { op: ">=", value: c.value + 1 } : c.op === "<" ? { op: "<=", value: c.value - 1 } : c) : m.conditions;
+    const options = comparison(conditions, current);
+    if (deduct)
+      options.deduct = true;
+    return options;
+  }
+};
+var failures = {
+  features: ["Subtract Failures", "Deduct Failures"],
+  types: ["subtractFailures", "deductFailures"],
+  option: (m) => m.type,
+  total: (m, pool) => pool.map(Number).reduce((sum, v) => sum + (anyMatch(m.conditions, v) ? m.type === "subtractFailures" ? -v : -1 : v), 0),
+  toOptions: (m, current) => comparison(m.conditions, current)
+};
+var margin = {
+  features: ["Margin of Success", "Margin Below"],
+  types: ["margin", "marginBelow"],
+  option: (m) => m.type === "margin" ? "minus" : "marginBelow",
+  total: (m, _pool, total) => m.type === "margin" ? total - m.target : m.target - total,
+  toOptions: (m, current) => (typeof current === "number" ? current : 0) + m.target
+};
+var sort = {
+  features: ["Sort"],
+  types: ["sort"],
+  option: () => "sort",
+  total: (m, pool, total) => {
+    pool.sort((a, b) => m.order === "ascending" ? Number(a) - Number(b) : Number(b) - Number(a));
+    return total;
+  },
+  toOptions: (m) => m.order === "ascending" ? "asc" : "desc"
+};
+var countText = {
+  category: "Reinterpret",
+  notation: (options) => {
+    const parts = [];
+    if (options.exact?.length) {
+      parts.push(...options.exact.map((n) => `=${n}`));
+    }
+    if (options.greaterThanOrEqual !== undefined) {
+      parts.push(`>=${options.greaterThanOrEqual}`);
+    }
+    if (options.greaterThan !== undefined) {
+      parts.push(`>${options.greaterThan}`);
+    }
+    if (options.lessThanOrEqual !== undefined) {
+      parts.push(`<=${options.lessThanOrEqual}`);
+    }
+    if (options.lessThan !== undefined) {
+      parts.push(`<${options.lessThan}`);
+    }
+    if (parts.length === 0)
+      return;
+    return `#{${parts.join(",")}}`;
+  },
+  describe: (options) => {
+    const descriptions = [];
+    if (options.exact?.length) {
+      descriptions.push(`Count dice equal to ${options.exact.join(", ")}`);
+    }
+    if (options.greaterThanOrEqual !== undefined) {
+      descriptions.push(`Count dice greater than or equal to ${options.greaterThanOrEqual}`);
+    }
+    if (options.greaterThan !== undefined) {
+      descriptions.push(`Count dice greater than ${options.greaterThan}`);
+    }
+    if (options.lessThanOrEqual !== undefined) {
+      if (options.deduct) {
+        descriptions.push(`deduct dice less than or equal to ${options.lessThanOrEqual}`);
+      } else {
+        descriptions.push(`Count dice less than or equal to ${options.lessThanOrEqual}`);
+      }
+    }
+    if (options.lessThan !== undefined) {
+      if (options.deduct) {
+        descriptions.push(`deduct dice less than ${options.lessThan}`);
+      } else {
+        descriptions.push(`Count dice less than ${options.lessThan}`);
+      }
+    }
+    if (descriptions.length === 0)
+      return [];
+    if (options.deduct && descriptions.length > 1) {
+      return [descriptions.join(", ")];
+    }
+    return descriptions;
+  }
+};
+var subtractFailuresText = {
+  category: "Reinterpret",
+  notation: (options) => `sf{${formatComparisonNotation(options).join(",")}}`,
+  describe: (options) => [
+    `Subtract dice showing ${formatComparisonDescription(options).join(" or ")} from the total`
+  ]
+};
+var deductFailuresText = {
+  category: "Reinterpret",
+  notation: (options) => `df{${formatComparisonNotation(options).join(",")}}`,
+  describe: (options) => [
+    `Count dice showing ${formatComparisonDescription(options).join(" or ")} as -1`
+  ]
+};
+var marginBelowText = {
+  category: "Scale",
+  notation: (options) => `ms{<${options}}`,
+  describe: (options) => [`Margin below ${options}: ${options} minus the total`]
+};
+var sortText = {
+  category: "Order",
+  notation: (options) => {
+    return options === "desc" ? "sd" : "sa";
+  },
+  describe: (options) => {
+    return [options === "desc" ? "Sort descending" : "Sort ascending"];
+  }
+};
+
+// packages/roller/src/core/modifiers/arithmetic.ts
+var integerDivideText = {
+  category: "Scale",
+  notation: (options) => {
+    return `//${options}`;
+  },
+  describe: (options) => {
+    return [`Integer divide by ${options}`];
+  }
+};
+var moduloText = {
+  category: "Scale",
+  notation: (options) => {
+    return `%${options}`;
+  },
+  describe: (options) => {
+    return [`Modulo ${options}`];
+  }
+};
+var multiplyText = {
+  category: "Scale",
+  notation: (options) => {
+    return `*${options}`;
+  },
+  describe: (options) => {
+    return [`Multiply dice by ${options}`];
+  }
+};
+var multiplyTotalText = {
+  category: "Scale",
+  notation: (options) => {
+    return `**${options}`;
+  },
+  describe: (options) => {
+    return [`Multiply total by ${options}`];
+  }
+};
+var plusText = {
+  category: "Scale",
+  notation: (options) => options < 0 ? `-${Math.abs(options)}` : `+${options}`,
+  describe: (options) => [`Add ${options}`]
+};
+var minusText = {
+  category: "Scale",
+  notation: (options) => `-${options}`,
+  describe: (options) => [`Subtract ${options}`]
+};
+
+// packages/roller/src/core/modifiers/index.ts
+var MODULES = [
+  cap,
+  replace,
+  reroll,
+  unique,
+  explode,
+  explodeOnce,
+  compound,
+  explodeSequence,
+  wild,
+  drop,
+  keep,
+  count,
+  failures,
+  margin,
+  sort
+];
+var BY_TYPE = new Map(MODULES.flatMap((module) => module.types.map((type) => [type, module])));
+function moduleOf(m) {
+  const module = BY_TYPE.get(m.type);
+  if (module === undefined)
+    throw new Error(`No module runs the "${m.type}" modifier`);
+  return module;
+}
+var TEXT = {
+  cap: capText,
+  replace: replaceText,
+  reroll: rerollText,
+  unique: uniqueText,
+  explode: explodeText,
+  explodeLimit: explodeLimitText,
+  explodeOnce: explodeOnceText,
+  compound: compoundText,
+  penetrate: penetrateText,
+  explodeSequence: explodeSequenceText,
+  wildDie: wildDieText,
+  drop: dropText,
+  keep: keepText,
+  count: countText,
+  subtractFailures: subtractFailuresText,
+  deductFailures: deductFailuresText,
+  marginBelow: marginBelowText,
+  sort: sortText,
+  plus: plusText,
+  minus: minusText,
+  multiply: multiplyText,
+  integerDivide: integerDivideText,
+  modulo: moduloText,
+  multiplyTotal: multiplyTotalText
+};
+
+// packages/roller/src/core/evaluate.ts
+function initialPool(core, roller) {
+  const draw = drawOf(core);
+  if (core.type === "geometric") {
+    return Array.from({ length: core.quantity }).flatMap(() => {
+      const sequence = [];
+      for (;; ) {
+        const value = roller.number(draw);
+        sequence.push(value);
+        if (value !== core.sides || sequence.length >= EXPLOSION_LIMIT)
+          return sequence;
+      }
+    });
+  }
+  if (core.type === "numbered" && core.draw) {
+    const pool = [];
+    while (pool.length < core.quantity) {
+      for (const value of roller.pass(core.sides, core.quantity - pool.length))
+        pool.push(value);
+    }
+    return pool;
+  }
+  return Array.from({ length: core.quantity }, () => roller.face(draw));
+}
+function runPool(m, pool, core, roller) {
+  const before = [...pool];
+  const step = moduleOf(m).pool?.(m, pool, { core, draw: drawOf(core), max: maxOf(core), roller });
+  return { modifier: m, before, after: [...pool], ...step };
+}
+function runTotal(m, pool, total) {
+  const before = [...pool];
+  const next = exact(moduleOf(m).total?.(m, pool, total) ?? total, "A total");
+  return { modifier: m, before, after: [...pool], total: next };
+}
+function evaluateDice(node, roller) {
+  const pool = initialPool(node.core, roller);
+  const initial = [...pool];
+  const steps = [];
+  for (const m of node.modifiers) {
+    if (!isTotalPhase(m))
+      steps.push(runPool(m, pool, node.core, roller));
+  }
+  if (pool.some((face) => typeof face === "string"))
+    return { node, initial, steps, pool, total: null };
+  const state = {
+    total: exact(pool.reduce((sum, v) => sum + Number(v), 0), "A total")
+  };
+  for (const m of node.modifiers) {
+    if (!isTotalPhase(m))
+      continue;
+    const step = runTotal(m, pool, state.total);
+    steps.push(step);
+    state.total = step.total ?? state.total;
+  }
+  return { node, initial, steps, pool, total: state.total };
+}
+function evaluateGroup(node, roller, dice) {
+  const pool = node.members.map((member) => evaluateExpression(member, roller, dice));
+  const core = { type: "numbered", quantity: pool.length, sides: 0, draw: false };
+  const state = { total: 0, counted: false };
+  for (const m of node.modifiers) {
+    if (m.type === "count") {
+      state.total = runTotal(m, pool, 0).total ?? 0;
+      state.counted = true;
+    } else
+      runPool(m, pool, core, roller);
+  }
+  return state.counted ? state.total : exact(pool.reduce((s, v) => s + Number(v), 0), "A total");
+}
+function evaluateExpression(e, roller, dice) {
+  switch (e.type) {
+    case "dice": {
+      const outcome = evaluateDice(e, roller);
+      dice.push(outcome);
+      return outcome.total ?? 0;
+    }
+    case "number":
+      return e.value;
+    case "unary": {
+      const value = evaluateExpression(e.operand, roller, dice);
+      return e.op === "-" ? -value : value;
+    }
+    case "paren":
+      return evaluateExpression(e.inner, roller, dice);
+    case "multiplyTotal":
+      return exact(evaluateExpression(e.operand, roller, dice) * e.factor, "A total");
+    case "group":
+      return evaluateGroup(e, roller, dice);
+    case "binary": {
+      const left = evaluateExpression(e.left, roller, dice);
+      const right = evaluateExpression(e.right, roller, dice);
+      switch (e.op) {
+        case "+":
+          return exact(left + right, "A total");
+        case "-":
+          return exact(left - right, "A total");
+        case "*":
+          return exact(left * right, "A total");
+        default: {
+          if (right === 0)
+            throw new RollError(`A divisor of ${e.op} evaluated to 0 (Section 9.5)`);
+          const remainder = left % right;
+          return e.op === "%" ? remainder : (left - remainder) / right;
+        }
+      }
+    }
+  }
+}
+function evaluate(parsed, source) {
+  const roller = new Roller(source);
+  return Array.from({ length: parsed.repeat }, () => {
+    const dice = [];
+    const value = evaluateExpression(parsed.expression, roller, dice);
+    const strings = dice.some((d) => d.total === null);
+    return { total: strings ? null : value, dice };
+  });
+}
+
+// packages/roller/src/core/layout.ts
+function constant(e) {
+  switch (e.type) {
+    case "number":
+      return e.value;
+    case "unary": {
+      const value = constant(e.operand);
+      return value === undefined ? undefined : e.op === "-" ? -value : value;
+    }
+    case "binary": {
+      const left = constant(e.left);
+      const right = constant(e.right);
+      if (left === undefined || right === undefined)
+        return;
+      switch (e.op) {
+        case "+":
+          return left + right;
+        case "-":
+          return left - right;
+        case "*":
+          return left * right;
+        default: {
+          if (right === 0)
+            return;
+          const remainder = left % right;
+          return e.op === "%" ? remainder : (left - remainder) / right;
+        }
+      }
+    }
+    default:
+      return;
+  }
+}
+var SCALES = {
+  "*": "multiply",
+  "//": "integerDivide",
+  "%": "modulo"
+};
+function scaled(e) {
+  if (e.type === "dice")
+    return { node: e, scales: [] };
+  if (e.type !== "binary")
+    return;
+  const option = SCALES[e.op];
+  if (option === undefined)
+    return;
+  const right = constant(e.right);
+  const left = right === undefined ? undefined : scaled(e.left);
+  if (left !== undefined && right !== undefined) {
+    const last = left.scales.at(-1);
+    if ((option === "multiply" || option === "integerDivide") && last?.option === option) {
+      return {
+        node: left.node,
+        scales: [...left.scales.slice(0, -1), { option, value: last.value * right }]
+      };
+    }
+    if (left.scales.some((scale) => scale.option === option))
+      return;
+    return { node: left.node, scales: [...left.scales, { option, value: right }] };
+  }
+  const factor = e.op === "*" ? constant(e.left) : undefined;
+  const inner = factor === undefined ? undefined : scaled(e.right);
+  return factor === undefined || inner === undefined || inner.scales.length > 0 ? undefined : { node: inner.node, scales: [{ option: "multiply", value: factor }] };
+}
+function terms(e, negative) {
+  const value = constant(e);
+  if (value !== undefined)
+    return [{ kind: "number", value: negative ? -value : value }];
+  if (e.type === "binary" && (e.op === "+" || e.op === "-")) {
+    const left = terms(e.left, negative);
+    const right = terms(e.right, e.op === "-" ? !negative : negative);
+    return left === undefined || right === undefined ? undefined : [...left, ...right];
+  }
+  if (e.type === "unary")
+    return terms(e.operand, e.op === "-" ? !negative : negative);
+  const pool = scaled(e);
+  return pool === undefined ? undefined : [{ kind: "pool", subtract: negative, ...pool }];
+}
+function layout(e) {
+  if (e.type === "multiplyTotal") {
+    const inner = layout(e.operand);
+    const [only] = inner ?? [];
+    if (inner?.length !== 1 || only === undefined)
+      return;
+    if (only.arithmetic.some((step) => step.option === "multiplyTotal"))
+      return;
+    return [
+      {
+        ...only,
+        arithmetic: [...only.arithmetic, { option: "multiplyTotal", value: e.factor }]
+      }
+    ];
+  }
+  const list = terms(e, false);
+  if (list === undefined)
+    return;
+  const pools = list.flatMap((term) => term.kind === "pool" ? [term] : []);
+  const added = new Map;
+  const loose = { value: 0 };
+  list.forEach((term, i) => {
+    if (term.kind === "pool")
+      return;
+    const before = list.slice(0, i).reverse().find((t) => t.kind === "pool" && !t.subtract);
+    const after = list.slice(i + 1).find((t) => t.kind === "pool" && !t.subtract);
+    const host = before ?? after;
+    if (host?.kind === "pool")
+      added.set(host.node, (added.get(host.node) ?? 0) + term.value);
+    else
+      loose.value += term.value;
+  });
+  if (pools.length === 0 || loose.value !== 0)
+    return;
+  return pools.map((pool) => {
+    const sum = added.get(pool.node) ?? 0;
+    const offset = sum > 0 ? [{ option: "plus", value: sum }] : sum < 0 ? [{ option: "minus", value: -sum }] : [];
+    return { node: pool.node, subtract: pool.subtract, arithmetic: [...pool.scales, ...offset] };
+  });
+}
+function applyArithmetic(total, steps) {
+  return steps.reduce((value, step) => {
+    switch (step.option) {
+      case "plus":
+        return value + step.value;
+      case "minus":
+        return value - step.value;
+      case "multiply":
+      case "multiplyTotal":
+        return value * step.value;
+      case "integerDivide": {
+        const remainder = value % step.value;
+        return (value - remainder) / step.value;
+      }
+      default:
+        return value % step.value;
+    }
+  }, total);
+}
+function subtracted(e, negative = false) {
+  switch (e.type) {
+    case "dice":
+      return negative ? new Set([e]) : new Set;
+    case "unary":
+      return subtracted(e.operand, e.op === "-" ? !negative : negative);
+    case "paren":
+      return subtracted(e.inner, negative);
+    case "multiplyTotal":
+      return subtracted(e.operand, negative);
+    case "binary":
+      return e.op === "+" || e.op === "-" ? new Set([
+        ...subtracted(e.left, negative),
+        ...subtracted(e.right, e.op === "-" ? !negative : negative)
+      ]) : new Set;
+    default:
+      return new Set;
+  }
+}
+
+// packages/roller/src/notation/text.ts
+function loneSurrogateAt(text) {
+  return text.search(/\p{Cs}/u);
+}
+function disallowedInText(text) {
+  return text.search(/[\p{Cc}\u2028\u2029\p{Cs}\p{Noncharacter_Code_Point}]/u);
 }
 
 // packages/roller/src/core/lexicon.generated.ts
@@ -1951,11 +3247,11 @@ function dieCore(notation, lexeme, faces = { listed: 0 }) {
       return { type: "faces", quantity, faces: operand === ".2" ? FUDGE_2 : FATE, alias: "fate" };
     case "zero-bias-die": {
       const sides = integer(notation, operand, lexeme);
-      if (sides > MAX_SIDES2)
-        reject(notation, `A die has at most ${MAX_SIDES2} sides`, lexeme);
+      if (sides > LIMITS.sides)
+        reject(notation, `A die has at most ${LIMITS.sides} sides`, lexeme);
       faces.listed += sides;
-      if (faces.listed > MAX_SIDES2) {
-        reject(notation, `The notation's dice list more than ${MAX_SIDES2} faces in all (Section 9.4)`, lexeme);
+      if (faces.listed > LIMITS.sides) {
+        reject(notation, `The notation's dice list more than ${LIMITS.sides} faces in all (Section 9.4)`, lexeme);
       }
       return {
         type: "faces",
@@ -2296,1199 +3592,6 @@ function replaceRules(notation, lexeme) {
   });
 }
 
-// packages/roller/src/core/roller.ts
-var MAX_DRAWS = 1e6;
-var EXPLOSION_LIMIT = 1000;
-var REROLL_LIMIT = 99;
-function exact(value, what) {
-  if (!Number.isSafeInteger(value)) {
-    throw new RollError(`${what} is not an exact integer (Section 9.4)`);
-  }
-  return value;
-}
-function matches(condition, value) {
-  switch (condition.op) {
-    case ">":
-      return value > condition.value;
-    case ">=":
-      return value >= condition.value;
-    case "<":
-      return value < condition.value;
-    case "<=":
-      return value <= condition.value;
-    default:
-      return value === condition.value;
-  }
-}
-var anyMatch = (conditions, value) => typeof value === "number" && conditions.some((c) => matches(c, value));
-function extreme(pool, end) {
-  const state = { index: -1, value: 0 };
-  pool.forEach((face, i) => {
-    const value = Number(face);
-    const better = end === "lowest" ? value < state.value : value > state.value;
-    if (state.index === -1 || better) {
-      state.index = i;
-      state.value = value;
-    }
-  });
-  return state.index;
-}
-function removeExtremes(pool, end, count) {
-  for (const _ of Array.from({ length: Math.min(count, pool.length) })) {
-    pool.splice(extreme(pool, end), 1);
-  }
-}
-function drawOf(core) {
-  if (core.type === "faces") {
-    return {
-      sides: core.faces.length,
-      faces: core.faces,
-      ...core.alias === undefined ? {} : { alias: core.alias }
-    };
-  }
-  return { sides: core.sides };
-}
-function maxOf(core) {
-  if (core.type !== "faces")
-    return core.sides;
-  return core.faces.reduce((max, face) => Math.max(max, Number(face)), Number.NEGATIVE_INFINITY);
-}
-
-class Roller {
-  source;
-  draws = 0;
-  constructor(source) {
-    this.source = source;
-  }
-  face(die) {
-    this.draws += 1;
-    if (this.draws > MAX_DRAWS) {
-      throw new RollError(`The roll draws more than ${MAX_DRAWS} dice (Section 9.4)`);
-    }
-    const position = this.source(die);
-    if (!Number.isInteger(position) || position < 1 || position > die.sides) {
-      throw new RollError(`The dice source answered ${position} for a die of ${die.sides} sides`);
-    }
-    return die.faces === undefined ? position : die.faces[position - 1] ?? position;
-  }
-  number(die) {
-    return Number(this.face(die));
-  }
-  pass(sides, count) {
-    const swapped = new Map;
-    const at = (i) => swapped.get(i) ?? i + 1;
-    return Array.from({ length: Math.min(count, sides) }, (_, i) => {
-      const j = i + this.number({ sides: sides - i }) - 1;
-      const value = at(j);
-      swapped.set(j, at(i));
-      return value;
-    });
-  }
-}
-
-// packages/roller/src/core/modifiers/types.ts
-function comparison(conditions, into = {}) {
-  const out = { ...into };
-  for (const c of conditions) {
-    switch (c.op) {
-      case ">":
-        out.greaterThan = c.value;
-        break;
-      case ">=":
-        out.greaterThanOrEqual = c.value;
-        break;
-      case "<":
-        out.lessThan = c.value;
-        break;
-      case "<=":
-        out.lessThanOrEqual = c.value;
-        break;
-      default:
-        out.exact = [...out.exact ?? [], c.value];
-    }
-  }
-  return out;
-}
-function conditionsOf(options) {
-  return [
-    ...(options.exact ?? []).map((value) => ({ op: "=", value })),
-    ...options.greaterThan === undefined ? [] : [{ op: ">", value: options.greaterThan }],
-    ...options.greaterThanOrEqual === undefined ? [] : [{ op: ">=", value: options.greaterThanOrEqual }],
-    ...options.lessThan === undefined ? [] : [{ op: "<", value: options.lessThan }],
-    ...options.lessThanOrEqual === undefined ? [] : [{ op: "<=", value: options.lessThanOrEqual }]
-  ];
-}
-
-// packages/roller/src/core/modifiers/words.ts
-function formatHumanList(values) {
-  if (!values.length)
-    return "";
-  if (values.length === 1)
-    return `${values[0]}`;
-  const items = values.map((item) => `${item}`);
-  const last = items.pop();
-  return `${items.join(" ")} and ${last}`;
-}
-function formatComparisonDescription({
-  greaterThan,
-  greaterThanOrEqual,
-  lessThan,
-  lessThanOrEqual,
-  exact
-}) {
-  const descriptions = [];
-  if (exact?.length)
-    descriptions.push(formatHumanList(exact));
-  if (greaterThanOrEqual !== undefined)
-    descriptions.push(`greater than or equal to ${greaterThanOrEqual}`);
-  if (greaterThan !== undefined)
-    descriptions.push(`greater than ${greaterThan}`);
-  if (lessThanOrEqual !== undefined)
-    descriptions.push(`less than or equal to ${lessThanOrEqual}`);
-  if (lessThan !== undefined)
-    descriptions.push(`less than ${lessThan}`);
-  return descriptions;
-}
-function formatComparisonNotation({
-  greaterThan,
-  greaterThanOrEqual,
-  lessThan,
-  lessThanOrEqual,
-  exact
-}) {
-  const notations = [];
-  if (exact?.length)
-    notations.push(...exact.map(String));
-  if (greaterThanOrEqual !== undefined)
-    notations.push(`>=${greaterThanOrEqual}`);
-  if (greaterThan !== undefined)
-    notations.push(`>${greaterThan}`);
-  if (lessThanOrEqual !== undefined)
-    notations.push(`<=${lessThanOrEqual}`);
-  if (lessThan !== undefined)
-    notations.push(`<${lessThan}`);
-  return notations;
-}
-function parseComparisonNotation(conditionString) {
-  const content = conditionString.replace(/[{}]/g, "");
-  const parts = content.split(",").filter(Boolean);
-  const result = {};
-  const exact = [];
-  for (const part of parts) {
-    if (part.startsWith(">=")) {
-      const num = Number(part.slice(2));
-      if (!isNaN(num))
-        result.greaterThanOrEqual = Math.min(num, result.greaterThanOrEqual ?? num);
-    } else if (part.startsWith("<=")) {
-      const num = Number(part.slice(2));
-      if (!isNaN(num))
-        result.lessThanOrEqual = Math.max(num, result.lessThanOrEqual ?? num);
-    } else if (part.startsWith(">")) {
-      const num = Number(part.slice(1));
-      if (!isNaN(num))
-        result.greaterThan = Math.min(num, result.greaterThan ?? num);
-    } else if (part.startsWith("<")) {
-      const num = Number(part.slice(1));
-      if (!isNaN(num))
-        result.lessThan = Math.max(num, result.lessThan ?? num);
-    } else if (part.startsWith("=")) {
-      const num = Number(part.slice(1));
-      if (!isNaN(num))
-        exact.push(num);
-    } else {
-      const num = Number(part);
-      if (!isNaN(num)) {
-        exact.push(num);
-      }
-    }
-  }
-  if (exact.length > 0) {
-    result.exact = exact;
-  }
-  return result;
-}
-
-// packages/roller/src/core/modifiers/clamp.ts
-function swaps(before, after) {
-  return before.flatMap((from, i) => {
-    const to = after[i];
-    return to !== undefined && to !== from ? [{ from: Number(from), to: Number(to) }] : [];
-  });
-}
-var cap = {
-  features: ["Cap"],
-  types: ["cap"],
-  option: () => "cap",
-  pool: (m, pool) => {
-    const before = [...pool];
-    const upper = m.conditions.filter((c) => c.op !== "<" && c.op !== "<=");
-    const lower = m.conditions.filter((c) => c.op === "<" || c.op === "<=");
-    pool.forEach((face, i) => {
-      const value = Number(face);
-      const capped = upper.reduce((v, c) => Math.min(v, c.value), value);
-      pool[i] = lower.reduce((v, c) => Math.max(v, c.value), capped);
-    });
-    return { replacements: swaps(before, pool) };
-  },
-  options: ["cap"],
-  fromOptions: (_key, value) => [
-    { type: "cap", conditions: conditionsOf(value) }
-  ],
-  toOptions: (m, current) => {
-    const braces = /\{(.*)\}/.exec(m.text)?.[1];
-    const written = braces === undefined ? comparison(m.conditions) : parseComparisonNotation(braces);
-    return { ...current, ...written };
-  }
-};
-var replace = {
-  features: ["Replace"],
-  types: ["replace"],
-  option: () => "replace",
-  pool: (m, pool) => {
-    const replacements = [];
-    for (const rule of m.rules) {
-      pool.forEach((face, i) => {
-        if (anyMatch([rule.from], face) && face !== rule.to) {
-          replacements.push({ from: Number(face), to: rule.to });
-          pool[i] = rule.to;
-        }
-      });
-    }
-    return { replacements };
-  },
-  options: ["replace"],
-  fromOptions: (_key, value) => [
-    {
-      type: "replace",
-      rules: (Array.isArray(value) ? value : [value]).flatMap((rule) => (typeof rule.from === "number" ? [{ op: "=", value: rule.from }] : conditionsOf(rule.from)).map((from) => ({ from, to: rule.to })))
-    }
-  ],
-  toOptions: (m, current) => {
-    const rules = m.rules.map((rule) => ({
-      from: rule.from.op === "=" ? rule.from.value : comparison([rule.from]),
-      to: rule.to
-    }));
-    return [...current ?? [], ...rules];
-  }
-};
-var capText = {
-  category: "Clamp",
-  notation: (options) => {
-    const capList = formatComparisonNotation(options);
-    return capList.length ? `C{${capList.join(",")}}` : undefined;
-  },
-  describe: (options) => {
-    const { exact, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual } = options;
-    const upper = [greaterThanOrEqual, greaterThan].filter((v) => v !== undefined);
-    const lower = [lessThanOrEqual, lessThan].filter((v) => v !== undefined);
-    return [
-      ...upper.map((v) => `No Rolls greater than ${v}`),
-      ...(exact ?? []).map((v) => `No Rolls Greater Than ${v}`),
-      ...lower.map((v) => `No Rolls less than ${v}`)
-    ];
-  }
-};
-var replaceText = {
-  category: "Map",
-  notation: (options) => {
-    const rules = Array.isArray(options) ? options : [options];
-    const notations = rules.map(({ from, to }) => {
-      if (typeof from === "object") {
-        const comparisons = formatComparisonNotation(from);
-        return comparisons.map((comp) => `${comp}=${to}`).join(",");
-      }
-      return `${from}=${to}`;
-    });
-    return notations.length ? `V{${notations.join(",")}}` : undefined;
-  },
-  describe: (options) => {
-    const rules = Array.isArray(options) ? options : [options];
-    return rules.map(({ from, to }) => {
-      if (typeof from === "object") {
-        const comparisons = formatComparisonDescription(from);
-        return `Replace ${comparisons.join(" and ")} with ${to}`;
-      }
-      return `Replace ${from} with ${to}`;
-    });
-  }
-};
-
-// packages/roller/src/core/modifiers/explode.ts
-var INFLATION_SIZES = [4, 6, 8, 10, 12, 20, 100];
-function trigger(conditions, max) {
-  return (value) => conditions === undefined ? value === max : anyMatch(conditions, value);
-}
-var on = (conditions) => conditions === undefined ? true : comparison(conditions);
-var explode = {
-  features: ["Explode", "Explode Limit"],
-  types: ["explode", "explodeLimit"],
-  option: (m) => m.type === "explodeLimit" ? "explodeLimit" : "explode",
-  pool: (m, pool, { draw, max, roller }) => {
-    const triggers = trigger(m.conditions, max);
-    const budget = { left: m.type === "explodeLimit" ? m.limit : Number.POSITIVE_INFINITY };
-    const explosions = [];
-    for (const i of Array.from({ length: pool.length }, (_, k) => k)) {
-      const from = pool[i] ?? 0;
-      const rolls = [];
-      const chain = { value: from };
-      while (triggers(chain.value) && rolls.length < EXPLOSION_LIMIT && budget.left > 0) {
-        chain.value = roller.face(draw);
-        rolls.push(Number(chain.value));
-        budget.left -= 1;
-      }
-      if (rolls.length > 0)
-        explosions.push({ from: Number(from), rolls });
-    }
-    for (const e of explosions)
-      pool.push(...e.rolls);
-    return { explosions };
-  },
-  options: ["explode", "explodeLimit"],
-  fromOptions: (key, value) => {
-    if (value === false)
-      return [];
-    if (key === "explodeLimit") {
-      const { limit, on: when } = value;
-      return [
-        {
-          type: "explodeLimit",
-          limit,
-          ...typeof when === "object" ? { conditions: conditionsOf(when) } : {}
-        }
-      ];
-    }
-    return [
-      typeof value === "object" ? { type: "explode", conditions: conditionsOf(value) } : { type: "explode" }
-    ];
-  },
-  toOptions: (m) => m.type === "explodeLimit" ? {
-    limit: m.limit,
-    ...m.conditions === undefined ? {} : { on: comparison(m.conditions) }
-  } : on(m.conditions)
-};
-var explodeOnce = {
-  features: ["Explode Once"],
-  types: ["explodeOnce"],
-  option: () => "explodeOnce",
-  pool: (m, pool, { draw, max, roller }) => {
-    const triggers = trigger(m.conditions, max);
-    const explosions = pool.filter(triggers).map((from) => ({ from: Number(from), rolls: [Number(roller.face(draw))] }));
-    for (const e of explosions)
-      pool.push(...e.rolls);
-    return { explosions };
-  },
-  options: ["explodeOnce"],
-  fromOptions: (_key, value) => value === false ? [] : [
-    typeof value === "object" ? { type: "explodeOnce", conditions: conditionsOf(value) } : { type: "explodeOnce" }
-  ],
-  toOptions: (m) => on(m.conditions)
-};
-var compound = {
-  features: ["Compound", "Penetrate"],
-  types: ["compound", "penetrate"],
-  option: (m) => m.type,
-  pool: (m, pool, { draw, max, roller }) => {
-    const triggers = trigger(m.conditions, max);
-    const limit = m.depth > 0 ? Math.min(m.depth, EXPLOSION_LIMIT) : EXPLOSION_LIMIT;
-    const explosions = [];
-    pool.forEach((face, i) => {
-      if (!triggers(face))
-        return;
-      const rolls = [];
-      const state = { total: Number(face) };
-      for (;; ) {
-        const added = roller.number(draw);
-        rolls.push(added);
-        state.total = exact(state.total + (m.type === "penetrate" ? added - 1 : added), "A die");
-        if (!triggers(added) || rolls.length >= limit)
-          break;
-      }
-      explosions.push({ from: Number(face), rolls, to: state.total });
-      pool[i] = state.total;
-    });
-    return { explosions };
-  },
-  options: ["compound", "penetrate"],
-  fromOptions: (key, value) => {
-    const type = key === "penetrate" ? "penetrate" : "compound";
-    if (value === false)
-      return [];
-    if (typeof value === "number")
-      return [{ type, depth: value }];
-    return [
-      typeof value === "object" ? { type, depth: 0, conditions: conditionsOf(value) } : { type, depth: 0 }
-    ];
-  },
-  toOptions: (m) => m.conditions !== undefined ? comparison(m.conditions) : /\d$/.test(m.text) ? m.depth : true
-};
-function sequenceSizes(sizes, sides) {
-  if (sizes === "inflation")
-    return INFLATION_SIZES.filter((s) => s > sides);
-  if (sizes === "reduction")
-    return INFLATION_SIZES.filter((s) => s < sides).reverse();
-  return sizes;
-}
-var explodeSequence = {
-  features: ["Explode Sequence", "Inflation", "Reduction"],
-  types: ["explodeSequence"],
-  option: () => "explodeSequence",
-  pool: (m, pool, { core, max, roller }) => {
-    const sizes = sequenceSizes(m.sizes, core.type === "faces" ? 0 : core.sides);
-    if (sizes.length === 0)
-      return;
-    const explosions = [];
-    for (const from of pool) {
-      if (from !== max)
-        continue;
-      const rolls = [];
-      for (const step of Array.from({ length: sizes.length + EXPLOSION_LIMIT }, (_, k) => k)) {
-        const size = sizes[Math.min(step, sizes.length - 1)] ?? 1;
-        const value = roller.number({ sides: size });
-        rolls.push(value);
-        if (value !== size)
-          break;
-      }
-      explosions.push({ from: Number(from), rolls });
-    }
-    for (const e of explosions)
-      pool.push(...e.rolls);
-    return { explosions };
-  },
-  options: ["explodeSequence"],
-  fromOptions: (_key, value) => value.length === 0 ? [] : [{ type: "explodeSequence", sizes: [...value] }],
-  toOptions: (m, _current, core) => [
-    ...sequenceSizes(m.sizes, core.type === "faces" ? 0 : core.sides)
-  ]
-};
-var wild = {
-  features: ["Wild Die"],
-  types: ["wild"],
-  option: () => "wildDie",
-  pool: (_m, pool, { draw, max, roller }) => {
-    const last = pool.length - 1;
-    const value = pool[last];
-    if (value === max) {
-      const rolls = [];
-      const state = { total: max };
-      for (;; ) {
-        const added = roller.number(draw);
-        rolls.push(added);
-        state.total = exact(state.total + added, "A die");
-        if (added !== max || rolls.length >= EXPLOSION_LIMIT)
-          break;
-      }
-      pool[last] = state.total;
-      return { explosions: [{ from: max, rolls, to: state.total }] };
-    }
-    if (value === 1) {
-      pool.splice(last, 1);
-      if (pool.length > 0)
-        pool.splice(extreme(pool, "highest"), 1);
-    }
-    return;
-  },
-  options: ["wildDie"],
-  fromOptions: (_key, value) => value === true ? [{ type: "wild" }] : [],
-  toOptions: () => true
-};
-var explodeText = {
-  category: "Generate",
-  notation: (options) => {
-    if (options === true)
-      return "!";
-    if (typeof options === "object") {
-      const parts = formatComparisonNotation(options);
-      if (!parts.length)
-        return "!";
-      return `!{${parts.join(",")}}`;
-    }
-    return;
-  },
-  describe: (options) => {
-    if (!options)
-      return [];
-    if (options === true)
-      return ["Exploding Dice"];
-    if (typeof options === "object") {
-      const conditions = formatComparisonDescription(options);
-      if (conditions.length === 0)
-        return ["Exploding Dice"];
-      return [`Exploding Dice on ${conditions.join(" or ")}`];
-    }
-    return ["Exploding Dice"];
-  }
-};
-var explodeLimitText = {
-  category: "Generate",
-  notation: (options) => {
-    const parts = options.on === undefined ? [] : formatComparisonNotation(options.on);
-    return parts.length === 0 ? `!${options.limit}` : `!${options.limit}{${parts.join(",")}}`;
-  },
-  describe: (options) => {
-    const conditions = options.on === undefined ? [] : formatComparisonDescription(options.on);
-    const dice = options.limit === 1 ? "die" : "dice";
-    return conditions.length === 0 ? [`Exploding Dice, at most ${options.limit} new ${dice}`] : [`Exploding Dice on ${conditions.join(" or ")}, at most ${options.limit} new ${dice}`];
-  }
-};
-var explodeOnceText = {
-  category: "Generate",
-  notation: (options) => {
-    if (options === true)
-      return "!o";
-    if (typeof options === "object") {
-      const parts = formatComparisonNotation(options);
-      return parts.length === 0 ? "!o" : `!o{${parts.join(",")}}`;
-    }
-    return;
-  },
-  describe: (options) => {
-    if (!options)
-      return [];
-    const conditions = typeof options === "object" ? formatComparisonDescription(options) : [];
-    return conditions.length === 0 ? ["Explode each die once"] : [`Explode each die once on ${conditions.join(" or ")}`];
-  }
-};
-var compoundText = {
-  category: "Accumulate",
-  notation: (options) => {
-    if (options === true)
-      return "!!";
-    if (typeof options === "number")
-      return `!!${options}`;
-    if (typeof options === "object") {
-      const parts = formatComparisonNotation(options);
-      if (!parts.length)
-        return "!!";
-      return `!!{${parts.join(",")}}`;
-    }
-    return;
-  },
-  describe: (options) => {
-    if (options === true)
-      return ["Compounding Dice"];
-    if (options === 0)
-      return ["Compounding Dice (unlimited)"];
-    if (typeof options === "number")
-      return [`Compounding Dice (max ${options} times)`];
-    if (typeof options === "object") {
-      const conditions = formatComparisonDescription(options);
-      if (conditions.length === 0)
-        return ["Compounding Dice"];
-      return [`Compounding Dice on ${conditions.join(" or ")}`];
-    }
-    return [];
-  }
-};
-var penetrateText = {
-  category: "Accumulate",
-  notation: (options) => {
-    if (options === true)
-      return "!p";
-    if (typeof options === "number")
-      return `!p${options}`;
-    if (typeof options === "object") {
-      const parts = formatComparisonNotation(options);
-      if (!parts.length)
-        return "!p";
-      return `!p{${parts.join(",")}}`;
-    }
-    return;
-  },
-  describe: (options) => {
-    if (options === true)
-      return ["Penetrating Dice"];
-    if (options === 0)
-      return ["Penetrating Dice (unlimited)"];
-    if (typeof options === "number")
-      return [`Penetrating Dice (max ${options} times)`];
-    if (typeof options === "object") {
-      const conditions = formatComparisonDescription(options);
-      if (conditions.length === 0)
-        return ["Penetrating Dice"];
-      return [`Penetrating Dice on ${conditions.join(" or ")}`];
-    }
-    return [];
-  }
-};
-var explodeSequenceText = {
-  category: "Generate",
-  notation: (options) => {
-    if (!Array.isArray(options) || options.length === 0)
-      return;
-    return `!s{${options.join(",")}}`;
-  },
-  describe: (options) => {
-    if (!Array.isArray(options) || options.length === 0)
-      return [];
-    const parts = options.map((s) => `d${s}`);
-    return [`Explode through sequence: ${parts.join(", ")}`];
-  }
-};
-var wildDieText = {
-  category: "Dispatch",
-  notation: (options) => {
-    if (options)
-      return "W";
-    return;
-  },
-  describe: (options) => {
-    if (options)
-      return ["Wild Die (compound on max, penalty on 1)"];
-    return [];
-  }
-};
-
-// packages/roller/src/core/modifiers/filter.ts
-var drop = {
-  features: ["Drop"],
-  types: ["drop", "dropWhere"],
-  option: () => "drop",
-  pool: (m, pool) => {
-    if (m.type === "drop") {
-      removeExtremes(pool, m.end, m.count);
-      return;
-    }
-    const kept = pool.filter((face) => !anyMatch(m.conditions, face));
-    pool.length = 0;
-    pool.push(...kept);
-    return;
-  },
-  options: ["drop"],
-  fromOptions: (_key, value) => {
-    const options = value;
-    const conditions = conditionsOf(options);
-    return [
-      ...conditions.length > 0 ? [{ type: "dropWhere", conditions }] : [],
-      ...options.lowest ? [{ type: "drop", end: "lowest", count: options.lowest }] : [],
-      ...options.highest ? [{ type: "drop", end: "highest", count: options.highest }] : []
-    ];
-  },
-  toOptions: (m, current) => {
-    const options = { ...current };
-    if (m.type === "dropWhere")
-      return comparison(m.conditions, options);
-    options[m.end] = (options[m.end] ?? 0) + m.count;
-    return options;
-  }
-};
-var keep = {
-  features: ["Keep", "Keep Middle"],
-  types: ["keep", "keepMiddle"],
-  option: (m) => m.type === "keepMiddle" ? "drop" : "keep",
-  pool: (m, pool) => {
-    if (m.type === "keep") {
-      removeExtremes(pool, m.end === "highest" ? "lowest" : "highest", pool.length - m.count);
-      return;
-    }
-    removeExtremes(pool, "lowest", m.count);
-    removeExtremes(pool, "highest", m.count);
-    return;
-  },
-  options: ["keep"],
-  fromOptions: (_key, value) => {
-    const options = value;
-    return [
-      ...options.highest === undefined ? [] : [{ type: "keep", end: "highest", count: options.highest }],
-      ...options.lowest === undefined ? [] : [{ type: "keep", end: "lowest", count: options.lowest }]
-    ];
-  },
-  toOptions: (m, current) => {
-    if (m.type === "keepMiddle") {
-      const drop = { ...current };
-      return {
-        ...drop,
-        lowest: (drop.lowest ?? 0) + m.count,
-        highest: (drop.highest ?? 0) + m.count
-      };
-    }
-    const keep = { ...current };
-    keep[m.end] = (keep[m.end] ?? 0) + m.count;
-    return keep;
-  }
-};
-var dropText = {
-  category: "Filter",
-  notation: (options) => {
-    const { highest, lowest, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } = options;
-    const parts = [];
-    const dropList = [];
-    if (greaterThanOrEqual !== undefined)
-      dropList.push(`>=${greaterThanOrEqual}`);
-    if (greaterThan !== undefined)
-      dropList.push(`>${greaterThan}`);
-    if (lessThanOrEqual !== undefined)
-      dropList.push(`<=${lessThanOrEqual}`);
-    if (lessThan !== undefined)
-      dropList.push(`<${lessThan}`);
-    if (exact)
-      exact.forEach((roll) => dropList.push(`${roll}`));
-    if (dropList.length > 0) {
-      parts.push(`D{${dropList.join(",")}}`);
-    }
-    if (lowest) {
-      parts.push(lowest === 1 ? "L" : `L${lowest}`);
-    }
-    if (highest) {
-      parts.push(highest === 1 ? "H" : `H${highest}`);
-    }
-    return parts.length ? parts.join("") : undefined;
-  },
-  describe: (options) => {
-    const { highest, lowest, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, exact } = options;
-    const descriptions = [];
-    if (exact) {
-      descriptions.push(`Drop ${formatHumanList(exact)}`);
-    }
-    if (greaterThanOrEqual !== undefined) {
-      descriptions.push(`Drop greater than or equal to ${greaterThanOrEqual}`);
-    }
-    if (greaterThan !== undefined) {
-      descriptions.push(`Drop greater than ${greaterThan}`);
-    }
-    if (lessThanOrEqual !== undefined) {
-      descriptions.push(`Drop less than or equal to ${lessThanOrEqual}`);
-    }
-    if (lessThan !== undefined) {
-      descriptions.push(`Drop less than ${lessThan}`);
-    }
-    if (lowest) {
-      descriptions.push(lowest > 1 ? `Drop lowest ${lowest}` : "Drop lowest");
-    }
-    if (highest) {
-      descriptions.push(highest > 1 ? `Drop highest ${highest}` : "Drop highest");
-    }
-    return descriptions;
-  }
-};
-var keepText = {
-  category: "Filter",
-  notation: (options) => {
-    const { highest, lowest } = options;
-    const parts = [];
-    if (highest) {
-      parts.push(highest === 1 ? "K" : `K${highest}`);
-    }
-    if (lowest) {
-      parts.push(lowest === 1 ? "kl" : `kl${lowest}`);
-    }
-    return parts.length ? parts.join("") : undefined;
-  },
-  describe: (options) => {
-    const { highest, lowest } = options;
-    const descriptions = [];
-    if (highest) {
-      descriptions.push(highest > 1 ? `Keep highest ${highest}` : "Keep highest");
-    }
-    if (lowest) {
-      descriptions.push(lowest > 1 ? `Keep lowest ${lowest}` : "Keep lowest");
-    }
-    return descriptions;
-  }
-};
-
-// packages/roller/src/core/modifiers/substitute.ts
-var reroll = {
-  features: ["Reroll", "Reroll Once"],
-  types: ["reroll"],
-  option: () => "reroll",
-  pool: (m, pool, { draw, roller }) => {
-    const replacements = [];
-    const rerolled = { dice: 0 };
-    pool.forEach((face, i) => {
-      if (!anyMatch(m.conditions, face))
-        return;
-      if (m.limit !== undefined && rerolled.dice >= m.limit)
-        return;
-      rerolled.dice += 1;
-      const value = { face: roller.face(draw), attempts: 1 };
-      while (!m.once && anyMatch(m.conditions, value.face) && value.attempts < REROLL_LIMIT) {
-        value.face = roller.face(draw);
-        value.attempts += 1;
-      }
-      if (value.face !== face)
-        replacements.push({ from: Number(face), to: Number(value.face) });
-      pool[i] = value.face;
-    });
-    return { replacements };
-  },
-  options: ["reroll"],
-  fromOptions: (_key, value) => {
-    const options = value;
-    return [
-      {
-        type: "reroll",
-        conditions: conditionsOf(options),
-        once: options.once === true,
-        ...options.max === undefined ? {} : { limit: options.max }
-      }
-    ];
-  },
-  toOptions: (m, current) => {
-    const options = comparison(m.conditions, current);
-    if (m.once)
-      options.once = true;
-    if (m.limit !== undefined)
-      options.max = m.limit;
-    return options;
-  }
-};
-var unique = {
-  features: ["Unique"],
-  types: ["unique"],
-  option: () => "unique",
-  pool: (m, pool, { core, max, draw, roller }) => {
-    const faces = core.type === "faces" ? core.faces : undefined;
-    const exempt = faces?.some((f) => m.except.includes(Number(f))) ?? m.except.some((v) => v >= 1 && v <= max);
-    const distinct = faces === undefined ? max : new Set(faces).size;
-    if (!exempt && pool.length > distinct) {
-      throw new RollError(`${pool.length} dice cannot all differ on a die of ${distinct} faces (Section 6.5.3)`);
-    }
-    const replacements = [];
-    pool.forEach((face, i) => {
-      const taken = (value) => !m.except.includes(Number(value)) && pool.slice(0, i).includes(value);
-      if (!taken(face))
-        return;
-      const value = { face, attempts: 0 };
-      while (taken(value.face) && value.attempts < REROLL_LIMIT) {
-        value.face = roller.face(draw);
-        value.attempts += 1;
-      }
-      if (taken(value.face)) {
-        throw new RollError("Unique found no unique value within the reroll limit (Section 6.5.3)");
-      }
-      replacements.push({ from: Number(face), to: Number(value.face) });
-      pool[i] = value.face;
-    });
-    return { replacements };
-  },
-  options: ["unique"],
-  fromOptions: (_key, value) => value === false ? [] : [
-    {
-      type: "unique",
-      except: typeof value === "object" ? [...value.notUnique] : []
-    }
-  ],
-  toOptions: (m) => m.except.length === 0 ? true : { notUnique: [...m.except] }
-};
-var rerollText = {
-  category: "Substitute",
-  notation: (options) => {
-    const parts = formatComparisonNotation(options);
-    if (!parts.length)
-      return;
-    if (options.once && options.max === undefined) {
-      return `ro{${parts.join(",")}}`;
-    }
-    const maxSuffix = options.max ? `${options.max}` : "";
-    return `R{${parts.join(",")}}${maxSuffix}`;
-  },
-  describe: (options) => {
-    const { exact, greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual, max, once } = options;
-    const rerollList = [];
-    if (exact) {
-      exact.forEach((roll) => rerollList.push(`${roll}`));
-    }
-    const greaterLessList = [];
-    if (greaterThanOrEqual !== undefined) {
-      greaterLessList.push(`greater than or equal to ${greaterThanOrEqual}`);
-    }
-    if (greaterThan !== undefined) {
-      greaterLessList.push(`greater than ${greaterThan}`);
-    }
-    if (lessThanOrEqual !== undefined) {
-      greaterLessList.push(`less than or equal to ${lessThanOrEqual}`);
-    }
-    if (lessThan !== undefined) {
-      greaterLessList.push(`less than ${lessThan}`);
-    }
-    const exactList = formatHumanList(rerollList.map(Number));
-    const greaterLess = greaterLessList.join(" or ");
-    const conditions = [exactList, greaterLess].filter(Boolean).join(", ");
-    if (!conditions)
-      return [];
-    if (once && max === undefined) {
-      return [`Reroll once ${conditions}`];
-    }
-    const maxText = max !== undefined ? ` (up to ${max} dice)` : "";
-    return [`Reroll ${conditions}${maxText}`];
-  }
-};
-var uniqueText = {
-  category: "Substitute",
-  notation: (options) => {
-    if (options === true)
-      return "U";
-    if (typeof options === "object") {
-      return `U{${options.notUnique.join(",")}}`;
-    }
-    return;
-  },
-  describe: (options) => {
-    if (options === true)
-      return ["No Duplicate Rolls"];
-    if (typeof options === "object") {
-      return [`No Duplicates (except ${formatHumanList(options.notUnique)})`];
-    }
-    return [];
-  }
-};
-
-// packages/roller/src/core/modifiers/total.ts
-var count = {
-  features: ["Count", "Count Successes", "Count Failures"],
-  types: ["count"],
-  option: () => "count",
-  total: (m, pool) => {
-    const numbers = pool.map(Number);
-    const upper = m.conditions.filter((c) => c.op === ">" || c.op === ">=");
-    const lower = m.conditions.filter((c) => c.op === "<" || c.op === "<=");
-    if (upper.length > 0 && lower.length > 0) {
-      const failures = numbers.filter((v) => lower.some((c) => matches(c, v))).length;
-      const successes = numbers.filter((v) => !lower.some((c) => matches(c, v)) && m.conditions.some((c) => matches(c, v))).length;
-      return successes - failures;
-    }
-    return numbers.filter((v) => m.conditions.some((c) => matches(c, v))).length;
-  },
-  options: ["count"],
-  fromOptions: (_key, value) => [
-    { type: "count", conditions: conditionsOf(value) }
-  ],
-  toOptions: (m, current) => {
-    const deduct = m.conditions.some((c) => c.op === ">" || c.op === ">=") && m.conditions.some((c) => c.op === "<" || c.op === "<=");
-    const foundry = deduct && /^c[sf]/i.test(m.text);
-    const conditions = foundry ? m.conditions.map((c) => c.op === ">" ? { op: ">=", value: c.value + 1 } : c.op === "<" ? { op: "<=", value: c.value - 1 } : c) : m.conditions;
-    const options = comparison(conditions, current);
-    if (deduct)
-      options.deduct = true;
-    return options;
-  }
-};
-var failures = {
-  features: ["Subtract Failures", "Deduct Failures"],
-  types: ["subtractFailures", "deductFailures"],
-  option: (m) => m.type,
-  total: (m, pool) => pool.map(Number).reduce((sum, v) => sum + (anyMatch(m.conditions, v) ? m.type === "subtractFailures" ? -v : -1 : v), 0),
-  options: ["subtractFailures", "deductFailures"],
-  fromOptions: (key, value) => [
-    {
-      type: key === "deductFailures" ? "deductFailures" : "subtractFailures",
-      conditions: conditionsOf(value)
-    }
-  ],
-  toOptions: (m, current) => comparison(m.conditions, current)
-};
-var margin = {
-  features: ["Margin of Success", "Margin Below"],
-  types: ["margin", "marginBelow"],
-  option: (m) => m.type === "margin" ? "minus" : "marginBelow",
-  total: (m, _pool, total) => m.type === "margin" ? total - m.target : m.target - total,
-  options: ["marginBelow"],
-  fromOptions: (_key, value) => [{ type: "marginBelow", target: value }],
-  toOptions: (m, current) => (typeof current === "number" ? current : 0) + m.target
-};
-var sort = {
-  features: ["Sort"],
-  types: ["sort"],
-  option: () => "sort",
-  total: (m, pool, total) => {
-    pool.sort((a, b) => m.order === "ascending" ? Number(a) - Number(b) : Number(b) - Number(a));
-    return total;
-  },
-  options: ["sort"],
-  fromOptions: (_key, value) => [
-    { type: "sort", order: value === "desc" ? "descending" : "ascending" }
-  ],
-  toOptions: (m) => m.order === "ascending" ? "asc" : "desc"
-};
-var countText = {
-  category: "Reinterpret",
-  notation: (options) => {
-    const parts = [];
-    if (options.exact?.length) {
-      parts.push(...options.exact.map((n) => `=${n}`));
-    }
-    if (options.greaterThanOrEqual !== undefined) {
-      parts.push(`>=${options.greaterThanOrEqual}`);
-    }
-    if (options.greaterThan !== undefined) {
-      parts.push(`>${options.greaterThan}`);
-    }
-    if (options.lessThanOrEqual !== undefined) {
-      parts.push(`<=${options.lessThanOrEqual}`);
-    }
-    if (options.lessThan !== undefined) {
-      parts.push(`<${options.lessThan}`);
-    }
-    if (parts.length === 0)
-      return;
-    return `#{${parts.join(",")}}`;
-  },
-  describe: (options) => {
-    const descriptions = [];
-    if (options.exact?.length) {
-      descriptions.push(`Count dice equal to ${options.exact.join(", ")}`);
-    }
-    if (options.greaterThanOrEqual !== undefined) {
-      descriptions.push(`Count dice greater than or equal to ${options.greaterThanOrEqual}`);
-    }
-    if (options.greaterThan !== undefined) {
-      descriptions.push(`Count dice greater than ${options.greaterThan}`);
-    }
-    if (options.lessThanOrEqual !== undefined) {
-      if (options.deduct) {
-        descriptions.push(`deduct dice less than or equal to ${options.lessThanOrEqual}`);
-      } else {
-        descriptions.push(`Count dice less than or equal to ${options.lessThanOrEqual}`);
-      }
-    }
-    if (options.lessThan !== undefined) {
-      if (options.deduct) {
-        descriptions.push(`deduct dice less than ${options.lessThan}`);
-      } else {
-        descriptions.push(`Count dice less than ${options.lessThan}`);
-      }
-    }
-    if (descriptions.length === 0)
-      return [];
-    if (options.deduct && descriptions.length > 1) {
-      return [descriptions.join(", ")];
-    }
-    return descriptions;
-  }
-};
-var subtractFailuresText = {
-  category: "Reinterpret",
-  notation: (options) => `sf{${formatComparisonNotation(options).join(",")}}`,
-  describe: (options) => [
-    `Subtract dice showing ${formatComparisonDescription(options).join(" or ")} from the total`
-  ]
-};
-var deductFailuresText = {
-  category: "Reinterpret",
-  notation: (options) => `df{${formatComparisonNotation(options).join(",")}}`,
-  describe: (options) => [
-    `Count dice showing ${formatComparisonDescription(options).join(" or ")} as -1`
-  ]
-};
-var marginBelowText = {
-  category: "Scale",
-  notation: (options) => `ms{<${options}}`,
-  describe: (options) => [`Margin below ${options}: ${options} minus the total`]
-};
-var sortText = {
-  category: "Order",
-  notation: (options) => {
-    return options === "desc" ? "sd" : "sa";
-  },
-  describe: (options) => {
-    return [options === "desc" ? "Sort descending" : "Sort ascending"];
-  }
-};
-
-// packages/roller/src/core/modifiers/arithmetic.ts
-var integerDivideText = {
-  category: "Scale",
-  notation: (options) => {
-    return `//${options}`;
-  },
-  describe: (options) => {
-    return [`Integer divide by ${options}`];
-  }
-};
-var moduloText = {
-  category: "Scale",
-  notation: (options) => {
-    return `%${options}`;
-  },
-  describe: (options) => {
-    return [`Modulo ${options}`];
-  }
-};
-var multiplyText = {
-  category: "Scale",
-  notation: (options) => {
-    return `*${options}`;
-  },
-  describe: (options) => {
-    return [`Multiply dice by ${options}`];
-  }
-};
-var multiplyTotalText = {
-  category: "Scale",
-  notation: (options) => {
-    return `**${options}`;
-  },
-  describe: (options) => {
-    return [`Multiply total by ${options}`];
-  }
-};
-var plusText = {
-  category: "Scale",
-  notation: (options) => options < 0 ? `-${Math.abs(options)}` : `+${options}`,
-  describe: (options) => [`Add ${options}`]
-};
-var minusText = {
-  category: "Scale",
-  notation: (options) => `-${options}`,
-  describe: (options) => [`Subtract ${options}`]
-};
-
-// packages/roller/src/core/modifiers/index.ts
-var MODULES = [
-  cap,
-  replace,
-  reroll,
-  unique,
-  explode,
-  explodeOnce,
-  compound,
-  explodeSequence,
-  wild,
-  drop,
-  keep,
-  count,
-  failures,
-  margin,
-  sort
-];
-var BY_TYPE = new Map(MODULES.flatMap((module) => module.types.map((type) => [type, module])));
-function moduleOf(m) {
-  const module = BY_TYPE.get(m.type);
-  if (module === undefined)
-    throw new Error(`No module runs the "${m.type}" modifier`);
-  return module;
-}
-var BY_OPTION = new Map(MODULES.flatMap((module) => module.options.map((key) => [key, module])));
-function moduleOfOption(key) {
-  return BY_OPTION.get(key);
-}
-var TEXT = {
-  cap: capText,
-  replace: replaceText,
-  reroll: rerollText,
-  unique: uniqueText,
-  explode: explodeText,
-  explodeLimit: explodeLimitText,
-  explodeOnce: explodeOnceText,
-  compound: compoundText,
-  penetrate: penetrateText,
-  explodeSequence: explodeSequenceText,
-  wildDie: wildDieText,
-  drop: dropText,
-  keep: keepText,
-  count: countText,
-  subtractFailures: subtractFailuresText,
-  deductFailures: deductFailuresText,
-  marginBelow: marginBelowText,
-  sort: sortText,
-  plus: plusText,
-  minus: minusText,
-  multiply: multiplyText,
-  integerDivide: integerDivideText,
-  modulo: moduloText,
-  multiplyTotal: multiplyTotalText
-};
-
 // packages/roller/src/core/text.ts
 var AFTER_POOL = new Set(["Scale", "Reinterpret", "Order"]);
 function inOrder(modifiers) {
@@ -3621,329 +3724,6 @@ function formatNotation(options) {
   const signed = arithmetic === "subtract" ? grouped.additive ? `-(${grouped.text})` : `-${grouped.text}` : grouped.text;
   return `${signed}${annotation}`;
 }
-// packages/roller/src/core/evaluate.ts
-function initialPool(core, roller) {
-  const draw = drawOf(core);
-  if (core.type === "geometric") {
-    return Array.from({ length: core.quantity }).flatMap(() => {
-      const sequence = [];
-      for (;; ) {
-        const value = roller.number(draw);
-        sequence.push(value);
-        if (value !== core.sides || sequence.length >= EXPLOSION_LIMIT)
-          return sequence;
-      }
-    });
-  }
-  if (core.type === "numbered" && core.draw) {
-    const pool = [];
-    while (pool.length < core.quantity) {
-      for (const value of roller.pass(core.sides, core.quantity - pool.length))
-        pool.push(value);
-    }
-    return pool;
-  }
-  return Array.from({ length: core.quantity }, () => roller.face(draw));
-}
-function runPool(m, pool, core, roller) {
-  const before = [...pool];
-  const step = moduleOf(m).pool?.(m, pool, { core, draw: drawOf(core), max: maxOf(core), roller });
-  return { modifier: m, before, after: [...pool], ...step };
-}
-function runTotal(m, pool, total) {
-  const before = [...pool];
-  const next = exact(moduleOf(m).total?.(m, pool, total) ?? total, "A total");
-  return { modifier: m, before, after: [...pool], total: next };
-}
-function evaluateDice(node, roller) {
-  const pool = initialPool(node.core, roller);
-  const initial = [...pool];
-  const steps = [];
-  for (const m of node.modifiers) {
-    if (!isTotalPhase(m))
-      steps.push(runPool(m, pool, node.core, roller));
-  }
-  if (pool.some((face) => typeof face === "string"))
-    return { node, initial, steps, pool, total: null };
-  const state = {
-    total: exact(pool.reduce((sum, v) => sum + Number(v), 0), "A total")
-  };
-  for (const m of node.modifiers) {
-    if (!isTotalPhase(m))
-      continue;
-    const step = runTotal(m, pool, state.total);
-    steps.push(step);
-    state.total = step.total ?? state.total;
-  }
-  return { node, initial, steps, pool, total: state.total };
-}
-function evaluateGroup(node, roller, dice) {
-  const pool = node.members.map((member) => evaluateExpression(member, roller, dice));
-  const core = { type: "numbered", quantity: pool.length, sides: 0, draw: false };
-  const state = { total: 0, counted: false };
-  for (const m of node.modifiers) {
-    if (m.type === "count") {
-      state.total = runTotal(m, pool, 0).total ?? 0;
-      state.counted = true;
-    } else
-      runPool(m, pool, core, roller);
-  }
-  return state.counted ? state.total : exact(pool.reduce((s, v) => s + Number(v), 0), "A total");
-}
-function evaluateExpression(e, roller, dice) {
-  switch (e.type) {
-    case "dice": {
-      const outcome = evaluateDice(e, roller);
-      dice.push(outcome);
-      return outcome.total ?? 0;
-    }
-    case "number":
-      return e.value;
-    case "unary": {
-      const value = evaluateExpression(e.operand, roller, dice);
-      return e.op === "-" ? -value : value;
-    }
-    case "paren":
-      return evaluateExpression(e.inner, roller, dice);
-    case "multiplyTotal":
-      return exact(evaluateExpression(e.operand, roller, dice) * e.factor, "A total");
-    case "group":
-      return evaluateGroup(e, roller, dice);
-    case "binary": {
-      const left = evaluateExpression(e.left, roller, dice);
-      const right = evaluateExpression(e.right, roller, dice);
-      switch (e.op) {
-        case "+":
-          return exact(left + right, "A total");
-        case "-":
-          return exact(left - right, "A total");
-        case "*":
-          return exact(left * right, "A total");
-        default: {
-          if (right === 0)
-            throw new RollError(`A divisor of ${e.op} evaluated to 0 (Section 9.5)`);
-          const remainder = left % right;
-          return e.op === "%" ? remainder : (left - remainder) / right;
-        }
-      }
-    }
-  }
-}
-function evaluate(parsed, source) {
-  const roller = new Roller(source);
-  return Array.from({ length: parsed.repeat }, () => {
-    const dice = [];
-    const value = evaluateExpression(parsed.expression, roller, dice);
-    const strings = dice.some((d) => d.total === null);
-    return { total: strings ? null : value, dice };
-  });
-}
-
-// packages/roller/src/core/layout.ts
-function constant(e) {
-  switch (e.type) {
-    case "number":
-      return e.value;
-    case "unary": {
-      const value = constant(e.operand);
-      return value === undefined ? undefined : e.op === "-" ? -value : value;
-    }
-    case "binary": {
-      const left = constant(e.left);
-      const right = constant(e.right);
-      if (left === undefined || right === undefined)
-        return;
-      switch (e.op) {
-        case "+":
-          return left + right;
-        case "-":
-          return left - right;
-        case "*":
-          return left * right;
-        default: {
-          if (right === 0)
-            return;
-          const remainder = left % right;
-          return e.op === "%" ? remainder : (left - remainder) / right;
-        }
-      }
-    }
-    default:
-      return;
-  }
-}
-var SCALES = {
-  "*": "multiply",
-  "//": "integerDivide",
-  "%": "modulo"
-};
-function scaled(e) {
-  if (e.type === "dice")
-    return { node: e, scales: [] };
-  if (e.type !== "binary")
-    return;
-  const option = SCALES[e.op];
-  if (option === undefined)
-    return;
-  const right = constant(e.right);
-  const left = right === undefined ? undefined : scaled(e.left);
-  if (left !== undefined && right !== undefined) {
-    const last = left.scales.at(-1);
-    if ((option === "multiply" || option === "integerDivide") && last?.option === option) {
-      return {
-        node: left.node,
-        scales: [...left.scales.slice(0, -1), { option, value: last.value * right }]
-      };
-    }
-    if (left.scales.some((scale) => scale.option === option))
-      return;
-    return { node: left.node, scales: [...left.scales, { option, value: right }] };
-  }
-  const factor = e.op === "*" ? constant(e.left) : undefined;
-  const inner = factor === undefined ? undefined : scaled(e.right);
-  return factor === undefined || inner === undefined || inner.scales.length > 0 ? undefined : { node: inner.node, scales: [{ option: "multiply", value: factor }] };
-}
-function terms(e, negative) {
-  const value = constant(e);
-  if (value !== undefined)
-    return [{ kind: "number", value: negative ? -value : value }];
-  if (e.type === "binary" && (e.op === "+" || e.op === "-")) {
-    const left = terms(e.left, negative);
-    const right = terms(e.right, e.op === "-" ? !negative : negative);
-    return left === undefined || right === undefined ? undefined : [...left, ...right];
-  }
-  if (e.type === "unary")
-    return terms(e.operand, e.op === "-" ? !negative : negative);
-  const pool = scaled(e);
-  return pool === undefined ? undefined : [{ kind: "pool", subtract: negative, ...pool }];
-}
-function layout(e) {
-  if (e.type === "multiplyTotal") {
-    const inner = layout(e.operand);
-    const [only] = inner ?? [];
-    if (inner?.length !== 1 || only === undefined)
-      return;
-    if (only.arithmetic.some((step) => step.option === "multiplyTotal"))
-      return;
-    return [
-      {
-        ...only,
-        arithmetic: [...only.arithmetic, { option: "multiplyTotal", value: e.factor }]
-      }
-    ];
-  }
-  const list = terms(e, false);
-  if (list === undefined)
-    return;
-  const pools = list.flatMap((term) => term.kind === "pool" ? [term] : []);
-  const added = new Map;
-  const loose = { value: 0 };
-  list.forEach((term, i) => {
-    if (term.kind === "pool")
-      return;
-    const before = list.slice(0, i).reverse().find((t) => t.kind === "pool" && !t.subtract);
-    const after = list.slice(i + 1).find((t) => t.kind === "pool" && !t.subtract);
-    const host = before ?? after;
-    if (host?.kind === "pool")
-      added.set(host.node, (added.get(host.node) ?? 0) + term.value);
-    else
-      loose.value += term.value;
-  });
-  if (pools.length === 0 || loose.value !== 0)
-    return;
-  return pools.map((pool) => {
-    const sum = added.get(pool.node) ?? 0;
-    const offset = sum > 0 ? [{ option: "plus", value: sum }] : sum < 0 ? [{ option: "minus", value: -sum }] : [];
-    return { node: pool.node, subtract: pool.subtract, arithmetic: [...pool.scales, ...offset] };
-  });
-}
-function applyArithmetic(total, steps) {
-  return steps.reduce((value, step) => {
-    switch (step.option) {
-      case "plus":
-        return value + step.value;
-      case "minus":
-        return value - step.value;
-      case "multiply":
-      case "multiplyTotal":
-        return value * step.value;
-      case "integerDivide": {
-        const remainder = value % step.value;
-        return (value - remainder) / step.value;
-      }
-      default:
-        return value % step.value;
-    }
-  }, total);
-}
-function subtracted(e, negative = false) {
-  switch (e.type) {
-    case "dice":
-      return negative ? new Set([e]) : new Set;
-    case "unary":
-      return subtracted(e.operand, e.op === "-" ? !negative : negative);
-    case "paren":
-      return subtracted(e.inner, negative);
-    case "multiplyTotal":
-      return subtracted(e.operand, negative);
-    case "binary":
-      return e.op === "+" || e.op === "-" ? new Set([
-        ...subtracted(e.left, negative),
-        ...subtracted(e.right, e.op === "-" ? !negative : negative)
-      ]) : new Set;
-    default:
-      return new Set;
-  }
-}
-
-// packages/roller/src/core/log.ts
-function createModifierLog(modifier, options, initialRolls, newRolls, replacements, explosions) {
-  const baseLog = { modifier, options };
-  if (initialRolls === newRolls) {
-    return { ...baseLog, added: [], removed: [] };
-  }
-  if (initialRolls.length === 0) {
-    return { ...baseLog, added: [...newRolls], removed: [] };
-  }
-  if (newRolls.length === 0) {
-    return { ...baseLog, added: [], removed: [...initialRolls] };
-  }
-  const sortedInitial = [...initialRolls].sort((a, b) => a - b);
-  const sortedNew = [...newRolls].sort((a, b) => a - b);
-  const added = [];
-  const removed = [];
-  const cursor = { i: 0, j: 0 };
-  while (cursor.i < sortedInitial.length || cursor.j < sortedNew.length) {
-    const a = sortedInitial[cursor.i];
-    const b = sortedNew[cursor.j];
-    if (a === undefined && b !== undefined) {
-      added.push(b);
-      cursor.j++;
-    } else if (b === undefined && a !== undefined) {
-      removed.push(a);
-      cursor.i++;
-    } else if (a !== undefined && b !== undefined) {
-      if (a === b) {
-        cursor.i++;
-        cursor.j++;
-      } else if (a < b) {
-        removed.push(a);
-        cursor.i++;
-      } else {
-        added.push(b);
-        cursor.j++;
-      }
-    }
-  }
-  const log = { ...baseLog, added, removed };
-  if (replacements !== undefined && replacements.length > 0) {
-    log.replacements = replacements;
-  }
-  if (explosions !== undefined && explosions.length > 0) {
-    log.explosions = explosions;
-  }
-  return log;
-}
 
 // packages/roller/src/core/records.ts
 function modifiersOf(node, arithmetic) {
@@ -3982,11 +3762,15 @@ function special(node) {
 function keyFor(position, index) {
   return `Roll ${position}${index === 0 ? "" : `-${index + 1}`}`;
 }
-function paramsOf(node, arithmetic, subtract, argument, position, index) {
+function describe(node, arithmetic, subtract, key, index) {
   const modifiers = modifiersOf(node, arithmetic);
-  const key = keyFor(position, index);
   const label = node.annotation === undefined ? {} : { label: node.annotation };
-  const sign = subtract ? "subtract" : "add";
+  const base = {
+    quantity: node.core.quantity,
+    arithmetic: subtract ? "subtract" : "add",
+    modifiers,
+    key
+  };
   const die = special(node);
   const { core } = node;
   if (die === undefined && core.type === "numbered") {
@@ -3998,160 +3782,152 @@ function paramsOf(node, arithmetic, subtract, argument, position, index) {
       ...label
     };
     return {
-      sides: core.sides,
-      key,
-      modifiers,
-      quantity: core.quantity,
-      arithmetic: sign,
-      argument,
-      ...label,
+      die: formatNotation({ quantity: core.quantity, sides: core.sides }),
       notation: formatNotation(render),
-      description: optionsToDescription(render)
+      description: optionsToDescription(render),
+      parameters: { ...base, sides: core.sides }
     };
   }
   const q = core.quantity;
   const prefix = q > 1 ? String(q) : "";
   const suffix = modifiersToNotation(modifiers);
   const described = modifiersToDescription(modifiers);
-  const base = { quantity: q, arithmetic: sign, modifiers, key, argument, ...label };
   const faces = core.type === "faces" ? core.faces : [];
   const numeric = faces.every((face) => typeof face === "number");
+  const read = (die, first, parameters) => ({
+    die,
+    notation: `${die}${suffix}`,
+    description: [first, ...described],
+    parameters
+  });
   switch (die?.dieType) {
     case "fate": {
       const variant = die.fateVariant === 2 ? ".2" : "";
-      return {
+      return read(`${q}dF${variant}`, `Roll ${q}dF${variant}`, {
         ...base,
         sides: faces.length,
-        numericFaces: faces.map(Number),
-        notation: `${q}dF${variant}${suffix}`,
-        description: [`Roll ${q}dF${variant}`, ...described]
-      };
+        numericFaces: faces.map(Number)
+      });
     }
     case "zeroBias":
-      return {
+      return read(`${prefix}z${faces.length}`, `Roll ${q}z${faces.length}`, {
         ...base,
         sides: faces.length,
-        numericFaces: faces.map(Number),
-        notation: `${prefix}z${faces.length}${suffix}`,
-        description: [`Roll ${q}z${faces.length}`, ...described]
-      };
+        numericFaces: faces.map(Number)
+      });
     case "coin":
-      return {
+      return read(`${prefix}dc`, `Flip ${q} ${q === 1 ? "coin" : "coins"}`, {
         ...base,
         sides: 2,
-        numericFaces: faces.map(Number),
-        notation: `${prefix}dc${suffix}`,
-        description: [`Flip ${q} ${q === 1 ? "coin" : "coins"}`, ...described]
-      };
+        numericFaces: faces.map(Number)
+      });
     case "custom": {
       const list = faces.join(",");
-      return {
+      return read(`${prefix}d{${list}}`, `Roll ${q}d{${list}}`, {
         ...base,
         sides: faces.length,
-        ...numeric ? { numericFaces: faces.map(Number) } : { faces: faces.map((f) => f) },
-        notation: `${prefix}d{${list}}${suffix}`,
-        description: [`Roll ${q}d{${list}}`, ...described]
-      };
+        ...numeric ? { numericFaces: faces.map(Number) } : { faces: faces.map((f) => f) }
+      });
     }
     case "draw":
-      return {
+      return read(`${prefix}DD${die.sides}`, `Draw ${q} from d${die.sides}`, {
         ...base,
         sides: die.sides,
-        draw: true,
-        notation: `${prefix}DD${die.sides}${suffix}`,
-        description: [`Draw ${q} from d${die.sides}`, ...described]
-      };
+        draw: true
+      });
     default:
-      return {
+      return read(`${prefix}g${die?.sides ?? 0}`, geometricDescription(q, die?.sides ?? 0), {
         ...base,
         sides: die?.sides ?? 0,
-        geometric: true,
-        notation: `${prefix}g${die?.sides ?? 0}${suffix}`,
-        description: [geometricDescription(q, die?.sides ?? 0), ...described]
-      };
+        geometric: true
+      });
   }
 }
-var TOTAL_KEYS = new Set([
-  "count",
-  "subtractFailures",
-  "deductFailures",
-  "marginBelow",
-  "sort",
-  "plus",
-  "minus",
-  "multiply",
-  "integerDivide",
-  "modulo",
-  "multiplyTotal"
-]);
-function logsOf(outcome, modifiers, arithmetic, numbers) {
-  const logs = [];
-  for (const step of outcome.steps) {
-    const key = moduleOf(step.modifier).option(step.modifier);
-    const before = numbers(step.before);
-    const after = numbers(step.after);
-    const last = logs.at(-1);
-    const from = last?.key === key ? last.before : before;
-    const replacements = [
-      ...last?.key === key ? last.log.replacements ?? [] : [],
-      ...step.replacements ?? []
-    ];
-    const explosions = [
-      ...last?.key === key ? last.log.explosions ?? [] : [],
-      ...step.explosions ?? []
-    ];
-    const log = createModifierLog(key, modifiers[key], from, after, replacements, explosions);
-    if (last?.key === key)
-      logs[logs.length - 1] = { key, before: from, after, log };
-    else
-      logs.push({ key, before, after, log });
+function without(from, minus) {
+  const left = [...from];
+  for (const value of minus) {
+    const at = left.indexOf(value);
+    if (at !== -1)
+      left.splice(at, 1);
   }
-  for (const step of arithmetic) {
-    logs.push({
-      key: step.option,
-      before: [],
-      after: [],
-      log: { modifier: step.option, options: step.value, added: [], removed: [] }
-    });
-  }
-  const keys = Object.keys(modifiers);
-  const order = [...keys.filter((k) => !TOTAL_KEYS.has(k)), ...keys.filter((k) => TOTAL_KEYS.has(k))];
-  return order.map((key) => logs.find((entry) => entry.key === key)?.log ?? {
-    modifier: key,
-    options: modifiers[key],
-    added: [],
-    removed: []
-  });
+  return left;
 }
-function recordOf(params, outcome, arithmetic, customFaces) {
-  const { core } = outcome.node;
-  const stringFaces = core.type === "faces" && params.faces !== undefined;
-  const numbers = (faces) => stringFaces && core.type === "faces" ? faces.map((face) => core.faces.indexOf(face) + 1) : faces.map(Number);
+function wording(key, value) {
+  const text = TEXT[key];
+  return {
+    notation: text.notation(value) ?? "",
+    description: text.describe(value).join(", ")
+  };
+}
+function modifierStep(step, numbers, node) {
+  const module = moduleOf(step.modifier);
+  const modifier = module.option(step.modifier);
+  const options = module.toOptions(step.modifier, undefined, node.core);
+  const before = numbers(step.before);
+  const after = numbers(step.after);
+  const removed = without(before, after);
+  const added = without(after, before);
+  return {
+    kind: "rolls",
+    modifier,
+    notation: step.modifier.text,
+    description: wording(modifier, options).description,
+    unchanged: without(after, added),
+    removed,
+    added,
+    ...step.replacements !== undefined && step.replacements.length > 0 ? { replacements: step.replacements } : {},
+    ...step.explosions !== undefined && step.explosions.length > 0 ? { explosions: step.explosions } : {}
+  };
+}
+function recordOf(outcome, arithmetic, subtract, argument, position, index) {
+  const { node } = outcome;
+  const { core } = node;
+  const { die, notation, description, parameters } = describe(node, arithmetic, subtract, keyFor(position, index), index);
+  const words = core.type === "faces" && parameters.faces !== undefined;
+  const numbers = (faces) => words && core.type === "faces" ? faces.map((face) => core.faces.indexOf(face) + 1) : faces.map(Number);
   const initialRolls = numbers(outcome.initial);
   const rolls = numbers(outcome.pool);
   const diceTotal = outcome.total ?? rolls.reduce((sum, v) => sum + v, 0);
-  const total = exact(applyArithmetic(diceTotal, arithmetic), `The total of "${params.notation}"`);
-  const faces = customFaces ?? params.faces;
+  const total = exact(applyArithmetic(diceTotal, arithmetic), `The total of "${notation}"`);
+  const first = {
+    kind: "rolls",
+    notation: die,
+    description: description[0] ?? notation,
+    unchanged: initialRolls,
+    removed: [],
+    added: []
+  };
+  const steps = [
+    first,
+    ...outcome.steps.map((step) => modifierStep(step, numbers, node)),
+    ...arithmetic.map((step) => ({
+      kind: "arithmetic",
+      modifier: step.option,
+      ...wording(step.option, step.value),
+      value: step.value
+    }))
+  ];
+  const faces = parameters.faces;
   return {
-    ...faces !== undefined ? { customResults: initialRolls.map((p) => faces[p - 1]) } : {},
-    parameters: params,
-    argument: params.argument,
-    notation: params.notation,
-    description: params.description,
-    ...params.label !== undefined ? { label: params.label } : {},
+    argument,
+    notation,
+    description,
+    ...node.annotation !== undefined ? { label: node.annotation } : {},
+    parameters,
     initialRolls,
-    modifierLogs: logsOf(outcome, params.modifiers, arithmetic, numbers),
     rolls,
-    appliedTotal: params.arithmetic === "subtract" ? -total : total,
+    ...faces !== undefined ? { customResults: initialRolls.map((p) => faces[p - 1]) } : {},
+    steps,
+    appliedTotal: subtract ? -total : total,
     total
   };
 }
 
 // packages/roller/src/core/roll.ts
 function isRollConfig(arg) {
-  return arg !== null && typeof arg === "object" && "randomFn" in arg && !("sides" in arg) && !("quantity" in arg);
+  return arg !== null && typeof arg === "object" && "randomFn" in arg;
 }
-function sourceOf(randomFn) {
+function sourceOf(randomFn, draws) {
   const drawn = { count: 0 };
   return (die) => {
     drawn.count += 1;
@@ -4160,15 +3936,11 @@ function sourceOf(randomFn) {
     }
     const listed = die.alias === undefined ? undefined : (die.faces ?? []).map(Number);
     const fraction = randomFn(listed === undefined ? { sides: die.sides } : { sides: die.sides, faces: listed });
-    return Math.floor(fraction * die.sides) + 1;
+    const position = Math.floor(fraction * die.sides) + 1;
+    draws.push(listed === undefined ? position : listed[position - 1] ?? position);
+    return position;
   };
 }
-var TOTAL_KEYS2 = new Set([
-  "count",
-  "subtractFailures",
-  "deductFailures",
-  "marginBelow"
-]);
 function diceNodes(notation) {
   const found = [];
   const walk = (e) => {
@@ -4202,108 +3974,13 @@ function notationPlan(argument) {
   const notation = parse(argument);
   return { argument, notation, pools: layout(notation.expression), dice: diceNodes(notation) };
 }
-function optionsPlan(argument, position) {
-  const options = typeof argument === "number" ? { quantity: 1, sides: argument } : argument;
-  validateRollOptions(options);
-  const { sides, faces } = optionsToSidesFaces(options);
-  const quantity = options.quantity ?? 1;
-  const modifiers = options.modifiers ?? {};
-  const keys = Object.keys(modifiers);
-  const word = faces?.find((face) => typeof face !== "number");
-  if (word !== undefined && keys.length > 0) {
-    throw new ModifierError(keys[0] ?? "modifiers", "A die with string faces takes no modifiers (Section 4.2)", {
-      path: "modifiers"
-    });
-  }
-  if (word !== undefined && options.arithmetic === "subtract") {
-    throw new ValidationError("A die with string faces has no total to subtract", {
-      path: "arithmetic"
-    });
-  }
-  const written = [];
-  const arithmetic = [];
-  keys.forEach((key, i) => {
-    const value = modifiers[key];
-    if (value === undefined)
-      return;
-    const module = moduleOfOption(key);
-    if (module === undefined) {
-      const later = keys.slice(i + 1).find((k) => TOTAL_KEYS2.has(k));
-      if (later !== undefined) {
-        throw new ModifierError(key, `"${key}" comes before ${later}, which would replace it`, {
-          path: `modifiers.${key}`
-        });
-      }
-      if ((key === "integerDivide" || key === "modulo") && value === 0) {
-        throw new ModifierError(key, `${key} by 0 has no result (Section 9.5)`, {
-          path: `modifiers.${key}`,
-          value
-        });
-      }
-      arithmetic.push({ option: key, value });
-      return;
-    }
-    if (key === "keep" && Object.values(value).some((count) => count === 0)) {
-      throw new ModifierError(key, "Keep holds at least one die", { path: `modifiers.${key}` });
-    }
-    const text = modifiersToNotation({ [key]: value }) || key;
-    for (const kind of module.fromOptions(key, value)) {
-      checkCounts(key, kind);
-      written.push({ ...kind, span: { start: 0, end: 0 }, text });
-    }
-  });
-  const core = { type: "numbered", quantity, sides, draw: false };
-  const source = `${quantity}d${sides}`;
-  checkOptions(source, core, written, keys);
-  const node = {
-    type: "dice",
-    core,
-    modifiers: written,
-    span: { start: 0, end: source.length }
-  };
-  const notation = { source, expression: node, repeat: 1 };
-  const params = {
-    ...options,
-    sides,
-    ...faces !== undefined ? { faces } : {},
-    key: options.key ?? `Roll ${position}`,
-    modifiers,
-    quantity,
-    arithmetic: options.arithmetic ?? "add",
-    argument,
-    ...options.label !== undefined ? { label: options.label } : {},
-    notation: formatNotation(options),
-    description: optionsToDescription(options)
-  };
-  return {
-    argument,
-    notation,
-    pools: [{ node, subtract: options.arithmetic === "subtract", arithmetic }],
-    dice: [node],
-    options: { params, ...faces !== undefined ? { faces } : {} }
-  };
-}
-function checkCounts(key, kind) {
-  const counts = kind.type === "explodeLimit" ? [{ value: kind.limit, least: 1 }] : kind.type === "reroll" ? [{ value: kind.limit, least: 1 }] : kind.type === "compound" || kind.type === "penetrate" ? [{ value: kind.depth, least: 0 }] : kind.type === "drop" || kind.type === "keep" || kind.type === "keepMiddle" ? [{ value: kind.count, least: 0 }] : kind.type === "explodeSequence" && Array.isArray(kind.sizes) ? kind.sizes.map((value) => ({ value, least: 1 })) : [];
-  const bad = counts.find(({ value, least }) => value !== undefined && (!Number.isInteger(value) || value < least));
-  if (bad !== undefined) {
-    throw new ModifierError(key, `${key} takes a whole number of at least ${bad.least}, not ${String(bad.value)}`, { path: `modifiers.${key}`, value: bad.value });
-  }
-}
-function checkOptions(source, core, modifiers, keys) {
-  try {
-    checkDiceNode(source, core, modifiers);
-  } catch (error) {
-    if (!(error instanceof NotationParseError))
-      throw error;
-    const reason = error.message.replace(/^Invalid notation "[^"]*": /, "");
-    throw new ModifierError(keys.join(", ") || "options", reason, { value: source });
-  }
-}
-function planOf(argument, position) {
+function planOf(argument) {
   if (typeof argument === "string")
     return notationPlan(argument);
-  return optionsPlan(argument, position);
+  if (typeof argument !== "number" || !Number.isSafeInteger(argument) || argument < 1) {
+    throw new ValidationError(`roll() takes dice notation or a whole number of sides, not ${String(argument)}`, { value: argument });
+  }
+  return { ...notationPlan(`1d${argument}`), argument };
 }
 function outcomeOf(evaluation, node) {
   const outcome = evaluation.dice.find((d) => d.node === node);
@@ -4316,17 +3993,9 @@ function hasStringFaces(node) {
 }
 function rollPlan(plan, position, source) {
   return evaluate(plan.notation, source).map((evaluation) => {
-    if (plan.options !== undefined) {
-      const [pool] = plan.pools ?? [];
-      const node = plan.dice[0];
-      if (pool === undefined || node === undefined)
-        throw new RollError("An options object rolls no dice");
-      const record = recordOf(plan.options.params, outcomeOf(evaluation, node), pool.arithmetic, plan.options.faces);
-      return { rolls: [record], total: record.appliedTotal };
-    }
     const minus = plan.pools === undefined ? subtracted(plan.notation.expression) : new Set;
     const pools = plan.pools ?? plan.dice.map((node) => ({ node, subtract: minus.has(node), arithmetic: [] }));
-    const rolls = pools.map((pool, index) => recordOf(paramsOf(pool.node, pool.arithmetic, pool.subtract, plan.argument, position, index), outcomeOf(evaluation, pool.node), pool.arithmetic));
+    const rolls = pools.map((pool, index) => recordOf(outcomeOf(evaluation, pool.node), pool.arithmetic, pool.subtract, plan.argument, position, index));
     const total = evaluation.total ?? rolls.reduce((sum, r) => sum + r.appliedTotal, 0);
     return { rolls, total };
   });
@@ -4340,12 +4009,13 @@ function roll(...args) {
   const lastArg = args[args.length - 1];
   const config = lastArg !== undefined && isRollConfig(lastArg) ? lastArg : undefined;
   const rollArgs = config === undefined ? args : args.slice(0, -1);
-  const plans = rollArgs.map((arg, index) => planOf(arg, index + 1));
+  const plans = rollArgs.map((arg) => planOf(arg));
   validateTotalRolls(plans.flatMap((plan) => plan.dice.map((node) => node.core.quantity * plan.notation.repeat)));
-  if (plans.length > 1 && plans.some((plan) => plan.dice.some(hasStringFaces) || plan.options?.faces?.some((face) => typeof face !== "number") === true)) {
+  if (plans.length > 1 && plans.some((plan) => plan.dice.some(hasStringFaces))) {
     throw new ValidationError("Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.");
   }
-  const source = sourceOf(config?.randomFn ?? Math.random);
+  const draws = [];
+  const source = sourceOf(config?.randomFn ?? Math.random, draws);
   const perArgument = plans.map((plan, index) => rollPlan(plan, index + 1, source));
   const rolls = perArgument.flatMap((evaluations) => evaluations.flatMap((e) => e.rolls));
   const total = perArgument.flat().reduce((sum, e) => sum + e.total, 0);
@@ -4353,7 +4023,7 @@ function roll(...args) {
   const values = rolls.flatMap((r) => r.customResults ?? r.rolls);
   const [only] = perArgument;
   const evaluations = perArgument.length === 1 && only !== undefined && only.length > 1 ? only : undefined;
-  return { rolls, values, total, ...evaluations !== undefined ? { evaluations } : {} };
+  return { rolls, values, total, draws, ...evaluations !== undefined ? { evaluations } : {} };
 }
 export {
   roll

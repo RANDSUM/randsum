@@ -11,16 +11,14 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
     doc: {
       key: 'xDN',
       category: 'Core',
-      color: '#f2f2f3',
-      colorLight: '#0f0f11',
       title: 'Core Roll',
       description: 'Roll x dice with N sides each. The foundation of every notation string.',
       displayBase: 'xDN',
       forms: [{ notation: 'xDN', note: 'Roll x dice, N sides each' }],
       examples: [
-        { description: 'Roll one d20', notation: '1d20', options: { sides: 20 } },
-        { description: 'Roll four d6', notation: '4d6', options: { sides: 6, quantity: 4 } },
-        { description: 'Roll two d8', notation: '2d8', options: { sides: 8, quantity: 2 } }
+        { description: 'Roll one d20', notation: '1d20' },
+        { description: 'Roll four d6', notation: '4d6' },
+        { description: 'Roll two d8', notation: '2d8' }
       ]
     }
   },
@@ -29,13 +27,11 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
     doc: {
       key: 'd%',
       category: 'Special',
-      color: '#f2f2f3',
-      colorLight: '#0f0f11',
       title: 'Percentile Die',
       description: 'Shorthand for a 100-sided die. Equivalent to 1d100.',
       displayBase: 'd%',
       forms: [{ notation: 'd%', note: 'Roll 1-100' }],
-      examples: [{ description: 'Roll 1-100', notation: 'd%', options: { sides: 100 } }]
+      examples: [{ description: 'Roll 1-100', notation: 'd%' }]
     }
   },
   {
@@ -43,8 +39,6 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
     doc: {
       key: 'dF',
       category: 'Special',
-      color: '#f2f2f3',
-      colorLight: '#0f0f11',
       title: 'Fate / Fudge Die',
       description: 'Fate dice show -1, 0, or +1. dF.2 is the extended Fudge variant (-2 to +2).',
       displayBase: 'dF',
@@ -55,13 +49,11 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
       examples: [
         {
           description: 'Fate Core: four Fate dice (-4 to +4)',
-          notation: '4dF',
-          options: { sides: [-1, 0, 1], quantity: 4 }
+          notation: '4dF'
         },
         {
           description: 'Extended Fudge die (-2 to +2)',
-          notation: 'dF.2',
-          options: { sides: [-2, -1, 0, 1, 2] }
+          notation: 'dF.2'
         }
       ]
     }
@@ -71,8 +63,6 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
     doc: {
       key: 'dc',
       category: 'Special',
-      color: '#f2f2f3',
-      colorLight: '#0f0f11',
       title: 'Coin',
       description:
         'A coin: tails is 0 and heads is 1, so Ndc totals the heads. A call, c or cN, counts the coins showing N.',
@@ -81,9 +71,7 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
         { notation: 'Ndc', note: 'Flip N coins; the total is the heads' },
         { notation: 'Ndcc1', note: 'Count the heads (c0 counts tails)' }
       ],
-      examples: [
-        { description: 'Flip four coins', notation: '4dc', options: { sides: [0, 1], quantity: 4 } }
-      ]
+      examples: [{ description: 'Flip four coins', notation: '4dc' }]
     }
   },
   {
@@ -91,8 +79,6 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
     doc: {
       key: 'zN',
       category: 'Special',
-      color: '#f2f2f3',
-      colorLight: '#0f0f11',
       title: 'Zero-Bias Die',
       description: 'A zero-indexed die that rolls 0 through N-1 instead of 1 through N.',
       displayBase: 'zN',
@@ -100,8 +86,7 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
       examples: [
         {
           description: 'Roll 0-5 instead of 1-6',
-          notation: 'z6',
-          options: { sides: [0, 1, 2, 3, 4, 5] }
+          notation: 'z6'
         }
       ]
     }
@@ -111,8 +96,6 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
     doc: {
       key: 'gN',
       category: 'Special',
-      color: '#f2f2f3',
-      colorLight: '#0f0f11',
       title: 'Geometric Die',
       description:
         'Roll an N-sided die, and roll it again each time it shows N. Total is the sum of every roll. Takes total modifiers only (+, -, *, //, %).',
@@ -126,8 +109,6 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
     doc: {
       key: 'DDN',
       category: 'Special',
-      color: '#f2f2f3',
-      colorLight: '#0f0f11',
       title: 'Draw Die',
       description: 'Draw dice from a pool without replacement — each value can only appear once.',
       displayBase: 'DDN',
@@ -140,8 +121,6 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
     doc: {
       key: 'd{...}',
       category: 'Special',
-      color: '#f2f2f3',
-      colorLight: '#0f0f11',
       title: 'Custom Faces Die',
       description: 'A die with custom face values. Faces can be any values.',
       displayBase: 'd{...}',
@@ -150,8 +129,7 @@ export const RANDSUM_DICE_SCHEMAS: readonly DiceSchema[] = [
         { description: 'Weighted custom die', notation: 'd{1,2,2,3,3,4}' },
         {
           description: 'Coin flip (heads/tails)',
-          notation: 'd{H,T}',
-          options: { sides: ['H', 'T'] }
+          notation: 'd{H,T}'
         }
       ]
     }

@@ -4,7 +4,7 @@ import type { ComparisonOptions, ExplodeLimitOptions } from '../../notation/type
 import type { ExplosionChain } from '../../types/modifiers'
 import type { Condition } from '../ast'
 import { EXPLOSION_LIMIT, type Face, anyMatch, exact, extreme } from '../roller'
-import { type ModifierModule, comparison, conditionsOf } from './types'
+import { type ModifierModule, comparison } from './types'
 import type { OptionText } from './types'
 import { formatComparisonDescription, formatComparisonNotation } from './words'
 
@@ -42,25 +42,6 @@ export const explode: ModifierModule<'explode' | 'explodeLimit'> = {
     for (const e of explosions) pool.push(...e.rolls)
     return { explosions }
   },
-  options: ['explode', 'explodeLimit'],
-  fromOptions: (key, value) => {
-    if (value === false) return []
-    if (key === 'explodeLimit') {
-      const { limit, on: when } = value as ExplodeLimitOptions
-      return [
-        {
-          type: 'explodeLimit',
-          limit,
-          ...(typeof when === 'object' ? { conditions: conditionsOf(when) } : {})
-        }
-      ]
-    }
-    return [
-      typeof value === 'object'
-        ? { type: 'explode', conditions: conditionsOf(value as ComparisonOptions) }
-        : { type: 'explode' }
-    ]
-  },
   toOptions: m =>
     m.type === 'explodeLimit'
       ? ({
@@ -82,15 +63,6 @@ export const explodeOnce: ModifierModule<'explodeOnce'> = {
     for (const e of explosions) pool.push(...e.rolls)
     return { explosions }
   },
-  options: ['explodeOnce'],
-  fromOptions: (_key, value) =>
-    value === false
-      ? []
-      : [
-          typeof value === 'object'
-            ? { type: 'explodeOnce', conditions: conditionsOf(value as ComparisonOptions) }
-            : { type: 'explodeOnce' }
-        ],
   toOptions: m => on(m.conditions)
 }
 
@@ -118,17 +90,6 @@ export const compound: ModifierModule<'compound' | 'penetrate'> = {
     return { explosions }
   },
   // A depth written as 0 stays 0: until the safety limit, as no depth is.
-  options: ['compound', 'penetrate'],
-  fromOptions: (key, value) => {
-    const type = key === 'penetrate' ? 'penetrate' : 'compound'
-    if (value === false) return []
-    if (typeof value === 'number') return [{ type, depth: value }]
-    return [
-      typeof value === 'object'
-        ? { type, depth: 0, conditions: conditionsOf(value as ComparisonOptions) }
-        : { type, depth: 0 }
-    ]
-  },
   toOptions: m =>
     m.conditions !== undefined ? comparison(m.conditions) : /\d$/.test(m.text) ? m.depth : true
 }
@@ -165,11 +126,6 @@ export const explodeSequence: ModifierModule<'explodeSequence'> = {
     for (const e of explosions) pool.push(...e.rolls)
     return { explosions }
   },
-  options: ['explodeSequence'],
-  fromOptions: (_key, value) =>
-    (value as number[]).length === 0
-      ? []
-      : [{ type: 'explodeSequence', sizes: [...(value as number[])] }],
   toOptions: (m, _current, core) => [
     ...sequenceSizes(m.sizes, core.type === 'faces' ? 0 : core.sides)
   ]
@@ -200,8 +156,6 @@ export const wild: ModifierModule<'wild'> = {
     }
     return undefined
   },
-  options: ['wildDie'],
-  fromOptions: (_key, value) => (value === true ? [{ type: 'wild' }] : []),
   toOptions: () => true
 }
 

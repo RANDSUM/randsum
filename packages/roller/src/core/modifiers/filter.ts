@@ -1,7 +1,7 @@
 // Drop, Keep and Keep Middle (Sections 6.5.1, 6.5.4, 6.7.5): dice removed.
 import type { DropOptions, KeepOptions } from '../../notation/types'
 import { anyMatch, removeExtremes } from '../roller'
-import { type ModifierModule, comparison, conditionsOf } from './types'
+import { type ModifierModule, comparison } from './types'
 import type { OptionText } from './types'
 import { formatHumanList } from './words'
 
@@ -18,21 +18,6 @@ export const drop: ModifierModule<'drop' | 'dropWhere'> = {
     pool.length = 0
     pool.push(...kept)
     return undefined
-  },
-  options: ['drop'],
-  // A conditional Drop runs before L and H (Section 6.5.4).
-  fromOptions: (_key, value) => {
-    const options = value as DropOptions
-    const conditions = conditionsOf(options)
-    return [
-      ...(conditions.length > 0 ? [{ type: 'dropWhere' as const, conditions }] : []),
-      ...(options.lowest
-        ? [{ type: 'drop' as const, end: 'lowest' as const, count: options.lowest }]
-        : []),
-      ...(options.highest
-        ? [{ type: 'drop' as const, end: 'highest' as const, count: options.highest }]
-        : [])
-    ]
   },
   toOptions: (m, current) => {
     const options: DropOptions = { ...(current as DropOptions | undefined) }
@@ -56,18 +41,6 @@ export const keep: ModifierModule<'keep' | 'keepMiddle'> = {
     return undefined
   },
   // Keep Middle is the options object's drop of both ends.
-  options: ['keep'],
-  fromOptions: (_key, value) => {
-    const options = value as KeepOptions
-    return [
-      ...(options.highest === undefined
-        ? []
-        : [{ type: 'keep' as const, end: 'highest' as const, count: options.highest }]),
-      ...(options.lowest === undefined
-        ? []
-        : [{ type: 'keep' as const, end: 'lowest' as const, count: options.lowest }])
-    ]
-  },
   toOptions: (m, current) => {
     if (m.type === 'keepMiddle') {
       const drop: DropOptions = { ...(current as DropOptions | undefined) }

@@ -5,7 +5,7 @@ import { suggestNotationFix } from '../../../src/notation/suggestions'
 import { NotationParseError } from '../../../src/errors'
 import { trimWhitespace } from '../../../src/notation/text'
 import type { DiceNotation } from '../../../src/notation/types'
-import { notationToOptions } from '../../../src/notation/parse/notationToOptions'
+import { notationToOptions } from '../../../src/core/notation'
 
 // RDN 8 and 8.2: the characters a notation string may hold, and what is whitespace.
 describe('S08 — characters and whitespace', () => {

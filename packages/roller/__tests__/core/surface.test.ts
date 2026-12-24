@@ -1,16 +1,16 @@
 // Corner cases of roller's public functions that the conformance suite does not
-// reach: options objects, read-only notation helpers, tokens for display, replay
-// sources, limits and traces. Notation semantics are the conformance suite's.
+// reach: roll arguments, read-only notation helpers, tokens for display, replay
+// sources, limits and each record's steps. Notation semantics are the conformance suite's.
 import { describe, expect, test } from 'bun:test'
 import { roll } from '../../src/roll'
 import { notation, validateNotation } from '../../src/validate'
 import { tokenize } from '../../src/tokenize'
-import { optionsToDescription, optionsToNotation } from '../../src/core/describe'
 import { notationToOptions } from '../../src/core/notation'
-import { createQueueRandom, createReplayRandom, createSeededRandom } from '../../src/random'
+import { createReplayRandom, createSeededRandom } from '../../src/random'
+import { createQueueRandom } from '../../test-utils/src/queueRandom'
 import { cappedRandom, exceedsLimits } from '../../src/results'
-import { traceRoll } from '../../src/trace'
-import { ModifierError, NotationParseError, RollError, ValidationError } from '../../src/errors'
+import type { RollStep } from '../../src/types'
+import { NotationParseError, RollError, ValidationError } from '../../src/errors'
 import {
   validateFinite,
   validateInteger,
@@ -23,84 +23,45 @@ const seeded = (): { randomFn: ReturnType<typeof createSeededRandom> } => ({
   randomFn: createSeededRandom(1)
 })
 
-describe('options objects', () => {
-  test.each<[ModifierOptions, string, string[]]>([
-    [{ explode: false }, '4d6', []],
-    [{ explodeOnce: false }, '4d6', []],
-    [{ explodeOnce: { exact: [6] } }, '4d6!o{6}', ['Explode each die once on 6']],
-    [{ explodeSequence: [] }, '4d6', []],
-    [{ compound: false }, '4d6', []],
-    [{ compound: { greaterThan: 4 } }, '4d6!!{>4}', ['Compounding Dice on greater than 4']],
-    [{ penetrate: false }, '4d6', []],
-    [{ penetrate: { exact: [6] } }, '4d6!p{6}', ['Penetrating Dice on 6']],
-    [{ wildDie: false }, '4d6', []],
-    [{ unique: false }, '4d6', []],
-    [{ unique: { notUnique: [1] } }, '4d6U{1}', ['No Duplicates (except 1)']],
-    [{ reroll: { lessThanOrEqual: 2 } }, '4d6R{<=2}', ['Reroll less than or equal to 2']],
+describe('roll arguments', () => {
+  test.each<[string, ModifierOptions, string[]]>([
+    ['4d6!o{6}', { explodeOnce: { exact: [6] } }, ['Explode each die once on 6']],
+    ['4d6!!{>4}', { compound: { greaterThan: 4 } }, ['Compounding Dice on greater than 4']],
+    ['4d6!p{6}', { penetrate: { exact: [6] } }, ['Penetrating Dice on 6']],
+    ['4d6U{1}', { unique: { notUnique: [1] } }, ['No Duplicates (except 1)']],
+    ['4d6R{<=2}', { reroll: { lessThanOrEqual: 2 } }, ['Reroll less than or equal to 2']],
     [
-      { explode: { greaterThanOrEqual: 5 } },
       '4d6!{>=5}',
+      { explode: { greaterThanOrEqual: 5 } },
       ['Exploding Dice on greater than or equal to 5']
     ]
-  ])('%j reads as %s and rolls', (modifiers, written, described) => {
-    const options = { quantity: 4, sides: 6, modifiers }
-    expect(String(optionsToNotation(options))).toBe(written)
-    expect(optionsToDescription(options)).toEqual(['Roll 4 6-sided dice', ...described])
-    expect(String(roll(options, seeded()).rolls[0]?.parameters.notation)).toBe(written)
+  ])('%s shows its modifiers as an object and in words', (written, modifiers, described) => {
+    const [record] = roll(written as DiceNotation, seeded()).rolls
+    expect(record?.parameters.modifiers).toEqual(modifiers)
+    expect(String(record?.notation)).toBe(written)
+    expect(record?.description).toEqual(['Roll 4 6-sided dice', ...described])
   })
 
-  test('Keep highest and Keep lowest together is a modifier error', () => {
-    expect(() =>
-      roll({ quantity: 2, sides: 6, modifiers: { keep: { highest: 1, lowest: 1 } } })
-    ).toThrow(
-      new ModifierError('keep', 'Keep highest and Keep lowest cannot be combined (Section 6.9)')
-    )
+  test('a number is one die of that many sides', () => {
+    const [record] = roll(20, seeded()).rolls
+    expect(String(record?.notation)).toBe('1d20')
+    expect(record?.argument).toBe(20)
   })
 
-  test('string faces take no modifiers', () => {
-    expect(() =>
-      roll({ quantity: 2, sides: ['a', 'b'], modifiers: { drop: { lowest: 1 } } })
-    ).toThrow(/string faces takes no modifiers/)
+  test.each([0, -1, 2.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    '%p sides is a validation error',
+    sides => {
+      expect(() => roll(sides)).toThrow(ValidationError)
+    }
+  )
+
+  test('an object is not a roll argument', () => {
+    const options = { sides: 6, quantity: 4 } as unknown
+    expect(() => roll(options as number)).toThrow(/dice notation or a whole number of sides/)
   })
 
-  test('string faces have no total to subtract or combine', () => {
-    expect(() => roll({ quantity: 2, sides: ['a', 'b'], arithmetic: 'subtract' })).toThrow(
-      ValidationError
-    )
-    expect(() => roll({ quantity: 2, sides: ['a', 'b'] }, 20)).toThrow(/Cannot combine/)
-  })
-
-  test.each<ModifierOptions>([
-    { explodeLimit: { limit: -1 } },
-    { explodeLimit: { limit: 1.5 } },
-    { compound: -1 },
-    { penetrate: 0.5 },
-    { explodeSequence: [0] },
-    { drop: { lowest: -1 } },
-    { keep: { highest: 1.5 } },
-    { reroll: { exact: [1], max: 0 } }
-  ])('%j counts must be whole and in range', modifiers => {
-    expect(() => roll({ quantity: 3, sides: 6, modifiers })).toThrow(ModifierError)
-  })
-
-  test.each([
-    [{ quantity: 1, sides: 0 }, /sides must be greater than 0/],
-    [{ quantity: 1, sides: 2.5 }, /sides must be an integer/],
-    [{ quantity: 1, sides: 2_000_000 }, /sides 2000000 exceeds maximum/],
-    [{ quantity: 1, sides: [] }, /sides array must not be empty/],
-    [{ quantity: 0, sides: 6 }, /quantity must be greater than 0/],
-    [{ quantity: 1.5, sides: 6 }, /quantity must be an integer/],
-    [{ quantity: 20_000, sides: 6 }, /quantity 20000 exceeds maximum/]
-  ])('%j is a validation error', (options, message) => {
-    expect(() => roll(options)).toThrow(ValidationError)
-    expect(() => roll(options)).toThrow(message)
-  })
-
-  test('faces that notation cannot hold have no notation', () => {
-    expect(() => optionsToNotation({ quantity: 1, sides: ['a,b', 'c'] })).toThrow(
-      NotationParseError
-    )
-    expect(() => optionsToNotation({ quantity: 1, sides: [' a', 'b'] })).toThrow(NotationParseError)
+  test('string faces have no total to combine', () => {
+    expect(() => roll('2d{a,b}', 20)).toThrow(/Cannot combine/)
   })
 })
 
@@ -195,18 +156,13 @@ describe('tokenize', () => {
 })
 
 describe('random sources', () => {
-  test('createQueueRandom draws its arrays in order, then runs out', () => {
-    const random = createQueueRandom({
-      sides: 6,
-      rolls: [1],
-      rerollRolls: [2],
-      explodeRolls: [3],
-      compoundRolls: [4],
-      penetrateRolls: [5],
-      sequenceRolls: [6]
-    })
-    expect([1, 2, 3, 4, 5, 6].map(() => Math.floor(random() * 6) + 1)).toEqual([1, 2, 3, 4, 5, 6])
-    expect(() => random()).toThrow(/queue exhausted after 6/)
+  test('a roll records its draws, and replaying them repeats it', () => {
+    const notations = ['4d6L+2', '3d6!R{1}', '1d20+4dF', '2d{a,b,c}', 'g6', '3z6U', '10d10S{7}']
+    for (const n of notations) {
+      const first = roll(n as DiceNotation, { randomFn: createSeededRandom(7) })
+      const again = roll(n as DiceNotation, { randomFn: createReplayRandom(first.draws) })
+      expect(again).toEqual(first)
+    }
   })
 
   test('createReplayRandom refuses what it cannot replay', () => {
@@ -247,37 +203,50 @@ describe('limits', () => {
   })
 })
 
-describe('traceRoll on real rolls', () => {
-  const trace = (n: string, draws: number[], sides = 6): ReturnType<typeof traceRoll> => {
+describe('steps on real rolls', () => {
+  const steps = (n: string, draws: number[], sides = 6): RollStep[] => {
     const record = roll(n as DiceNotation, { randomFn: createQueueRandom({ sides, rolls: draws }) })
       .rolls[0]
     if (record === undefined) throw new Error('no record')
-    return traceRoll(record)
+    return record.steps
   }
 
-  test('Keep Middle shows both drops', () => {
-    const labels = trace('5d6KM', [1, 2, 3, 4, 5]).map(s => (s.kind === 'rolls' ? s.label : s.kind))
-    expect(labels).toContain('Drop Lowest 1')
-    expect(labels).toContain('Drop Highest 1')
+  test('the first step is the die as rolled, then one per modifier in order, then arithmetic', () => {
+    expect(steps('4d6LH+3', [1, 2, 3, 4])).toEqual([
+      {
+        kind: 'rolls',
+        notation: '4d6',
+        description: 'Roll 4 6-sided dice',
+        unchanged: [1, 2, 3, 4],
+        removed: [],
+        added: []
+      },
+      {
+        kind: 'rolls',
+        modifier: 'drop',
+        notation: 'L',
+        description: 'Drop lowest',
+        unchanged: [2, 3, 4],
+        removed: [1],
+        added: []
+      },
+      {
+        kind: 'rolls',
+        modifier: 'drop',
+        notation: 'H',
+        description: 'Drop highest',
+        unchanged: [2, 3],
+        removed: [4],
+        added: []
+      },
+      { kind: 'arithmetic', modifier: 'plus', notation: '+3', description: 'Add 3', value: 3 }
+    ])
   })
 
   test('a reroll records its replacements and an explosion its chain', () => {
-    const steps = trace('2d6R{<=2}!{=6}', [1, 4, 6, 3])
-    const reroll = steps.find(s => s.kind === 'rolls' && s.label.startsWith('Reroll'))
-    expect(reroll).toMatchObject({ label: 'Reroll At most 2', replacements: [{ from: 1, to: 6 }] })
-    const explode = steps.find(s => s.kind === 'rolls' && s.label.startsWith('Explode'))
-    expect(explode).toMatchObject({ label: 'Explode Exactly 6' })
+    const [, reroll, explode] = steps('2d6R{<=2}!{=6}', [1, 4, 6, 3])
+    expect(reroll).toMatchObject({ modifier: 'reroll', replacements: [{ from: 1, to: 6 }] })
+    expect(explode).toMatchObject({ modifier: 'explode', added: [3] })
     expect(explode?.kind === 'rolls' && explode.explosions?.length).toBe(1)
-  })
-
-  test('arithmetic and a comparison of each kind have labels', () => {
-    const steps = trace('4d6C{>5,<2}+3', [1, 2, 6, 4])
-    const labels = steps.flatMap(s =>
-      s.kind === 'rolls' || s.kind === 'arithmetic' ? [s.label] : []
-    )
-    expect(labels).toContain('Cap Greater than 5, Less than 2')
-    expect(labels).toContain('Add')
-    const atLeast = trace('2d6R{>=6}', [6, 1, 2])
-    expect(atLeast.some(s => s.kind === 'rolls' && s.label === 'Reroll At least 6')).toBe(true)
   })
 })

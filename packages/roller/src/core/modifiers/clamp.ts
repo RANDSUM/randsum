@@ -1,7 +1,7 @@
 // Cap and Replace (Sections 6.4.1, 6.4.2): each die swapped one for one.
 import type { ComparisonOptions, ReplaceOptions } from '../../notation/types'
 import { type Face, anyMatch } from '../roller'
-import { type ModifierModule, comparison, conditionsOf } from './types'
+import { type ModifierModule, comparison } from './types'
 import type { OptionText } from './types'
 import {
   formatComparisonDescription,
@@ -32,10 +32,6 @@ export const cap: ModifierModule<'cap'> = {
     return { replacements: swaps(before, pool) }
   },
   // A bare integer is a ceiling, which the options object holds as `exact`.
-  options: ['cap'],
-  fromOptions: (_key, value) => [
-    { type: 'cap', conditions: conditionsOf(value as ComparisonOptions) }
-  ],
   toOptions: (m, current) => {
     const braces = /\{(.*)\}/.exec(m.text)?.[1]
     const written: ComparisonOptions =
@@ -60,18 +56,6 @@ export const replace: ModifierModule<'replace'> = {
     }
     return { replacements }
   },
-  options: ['replace'],
-  fromOptions: (_key, value) => [
-    {
-      type: 'replace',
-      rules: (Array.isArray(value) ? value : [value]).flatMap((rule: ReplaceOptions) =>
-        (typeof rule.from === 'number'
-          ? [{ op: '=' as const, value: rule.from }]
-          : conditionsOf(rule.from)
-        ).map(from => ({ from, to: rule.to }))
-      )
-    }
-  ],
   toOptions: (m, current) => {
     const rules: ReplaceOptions[] = m.rules.map(rule => ({
       from: rule.from.op === '=' ? rule.from.value : comparison([rule.from]),

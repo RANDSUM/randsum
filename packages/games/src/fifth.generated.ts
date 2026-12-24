@@ -5,7 +5,7 @@ import { validateFinite, validateInteger, validateRange } from '@randsum/roller/
 import type { RollRecord } from '@randsum/roller'
 import type { GameRollOptions, GameRollResult } from './types'
 import { SchemaError } from './lib/errors'
-import { rollConfig } from './lib/rollOptions'
+import { rollConfig, signed } from './lib/rollOptions'
 import type { SchemaErrorCode } from './lib/errors'
 
 export type FifthRollResult = number
@@ -37,10 +37,7 @@ export function roll(
       'INVALID_INPUT_TYPE'
     )
   if (input?.rollingWith === 'Advantage') {
-    const r = executeRoll(
-      { sides: 20, quantity: 2, modifiers: { keep: { highest: 1 }, plus: input?.modifier ?? 0 } },
-      rollConfig(options)
-    )
+    const r = executeRoll(`2d20K1${signed(input?.modifier ?? 0)}`, rollConfig(options))
     const total = r.total
     const details = {
       criticals:
@@ -51,10 +48,7 @@ export function roll(
     return { total, result: total, rolls: r.rolls, details }
   }
   if (input?.rollingWith === 'Disadvantage') {
-    const r = executeRoll(
-      { sides: 20, quantity: 2, modifiers: { keep: { lowest: 1 }, plus: input?.modifier ?? 0 } },
-      rollConfig(options)
-    )
+    const r = executeRoll(`2d20KL1${signed(input?.modifier ?? 0)}`, rollConfig(options))
     const total = r.total
     const details = {
       criticals:
@@ -64,10 +58,7 @@ export function roll(
     }
     return { total, result: total, rolls: r.rolls, details }
   }
-  const r = executeRoll(
-    { sides: 20, quantity: 1, modifiers: { plus: input?.modifier ?? 0 } },
-    rollConfig(options)
-  )
+  const r = executeRoll(`1d20${signed(input?.modifier ?? 0)}`, rollConfig(options))
   const total = r.total
   const details = {
     criticals:

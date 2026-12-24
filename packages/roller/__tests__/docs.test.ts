@@ -9,10 +9,6 @@ function checkNotationDocShape(doc: NotationDoc, key: string): void {
   expect(doc.key.length).toBeGreaterThan(0)
   expect(typeof doc.category).toBe('string')
   expect(doc.category.length).toBeGreaterThan(0)
-  expect(typeof doc.color).toBe('string')
-  expect(doc.color.length).toBeGreaterThan(0)
-  expect(typeof doc.colorLight).toBe('string')
-  expect(doc.colorLight.length).toBeGreaterThan(0)
   expect(typeof doc.title).toBe('string')
   expect(typeof doc.description).toBe('string')
   expect(typeof doc.displayBase).toBe('string')
@@ -68,8 +64,6 @@ describe('NotationDoc', () => {
     const doc: NotationDoc = {
       key: 'L',
       category: 'Filter',
-      color: '#fb7185',
-      colorLight: '#e11d48',
       title: 'Drop Lowest',
       description: 'Remove the lowest die',
       displayBase: 'L',

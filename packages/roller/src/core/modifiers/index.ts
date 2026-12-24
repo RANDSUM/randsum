@@ -70,15 +70,6 @@ export function moduleOf<T extends ModifierType>(m: ModifierOf<T> | Modifier): M
   return module
 }
 
-const BY_OPTION: ReadonlyMap<string, ModifierModule> = new Map(
-  MODULES.flatMap(module => module.options.map(key => [key, module] as const))
-)
-
-/** The module that reads an options key, or undefined for arithmetic. */
-export function moduleOfOption(key: string): ModifierModule | undefined {
-  return BY_OPTION.get(key)
-}
-
 /**
  * How every options key reads as notation and as a description. A record keyed
  * by ModifierOptions, so a key without its wording is a type error.

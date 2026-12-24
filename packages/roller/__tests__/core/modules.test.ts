@@ -3,7 +3,10 @@
 // feature in a release of @randsum/notation-spec fails here until it has one.
 import { describe, expect, test } from 'bun:test'
 import { LEXICON } from '../../src/core/lexicon.generated'
-import { ARITHMETIC, MODULES, TEXT, moduleOfOption } from '../../src/core/modifiers'
+import { readFileSync } from 'node:fs'
+import { ARITHMETIC, MODULES, TEXT, moduleOf } from '../../src/core/modifiers'
+import { parse } from '../../src/core/parser'
+import type { DiceNode, Expression } from '../../src/core/ast'
 
 describe('modifier modules', () => {
   const implemented = new Set([
@@ -20,19 +23,49 @@ describe('modifier modules', () => {
     expect([...implemented].filter(name => !known.has(name))).toEqual([])
   })
 
-  test.each(Object.keys(TEXT))('the options key %s is read by one module or is arithmetic', key => {
-    const owners = MODULES.filter(m => m.options.includes(key as never))
-    const arithmetic = ARITHMETIC.some(a => a.option === key)
-    expect(owners.length + (arithmetic ? 1 : 0)).toBe(1)
-    expect(moduleOfOption(key) === undefined).toBe(arithmetic)
+  // Every modifier the conformance vectors write, as the parser reads it.
+  const vectors: { notation: string; valid?: boolean }[] = JSON.parse(
+    readFileSync(
+      Bun.resolveSync('@randsum/notation-spec/vectors/v0.11.0.json', import.meta.dir),
+      'utf8'
+    )
+  ).vectors
+  const dice = (e: Expression): DiceNode[] => {
+    switch (e.type) {
+      case 'dice':
+        return [e]
+      case 'unary':
+      case 'multiplyTotal':
+        return dice(e.operand)
+      case 'paren':
+        return dice(e.inner)
+      case 'binary':
+        return [...dice(e.left), ...dice(e.right)]
+      case 'group':
+        return e.members.flatMap(dice)
+      default:
+        return []
+    }
+  }
+  const written = vectors.flatMap(v => {
+    try {
+      return dice(parse(v.notation).expression).flatMap(node => node.modifiers)
+    } catch {
+      return []
+    }
   })
 
-  test("a module's category is its feature's verb in the lexicon", () => {
+  test('the vectors write a modifier of every module', () => {
+    const used = new Set(written.map(m => moduleOf(m)))
+    expect(MODULES.filter(m => !used.has(m)).map(m => m.features)).toEqual([])
+  })
+
+  test("a modifier's category is its feature's verb in the lexicon", () => {
     const verbs = new Map(LEXICON.features.map(f => [f.name, f.verb === 'None' ? 'Order' : f.verb]))
-    for (const module of MODULES) {
-      for (const key of module.options) {
-        expect(module.features.map(f => verbs.get(f))).toContain(TEXT[key].category)
-      }
+    for (const m of written) {
+      const module = moduleOf(m)
+      const key = module.option(m as never)
+      expect(module.features.map(f => verbs.get(f))).toContain(TEXT[key].category)
     }
   })
 })

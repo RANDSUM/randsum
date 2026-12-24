@@ -9,6 +9,30 @@ import {
   textOf
 } from '../lib/view.js'
 import type { RollView } from '../../src/types.js'
+import type { RollStep } from '@randsum/roller'
+
+/** A record's first step: the dice as rolled. */
+function rolled(notation: string, dice: readonly number[]): RollStep {
+  return { kind: 'rolls', notation, description: notation, unchanged: dice, removed: [], added: [] }
+}
+
+/** A drop step: the dice kept and the dice dropped. */
+function dropped(
+  kept: readonly number[],
+  removed: readonly number[],
+  notation = 'L',
+  description = 'Drop lowest'
+): RollStep {
+  return {
+    kind: 'rolls',
+    modifier: 'drop',
+    notation,
+    description,
+    unchanged: kept,
+    removed,
+    added: []
+  }
+}
 
 // Import real roller implementations — no discord.js mocking needed.
 const {
@@ -85,7 +109,7 @@ describe('rollCommand', () => {
     mockRoll.mockImplementationOnce(() => ({
       total: 15,
       result: ['8', '7'],
-      rolls: [{ initialRolls: [8, 7], rolls: [8, 7], parameters: {}, modifierLogs: [] }]
+      rolls: [{ initialRolls: [8, 7], rolls: [8, 7], parameters: {}, steps: [] }]
     }))
     const view = render('2d6')
     expect(mockRoll).toHaveBeenCalledTimes(1)
@@ -127,7 +151,7 @@ describe('rollCommand', () => {
           initialRolls: [5],
           rolls: [5],
           parameters: {},
-          modifierLogs: [],
+          steps: [rolled('1d6', [5])],
           appliedTotal: 5
         }
       ]
@@ -152,14 +176,14 @@ describe('rollCommand', () => {
           initialRolls: [4, 5, 1],
           rolls: [4, 5],
           parameters: {},
-          modifierLogs: [{ modifier: 'drop', options: { lowest: 1 }, added: [], removed: [1] }],
+          steps: [rolled('3d6', [4, 5, 1]), dropped([4, 5], [1])],
           appliedTotal: 9
         }
       ]
     }))
     const text = textOf(render('3d6L'))
     expect(text).toContain(
-      '3d6  4  5  1\nL    │  │  1\n────────────\n= 9  4  5\n```\n-# `L` Drop Lowest 1'
+      '3d6  4  5  1\nL    │  │  1\n────────────\n= 9  4  5\n```\n-# `L` Drop lowest'
     )
   })
 
@@ -175,7 +199,7 @@ describe('rollCommand', () => {
           initialRolls: dice,
           rolls: dice,
           parameters: {},
-          modifierLogs: [],
+          steps: [rolled('20d6', dice)],
           appliedTotal: 70
         }
       ]
@@ -197,7 +221,7 @@ describe('rollCommand', () => {
           initialRolls: [4, 5, 1],
           rolls: [4, 5],
           parameters: {},
-          modifierLogs: [{ modifier: 'drop', options: { lowest: 1 }, added: [], removed: [1] }],
+          steps: [rolled('3d6', [4, 5, 1]), dropped([4, 5], [1])],
           appliedTotal: 9
         }
       ]
@@ -218,7 +242,7 @@ describe('rollCommand', () => {
           initialRolls: [3, 4],
           rolls: [3, 4],
           parameters: {},
-          modifierLogs: [],
+          steps: [rolled('4d6', [3, 4])],
           appliedTotal: 7
         },
         {
@@ -228,7 +252,7 @@ describe('rollCommand', () => {
           initialRolls: [7],
           rolls: [7],
           parameters: {},
-          modifierLogs: [],
+          steps: [rolled('4d6', [7])],
           appliedTotal: 7
         }
       ]
@@ -254,7 +278,7 @@ describe('rollCommand', () => {
         initialRolls: [1, 1, 1],
         rolls: [1, 1, 1],
         parameters: {},
-        modifierLogs: [],
+        steps: [rolled('3d6', [1, 1, 1])],
         appliedTotal: 3
       }))
     }))
@@ -275,7 +299,7 @@ describe('rollCommand', () => {
         initialRolls: Array.from({ length: 300 }, () => 100),
         rolls: Array.from({ length: 300 }, () => 100),
         parameters: {},
-        modifierLogs: [],
+        steps: [],
         appliedTotal: 15000
       }))
     }))
@@ -300,7 +324,7 @@ describe('rollCommand', () => {
         initialRolls: [1000, 1000, 1000, 1000],
         rolls: [1000, 1000, 1000, 1000],
         parameters: {},
-        modifierLogs: [],
+        steps: [],
         appliedTotal: 4000
       }))
     }))
@@ -323,13 +347,17 @@ describe('rollCommand', () => {
           initialRolls: Array.from({ length: 1000 }, () => 1000),
           rolls: Array.from({ length: 500 }, () => 1000),
           parameters: {},
-          modifierLogs: [
-            {
-              modifier: 'drop',
-              options: { lowest: 500 },
-              added: [],
-              removed: Array.from({ length: 500 }, () => 1000)
-            }
+          steps: [
+            rolled(
+              '1000d1000',
+              Array.from({ length: 1000 }, () => 1000)
+            ),
+            dropped(
+              Array.from({ length: 500 }, () => 1000),
+              Array.from({ length: 500 }, () => 1000),
+              'L500',
+              'Drop lowest 500'
+            )
           ],
           appliedTotal: 500000
         }
@@ -356,7 +384,7 @@ describe('rollCommand', () => {
           initialRolls: [3],
           rolls: [3],
           parameters: {},
-          modifierLogs: [],
+          steps: [rolled('1d6', [3])],
           appliedTotal: 1503
         }
       ]
@@ -379,7 +407,7 @@ describe('rollCommand', () => {
           initialRolls: Array.from({ length: 1000 }, () => 1000),
           rolls: Array.from({ length: 1000 }, () => 1000),
           parameters: {},
-          modifierLogs: [],
+          steps: [],
           appliedTotal: 100000
         }
       ]
@@ -400,7 +428,7 @@ describe('rollCommand', () => {
           initialRolls: [4],
           rolls: [4],
           parameters: {},
-          modifierLogs: [],
+          steps: [rolled('1d6', [4])],
           appliedTotal: 4
         }
       ]
@@ -419,7 +447,7 @@ describe('rollCommand', () => {
           initialRolls: [4],
           rolls: [4],
           parameters: {},
-          modifierLogs: [],
+          steps: [rolled('2d6', [4])],
           appliedTotal: 4
         }
       ]
@@ -441,7 +469,7 @@ describe('rollCommand', () => {
           initialRolls: [3, 4],
           rolls: [3, 4],
           parameters: {},
-          modifierLogs: [],
+          steps: [rolled('2d6', [3, 4])],
           appliedTotal: 7
         }
       ]

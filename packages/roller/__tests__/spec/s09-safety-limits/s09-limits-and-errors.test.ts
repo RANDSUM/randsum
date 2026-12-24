@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { RandsumError, RollError } from '../../../src/errors'
-import { MAX_QUANTITY, MAX_TOTAL_ROLLS } from '../../../src/lib/utils/validation'
+import { MAX_TOTAL_ROLLS } from '../../../src/lib/utils/validation'
+import { LIMITS } from '../../../src/core/reject'
+
+const MAX_QUANTITY = LIMITS.quantity
 import { roll } from '../../../src/roll'
 import type { DiceNotation, RollConfig } from '../../../src'
 import { expectRejected, queue, rolled } from '../support'

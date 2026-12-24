@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import type React from 'react'
 import { Children, createElement, isValidElement, useState } from 'react'
 import type { RollResult } from '../src/check'
+import { docColours } from '../src/internal/ink'
 
 type Props = Readonly<Record<string, unknown>> & { readonly children?: React.ReactNode }
 
@@ -417,11 +418,11 @@ describe('native theme', () => {
       return drop instanceof HTMLElement ? drop.style.color : ''
     }
     const light = render(<Roller defaultNotation="4d6L" />)
-    expect(tokenColour(light.container)).toBe(doc.colorLight)
+    expect(tokenColour(light.container)).toBe(docColours(doc).light)
     light.unmount()
     scheme.current = 'dark'
     const dark = render(<Roller defaultNotation="4d6L" />)
-    expect(tokenColour(dark.container)).toBe(doc.color)
+    expect(tokenColour(dark.container)).toBe(docColours(doc).dark)
   })
 })
 
@@ -445,10 +446,10 @@ describe('native <RollSteps>', () => {
     const queue = [1, 4, 5]
     const result = roll('2d6R{1}+3', { randomFn: () => ((queue.shift() ?? 1) - 0.5) / 6 })
     const { container } = render(<RollSteps records={result.rolls} layout="stacks" />)
-    expect(container.querySelector('[aria-label="Add +3"]')?.textContent).toBe('+3')
+    expect(container.querySelector('[aria-label="Add 3"]')?.textContent).toBe('+3')
     // The legend shows the notation that made each step, read out in words
     expect(container.textContent).toContain('R{1}')
-    expect(container.querySelector('[aria-label="Reroll Exactly 1"]')?.textContent).toBe('R{1}')
+    expect(container.querySelector('[aria-label="Reroll 1"]')?.textContent).toBe('R{1}')
     expect(container.textContent).not.toContain('= 12')
   })
 })
@@ -457,11 +458,7 @@ describe('native <RollSteps>', () => {
   test('a labelled pool shows its label, not its notation', async () => {
     const { RollSteps } = await import('../src/native/roll-steps')
     const { roll } = await import('@randsum/roller')
-    const records = [
-      ...roll({ sides: 12, quantity: 1, label: 'Hope' }).rolls,
-      ...roll({ sides: 12, quantity: 1, label: 'Fear' }).rolls,
-      ...roll('1d6').rolls
-    ]
+    const records = [...roll('1d12[Hope]').rolls, ...roll('1d12[Fear]').rolls, ...roll('1d6').rolls]
     const { container } = render(<RollSteps records={records} />)
     expect(container.textContent).toContain('Hope')
     expect(container.textContent).toContain('Fear')

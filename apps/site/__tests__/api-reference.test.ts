@@ -32,7 +32,7 @@ describe('roller API reference', () => {
 
   test('reads the export list', () => {
     expect(names).toContain('roll')
-    expect(names).toContain('RollOptions')
+    expect(names).toContain('RollRecord')
     expect(names).toContain('NotationParseError')
   })
 

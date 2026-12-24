@@ -1,7 +1,7 @@
 // The total phase (Section 6.6): Count, the failure counts, the margins and Sort.
 import type { ComparisonOptions, CountOptions } from '../../notation/types'
 import { anyMatch, matches } from '../roller'
-import { type ModifierModule, comparison, conditionsOf } from './types'
+import { type ModifierModule, comparison } from './types'
 import type { OptionText } from './types'
 import { formatComparisonDescription, formatComparisonNotation } from './words'
 
@@ -23,10 +23,6 @@ export const count: ModifierModule<'count'> = {
     }
     return numbers.filter(v => m.conditions.some(c => matches(c, v))).length
   },
-  options: ['count'],
-  fromOptions: (_key, value) => [
-    { type: 'count', conditions: conditionsOf(value as CountOptions) }
-  ],
   toOptions: (m, current) => {
     // Foundry's `cs>7` is the options object's `>=8`, and `cf<2` its `<=1`.
     const deduct =
@@ -60,13 +56,6 @@ export const failures: ModifierModule<'subtractFailures' | 'deductFailures'> = {
           sum + (anyMatch(m.conditions, v) ? (m.type === 'subtractFailures' ? -v : -1) : v),
         0
       ),
-  options: ['subtractFailures', 'deductFailures'],
-  fromOptions: (key, value) => [
-    {
-      type: key === 'deductFailures' ? 'deductFailures' : 'subtractFailures',
-      conditions: conditionsOf(value as ComparisonOptions)
-    }
-  ],
   toOptions: (m, current) => comparison(m.conditions, current as ComparisonOptions | undefined)
 }
 
@@ -77,8 +66,6 @@ export const margin: ModifierModule<'margin' | 'marginBelow'> = {
   option: m => (m.type === 'margin' ? 'minus' : 'marginBelow'),
   total: (m, _pool, total) => (m.type === 'margin' ? total - m.target : m.target - total),
   // Margins written twice add up (Section 6.9).
-  options: ['marginBelow'],
-  fromOptions: (_key, value) => [{ type: 'marginBelow', target: value as number }],
   toOptions: (m, current) => (typeof current === 'number' ? current : 0) + m.target
 }
 
@@ -90,10 +77,6 @@ export const sort: ModifierModule<'sort'> = {
     pool.sort((a, b) => (m.order === 'ascending' ? Number(a) - Number(b) : Number(b) - Number(a)))
     return total
   },
-  options: ['sort'],
-  fromOptions: (_key, value) => [
-    { type: 'sort', order: value === 'desc' ? 'descending' : 'ascending' }
-  ],
   toOptions: m => (m.order === 'ascending' ? 'asc' : 'desc')
 }
 

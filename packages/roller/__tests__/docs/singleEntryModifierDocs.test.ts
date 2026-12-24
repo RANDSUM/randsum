@@ -49,8 +49,6 @@ describe('single-entry modifier docs (S3)', () => {
       expect(typeof doc.title).toBe('string')
       expect(typeof doc.description).toBe('string')
       expect(typeof doc.displayBase).toBe('string')
-      expect(typeof doc.color).toBe('string')
-      expect(typeof doc.colorLight).toBe('string')
       expect(Array.isArray(doc.forms)).toBe(true)
       expect(doc.forms.length).toBeGreaterThan(0)
       expect(Array.isArray(doc.examples)).toBe(true)

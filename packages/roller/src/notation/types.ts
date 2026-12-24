@@ -52,22 +52,6 @@ export interface CountOptions extends ComparisonOptions {
   deduct?: boolean
 }
 
-export type ModifierConfig =
-  | number
-  | number[]
-  | boolean
-  | 'asc'
-  | 'desc'
-  | ComparisonOptions
-  | CountOptions
-  | DropOptions
-  | KeepOptions
-  | ReplaceOptions
-  | ReplaceOptions[]
-  | RerollOptions
-  | ExplodeLimitOptions
-  | UniqueOptions
-
 export interface ModifierOptions {
   /** Cap roll values to a range */
   cap?: ComparisonOptions
@@ -170,7 +154,8 @@ export interface ParsedNotationOptions {
 export type DiceNotation = `${number | ''}${'d' | 'D'}${number}${ModifierSuffix}`
 
 /**
- * Configuration options for a dice roll.
+ * A die expression in object form, as roll records and `validateNotation` show
+ * it. Output only: `roll()` takes notation.
  *
  * @template T - Type for custom dice faces (defaults to string)
  */

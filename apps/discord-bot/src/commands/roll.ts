@@ -91,7 +91,7 @@ function measureView(view: RollView): number {
  *
  * Two things changed with the move off embeds. It renders **every** pool rather
  * than `rolls[0]`, so a repeat like `4d6Lx6` finally shows all its dice. And
- * the body is `traceRoll` output rather than two parallel plain lists, so a
+ * the body is the record's `steps` rather than two parallel plain lists, so a
  * dropped or rerolled die is marked in place instead of the reader diffing
  * "Initial Rolls" against "Modified Rolls" by eye.
  *

@@ -5,7 +5,7 @@ import { validateFinite, validateInteger, validateRange } from '@randsum/roller/
 import type { RollRecord } from '@randsum/roller'
 import type { GameRollOptions, GameRollResult } from './types'
 import { SchemaError } from './lib/errors'
-import { rollConfig } from './lib/rollOptions'
+import { rollConfig, signed } from './lib/rollOptions'
 import type { SchemaErrorCode } from './lib/errors'
 
 export type RootRpgRollResult = 'miss' | 'strong_hit' | 'weak_hit'
@@ -31,10 +31,7 @@ export function roll(
       'INVALID_INPUT_TYPE'
     )
   if (input.rollingWith === 'Advantage') {
-    const r = executeRoll(
-      { sides: 6, quantity: 3, modifiers: { keep: { highest: 2 }, plus: input.bonus } },
-      rollConfig(options)
-    )
+    const r = executeRoll(`3d6K2${signed(input.bonus)}`, rollConfig(options))
     const total = r.total
     if (total >= 10) return { total, result: 'strong_hit', rolls: r.rolls }
     if (total >= 7 && total <= 9) return { total, result: 'weak_hit', rolls: r.rolls }
@@ -42,20 +39,14 @@ export function roll(
     throw new SchemaError(`No table entry matches total ${total}`, 'NO_TABLE_MATCH')
   }
   if (input.rollingWith === 'Disadvantage') {
-    const r = executeRoll(
-      { sides: 6, quantity: 3, modifiers: { keep: { lowest: 2 }, plus: input.bonus } },
-      rollConfig(options)
-    )
+    const r = executeRoll(`3d6KL2${signed(input.bonus)}`, rollConfig(options))
     const total = r.total
     if (total >= 10) return { total, result: 'strong_hit', rolls: r.rolls }
     if (total >= 7 && total <= 9) return { total, result: 'weak_hit', rolls: r.rolls }
     if (total <= 6) return { total, result: 'miss', rolls: r.rolls }
     throw new SchemaError(`No table entry matches total ${total}`, 'NO_TABLE_MATCH')
   }
-  const r = executeRoll(
-    { sides: 6, quantity: 2, modifiers: { plus: input.bonus } },
-    rollConfig(options)
-  )
+  const r = executeRoll(`2d6${signed(input.bonus)}`, rollConfig(options))
   const total = r.total
   if (total >= 10) return { total, result: 'strong_hit', rolls: r.rolls }
   if (total >= 7 && total <= 9) return { total, result: 'weak_hit', rolls: r.rolls }

@@ -44,7 +44,7 @@ describe('notationCommand', () => {
   })
 
   test("each category uses the notation site's own colour, not one flat gold", () => {
-    // `NotationDoc.color` is a per-category identity the site already uses and
+    // Each category's colour is an identity the site already uses and
     // the embed renderer discarded, painting all twelve pages the same.
     const filter = buildNotationView('Filter')[0]?.toJSON().accent_color
     const scale = buildNotationView('Scale')[0]?.toJSON().accent_color

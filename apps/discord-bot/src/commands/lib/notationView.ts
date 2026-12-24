@@ -48,19 +48,26 @@ export function groupByCategory(
 }
 
 /**
- * `NotationDoc.color` is a CSS hex string; Discord wants an integer.
- * Falls back to the brand accent when a doc has no colour or an unusable one.
+ * Each category's accent, the colour the notation site and `@randsum/ui` draw
+ * its tokens in on a dark scheme. Categories without one take the brand accent.
  */
-function parseHex(color: string | undefined): number {
-  if (color === undefined) return BRAND
-  const parsed = Number.parseInt(color.replace('#', ''), 16)
-  return Number.isNaN(parsed) ? BRAND : parsed
+const CATEGORY_ACCENTS: Readonly<Record<string, number>> = {
+  Clamp: 0x47d6cf,
+  Map: 0x6fc8ff,
+  Substitute: 0x6fc8ff,
+  Generate: 0xe1b75c,
+  Accumulate: 0xe1b75c,
+  Filter: 0xff9d9e,
+  Reinterpret: 0xbdb0ff,
+  Scale: 0x8bd28d,
+  Dispatch: 0xa3a3aa,
+  Order: 0xa3a3aa
 }
 
 /**
  * One category page.
  *
- * `doc.color` is a per-category identity the notation site already uses and the
+ * Each category's colour is an identity the notation site already uses and the
  * bot discarded, painting every page the same gold. It is the accent now, so
  * Filter and Scale are visually distinct pages rather than the same page with
  * different words.
@@ -74,7 +81,7 @@ function buildCategoryContainer(
   categories: readonly string[]
 ): ContainerBuilder {
   const container = new ContainerBuilder()
-    .setAccentColor(parseHex(entries[0]?.color))
+    .setAccentColor(CATEGORY_ACCENTS[category] ?? BRAND)
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent(
         `## ${category}\n[notation.randsum.dev](https://notation.randsum.dev/)`

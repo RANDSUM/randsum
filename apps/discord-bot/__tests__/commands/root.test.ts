@@ -8,7 +8,7 @@ import type { RollView } from '../../src/types.js'
 const strongHit = (): { result: string; total: number; rolls: unknown[] } => ({
   result: 'strong_hit',
   total: 10,
-  rolls: [{ initialRolls: [5, 5], rolls: [5, 5], modifierLogs: [] }]
+  rolls: [{ initialRolls: [5, 5], rolls: [5, 5], steps: [] }]
 })
 
 const mockRoll = mock(strongHit)
@@ -39,14 +39,14 @@ describe('rootCommand', () => {
     mockRoll.mockImplementationOnce(() => ({
       result: 'weak_hit',
       total: 8,
-      rolls: [{ initialRolls: [4, 4], rolls: [4, 4], modifierLogs: [] }]
+      rolls: [{ initialRolls: [4, 4], rolls: [4, 4], steps: [] }]
     }))
     expect(accentsOf(render())[0]).toBe(ROOT.weakHit)
 
     mockRoll.mockImplementationOnce(() => ({
       result: 'miss',
       total: 4,
-      rolls: [{ initialRolls: [2, 2], rolls: [2, 2], modifierLogs: [] }]
+      rolls: [{ initialRolls: [2, 2], rolls: [2, 2], steps: [] }]
     }))
     const miss = render()
     expect(textOf(miss)).toContain('## ✕ 6-  ·  Miss')

@@ -73,7 +73,7 @@ function mathCell(draw: Draw, row: TimelineRow, key: string): React.ReactNode {
     View,
     {
       key,
-      accessibilityLabel: `${row.label} ${row.math}`,
+      accessibilityLabel: row.label,
       style: [draw.styles.die, draw.styles.math, { borderColor: colour }]
     },
     h(
@@ -92,7 +92,7 @@ function mathCell(draw: Draw, row: TimelineRow, key: string): React.ReactNode {
 
 /**
  * A row's label: the notation that made it (`R{1}`), read out as what it did
- * in words (`Reroll Exactly 1`).
+ * in words (`Reroll 1`).
  */
 function stepLabel(
   draw: Draw,

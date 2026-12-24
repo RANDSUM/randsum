@@ -21,7 +21,7 @@ describe('S09.4 — total die rolls', () => {
 
   test('the bound counts every argument of one roll() call', () => {
     expect(() => roll('10000d6x60', '10000d6x60')).toThrow(ValidationError)
-    expect(() => roll({ quantity: 10000, sides: 6 }, '10000d6x100')).toThrow(ValidationError)
+    expect(() => roll('10000d6', '10000d6x100')).toThrow(ValidationError)
   })
 
   test('the message names the dice asked for and the bound', () => {

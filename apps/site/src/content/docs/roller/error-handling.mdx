@@ -14,11 +14,10 @@ import NotationRoller from '../../../components/rollers/NotationRoller.astro'
 `roll()` throws when given invalid input:
 
 - **Invalid notation**: `NotationParseError` for any string the notation spec rejects, whatever the reason: a string that is not notation (`'4dX'`, `'not dice'`), a modifier that cannot apply (`'1d6L'` drops the only die), a limit (a repeat count over 1000, `'1d6x5000'`, or more than 1,000,000 dice in all, `'10000d6x101'`), or text the notation can't hold (a control character in a label, `'4d6[a\nb]'`, or whitespace other than space, tab, CR and LF, `'4d6L\u00A0'`). Its message names the spec section, and `context.position` points at the problem.
-- **Invalid options**: `ValidationError` for bad option values (`sides: 0`, `quantity: -1`), and for dice past the limit across several arguments
-- **Modifier errors**: `ModifierError` for an options object's modifier that cannot apply (`modifiers: { drop: { lowest: 1 } }` on one die)
+- **Invalid arguments**: `ValidationError` for an argument that is neither notation nor a whole number of sides (`roll(0)`, `roll(1.5)`), and for dice past the limit across several arguments
 - **Roll errors**: `RollError` for what only rolling shows: explosions and rerolls past the dice limit, a `randomFn` that answers outside `[0, 1)`, or a Unique pool that runs out of values
 
-All four extend `RandsumError`.
+All of them extend `RandsumError`. `ModifierError` is exported for code that checks modifiers itself; `roll()` reports a modifier that cannot apply as `NotationParseError`.
 
 Valid-but-unusual inputs (like `roll(1)` for a single-sided die) are not errors.
 
@@ -29,10 +28,10 @@ Every error `@randsum/roller` throws extends `RandsumError`, which carries a `co
 | Class | Extends | Code | When |
 |---|---|---|---|
 | `RandsumError` | `Error` | varies | Base class for roller errors |
-| `ValidationError` | `RandsumError` | `VALIDATION_ERROR` | Options object has invalid values |
-| `ModifierError` | `RandsumError` | `MODIFIER_ERROR` | An options object's modifier cannot apply |
+| `ValidationError` | `RandsumError` | `VALIDATION_ERROR` | An argument that is not notation or a whole number of sides |
+| `ModifierError` | `RandsumError` | `MODIFIER_ERROR` | A modifier cannot apply to its dice |
 | `RollError` | `RandsumError` | `ROLL_ERROR` | Rolling fails: past the dice limit, a bad `randomFn`, Unique running out |
-| `NotationParseError` | `RandsumError` | `INVALID_NOTATION` | Notation the spec rejects, from `roll()`, `notation()` or `notationToOptions()`. Has a `suggestion` when `notation()` can infer a fix. |
+| `NotationParseError` | `RandsumError` | `INVALID_NOTATION` | Notation the spec rejects, from `roll()` or `notation()`. Has a `suggestion` when `notation()` can infer a fix. |
 
 <CodeExample>
 
@@ -74,11 +73,10 @@ Reading the context:
 import { roll, ValidationError, NotationParseError } from '@randsum/roller'
 
 try {
-  roll({ sides: 6, quantity: -1 })
+  roll(0)
 } catch (e) {
   if (e instanceof ValidationError) {
-    console.error(e.context?.path)   // 'quantity'
-    console.error(e.context?.value)  // -1
+    console.error(e.message) // Validation error: roll() takes dice notation or a whole number of sides, not 0
   }
 }
 
@@ -218,26 +216,6 @@ const mods: ModifierOptions = {
 
 </CodeExample>
 
-### Import types directly
-
-Always import types from `@randsum/roller` rather than constructing them inline without annotations. This lets TypeScript catch shape mismatches at the point of definition.
-
-<CodeExample>
-
-```ts
-import type { RollOptions, ModifierOptions } from '@randsum/roller'
-
-const options: RollOptions = {
-  sides: 6,
-  quantity: 4,
-  modifiers: {
-    drop: { lowest: 1 }
-  }
-}
-```
-
-</CodeExample>
-
 ## Modifier execution order
 
 If notation parses but gives unexpected results, modifier execution order is usually the cause. Modifiers run in the order written, every dice modifier before any total modifier. For example, `4d6C{<2}L` caps before it drops, and `4d6L!` drops before it explodes.
@@ -261,7 +239,7 @@ See the [Modifiers](/roller/modifiers/) reference for which modifiers run with t
 
 - **Notation in your code**: no error handling needed; `roll('2d6')` never throws
 - **User-provided notation**: validate with `validateNotation()` or `isDiceNotation()` before calling `roll()`
-- **Dynamic options objects**: validate inputs before constructing options, or wrap in try/catch
+- **Notation built from values**: validate the string with `validateNotation()`, or wrap in try/catch
 - **Game packages**: their `roll()` functions also throw on invalid input, so validate at the boundary
 
 ## Still stuck?

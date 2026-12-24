@@ -6,32 +6,31 @@ Roller is written spec first. The RANDSUM Dice Notation (RDN) spec, its lexicon 
 
 ## What belongs here
 
-Everything dice-notation and dice-rolling: notation parsing, validation, formatting and tokenization; modifier behaviors, descriptions and notation; RNG; roll execution; static notation docs; roll-result traces.
+Everything dice-notation and dice-rolling: notation parsing, validation, formatting and tokenization; modifier behaviors, descriptions and notation; RNG; roll execution; static notation docs; roll records and their steps.
 
 Game-specific interpretation (outcome tables, pool conditions, critical thresholds) belongs in `packages/games/`. Evaluate any new notation primitive against ADR-006 (Notation Scope Boundary) first, then add it to the spec before the roller (`.claude/skills/add-modifier/SKILL.md`).
 
 ## Public API
 
-- `roll(...args)` accepts a number (`roll(20)`), a notation string (`roll("4d6L")`), an options object, or several combined into one total (`roll("1d6+3", "3d6")`). An optional `RollConfig` (`{ randomFn }`) goes **last**; placed earlier it is treated as a roll argument and fails validation. Returns `{ total, values, rolls }`; each record's `modifierLogs` say what every modifier did, and its `description` says it in words. Throws on invalid input.
-- Errors (`./errors`): `RandsumError` and its subclasses. Invalid notation always throws `NotationParseError` (with the spec section in its message, a `context.position` and an optional `suggestion`); an options object's modifier throws `ModifierError` and its parameters `ValidationError`; a failure only rolling shows (a source answering outside [0, 1), too many draws, Unique running out) throws `RollError`. There is **no `SchemaError`** here; it lives in `@randsum/games`.
-- Subpaths are declared in `package.json` `exports`: `.`, `./roll`, `./errors`, `./validate`, `./tokenize`, `./docs`, `./trace`, `./random`, `./results`.
+- `roll(...args)` accepts a number of sides (`roll(20)`) or a notation string (`roll("4d6L")`), several combined into one total (`roll("1d6+3", "3d6")`); there is no options-object input. An optional `RollConfig` (`{ randomFn }`) goes **last**. Returns `{ total, values, rolls, draws }`: each record holds its `notation`, `description`, `parameters` (a plain object) and `steps` (the dice as rolled, each modifier as it ran, then the arithmetic), each field once; `createReplayRandom(result.draws)` repeats the roll. Throws on invalid input.
+- Errors (`./errors`): `RandsumError` and its subclasses. Invalid notation always throws `NotationParseError` (with the spec section in its message, a `context.position` and an optional `suggestion`); an argument that is neither notation nor a whole number of sides throws `ValidationError`; a failure only rolling shows (a source answering outside [0, 1), too many draws, Unique running out) throws `RollError`. There is **no `SchemaError`** here; it lives in `@randsum/games`.
+- Subpaths are declared in `package.json` `exports`: `.`, `./roll`, `./errors`, `./validate`, `./tokenize`, `./docs`, `./random`, `./results`.
 - `./docs` is pure static `NotationDoc` data and pulls in no roll-engine or parse code. Keys are case-sensitive canonical shorthand (`'L'`, not `'l'`), even though the parser is case-insensitive; `tokenize` gives each token its docs key.
-- `./trace` (`traceRoll`, `formatAsMath`) uses no Node-specific APIs and works in browsers.
 - All type exports use `export type`. Shared types live in `src/types/` and `src/notation/types.ts`.
 
 ## The engine (`src/core/`)
 
 - `lexer.ts` reads every token, operand and overlap rule from `lexicon.generated.ts`, generated from the installed `@randsum/notation-spec` by `bun scripts/gen-lexicon.ts`; `bun run lexicon:check`, part of `check`, fails when they differ. Never edit it by hand. The lexer holds only the state machine (what may follow what, where whitespace may fall).
 - `parser.ts` builds one expression tree (`ast.ts`) with spans, rewriting alternative spellings to RDN modifiers; `check.ts` holds every rule the grammar cannot carry, each message citing its section.
-- `evaluate.ts` runs the tree against a `DiceSource`, which answers which face a die shows (a position from 1 to its sides), through `roller.ts`. `roll.ts` is `roll()`: it maps a `RandomFn` onto a source, plans notation or an options object into the same tree, and builds the records (`records.ts`, with `layout.ts` placing arithmetic in them).
-- `notation.ts` (`validateNotation`, `notationToOptions`, `isDiceNotation`), `describe.ts` (an options object as notation and words) and `tokenize.ts` read notation through the same parser, so every public function agrees with `roll()`.
+- `evaluate.ts` runs the tree against a `DiceSource`, which answers which face a die shows (a position from 1 to its sides), through `roller.ts`. `roll.ts` is `roll()`: it maps a `RandomFn` onto a source (recording each face drawn as `draws`), plans each argument into a tree, and builds the records and their steps from the evaluation (`records.ts`, with `layout.ts` placing arithmetic in them).
+- `notation.ts` (`validateNotation`, `isDiceNotation`), `describe.ts` (a record's object form as notation and words) and `tokenize.ts` read notation through the same parser, so every public function agrees with `roll()`.
 - `conformance/` (beside `src/`) answers the conformance runner's requests with the evaluator and a face source (`respond.ts`, wrapped by `adapter.ts`); `__tests__/core/conformance.test.ts` requires every vector at Level 4 and every claim test through it. `bun run conformance` runs the same suite through `roll()` and `createReplayRandom` instead (`__tests__/spec/adapter/`).
 
 ## Modifier modules
 
-Each modifier is one module in `src/core/modifiers/`, grouped by family (`clamp.ts`, `substitute.ts`, `explode.ts`, `filter.ts`, `total.ts`; arithmetic in `arithmetic.ts`). A `ModifierModule` (`modifiers/types.ts`) names the lexicon features it implements and holds the behavior (`pool` or `total`, returning the trace detail of its step) and its options-object form both ways; its `<key>Text` beside it holds its category, notation and description. `MODULES` and `TEXT` in `modifiers/index.ts` register them; `TEXT` covers every `ModifierOptions` key, so a missing one is a type error, and `__tests__/core/modules.test.ts` fails while a lexicon feature has no module.
+Each modifier is one module in `src/core/modifiers/`, grouped by family (`clamp.ts`, `substitute.ts`, `explode.ts`, `filter.ts`, `total.ts`; arithmetic in `arithmetic.ts`). A `ModifierModule` (`modifiers/types.ts`) names the lexicon features it implements and holds the behavior (`pool` or `total`, returning the detail of its step) and its object form for records (`toOptions`); its `<key>Text` beside it holds its category, notation and description. `MODULES` and `TEXT` in `modifiers/index.ts` register them; `TEXT` covers every `ModifierOptions` key, so a missing one is a type error, and `__tests__/core/modules.test.ts` fails while a lexicon feature has no module.
 
-Modifiers run in the order written (an options object's key order), pool modifiers before total ones (RDN Section 6.3). Adding one starts in the spec repository: follow `.claude/skills/add-modifier/SKILL.md` (in Claude Code, `/add-modifier`).
+Modifiers run in the order written, pool modifiers before total ones (RDN Section 6.3). Adding one starts in the spec repository: follow `.claude/skills/add-modifier/SKILL.md` (in Claude Code, `/add-modifier`).
 
 ## Bundle size limits
 

@@ -11,8 +11,7 @@
  * Commands say what to show; this decides how, so colours, shapes and limits
  * are decided once.
  */
-import { traceRoll, formatAsMath } from '@randsum/roller/trace'
-import type { TraceableRollRecord } from '@randsum/roller/trace'
+import type { RollRecord } from '@randsum/roller'
 import {
   ButtonBuilder,
   ContainerBuilder,
@@ -108,35 +107,44 @@ export function renderFacts(facts: readonly ViewFact[]): string {
   return facts.map(fact => `**${fact.label}** ${fact.value}`).join('  ·  ')
 }
 
+/** The kept dice and the arithmetic as a sum: `4 + 3 - 2 + 5`. */
+export function formatAsMath(rolls: readonly number[], delta = 0): string {
+  const terms = rolls.map((n, i) => {
+    if (i === 0) return String(n)
+    return n < 0 ? `- ${Math.abs(n)}` : `+ ${n}`
+  })
+  if (delta > 0) terms.push(`+ ${delta}`)
+  if (delta < 0) terms.push(`- ${Math.abs(delta)}`)
+  return terms.join(' ')
+}
+
+/** The parts of a roll record the trace reads. */
+export type TraceableRollRecord = Pick<RollRecord, 'steps' | 'rolls' | 'total'>
+
 /**
  * Renders one roll record as trace lines: what was rolled, what each modifier
  * removed and added, and the final arithmetic.
  *
- * The step model is `@randsum/roller/trace`, the one `<randsum-roll-steps>`
+ * The step model is the record's own `steps`, the one `<randsum-roll-steps>`
  * draws on the web.
  *
  * Removed dice are struck through, added dice bold, unchanged dice plain, which
  * the same kept / removed / added die variants `<randsum-roll-steps>` uses.
  */
 export function renderTrace(record: TraceableRollRecord): readonly string[] {
-  return traceRoll(record).flatMap(step => {
-    switch (step.kind) {
-      case 'rolls': {
-        const dice = [
-          ...step.removed.map(value => `~~${value}~~`),
-          ...step.added.map(value => `**${value}**`),
-          ...step.unchanged.map(value => String(value))
-        ]
-        return dice.length > 0 ? [`**${step.label}**  ${dice.join(' ')}`] : []
-      }
-      case 'arithmetic':
-        return [`**${step.label}**  ${step.display}`]
-      case 'finalRolls':
-        return [`${formatAsMath(step.rolls, step.arithmeticDelta)}  **= ${record.total}**`]
-      case 'divider':
-        return []
-    }
+  const lines = record.steps.flatMap((step, row) => {
+    const heading = row === 0 ? 'Rolled' : step.description
+    if (step.kind === 'arithmetic') return [`**${heading}**  ${step.notation}`]
+    const dice = [
+      ...step.removed.map(value => `~~${value}~~`),
+      ...step.added.map(value => `**${value}**`),
+      ...step.unchanged.map(value => String(value))
+    ]
+    return dice.length > 0 ? [`**${heading}**  ${dice.join(' ')}`] : []
   })
+  if (record.steps.length <= 1) return lines
+  const sum = record.rolls.reduce((acc, value) => acc + value, 0)
+  return [...lines, `${formatAsMath(record.rolls, record.total - sum)}  **= ${record.total}**`]
 }
 
 /**
