@@ -20,13 +20,13 @@ export interface ClaimRegistry {
 
 export const ROOT: string = join(import.meta.dir, '../../../../..')
 export const REGISTRY_PATH: string = fileURLToPath(
-  import.meta.resolve('@randsum/notation-spec/claims/v0.11.0.json')
+  import.meta.resolve('@randsum/notation-spec/claims/v0.12.0.json')
 )
 
 /** Where a test that backs a claim may live: every test that runs in CI on roller's spec. */
 export const TEST_ROOTS: readonly string[] = ['packages/roller/__tests__/spec']
 
-/** A version of the spec text, as `@randsum/notation-spec` publishes it (`'v0.11.0'`). */
+/** A version of the spec text, as `@randsum/notation-spec` publishes it (`'v0.12.0'`). */
 export function specText(version: string): string {
   return readFileSync(
     fileURLToPath(import.meta.resolve(`@randsum/notation-spec/spec/${version}.md`)),

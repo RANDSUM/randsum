@@ -54,7 +54,7 @@
         "@astrojs/react": "7.1.10",
         "@astrojs/starlight": "0.43.3",
         "@randsum/games": "workspace:~",
-        "@randsum/notation-spec": "0.4.0",
+        "@randsum/notation-spec": "0.7.0",
         "@randsum/roller": "workspace:~",
         "@randsum/ui": "workspace:~",
         "@stackblitz/sdk": "~1.11.1",
@@ -133,7 +133,7 @@
       "name": "@randsum/roller",
       "version": "8.0.0",
       "devDependencies": {
-        "@randsum/notation-spec": "0.5.0",
+        "@randsum/notation-spec": "0.7.0",
       },
     },
     "packages/ui": {
@@ -763,7 +763,7 @@
 
     "@randsum/mcp": ["@randsum/mcp@workspace:packages/mcp"],
 
-    "@randsum/notation-spec": ["@randsum/notation-spec@0.5.0", "", { "bin": { "rdn-conformance": "dist/cli.js" } }, "sha512-dfyx22tcHZS/jksBcWshQftoYetGiBSqUDxH13pLl2YPRwOVWQbqSNC5uVvD1ReNx2Vk4+fn0s5P0a1t/x4THQ=="],
+    "@randsum/notation-spec": ["@randsum/notation-spec@0.7.0", "", { "bin": { "rdn-conformance": "dist/cli.js" } }, "sha512-uODFZXvIiK0+xMxHlGcT9MzJSaM1H+cG9jau4AZNXKqT0yZ/YLLCe+G6E7iLygwsosgBZ5mqZ+lJpwZRokvaHg=="],
 
     "@randsum/roller": ["@randsum/roller@workspace:packages/roller"],
 
@@ -2118,8 +2118,6 @@
     "@oxc-minify/binding-wasm32-wasi/@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
 
     "@oxc-transform/binding-wasm32-wasi/@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
-
-    "@randsum/site/@randsum/notation-spec": ["@randsum/notation-spec@0.4.0", "", { "bin": { "rdn-conformance": "dist/cli.js" } }, "sha512-BLVByURfkUXsPk51o7+3msHECBsvBLLNe87fJAJQyP8z2RoseN8TvpTFI0HjyeudAAm89jTFRWx2X7WbxxeNZA=="],
 
     "@react-native/community-cli-plugin/commander": ["commander@12.1.0", "", {}, "sha512-Vw8qHK3bZM9y/P10u3Vib8o/DdkvA2OtPtZvD871QKjy74Wj1WSKFILMPRPSdUSx5RFK1arlJzEtA4PkFgnbuA=="],
 
