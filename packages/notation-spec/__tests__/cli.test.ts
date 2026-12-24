@@ -40,6 +40,20 @@ describe('rdn-conformance', () => {
     expect(code).toBe(1)
   })
 
+  test('an adapter that closes its input mid-run fails the rest instead of crashing', () => {
+    // Answers one vector, closes stdin, then lingers, so the next request meets EPIPE.
+    const adapter = [
+      'import sys, os, time, json',
+      'r = json.loads(sys.stdin.readline())',
+      'print(json.dumps({"id": r["id"], "error": "x"}), flush=True)',
+      'os.close(0)',
+      'time.sleep(1)'
+    ].join('\n')
+    const { code, out } = run('--timeout', '2000', '--', 'python3', '-c', adapter)
+    expect(out).toContain('0/')
+    expect(code).toBe(1)
+  })
+
   test('no adapter command is a usage error', () => {
     expect(run().code).toBe(2)
   })
