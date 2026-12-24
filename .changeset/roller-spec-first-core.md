@@ -13,7 +13,7 @@ What changes for callers:
 - **Dice with word faces take no modifiers** (`3d{fire,ice}L`, or an options object with `sides: ['a', 'b']` and `modifiers`), as the spec says: words have no order and no total.
 - **`**N` takes no label** (`2d6**2[fire]`), and **`g6ms{<9}` is valid**, as the grammar says.
 - **Special dice keep their label** in their record (`2dF[luck]`).
-- **An options object may repeat arithmetic around a multiply** (`{ plus: -3, multiply: 2, minus: 1 }`), which used to be rejected.
+- **Options objects check their counts**: a limit, depth, drop or keep count or explode sequence size must be a whole number no smaller than notation could write (`{ compound: -1 }` and `{ drop: { lowest: -1 } }` now throw `ModifierError`). A die with word faces can't take `arithmetic: 'subtract'`.
 - **`tokenize`** returns the lexer's tokens: an operator and its number stay one token (`+5`), a token's category is its feature's verb in the spec, and text the lexer cannot read is one `unknown` token rather than being read past.
 - `validateNotation`, `notationToOptions`, `isDiceNotation`, `notation()` and `tokenize` read notation through the same parser as `roll()`, so they always agree with it.
 

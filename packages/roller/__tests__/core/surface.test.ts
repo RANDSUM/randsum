@@ -63,6 +63,26 @@ describe('options objects', () => {
     ).toThrow(/string faces takes no modifiers/)
   })
 
+  test('string faces have no total to subtract or combine', () => {
+    expect(() => roll({ quantity: 2, sides: ['a', 'b'], arithmetic: 'subtract' })).toThrow(
+      ValidationError
+    )
+    expect(() => roll({ quantity: 2, sides: ['a', 'b'] }, 20)).toThrow(/Cannot combine/)
+  })
+
+  test.each<ModifierOptions>([
+    { explodeLimit: { limit: -1 } },
+    { explodeLimit: { limit: 1.5 } },
+    { compound: -1 },
+    { penetrate: 0.5 },
+    { explodeSequence: [0] },
+    { drop: { lowest: -1 } },
+    { keep: { highest: 1.5 } },
+    { reroll: { exact: [1], max: 0 } }
+  ])('%j counts must be whole and in range', modifiers => {
+    expect(() => roll({ quantity: 3, sides: 6, modifiers })).toThrow(ModifierError)
+  })
+
   test.each([
     [{ quantity: 1, sides: 0 }, /sides must be greater than 0/],
     [{ quantity: 1, sides: 2.5 }, /sides must be an integer/],

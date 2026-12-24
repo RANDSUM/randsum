@@ -15,7 +15,7 @@ import type {
   RollRecord,
   RollerRollResult
 } from '../types'
-import type { DiceNode, DieCore, Modifier, Notation } from './ast'
+import type { DiceNode, DieCore, Modifier, ModifierKind, Notation } from './ast'
 import { checkDiceNode } from './check'
 import { moduleOfOption } from './modifiers'
 import { type DiceOutcome, type Evaluation, evaluate } from './evaluate'
@@ -133,6 +133,12 @@ function optionsPlan<T>(argument: RollOptions<T> | number, position: number): Pl
       }
     )
   }
+  // A word die's positions have no total to subtract or combine (RDN 4.2).
+  if (word !== undefined && options.arithmetic === 'subtract') {
+    throw new ValidationError('A die with string faces has no total to subtract', {
+      path: 'arithmetic'
+    })
+  }
   const written: Modifier[] = []
   const arithmetic: ArithmeticStep[] = []
   keys.forEach((key, i) => {
@@ -162,6 +168,7 @@ function optionsPlan<T>(argument: RollOptions<T> | number, position: number): Pl
     }
     const text = modifiersToNotation({ [key]: value }) || key
     for (const kind of module.fromOptions(key, value)) {
+      checkCounts(key, kind)
       written.push({ ...kind, span: { start: 0, end: 0 }, text } as Modifier)
     }
   })
@@ -194,6 +201,35 @@ function optionsPlan<T>(argument: RollOptions<T> | number, position: number): Pl
     pools: [{ node, subtract: options.arithmetic === 'subtract', arithmetic }],
     dice: [node],
     options: { params, ...(faces !== undefined ? { faces } : {}) }
+  }
+}
+
+/**
+ * The counts notation can only write as whole numbers (Sections 6.5 to 6.7):
+ * an options object's must be whole too, and at least what notation allows.
+ */
+function checkCounts(key: string, kind: ModifierKind): void {
+  const counts: readonly { readonly value: number | undefined; readonly least: number }[] =
+    kind.type === 'explodeLimit'
+      ? [{ value: kind.limit, least: 1 }]
+      : kind.type === 'reroll'
+        ? [{ value: kind.limit, least: 1 }]
+        : kind.type === 'compound' || kind.type === 'penetrate'
+          ? [{ value: kind.depth, least: 0 }]
+          : kind.type === 'drop' || kind.type === 'keep' || kind.type === 'keepMiddle'
+            ? [{ value: kind.count, least: 0 }]
+            : kind.type === 'explodeSequence' && Array.isArray(kind.sizes)
+              ? kind.sizes.map(value => ({ value, least: 1 }))
+              : []
+  const bad = counts.find(
+    ({ value, least }) => value !== undefined && (!Number.isInteger(value) || value < least)
+  )
+  if (bad !== undefined) {
+    throw new ModifierError(
+      key,
+      `${key} takes a whole number of at least ${bad.least}, not ${String(bad.value)}`,
+      { path: `modifiers.${key}`, value: bad.value }
+    )
   }
 }
 
@@ -372,7 +408,14 @@ export function roll<T = string>(
     plans.flatMap(plan => plan.dice.map(node => node.core.quantity * plan.notation.repeat))
   )
   // String faces have no total, so nothing may combine with them (RDN 4.2).
-  if (plans.length > 1 && plans.some(plan => plan.dice.some(hasStringFaces))) {
+  if (
+    plans.length > 1 &&
+    plans.some(
+      plan =>
+        plan.dice.some(hasStringFaces) ||
+        plan.options?.faces?.some(face => typeof face !== 'number') === true
+    )
+  ) {
     throw new ValidationError(
       'Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.'
     )

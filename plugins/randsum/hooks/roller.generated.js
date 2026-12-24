@@ -4215,6 +4215,11 @@ function optionsPlan(argument, position) {
       path: "modifiers"
     });
   }
+  if (word !== undefined && options.arithmetic === "subtract") {
+    throw new ValidationError("A die with string faces has no total to subtract", {
+      path: "arithmetic"
+    });
+  }
   const written = [];
   const arithmetic = [];
   keys.forEach((key, i) => {
@@ -4243,6 +4248,7 @@ function optionsPlan(argument, position) {
     }
     const text = modifiersToNotation({ [key]: value }) || key;
     for (const kind of module.fromOptions(key, value)) {
+      checkCounts(key, kind);
       written.push({ ...kind, span: { start: 0, end: 0 }, text });
     }
   });
@@ -4276,6 +4282,13 @@ function optionsPlan(argument, position) {
     dice: [node],
     options: { params, ...faces !== undefined ? { faces } : {} }
   };
+}
+function checkCounts(key, kind) {
+  const counts = kind.type === "explodeLimit" ? [{ value: kind.limit, least: 1 }] : kind.type === "reroll" ? [{ value: kind.limit, least: 1 }] : kind.type === "compound" || kind.type === "penetrate" ? [{ value: kind.depth, least: 0 }] : kind.type === "drop" || kind.type === "keep" || kind.type === "keepMiddle" ? [{ value: kind.count, least: 0 }] : kind.type === "explodeSequence" && Array.isArray(kind.sizes) ? kind.sizes.map((value) => ({ value, least: 1 })) : [];
+  const bad = counts.find(({ value, least }) => value !== undefined && (!Number.isInteger(value) || value < least));
+  if (bad !== undefined) {
+    throw new ModifierError(key, `${key} takes a whole number of at least ${bad.least}, not ${String(bad.value)}`, { path: `modifiers.${key}`, value: bad.value });
+  }
 }
 function checkOptions(source, core, modifiers, keys) {
   try {
@@ -4329,7 +4342,7 @@ function roll(...args) {
   const rollArgs = config === undefined ? args : args.slice(0, -1);
   const plans = rollArgs.map((arg, index) => planOf(arg, index + 1));
   validateTotalRolls(plans.flatMap((plan) => plan.dice.map((node) => node.core.quantity * plan.notation.repeat)));
-  if (plans.length > 1 && plans.some((plan) => plan.dice.some(hasStringFaces))) {
+  if (plans.length > 1 && plans.some((plan) => plan.dice.some(hasStringFaces) || plan.options?.faces?.some((face) => typeof face !== "number") === true)) {
     throw new ValidationError("Cannot combine custom-faced dice (non-numeric faces) with other pools in a single roll — the result has no meaningful total. Roll them separately.");
   }
   const source = sourceOf(config?.randomFn ?? Math.random);
