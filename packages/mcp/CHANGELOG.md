@@ -1,5 +1,17 @@
 # @randsum/mcp
 
+## 10.2.0
+
+### Minor Changes
+
+- [#1563](https://github.com/RANDSUM/randsum/pull/1563) [`9b4d771`](https://github.com/RANDSUM/randsum/commit/9b4d77194cd39a382d683c5d4ce7d8b677d458a1) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Roller now claims RDN 0.15.0 and reads more of other dice tools' spellings, each the same as an RDN modifier: `ro` and `ro<3` (reroll once), `pl`/`ph` (drop lowest and highest), `p<3` (drop matching dice), `e6` (explode), `ra6` (explode at most one new die), `mi2`/`ma5` (cap), a bare `s` (sort ascending), `!>4`, `!!=6` and `!p>=5` (explode, compound and penetrate on a condition), and a bare condition such as `4d6>=4` or `{4d6,3d8}>=10` (count). `4d6ro` and `4d6sx`, errors before, now roll. Errors added: `1d6e7` and the other explosion spellings on a face the die doesn't have, and a bare condition straight after an explosion without braces (`4d6!o>4`), which could mean either.
+
+- [#1560](https://github.com/RANDSUM/randsum/pull/1560) [`7690a17`](https://github.com/RANDSUM/randsum/commit/7690a179c9f7231d1e8ae00adc5e3a4e1d88fe69) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `createSeededRandom` (and the MCP `roll` tool's `seed`) now gives unrelated rolls for nearby seeds. It was a bare linear congruential generator, so seeds 0 to 19 all rolled a 2 on `1d6`, and consecutive seeds gave almost the same dice. It now mixes the seed with SplitMix32 into sfc32 and returns 53 random bits per number. The same seed still always gives the same rolls, but not the rolls it gave before this release: a seed stored or shared before it rolls different dice now.
+
+### Patch Changes
+
+- [#1562](https://github.com/RANDSUM/randsum/pull/1562) [`710a45c`](https://github.com/RANDSUM/randsum/commit/710a45cb067551241dc1409975d9cd308c19ea9e) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Roller now claims RDN 0.14.0 Level 4 (Full) with the Records, Descriptions and Seeded profiles. The shared conformance suite checks that a seed reproduces its roll and that the dice are statistically fair, both seeded and unseeded. The lexicon moves to 0.14.0. No notation or result changes.
+
 ## 10.1.0
 
 ### Minor Changes
