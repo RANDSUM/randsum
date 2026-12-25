@@ -157,7 +157,17 @@ describe('10.9.2 Descriptions', () => {
     expect(drawn).toBe('Draw 3 values from 1 to 6 without replacement')
   })
 
-  test('[10.9.2#49] Cap: upper bounds, then lower', () => {
+  test('[10.9.2#52] [10.9.2#53] an operator written more than once reads its widest bound', () => {
+    expect(step('4d6D{>4,>2}', [1, 5, 3, 6])).toBe('Drop dice showing more than 2')
+    expect(step('4d6D{>2,>4}', [1, 5, 3, 6])).toBe('Drop dice showing more than 2')
+    expect(step('4d6D{>=3,>=5}', [1, 5, 3, 6])).toBe('Drop dice showing 3 or more')
+    expect(step('4d6D{<2,<4}', [1, 5, 3, 6])).toBe('Drop dice showing less than 4')
+    expect(step('4d6D{<=2,<=4}', [1, 5, 3, 6])).toBe('Drop dice showing 4 or less')
+    expect(step('4d6D{<=4,<=2}', [1, 5, 3, 6])).toBe('Drop dice showing 4 or less')
+  })
+
+  test('[10.9.2#54] Cap: upper bounds, then lower', () => {
+    expect(step('4d6C{>5,>3}', [6, 1, 3, 2])).toBe('Cap dice at 3')
     expect(step('4d6C{>5,<2}', [6, 1, 3, 2])).toBe('Cap dice at 5 and raise dice to at least 2')
     expect(step('4d6C{=5}', [6, 1, 3, 2])).toBe('Cap dice at 5')
     expect(step('4d6C{<3}', [6, 1, 3, 2])).toBe('Raise dice to at least 3')
