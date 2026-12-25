@@ -54,7 +54,7 @@
         "@astrojs/react": "7.1.10",
         "@astrojs/starlight": "0.43.3",
         "@randsum/games": "workspace:~",
-        "@randsum/notation-spec": "0.8.2",
+        "@randsum/notation-spec": "0.9.0",
         "@randsum/roller": "workspace:~",
         "@randsum/ui": "workspace:~",
         "@stackblitz/sdk": "~1.11.1",
@@ -91,7 +91,7 @@
     },
     "packages/discord": {
       "name": "@randsum/discord",
-      "version": "10.0.0",
+      "version": "10.1.0",
       "dependencies": {
         "@discordjs/builders": "1.15.0",
         "@randsum/roller": "workspace:~",
@@ -104,7 +104,7 @@
     },
     "packages/games": {
       "name": "@randsum/games",
-      "version": "10.0.0",
+      "version": "10.1.0",
       "dependencies": {
         "@randsum/roller": "workspace:~",
       },
@@ -115,7 +115,7 @@
     },
     "packages/mcp": {
       "name": "@randsum/mcp",
-      "version": "10.0.0",
+      "version": "10.1.0",
       "bin": {
         "randsum-mcp": "dist/index.js",
       },
@@ -131,14 +131,14 @@
     },
     "packages/roller": {
       "name": "@randsum/roller",
-      "version": "10.0.0",
+      "version": "10.1.0",
       "devDependencies": {
-        "@randsum/notation-spec": "0.8.2",
+        "@randsum/notation-spec": "0.9.0",
       },
     },
     "packages/ui": {
       "name": "@randsum/ui",
-      "version": "10.0.0",
+      "version": "10.1.0",
       "dependencies": {
         "@randsum/games": "workspace:~",
         "@randsum/roller": "workspace:~",
@@ -763,7 +763,7 @@
 
     "@randsum/mcp": ["@randsum/mcp@workspace:packages/mcp"],
 
-    "@randsum/notation-spec": ["@randsum/notation-spec@0.8.2", "", { "bin": { "rdn-conformance": "dist/cli.js" } }, "sha512-pErsQhCQGvtTvPEXoqhGtHEF8p2LkH5LKFDqGwf02+/aPKthWdkCCCUiyrAtqcgjUHe8HIoWfQulk4nPfHNrdg=="],
+    "@randsum/notation-spec": ["@randsum/notation-spec@0.9.0", "", { "bin": { "rdn-conformance": "dist/cli.js" } }, "sha512-rqB4xCP15pGcEa2onlN7PZMq5WNT6lzLrQQelsjHq50cnfmP9+qWyy4xi1qPdpIQgAmkEj5vWE9xybxzwf4QGA=="],
 
     "@randsum/roller": ["@randsum/roller@workspace:packages/roller"],
 

@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 
 const args = process.argv.slice(2)
 const check = args.includes('--check')
-const SPECIFIER = '@randsum/notation-spec/lexicon/v0.13.0.json'
+const SPECIFIER = '@randsum/notation-spec/lexicon/v0.14.0.json'
 
 function published(): string {
   try {

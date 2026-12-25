@@ -14,7 +14,7 @@ const read = (page: string): string => {
   return fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : ''
 }
 const root = read('index.html')
-const versioned = read('v/0.13.0/index.html')
+const versioned = read('v/0.14.0/index.html')
 
 describe.skipIf(root === '' || versioned === '')('built spec pages (notation.randsum.dev)', () => {
   // The fonts are configured in astro.config.mjs, but nothing loads them unless
@@ -34,7 +34,7 @@ describe.skipIf(root === '' || versioned === '')('built spec pages (notation.ran
   // notation.randsum.dev/ as canonical and both carry Appendix H.
   test.each([
     ['/', root],
-    ['/v/0.13.0/', versioned]
+    ['/v/0.14.0/', versioned]
   ])('%s is canonical to notation.randsum.dev/ and carries Appendix H', (_, html) => {
     expect(html.includes('<link rel="canonical" href="https://notation.randsum.dev/">')).toBe(true)
     expect(html.includes('id="appendix-h"')).toBe(true)
@@ -53,17 +53,17 @@ describe.skipIf(root === '' || versioned === '')('built spec pages (notation.ran
   })
 
   test('carries the badges, the conformance vectors and a sitemap', () => {
-    expect(read('badges/v0.13.0/level-4.svg').startsWith('<svg')).toBe(true)
-    expect(JSON.parse(read('conformance/v0.13.0.json')).$id).toBe(
-      'https://notation.randsum.dev/conformance/v0.13.0.json'
+    expect(read('badges/v0.14.0/level-4.svg').startsWith('<svg')).toBe(true)
+    expect(JSON.parse(read('conformance/v0.14.0.json')).$id).toBe(
+      'https://notation.randsum.dev/conformance/v0.14.0.json'
     )
-    for (const name of ['claims-v0.13.0.json', 'lexicon-v0.13.0.json', 'lexicon.schema.json']) {
+    for (const name of ['claims-v0.14.0.json', 'lexicon-v0.14.0.json', 'lexicon.schema.json']) {
       expect(JSON.parse(read(`conformance/${name}`)).$id).toBe(
         `https://notation.randsum.dev/conformance/${name}`
       )
     }
     expect(read('sitemap.xml').includes('<loc>https://notation.randsum.dev/</loc>')).toBe(true)
-    expect(read('sitemap.xml').includes('/v/0.13.0/')).toBe(false)
+    expect(read('sitemap.xml').includes('/v/0.14.0/')).toBe(false)
   })
 
   test('caches the fingerprinted /_astro/ assets forever', () => {
