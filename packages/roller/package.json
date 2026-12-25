@@ -85,7 +85,7 @@
   ],
   "dependencies": {},
   "devDependencies": {
-    "@randsum/notation-spec": "0.7.0"
+    "@randsum/notation-spec": "0.8.0"
   },
   "scripts": {
     "dev": "bunup --watch",
@@ -94,7 +94,7 @@
     "test": "bun test --parallel --randomize",
     "typecheck": "bun check --no-script",
     "size": "size-limit",
-    "conformance": "rdn-conformance --level 4 --require-claims --records -- bun __tests__/spec/adapter/adapter.ts",
+    "conformance": "rdn-conformance --level 4 --require-claims --descriptions -- bun __tests__/spec/adapter/adapter.ts",
     "check": "bun run build && bun run typecheck && bun run test && bun run conformance && bun run lexicon:check",
     "lexicon:check": "bun scripts/gen-lexicon.ts --check"
   },

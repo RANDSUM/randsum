@@ -161,7 +161,12 @@ function nodeOf(node: RollExpression, keys: readonly (string | undefined)[]): Re
         kind: 'group',
         members: node.members.map(member => nodeOf(member, keys)),
         steps: [
-          { pool: node.initial, origins: node.initial.map(() => null) },
+          {
+            pool: node.initial,
+            origins: node.initial.map(() => null),
+            // The group's first step, its members' totals (Section 10.9.2)
+            description: node.description ?? 'Total each member'
+          },
           ...node.steps.map(stepOf)
         ],
         value
@@ -177,7 +182,8 @@ function stepOf(step: PoolStep): RecordStep {
     ...(modifier === undefined ? {} : { modifier }),
     pool: step.pool,
     origins: step.origins,
-    ...(step.total === undefined ? {} : { total: step.total })
+    ...(step.total === undefined ? {} : { total: step.total }),
+    description: step.description
   }
 }
 
