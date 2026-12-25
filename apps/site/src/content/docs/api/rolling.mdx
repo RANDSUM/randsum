@@ -74,6 +74,9 @@ curl "https://api.randsum.dev/v1/roll?notation=10d6&seed=42"
 Use seeds for tests, for replaying a roll, or for showing a result someone else
 can check. Without a seed, every roll is fresh.
 
+A seed reproduces a roll on the same version of RANDSUM. A release that changes
+what a seed rolls says so in its release notes.
+
 ## Validate a roll
 
 `/v1/validate` takes the same `notation` as `/v1/roll` and checks it without
