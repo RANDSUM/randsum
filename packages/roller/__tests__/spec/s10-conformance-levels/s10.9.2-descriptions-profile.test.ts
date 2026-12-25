@@ -7,13 +7,13 @@
 import { describe, expect, test } from 'bun:test'
 import type { ConformanceFile, RecordNode, RollRecordJson } from '@randsum/notation-spec'
 import { hasDescriptions, judge, requestFor, runConformance } from '@randsum/notation-spec'
-import file from '@randsum/notation-spec/vectors/v0.13.0.json'
+import file from '@randsum/notation-spec/vectors/v0.14.0.json'
 import { roll } from '../../../src'
 import { evaluate } from '../adapter/evaluate'
 import { specText } from '../claims/registry'
 
 const FILE = file as ConformanceFile
-const SPEC = specText('v0.13.0')
+const SPEC = specText('v0.14.0')
 
 function recordOf(notation: string, rolls: readonly number[]): RollRecordJson {
   const response = evaluate({ id: 1, notation, seedRolls: rolls })
@@ -52,9 +52,9 @@ const step = (notation: string, rolls: readonly number[]): string | undefined =>
   says(notation, rolls)[1]
 
 describe('10.9 Conformance profiles', () => {
-  test('[10.9#10] [10.9.2#2] two profiles are joined with and, Records first, and Descriptions claims both', async () => {
+  test('[10.9#13] [10.9.2#2] profiles are named in order, the last joined with and, and Descriptions claims Records too', async () => {
     expect(SPEC).toContain(
-      'Two profiles are joined with `and`, in the order this section lists them.'
+      'Profiles are named in the order this section lists them, the last joined with `and` and any others with `, `: `with Records, Descriptions and Seeded`.'
     )
     const report = await runConformance(FILE, evaluate, { descriptions: true })
     expect(report.records?.passed).toBe(true)

@@ -13,12 +13,12 @@ import type {
   RollRecordJson
 } from '@randsum/notation-spec'
 import { judge, recordDifference, requestFor, runConformance } from '@randsum/notation-spec'
-import file from '@randsum/notation-spec/vectors/v0.13.0.json'
+import file from '@randsum/notation-spec/vectors/v0.14.0.json'
 import { evaluate } from '../adapter/evaluate'
 import { specText } from '../claims/registry'
 
 const FILE = file as ConformanceFile
-const SPEC = specText('v0.13.0')
+const SPEC = specText('v0.14.0')
 
 /**
  * The record of `notation` with its dice showing `rolls`, in the order drawn, as
@@ -40,19 +40,20 @@ const modifiers = (record: RollRecordJson, pool = 0): readonly (string | undefin
   stepsOf(record, pool).map(s => s.modifier)
 
 describe('10.9 Conformance profiles', () => {
-  test('[10.9#1] [10.9#2] [10.9#8] a profile adds a capability, no notation, and this version defines two, Records and Descriptions', () => {
+  test('[10.9#1] [10.9#2] [10.9#11] a profile adds a capability, no notation, and this version defines three, Records, Descriptions and Seeded', () => {
     expect(SPEC).toContain('### 10.9 Conformance Profiles')
     expect(SPEC).toContain('#### 10.9.1 Records')
     expect(SPEC).toContain('#### 10.9.2 Descriptions')
+    expect(SPEC).toContain('#### 10.9.3 Seeded')
     // The same notation is valid with the profile or without it
     const plain = evaluate({ id: 1, notation: '4d6L', seedRolls: [1, 2, 3, 4] })
     expect(plain.pool).toEqual([2, 3, 4])
     expect(plain.record).toBeDefined()
   })
 
-  test('[10.6#8] [10.9#4] [10.9#9] [10.9#6] [10.9#7] a claim names the profile after a level it holds at', async () => {
+  test('[10.6#8] [10.9#4] [10.9#12] [10.9#6] [10.9#7] a claim names the profile after a level it holds at', async () => {
     expect(SPEC).toContain(
-      'RDN 0.13.0 Level 2 (VTT Baseline) conformant, with Records and Descriptions'
+      'RDN 0.14.0 Level 2 (VTT Baseline) conformant, with Records and Descriptions'
     )
     const report = await runConformance(FILE, evaluate, { records: true })
     expect(report.highestLevel).toBe(4)

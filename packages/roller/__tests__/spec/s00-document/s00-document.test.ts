@@ -14,7 +14,7 @@ import { isDiceNotation } from '../../../src/validate'
 import { specText } from '../claims/registry'
 import { expectAccepted, expectRejected, expectSameRoll, rolled, rolledAtRandom } from '../support'
 
-const SPEC = specText('v0.13.0')
+const SPEC = specText('v0.14.0')
 const FRONT = /^---\n([\s\S]*?)\n---/.exec(SPEC)?.[1] ?? ''
 const VERSION = /^version: (.+)$/m.exec(FRONT)?.[1] ?? ''
 const BODY = SPEC.slice(SPEC.indexOf('## Abstract'))
@@ -57,7 +57,7 @@ describe('Abstract and status', () => {
     ].forEach(expectAccepted)
   })
 
-  test('[abstract#7] [1.1#4] [1.2#3] [1.2#8] [1.2#9] the document classifies modifiers, defines four levels and supplies vectors', () => {
+  test('[abstract#8] [1.1#4] [1.2#3] [1.2#8] [1.2#9] the document classifies modifiers, defines four levels and supplies vectors', () => {
     ;[
       '## 3. Classification System',
       '## 10. Conformance Levels',
@@ -66,11 +66,11 @@ describe('Abstract and status', () => {
     ].forEach(h => expect(SPEC).toContain(h))
   })
 
-  test('[status#17] [status#2] [status#18] the version addresses name this version and the one before', () => {
-    expect(VERSION).toBe('0.13.0')
+  test('[status#19] [status#2] [status#20] the version addresses name this version and the one before', () => {
+    expect(VERSION).toBe('0.14.0')
     expect(SPEC).toContain(`**This version:** https://notation.randsum.dev/v/${VERSION}/`)
     expect(SPEC).toContain('**Latest version:** https://notation.randsum.dev/')
-    expect(SPEC).toContain('**Previous version:** https://notation.randsum.dev/v/0.12.0/')
+    expect(SPEC).toContain('**Previous version:** https://notation.randsum.dev/v/0.13.0/')
     expect(specText('v0.9.0')).toMatch(/version: 0\.9\.0/)
   })
 
@@ -152,15 +152,15 @@ describe('1 Introduction', () => {
     expect(SPEC).toContain('`greaterThanOrEqual`')
   })
 
-  test('[1.4#2] [1.4#13] [15.2#16] versions follow semantic versioning; 0.10.0 is a minor bump', () => {
+  test('[1.4#2] [1.4#15] [15.2#16] versions follow semantic versioning; 0.10.0 is a minor bump', () => {
     expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/)
-    expect(SPEC).toContain('as 0.12.0 and 0.13.0 did')
+    expect(SPEC).toContain('as 0.12.0, 0.13.0 and 0.14.0 did')
     expect(SPEC).toContain('**[SEMVER]**')
   })
 
-  test('[1.4#12] this is version 0.13.0', () => {
-    expect(VERSION).toBe('0.13.0')
-    expect(SPEC).toContain('This is version 0.13.0 of the RANDSUM Dice Notation Specification.')
+  test('[1.4#14] this is version 0.14.0', () => {
+    expect(VERSION).toBe('0.14.0')
+    expect(SPEC).toContain('This is version 0.14.0 of the RANDSUM Dice Notation Specification.')
   })
 
   test('[1.2#11] the scope covers arithmetic expressions, parentheses and pool groups', () => {
@@ -280,7 +280,7 @@ describe('References', () => {
     '[15.2#7] KNUTH',
     '[15.2#8] RANDSUM-ROLLER',
     '[15.2#9] RDN-GUIDE',
-    '[15.2#21] RDN-CLAIMS',
+    '[15.2#22] RDN-CLAIMS',
     '[15.2#11] RFC2277',
     '[15.2#12] RFC3552',
     '[15.2#13] RFC4086',
@@ -376,7 +376,7 @@ describe('12 and 13: text, randomness and privacy in the roller', () => {
     expect(total).toBeGreaterThanOrEqual(3)
   })
 
-  test('[13.4#8] [13.4#9] [13.4#10] a caller who supplies the random function chooses every result; notation carries none', () => {
+  test('[13.4#11] [13.4#9] [13.4#10] a caller who supplies the random function chooses every result; notation carries none', () => {
     expect(rolled('4d6', [6, 6, 6, 6]).total).toBe(24)
     expectRejected('4d6@seed=1')
   })

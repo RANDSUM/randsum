@@ -26,7 +26,7 @@ describe('modifier modules', () => {
   // Every modifier the conformance vectors write, as the parser reads it.
   const vectors: { notation: string; valid?: boolean }[] = JSON.parse(
     readFileSync(
-      Bun.resolveSync('@randsum/notation-spec/vectors/v0.13.0.json', import.meta.dir),
+      Bun.resolveSync('@randsum/notation-spec/vectors/v0.14.0.json', import.meta.dir),
       'utf8'
     )
   ).vectors
