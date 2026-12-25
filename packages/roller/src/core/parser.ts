@@ -433,6 +433,14 @@ function groupModifier(notation: string, lexeme: Lexeme): Modifier {
         conditions: conditions(notation, lexeme.operand, lexeme, '='),
         ...base
       }
+    case 'alt-target':
+      return {
+        type: 'count',
+        conditions: [
+          { op: lexeme.literal as Comparator, value: integer(notation, lexeme.operand, lexeme) }
+        ],
+        ...base
+      }
     case 'alt-count':
       if ((lexeme.literal === 'cs' || lexeme.literal === 'cf') && lexeme.operand !== '') {
         return {
@@ -460,6 +468,17 @@ function numbered(core: DieCore): core is Extract<DieCore, { type: 'numbered' }>
   return core.type === 'numbered'
 }
 
+/** Features whose condition a bare comparison straight after them could be (Section 8.9). */
+const EXPLOSIONS: ReadonlySet<string> = new Set([
+  'Explode',
+  'Explode Once',
+  'Explode Limit',
+  'Compound',
+  'Penetrate',
+  'Inflation',
+  'Reduction'
+])
+
 /**
  * The die expression's modifiers in RDN form, in written order. Alternative
  * spellings are rewritten (Section 8.9): `min` with `max` is one Cap and `cs` with
@@ -468,11 +487,24 @@ function numbered(core: DieCore): core is Extract<DieCore, { type: 'numbered' }>
 function diceModifiers(notation: string, core: DieCore, lexemes: readonly Lexeme[]): Modifier[] {
   const hasCs = lexemes.some(t => t.rule === 'alt-count' && t.literal === 'cs')
   const out: Modifier[] = []
-  for (const lexeme of lexemes) {
+  lexemes.forEach((lexeme, i) => {
+    const before = lexemes[i - 1]
+    if (
+      lexeme.rule === 'alt-target' &&
+      before !== undefined &&
+      EXPLOSIONS.has(before.feature) &&
+      !before.text.endsWith('}')
+    ) {
+      reject(
+        notation,
+        `"${before.text}${lexeme.text}" could be an explosion's condition or a Count: put the condition in braces, or write #{${lexeme.text}} for a Count (Section 8.9)`,
+        lexeme
+      )
+    }
     const modifier = diceModifier(notation, core, lexeme, hasCs)
     const merged = mergeSpelling(out, modifier, lexeme)
     if (!merged) out.push(modifier)
-  }
+  })
   return out.map(m =>
     m.type === 'count' && /^(cs|df)/i.test(m.text) && /df|cs/i.test(m.text.slice(2))
       ? botch(notation, core, m)
