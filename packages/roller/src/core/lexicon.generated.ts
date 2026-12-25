@@ -2,7 +2,7 @@
 import type { Lexicon } from './lexiconTypes'
 
 export const LEXICON: Lexicon = {
-  "specVersion": "0.14.0",
+  "specVersion": "0.15.0",
   "whitespace": [
     " ",
     "\t",
@@ -93,6 +93,10 @@ export const LEXICON: Lexicon = {
     "annotation-text": {
       "abnf": "1*annotation-char \"]\"",
       "pattern": "[\\u{20}-\\u{5C}\\u{5E}-\\u{7E}\\u{A0}-\\u{2027}\\u{202A}-\\u{D7FF}\\u{E000}-\\u{FDCF}\\u{FDF0}-\\u{FFFD}\\u{10000}-\\u{1FFFD}\\u{20000}-\\u{2FFFD}\\u{30000}-\\u{3FFFD}\\u{40000}-\\u{4FFFD}\\u{50000}-\\u{5FFFD}\\u{60000}-\\u{6FFFD}\\u{70000}-\\u{7FFFD}\\u{80000}-\\u{8FFFD}\\u{90000}-\\u{9FFFD}\\u{A0000}-\\u{AFFFD}\\u{B0000}-\\u{BFFFD}\\u{C0000}-\\u{CFFFD}\\u{D0000}-\\u{DFFFD}\\u{E0000}-\\u{EFFFD}\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}]+\\]"
+    },
+    "comparison": {
+      "abnf": "comparison-op non-neg-integer",
+      "pattern": "(>=|<=|>|<|=)[0-9]+"
     }
   },
   "features": [
@@ -807,6 +811,8 @@ export const LEXICON: Lexicon = {
       "literals": [
         "dh",
         "dl",
+        "ph",
+        "pl",
         "d"
       ],
       "operand": "non-neg-integer?",
@@ -818,7 +824,9 @@ export const LEXICON: Lexicon = {
       "rdn": {
         "dh": "H",
         "dl": "L",
-        "d": "L"
+        "d": "L",
+        "ph": "H",
+        "pl": "L"
       }
     },
     {
@@ -902,14 +910,18 @@ export const LEXICON: Lexicon = {
       "feature": "Cap",
       "literals": [
         "min",
-        "max"
+        "max",
+        "mi",
+        "ma"
       ],
       "operand": "non-neg-integer",
       "level": 4,
       "section": "8.9",
       "rdn": {
         "min": "C{<N}",
-        "max": "C{>N}"
+        "max": "C{>N}",
+        "mi": "C{<N}",
+        "ma": "C{>N}"
       }
     },
     {
@@ -994,6 +1006,144 @@ export const LEXICON: Lexicon = {
         "sf": "sf{c}"
       },
       "defaultTarget": "lowest"
+    },
+    {
+      "rule": "alt-reroll-once",
+      "kind": "alternative",
+      "feature": "Reroll Once",
+      "literals": [
+        "ro"
+      ],
+      "operand": "bare-condition?",
+      "level": 4,
+      "section": "8.9",
+      "notBefore": [
+        "{"
+      ],
+      "rdn": {
+        "ro": "ro{c}"
+      },
+      "defaultTarget": "lowest"
+    },
+    {
+      "rule": "alt-e",
+      "kind": "alternative",
+      "feature": "Explode",
+      "literals": [
+        "e"
+      ],
+      "operand": "bare-condition",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "e": "!{c}"
+      }
+    },
+    {
+      "rule": "alt-ra",
+      "kind": "alternative",
+      "feature": "Explode Limit",
+      "literals": [
+        "ra"
+      ],
+      "operand": "bare-condition",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "ra": "!1{c}"
+      }
+    },
+    {
+      "rule": "alt-explode-compare",
+      "kind": "alternative",
+      "feature": "Explode",
+      "literals": [
+        "!"
+      ],
+      "operand": "comparison",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "!": "!{c}"
+      }
+    },
+    {
+      "rule": "alt-compound-compare",
+      "kind": "alternative",
+      "feature": "Compound",
+      "literals": [
+        "!!"
+      ],
+      "operand": "comparison",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "!!": "!!{c}"
+      }
+    },
+    {
+      "rule": "alt-penetrate-compare",
+      "kind": "alternative",
+      "feature": "Penetrate",
+      "literals": [
+        "!p"
+      ],
+      "operand": "comparison",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "!p": "!p{c}"
+      }
+    },
+    {
+      "rule": "alt-drop-match",
+      "kind": "alternative",
+      "feature": "Drop",
+      "literals": [
+        "p"
+      ],
+      "operand": "bare-condition",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "p": "D{c}"
+      }
+    },
+    {
+      "rule": "alt-sort",
+      "kind": "alternative",
+      "feature": "Sort",
+      "literals": [
+        "s"
+      ],
+      "operand": "none",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "s": "sa"
+      }
+    },
+    {
+      "rule": "alt-target",
+      "kind": "alternative",
+      "feature": "Count",
+      "literals": [
+        ">=",
+        "<=",
+        ">",
+        "<",
+        "="
+      ],
+      "operand": "non-neg-integer",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        ">=": "#{>=N}",
+        "<=": "#{<=N}",
+        ">": "#{>N}",
+        "<": "#{<N}",
+        "=": "#{=N}"
+      }
     },
     {
       "rule": "add-op",
