@@ -399,16 +399,16 @@ function comparison(conditions, into = {}) {
   for (const c of conditions) {
     switch (c.op) {
       case ">":
-        out.greaterThan = c.value;
+        out.greaterThan = Math.min(out.greaterThan ?? c.value, c.value);
         break;
       case ">=":
-        out.greaterThanOrEqual = c.value;
+        out.greaterThanOrEqual = Math.min(out.greaterThanOrEqual ?? c.value, c.value);
         break;
       case "<":
-        out.lessThan = c.value;
+        out.lessThan = Math.max(out.lessThan ?? c.value, c.value);
         break;
       case "<=":
-        out.lessThanOrEqual = c.value;
+        out.lessThanOrEqual = Math.max(out.lessThanOrEqual ?? c.value, c.value);
         break;
       default:
         out.exact = [...out.exact ?? [], c.value];
