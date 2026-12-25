@@ -403,6 +403,23 @@ roll("4d6x2x3") // Repeats in a row multiply: six rolls of 4d6
 
 A repeat comes last, after any label (`4d6L[str]x6`). An `xN` with a modifier or another die after it is Foundry's explode on N, not a repeat: `2d6x2+3` explodes on 2, then adds 3.
 
+### Other Libraries' Spellings
+
+Spellings from d20, rpg-dice-roller and similar libraries read as the RDN modifier that does the same thing:
+
+```typescript
+roll("4d6ro<3")  // ro{<3}: reroll each die under 3 once
+roll("4d6pl")    // L: drop lowest
+roll("4d6e6")    // !{6}: explode on 6
+roll("4d6ra6")   // !1{6}: explode on 6, at most one new die
+roll("4d6!>4")   // !{>4}: explode on 5 and 6 (also !!>4, !p>4)
+roll("4d10mi2")  // C{<2}: raise dice below 2 to 2 (ma5 lowers)
+roll("4d6s")     // sa: sort ascending
+roll("4d6>=4")   // #{>=4}: count dice of 4 or more
+```
+
+A number alone after `!` keeps its RDN meaning (`4d6!4` explodes at most 4 dice), and `4d6!o>4` is an error: write `4d6!o{>4}` or `4d6!o#{>4}`.
+
 ### Combining Modifiers
 
 Modifiers can be chained together, and they run in the order you write them, with one rule on top: every modifier on the dice (cap, replace, reroll, explode, wild die, unique, drop, keep) runs before any modifier on the total (count, multiply, plus, minus, divide, modulo, sort).

@@ -421,11 +421,24 @@ function groupModifier(notation: string, lexeme: Lexeme): Modifier {
     case 'mod-drop-highest':
       return { type: 'drop', end: 'highest', count, ...base }
     case 'alt-drop':
-      return { type: 'drop', end: lexeme.literal === 'dh' ? 'highest' : 'lowest', count, ...base }
+      return {
+        type: 'drop',
+        end: ['dh', 'ph'].includes(lexeme.literal.toLowerCase()) ? 'highest' : 'lowest',
+        count,
+        ...base
+      }
     case 'mod-count':
       return {
         type: 'count',
         conditions: conditions(notation, lexeme.operand, lexeme, '='),
+        ...base
+      }
+    case 'alt-target':
+      return {
+        type: 'count',
+        conditions: [
+          { op: lexeme.literal as Comparator, value: integer(notation, lexeme.operand, lexeme) }
+        ],
         ...base
       }
     case 'alt-count':
@@ -455,6 +468,17 @@ function numbered(core: DieCore): core is Extract<DieCore, { type: 'numbered' }>
   return core.type === 'numbered'
 }
 
+/** Features whose condition a bare comparison straight after them could be (Section 8.9). */
+const EXPLOSIONS: ReadonlySet<string> = new Set([
+  'Explode',
+  'Explode Once',
+  'Explode Limit',
+  'Compound',
+  'Penetrate',
+  'Inflation',
+  'Reduction'
+])
+
 /**
  * The die expression's modifiers in RDN form, in written order. Alternative
  * spellings are rewritten (Section 8.9): `min` with `max` is one Cap and `cs` with
@@ -463,11 +487,24 @@ function numbered(core: DieCore): core is Extract<DieCore, { type: 'numbered' }>
 function diceModifiers(notation: string, core: DieCore, lexemes: readonly Lexeme[]): Modifier[] {
   const hasCs = lexemes.some(t => t.rule === 'alt-count' && t.literal === 'cs')
   const out: Modifier[] = []
-  for (const lexeme of lexemes) {
+  lexemes.forEach((lexeme, i) => {
+    const before = lexemes[i - 1]
+    if (
+      lexeme.rule === 'alt-target' &&
+      before !== undefined &&
+      EXPLOSIONS.has(before.feature) &&
+      !before.text.endsWith('}')
+    ) {
+      reject(
+        notation,
+        `"${before.text}${lexeme.text}" could be an explosion's condition or a Count: put the condition in braces, or write #{${lexeme.text}} for a Count (Section 8.9)`,
+        lexeme
+      )
+    }
     const modifier = diceModifier(notation, core, lexeme, hasCs)
     const merged = mergeSpelling(out, modifier, lexeme)
     if (!merged) out.push(modifier)
-  }
+  })
   return out.map(m =>
     m.type === 'count' && /^(cs|df)/i.test(m.text) && /df|cs/i.test(m.text.slice(2))
       ? botch(notation, core, m)
@@ -510,7 +547,14 @@ function botch(notation: string, core: DieCore, m: Modifier): Modifier {
 
 /** Folds `min` into `max` (one Cap) and `df` into `cs` (one Count). */
 function mergeSpelling(out: Modifier[], modifier: Modifier, lexeme: Lexeme): boolean {
-  const pairs: Readonly<Record<string, string>> = { min: 'max', max: 'min', cs: 'df', df: 'cs' }
+  const pairs: Readonly<Record<string, string>> = {
+    min: 'ma',
+    max: 'mi',
+    mi: 'ma',
+    ma: 'mi',
+    cs: 'df',
+    df: 'cs'
+  }
   const partner = pairs[lexeme.literal.toLowerCase()]
   if (partner === undefined || lexeme.kind !== 'alternative') return false
   const index = out.findIndex(
@@ -686,7 +730,7 @@ export function diceModifier(
     case 'alt-drop':
       return make({
         type: 'drop',
-        end: lexeme.literal.toLowerCase() === 'dh' ? 'highest' : 'lowest',
+        end: ['dh', 'ph'].includes(lexeme.literal.toLowerCase()) ? 'highest' : 'lowest',
         count: count(1)
       })
     case 'alt-reroll':
@@ -726,7 +770,7 @@ export function diceModifier(
         type: 'cap',
         conditions: [
           {
-            op: lexeme.literal.toLowerCase() === 'min' ? '<' : '>',
+            op: lexeme.literal.toLowerCase().startsWith('mi') ? '<' : '>',
             value: integer(notation, lexeme.operand, lexeme)
           }
         ]
@@ -770,19 +814,56 @@ export function diceModifier(
     }
     case 'alt-sf':
       return make({ type: 'subtractFailures', conditions: target('lowest') })
+    case 'alt-reroll-once':
+      return make({ type: 'reroll', conditions: target('lowest'), once: true })
+    case 'alt-e':
+    case 'alt-explode-compare': {
+      const parsed = list('=')
+      exactFace(notation, core, parsed, lexeme)
+      return make({ type: 'explode', conditions: parsed })
+    }
+    case 'alt-ra': {
+      const parsed = list('=')
+      exactFace(notation, core, parsed, lexeme)
+      return make({ type: 'explodeLimit', limit: 1, conditions: parsed })
+    }
+    case 'alt-compound-compare': {
+      const parsed = list('=')
+      exactFace(notation, core, parsed, lexeme)
+      return make({ type: 'compound', depth: 0, conditions: parsed })
+    }
+    case 'alt-penetrate-compare': {
+      const parsed = list('=')
+      exactFace(notation, core, parsed, lexeme)
+      return make({ type: 'penetrate', depth: 0, conditions: parsed })
+    }
+    case 'alt-drop-match':
+      return make({ type: 'dropWhere', conditions: list('=') })
+    case 'alt-sort':
+      return flagged({ type: 'sort', order: 'ascending' }, 'sa')
+    case 'alt-target':
+      return make({
+        type: 'count',
+        conditions: [
+          {
+            op: lexeme.literal as Comparator,
+            value: integer(notation, lexeme.operand, lexeme)
+          }
+        ]
+      })
     default:
       return reject(notation, `"${lexeme.text}" is not a modifier (Section 8.3)`, lexeme)
   }
 }
 
-/** An `x` with an exact face names a face of the die (Section 8.9). */
+/** An explosion spelling with an exact face names a face of the die (Section 8.9). */
 function exactFace(notation: string, core: DieCore, list: readonly Condition[], span: Span): void {
   if (!numbered(core)) return
   for (const condition of list) {
     if (condition.op === '=' && (condition.value < 1 || condition.value > core.sides)) {
       reject(
         notation,
-        `An x with an exact face names a face from 1 to ${core.sides}, not ${condition.value} (Section 8.9)`,
+        `An explosion on an exact face names a face from 1 to ${core.sides}, not ${condition.value} (Section 8.9)`,
         span
       )
     }

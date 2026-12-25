@@ -52,14 +52,20 @@ const KEYS: Readonly<Record<string, string>> = {
   'mod-replace': 'V{..}',
   'mod-reroll': 'R{..}',
   'mod-reroll-once': 'ro{..}',
+  'alt-reroll-once': 'ro{..}',
   'mod-explode': '!',
   'alt-x': '!',
+  'alt-e': '!',
+  'alt-explode-compare': '!',
   'mod-explode-once': '!o',
   'alt-x-once': '!o',
   'mod-explode-limit': '!N',
   'alt-x-limit': '!N',
+  'alt-ra': '!N',
   'mod-compound': '!!',
+  'alt-compound-compare': '!!',
   'mod-penetrate': '!p',
+  'alt-penetrate-compare': '!p',
   'mod-explode-seq': '!s{..}',
   'mod-inflation': '!i',
   'mod-reduction': '!r',
@@ -68,6 +74,7 @@ const KEYS: Readonly<Record<string, string>> = {
   'mod-drop-lowest': 'L',
   'mod-drop-highest': 'H',
   'mod-drop-conditional': 'D{..}',
+  'alt-drop-match': 'D{..}',
   'mod-keep': 'K',
   'mod-keep-lowest': 'K',
   'mod-keep-middle': 'K',
@@ -75,6 +82,7 @@ const KEYS: Readonly<Record<string, string>> = {
   'mod-coin-call': '#{..}',
   'alt-count': '#{..}',
   'alt-parity': '#{..}',
+  'alt-target': '#{..}',
   'mod-count-successes': 'S{..}',
   'mod-count-failures': 'F{..}',
   'mod-subtract-failures': 'sf{..}',
@@ -85,6 +93,7 @@ const KEYS: Readonly<Record<string, string>> = {
   'alt-ms': 'ms{..}',
   'mod-margin-below': 'ms{<..}',
   'mod-sort': 'sort',
+  'alt-sort': 'sort',
   'mod-multiply-total': '**',
   repeat: 'xN',
   annotation: 'label',
@@ -92,7 +101,8 @@ const KEYS: Readonly<Record<string, string>> = {
 }
 
 function keyOf(token: Lexeme): string {
-  if (token.rule === 'alt-drop') return token.literal.toLowerCase() === 'dh' ? 'H' : 'L'
+  if (token.rule === 'alt-drop')
+    return ['dh', 'ph'].includes(token.literal.toLowerCase()) ? 'H' : 'L'
   if (token.rule === 'alt-reroll') return token.literal.toLowerCase() === 'rr' ? 'R{..}' : 'ro{..}'
   if (token.rule === 'alt-ms' && token.operand.startsWith('<')) return 'ms{<..}'
   if (token.kind === 'operator') return token.literal

@@ -7,13 +7,13 @@
 import { describe, expect, test } from 'bun:test'
 import type { ConformanceFile, RecordNode, RollRecordJson } from '@randsum/notation-spec'
 import { hasDescriptions, judge, requestFor, runConformance } from '@randsum/notation-spec'
-import file from '@randsum/notation-spec/vectors/v0.14.0.json'
+import file from '@randsum/notation-spec/vectors/v0.15.0.json'
 import { roll } from '../../../src'
 import { evaluate } from '../adapter/evaluate'
 import { specText } from '../claims/registry'
 
 const FILE = file as ConformanceFile
-const SPEC = specText('v0.14.0')
+const SPEC = specText('v0.15.0')
 
 function recordOf(notation: string, rolls: readonly number[]): RollRecordJson {
   const response = evaluate({ id: 1, notation, seedRolls: rolls })

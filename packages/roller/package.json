@@ -85,7 +85,7 @@
   ],
   "dependencies": {},
   "devDependencies": {
-    "@randsum/notation-spec": "0.9.0"
+    "@randsum/notation-spec": "0.10.0"
   },
   "scripts": {
     "dev": "bunup --watch",
@@ -101,7 +101,7 @@
   "size-limit": [
     {
       "path": "dist/index.js",
-      "limit": "21.1 KB"
+      "limit": "21.5 KB"
     },
     {
       "path": "dist/tokenize.js",
@@ -117,7 +117,7 @@
     },
     {
       "path": "dist/results.js",
-      "limit": "13.7 KB"
+      "limit": "13.85 KB"
     }
   ]
 }

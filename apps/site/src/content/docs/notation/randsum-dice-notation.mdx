@@ -582,6 +582,28 @@ With no target, a Foundry modifier takes the die's own: `r` rerolls 1s, `x` and 
 
 Arithmetic follows precedence, as in Foundry: `1d8+4*2` is the roll plus 8. Foundry's `/` is an error here: RANDSUM divides with `//`.
 
+## Other dice libraries' spellings
+
+Spellings from other dice libraries, such as d20 and rpg-dice-roller, read the same way.
+
+| Spelling | RANDSUM | Description |
+|---|---|---|
+| `ro`, `ro<3` | `ro{1}`, `ro{<3}` | Reroll each matching die once |
+| `pl2`, `ph` | `L2`, `H` | Drop lowest or highest |
+| `p<3` | `D{<3}` | Drop the dice that match |
+| `e6`, `e>4` | `!{6}`, `!{>4}` | Explode |
+| `ra6` | `!1{6}` | Explode, at most one new die |
+| `!>4`, `!!=6`, `!p>=5` | `!{>4}`, `!!{=6}`, `!p{>=5}` | Explode, compound or penetrate on a condition |
+| `mi2`, `ma5` | `C{<2}`, `C{>5}` | Raise or lower dice to a limit |
+| `s` | `sa` | Sort ascending |
+| `4d6>=4` | `4d6#{>=4}` | Count the dice that match |
+
+<NotationRoller defaultNotation="4d6!>4" />
+
+A number alone after `!` keeps its RANDSUM meaning: `4d6!4` explodes at most 4 dice, so write `4d6!=4` to explode on 4. A bare condition straight after an explosion with no braces, such as `4d6!o>4`, is an error, because it could mean either; write `4d6!o{>4}` or `4d6!o#{>4}`.
+
+Some forms mean something else in other libraries, and RANDSUM keeps its own meaning. `#` counts and `//` divides; neither starts a comment. `**` multiplies everything before it; it is not a power. `r` rerolls once. `k3` keeps the highest three, and `1d20>=10` counts dice, not the total.
+
 ## Multiple groups
 
 Roll different dice types in a single expression:

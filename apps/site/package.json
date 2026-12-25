@@ -20,7 +20,7 @@
     "@astrojs/react": "7.1.10",
     "@astrojs/starlight": "0.43.3",
     "@randsum/games": "workspace:~",
-    "@randsum/notation-spec": "0.9.0",
+    "@randsum/notation-spec": "0.10.0",
     "@randsum/roller": "workspace:~",
     "@randsum/ui": "workspace:~",
     "@stackblitz/sdk": "~1.11.1",
