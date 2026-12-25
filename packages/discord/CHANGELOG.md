@@ -1,5 +1,16 @@
 # @randsum/discord
 
+## 10.1.0
+
+### Minor Changes
+
+- [#1559](https://github.com/RANDSUM/randsum/pull/1559) [`02e689a`](https://github.com/RANDSUM/randsum/commit/02e689aafbd15749377d6bee40a5743ae926978b) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Released as 10.1.0 alongside roller, games and mcp, so every RANDSUM package carries the same version. Both pick up roller 10.1.0's canonical step descriptions.
+
+### Patch Changes
+
+- Updated dependencies [[`33c5eb4`](https://github.com/RANDSUM/randsum/commit/33c5eb4a59a758d2d5e1d3526ab136e0c6f64330), [`41a0040`](https://github.com/RANDSUM/randsum/commit/41a0040a1db70a58711989face335ed2a77e83bf), [`6b4bfb6`](https://github.com/RANDSUM/randsum/commit/6b4bfb63b4363b3f9d4688abbd0f39d1b05d4755)]:
+  - @randsum/roller@10.1.0
+
 ## 10.0.0
 
 ### Major Changes

@@ -1,5 +1,17 @@
 # @randsum/roller
 
+## 10.1.0
+
+### Minor Changes
+
+- [#1554](https://github.com/RANDSUM/randsum/pull/1554) [`33c5eb4`](https://github.com/RANDSUM/randsum/commit/33c5eb4a59a758d2d5e1d3526ab136e0c6f64330) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Every roll step now describes itself in one plain sentence, the wording RDN's Descriptions profile will standardise: "Drop the lowest die", "Reroll dice showing less than 3, at most 1 die", "Count dice showing 7 or more", "Roll 4 Fate dice". Dice that a step selects read "showing N", "N or more", "more than N", "N or less" or "less than N". A pool group's steps name members ("Keep the highest member"). Only the text changes; the shape of `roll()`'s output does not.
+
+### Patch Changes
+
+- [#1556](https://github.com/RANDSUM/randsum/pull/1556) [`41a0040`](https://github.com/RANDSUM/randsum/commit/41a0040a1db70a58711989face335ed2a77e83bf) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Roller now claims RDN 0.13.0 Level 4 (Full) with the Records and Descriptions profiles: every step of a roll record carries the spec's canonical sentence for it (Table 10.3), checked by the shared conformance suite. The lexicon moves to 0.13.0; no notation or result changes.
+
+- [#1557](https://github.com/RANDSUM/randsum/pull/1557) [`6b4bfb6`](https://github.com/RANDSUM/randsum/commit/6b4bfb63b4363b3f9d4688abbd0f39d1b05d4755) Thanks [@alxjrvs](https://github.com/alxjrvs)! - A condition operator written more than once, as in `4d6D{>=3,>=5}`, now keeps its widest bound in the roll's description, its options object and its canonical notation (`Drop dice showing 3 or more`, `4d6D{>=3}`), matching the dice it actually drops. Before, the last one written was shown, so `4d6D{>=3,>=5}` read "5 or more" and validated to `4d6D{>=5}`. Rolled results do not change.
+
 ## 10.0.0
 
 ### Major Changes
