@@ -790,16 +790,25 @@ export function diceModifier(
       exactFace(notation, core, parsed, lexeme)
       return make({ type: 'explode', conditions: parsed })
     }
-    case 'alt-ra':
-      return make({ type: 'explodeLimit', limit: 1, conditions: list('=') })
-    case 'alt-compound-compare':
-      return make({ type: 'compound', depth: 0, conditions: list('=') })
-    case 'alt-penetrate-compare':
-      return make({ type: 'penetrate', depth: 0, conditions: list('=') })
+    case 'alt-ra': {
+      const parsed = list('=')
+      exactFace(notation, core, parsed, lexeme)
+      return make({ type: 'explodeLimit', limit: 1, conditions: parsed })
+    }
+    case 'alt-compound-compare': {
+      const parsed = list('=')
+      exactFace(notation, core, parsed, lexeme)
+      return make({ type: 'compound', depth: 0, conditions: parsed })
+    }
+    case 'alt-penetrate-compare': {
+      const parsed = list('=')
+      exactFace(notation, core, parsed, lexeme)
+      return make({ type: 'penetrate', depth: 0, conditions: parsed })
+    }
     case 'alt-drop-match':
       return make({ type: 'dropWhere', conditions: list('=') })
     case 'alt-sort':
-      return make({ type: 'sort', order: 'ascending' })
+      return flagged({ type: 'sort', order: 'ascending' }, 'sa')
     case 'alt-target':
       return make({
         type: 'count',
@@ -815,7 +824,7 @@ export function diceModifier(
   }
 }
 
-/** An `x`, `e` or `!=` with an exact face names a face of the die (Section 8.9). */
+/** An explosion spelling with an exact face names a face of the die (Section 8.9). */
 function exactFace(notation: string, core: DieCore, list: readonly Condition[], span: Span): void {
   if (!numbered(core)) return
   for (const condition of list) {
