@@ -52,7 +52,12 @@ export interface ModifierModule<T extends ModifierType = ModifierType> {
   ) => ModifierOptions[OptionKey]
 }
 
-/** A condition list as ComparisonOptions, the options-object form (Section 5). */
+/**
+ * A condition list as ComparisonOptions, the options-object form (Section 5).
+ * A list matches a value that any condition matches (Section 5.2), so an
+ * operator written more than once keeps its widest bound: the least for `>` and
+ * `>=`, the greatest for `<` and `<=` (`{>=3,>=5}` is `>=3`, Section 10.9.2).
+ */
 export function comparison(
   conditions: readonly Condition[],
   into: ComparisonOptions = {}
@@ -61,16 +66,16 @@ export function comparison(
   for (const c of conditions) {
     switch (c.op) {
       case '>':
-        out.greaterThan = c.value
+        out.greaterThan = Math.min(out.greaterThan ?? c.value, c.value)
         break
       case '>=':
-        out.greaterThanOrEqual = c.value
+        out.greaterThanOrEqual = Math.min(out.greaterThanOrEqual ?? c.value, c.value)
         break
       case '<':
-        out.lessThan = c.value
+        out.lessThan = Math.max(out.lessThan ?? c.value, c.value)
         break
       case '<=':
-        out.lessThanOrEqual = c.value
+        out.lessThanOrEqual = Math.max(out.lessThanOrEqual ?? c.value, c.value)
         break
       default:
         out.exact = [...(out.exact ?? []), c.value]

@@ -252,3 +252,24 @@ describe('steps on real rolls', () => {
     expect(explode?.kind === 'rolls' && explode.explosions?.length).toBe(1)
   })
 })
+
+describe('a condition operator written more than once', () => {
+  // A list matches what any condition matches (RDN 5.2), so the widest bound stands
+  test('keeps its widest bound in the options, the notation and the description', () => {
+    for (const [written, widest, words] of [
+      ['4d6D{>=3,>=5}', '4d6D{>=3}', 'Drop dice showing 3 or more'],
+      ['4d6D{>=5,>=3}', '4d6D{>=3}', 'Drop dice showing 3 or more'],
+      ['4d6D{>2,>4}', '4d6D{>2}', 'Drop dice showing more than 2'],
+      ['4d6D{<4,<2}', '4d6D{<4}', 'Drop dice showing less than 4'],
+      ['4d6D{<=4,<=2}', '4d6D{<=4}', 'Drop dice showing 4 or less']
+    ] as const) {
+      const result = roll(written, { randomFn: () => 0.5 })
+      expect(result.rolls[0]?.steps[1]?.description).toBe(words)
+      expect(roll(widest, { randomFn: () => 0.5 }).rolls[0]?.parameters.modifiers).toEqual(
+        result.rolls[0]?.parameters.modifiers
+      )
+      const valid = validateNotation(written)
+      expect(valid.valid && valid.notation).toEqual([widest])
+    }
+  })
+})
