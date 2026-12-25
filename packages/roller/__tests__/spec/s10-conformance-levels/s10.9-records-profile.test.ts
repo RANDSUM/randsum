@@ -13,12 +13,12 @@ import type {
   RollRecordJson
 } from '@randsum/notation-spec'
 import { judge, recordDifference, requestFor, runConformance } from '@randsum/notation-spec'
-import file from '@randsum/notation-spec/vectors/v0.14.0.json'
+import file from '@randsum/notation-spec/vectors/v0.15.0.json'
 import { evaluate } from '../adapter/evaluate'
 import { specText } from '../claims/registry'
 
 const FILE = file as ConformanceFile
-const SPEC = specText('v0.14.0')
+const SPEC = specText('v0.15.0')
 
 /**
  * The record of `notation` with its dice showing `rolls`, in the order drawn, as
@@ -51,9 +51,9 @@ describe('10.9 Conformance profiles', () => {
     expect(plain.record).toBeDefined()
   })
 
-  test('[10.6#8] [10.9#4] [10.9#12] [10.9#6] [10.9#7] a claim names the profile after a level it holds at', async () => {
+  test('[10.6#8] [10.9#4] [10.9#14] [10.9#6] [10.9#7] a claim names the profile after a level it holds at', async () => {
     expect(SPEC).toContain(
-      'RDN 0.14.0 Level 2 (VTT Baseline) conformant, with Records and Descriptions'
+      'RDN 0.15.0 Level 2 (VTT Baseline) conformant, with Records and Descriptions'
     )
     const report = await runConformance(FILE, evaluate, { records: true })
     expect(report.highestLevel).toBe(4)

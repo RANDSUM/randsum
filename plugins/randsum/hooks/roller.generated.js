@@ -1592,7 +1592,7 @@ function disallowedInText(text) {
 
 // packages/roller/src/core/lexicon.generated.ts
 var LEXICON = {
-  "specVersion": "0.14.0",
+  "specVersion": "0.15.0",
   "whitespace": [
     " ",
     "\t",
@@ -1684,6 +1684,10 @@ var LEXICON = {
     "annotation-text": {
       "abnf": '1*annotation-char "]"',
       "pattern": "[\\u{20}-\\u{5C}\\u{5E}-\\u{7E}\\u{A0}-\\u{2027}\\u{202A}-\\u{D7FF}\\u{E000}-\\u{FDCF}\\u{FDF0}-\\u{FFFD}\\u{10000}-\\u{1FFFD}\\u{20000}-\\u{2FFFD}\\u{30000}-\\u{3FFFD}\\u{40000}-\\u{4FFFD}\\u{50000}-\\u{5FFFD}\\u{60000}-\\u{6FFFD}\\u{70000}-\\u{7FFFD}\\u{80000}-\\u{8FFFD}\\u{90000}-\\u{9FFFD}\\u{A0000}-\\u{AFFFD}\\u{B0000}-\\u{BFFFD}\\u{C0000}-\\u{CFFFD}\\u{D0000}-\\u{DFFFD}\\u{E0000}-\\u{EFFFD}\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}]+\\]"
+    },
+    "comparison": {
+      "abnf": "comparison-op non-neg-integer",
+      "pattern": "(>=|<=|>|<|=)[0-9]+"
     }
   },
   "features": [
@@ -2398,6 +2402,8 @@ var LEXICON = {
       "literals": [
         "dh",
         "dl",
+        "ph",
+        "pl",
         "d"
       ],
       "operand": "non-neg-integer?",
@@ -2409,7 +2415,9 @@ var LEXICON = {
       "rdn": {
         "dh": "H",
         "dl": "L",
-        "d": "L"
+        "d": "L",
+        "ph": "H",
+        "pl": "L"
       }
     },
     {
@@ -2493,14 +2501,18 @@ var LEXICON = {
       "feature": "Cap",
       "literals": [
         "min",
-        "max"
+        "max",
+        "mi",
+        "ma"
       ],
       "operand": "non-neg-integer",
       "level": 4,
       "section": "8.9",
       "rdn": {
         "min": "C{<N}",
-        "max": "C{>N}"
+        "max": "C{>N}",
+        "mi": "C{<N}",
+        "ma": "C{>N}"
       }
     },
     {
@@ -2585,6 +2597,144 @@ var LEXICON = {
         "sf": "sf{c}"
       },
       "defaultTarget": "lowest"
+    },
+    {
+      "rule": "alt-reroll-once",
+      "kind": "alternative",
+      "feature": "Reroll Once",
+      "literals": [
+        "ro"
+      ],
+      "operand": "bare-condition?",
+      "level": 4,
+      "section": "8.9",
+      "notBefore": [
+        "{"
+      ],
+      "rdn": {
+        "ro": "ro{c}"
+      },
+      "defaultTarget": "lowest"
+    },
+    {
+      "rule": "alt-e",
+      "kind": "alternative",
+      "feature": "Explode",
+      "literals": [
+        "e"
+      ],
+      "operand": "bare-condition",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "e": "!{c}"
+      }
+    },
+    {
+      "rule": "alt-ra",
+      "kind": "alternative",
+      "feature": "Explode Limit",
+      "literals": [
+        "ra"
+      ],
+      "operand": "bare-condition",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "ra": "!1{c}"
+      }
+    },
+    {
+      "rule": "alt-explode-compare",
+      "kind": "alternative",
+      "feature": "Explode",
+      "literals": [
+        "!"
+      ],
+      "operand": "comparison",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "!": "!{c}"
+      }
+    },
+    {
+      "rule": "alt-compound-compare",
+      "kind": "alternative",
+      "feature": "Compound",
+      "literals": [
+        "!!"
+      ],
+      "operand": "comparison",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "!!": "!!{c}"
+      }
+    },
+    {
+      "rule": "alt-penetrate-compare",
+      "kind": "alternative",
+      "feature": "Penetrate",
+      "literals": [
+        "!p"
+      ],
+      "operand": "comparison",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "!p": "!p{c}"
+      }
+    },
+    {
+      "rule": "alt-drop-match",
+      "kind": "alternative",
+      "feature": "Drop",
+      "literals": [
+        "p"
+      ],
+      "operand": "bare-condition",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "p": "D{c}"
+      }
+    },
+    {
+      "rule": "alt-sort",
+      "kind": "alternative",
+      "feature": "Sort",
+      "literals": [
+        "s"
+      ],
+      "operand": "none",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        "s": "sa"
+      }
+    },
+    {
+      "rule": "alt-target",
+      "kind": "alternative",
+      "feature": "Count",
+      "literals": [
+        ">=",
+        "<=",
+        ">",
+        "<",
+        "="
+      ],
+      "operand": "non-neg-integer",
+      "level": 4,
+      "section": "8.9",
+      "rdn": {
+        ">=": "#{>=N}",
+        "<=": "#{<=N}",
+        ">": "#{>N}",
+        "<": "#{<N}",
+        "=": "#{=N}"
+      }
     },
     {
       "rule": "add-op",
@@ -3227,11 +3377,24 @@ function groupModifier(notation, lexeme) {
     case "mod-drop-highest":
       return { type: "drop", end: "highest", count, ...base };
     case "alt-drop":
-      return { type: "drop", end: lexeme.literal === "dh" ? "highest" : "lowest", count, ...base };
+      return {
+        type: "drop",
+        end: ["dh", "ph"].includes(lexeme.literal.toLowerCase()) ? "highest" : "lowest",
+        count,
+        ...base
+      };
     case "mod-count":
       return {
         type: "count",
         conditions: conditions(notation, lexeme.operand, lexeme, "="),
+        ...base
+      };
+    case "alt-target":
+      return {
+        type: "count",
+        conditions: [
+          { op: lexeme.literal, value: integer(notation, lexeme.operand, lexeme) }
+        ],
         ...base
       };
     case "alt-count":
@@ -3250,15 +3413,28 @@ function groupModifier(notation, lexeme) {
 function numbered(core) {
   return core.type === "numbered";
 }
+var EXPLOSIONS = new Set([
+  "Explode",
+  "Explode Once",
+  "Explode Limit",
+  "Compound",
+  "Penetrate",
+  "Inflation",
+  "Reduction"
+]);
 function diceModifiers(notation, core, lexemes) {
   const hasCs = lexemes.some((t) => t.rule === "alt-count" && t.literal === "cs");
   const out = [];
-  for (const lexeme of lexemes) {
+  lexemes.forEach((lexeme, i) => {
+    const before = lexemes[i - 1];
+    if (lexeme.rule === "alt-target" && before !== undefined && EXPLOSIONS.has(before.feature) && !before.text.endsWith("}")) {
+      reject(notation, `"${before.text}${lexeme.text}" could be an explosion's condition or a Count: put the condition in braces, or write #{${lexeme.text}} for a Count (Section 8.9)`, lexeme);
+    }
     const modifier = diceModifier(notation, core, lexeme, hasCs);
     const merged = mergeSpelling(out, modifier, lexeme);
     if (!merged)
       out.push(modifier);
-  }
+  });
   return out.map((m) => m.type === "count" && /^(cs|df)/i.test(m.text) && /df|cs/i.test(m.text.slice(2)) ? botch(notation, core, m) : m);
 }
 function botch(notation, core, m) {
@@ -3283,7 +3459,14 @@ function botch(notation, core, m) {
   };
 }
 function mergeSpelling(out, modifier, lexeme) {
-  const pairs = { min: "max", max: "min", cs: "df", df: "cs" };
+  const pairs = {
+    min: "ma",
+    max: "mi",
+    mi: "ma",
+    ma: "mi",
+    cs: "df",
+    df: "cs"
+  };
   const partner = pairs[lexeme.literal.toLowerCase()];
   if (partner === undefined || lexeme.kind !== "alternative")
     return false;
@@ -3423,7 +3606,7 @@ function diceModifier(notation, core, lexeme, hasCs) {
     case "alt-drop":
       return make({
         type: "drop",
-        end: lexeme.literal.toLowerCase() === "dh" ? "highest" : "lowest",
+        end: ["dh", "ph"].includes(lexeme.literal.toLowerCase()) ? "highest" : "lowest",
         count: count(1)
       });
     case "alt-reroll":
@@ -3465,7 +3648,7 @@ function diceModifier(notation, core, lexeme, hasCs) {
         type: "cap",
         conditions: [
           {
-            op: lexeme.literal.toLowerCase() === "min" ? "<" : ">",
+            op: lexeme.literal.toLowerCase().startsWith("mi") ? "<" : ">",
             value: integer(notation, lexeme.operand, lexeme)
           }
         ]
@@ -3499,6 +3682,43 @@ function diceModifier(notation, core, lexeme, hasCs) {
     }
     case "alt-sf":
       return make({ type: "subtractFailures", conditions: target("lowest") });
+    case "alt-reroll-once":
+      return make({ type: "reroll", conditions: target("lowest"), once: true });
+    case "alt-e":
+    case "alt-explode-compare": {
+      const parsed = list("=");
+      exactFace(notation, core, parsed, lexeme);
+      return make({ type: "explode", conditions: parsed });
+    }
+    case "alt-ra": {
+      const parsed = list("=");
+      exactFace(notation, core, parsed, lexeme);
+      return make({ type: "explodeLimit", limit: 1, conditions: parsed });
+    }
+    case "alt-compound-compare": {
+      const parsed = list("=");
+      exactFace(notation, core, parsed, lexeme);
+      return make({ type: "compound", depth: 0, conditions: parsed });
+    }
+    case "alt-penetrate-compare": {
+      const parsed = list("=");
+      exactFace(notation, core, parsed, lexeme);
+      return make({ type: "penetrate", depth: 0, conditions: parsed });
+    }
+    case "alt-drop-match":
+      return make({ type: "dropWhere", conditions: list("=") });
+    case "alt-sort":
+      return flagged({ type: "sort", order: "ascending" }, "sa");
+    case "alt-target":
+      return make({
+        type: "count",
+        conditions: [
+          {
+            op: lexeme.literal,
+            value: integer(notation, lexeme.operand, lexeme)
+          }
+        ]
+      });
     default:
       return reject(notation, `"${lexeme.text}" is not a modifier (Section 8.3)`, lexeme);
   }
@@ -3508,7 +3728,7 @@ function exactFace(notation, core, list, span) {
     return;
   for (const condition of list) {
     if (condition.op === "=" && (condition.value < 1 || condition.value > core.sides)) {
-      reject(notation, `An x with an exact face names a face from 1 to ${core.sides}, not ${condition.value} (Section 8.9)`, span);
+      reject(notation, `An explosion on an exact face names a face from 1 to ${core.sides}, not ${condition.value} (Section 8.9)`, span);
     }
   }
 }

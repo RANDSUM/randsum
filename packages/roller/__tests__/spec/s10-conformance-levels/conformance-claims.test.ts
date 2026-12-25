@@ -12,15 +12,16 @@ import {
   judge,
   levelsOf,
   requestFor,
-  runConformance
+  runConformance,
+  summarize
 } from '@randsum/notation-spec'
 import schema from '@randsum/notation-spec/schema/conformance.schema.json'
-import file from '@randsum/notation-spec/vectors/v0.14.0.json'
+import file from '@randsum/notation-spec/vectors/v0.15.0.json'
 import { evaluate } from '../adapter/evaluate'
 import { specText } from '../claims/registry'
 
 const FILE = file as ConformanceFile
-const SPEC = specText('v0.14.0')
+const SPEC = specText('v0.15.0')
 const vector = (id: number): ConformanceVector => {
   const found = FILE.vectors.find(v => v.id === id)
   if (found === undefined) throw new Error(`no vector ${id}`)
@@ -144,9 +145,24 @@ describe('10.6 Claiming conformance', () => {
     expect(report.highestLevel).toBe(0)
   })
 
-  test('[10.6#2] [10.6#10] a claim names the version and the level', () => {
-    expect(SPEC).toContain('RDN 0.14.0 Level 2 (VTT Baseline) conformant')
-    expect(badgeMarkdown(FILE.specVersion, 2)).toContain('0.14.0')
+  test('[10.6#2] [10.6#11] a claim names the version and the level', () => {
+    expect(SPEC).toContain('RDN 0.15.0 Level 2 (VTT Baseline) conformant')
+    expect(badgeMarkdown(FILE.specVersion, 2)).toContain('0.15.0')
+  })
+
+  test('[10.6#12] [10.6#13] [10.6#14] [10.6#15] [10.6#16] partial conformance names the features fully supported, and no level', async () => {
+    expect(SPEC).toContain('RDN 0.15.0 partially conformant: Plus, Minus, Multiply, Modulo')
+    // Everything but explosions: Level 2 fails, so the summary states what holds instead.
+    const partialRun = await runConformance(FILE, request =>
+      request.notation.includes('!') ? { error: 'not supported' } : evaluate(request)
+    )
+    const partial = summarize(FILE, partialRun, undefined, undefined, 4)
+    expect(partial.partial).toMatch(/^RDN 0\.15\.0 partially conformant: .*Plus/)
+    expect(partial.partial).not.toContain('Level')
+    expect(partial.partial).not.toContain('Explode')
+    expect(partial.features.find(f => f.feature === 'Explode')?.supported).toBe(false)
+    const full = summarize(FILE, await runConformance(FILE, evaluate), undefined, undefined, 4)
+    expect(full.partial).toBeUndefined()
   })
 
   test('[10.6#4] [10.6#5] [10.6#6] features beyond a level do not lift the claim, and must behave', async () => {
@@ -165,17 +181,17 @@ describe('10.6 Claiming conformance', () => {
     expect(wrong.highestLevel).toBe(0)
   })
 
-  test('[11.4#2] [1.4#14] the vectors file, the spec and the badges name one version', () => {
-    expect(FILE.specVersion).toBe('0.14.0')
-    expect(SPEC).toMatch(/^---\n[\s\S]*?version: 0\.14\.0\n/)
+  test('[11.4#2] [1.4#16] the vectors file, the spec and the badges name one version', () => {
+    expect(FILE.specVersion).toBe('0.15.0')
+    expect(SPEC).toMatch(/^---\n[\s\S]*?version: 0\.15\.0\n/)
     expect(SPEC).toContain('### 10.7 Conformance Badges')
     expect(SPEC).toContain('### G.15')
   })
 })
 
 describe('11.3 Conformance vectors', () => {
-  test('[11.3#1] [11.3#43] [15.1#13] the vectors are a JSON file whose $id is the served address', () => {
-    expect(FILE.$id).toBe('https://notation.randsum.dev/conformance/v0.14.0.json')
+  test('[11.3#1] [11.3#43] [15.1#14] the vectors are a JSON file whose $id is the served address', () => {
+    expect(FILE.$id).toBe('https://notation.randsum.dev/conformance/v0.15.0.json')
   })
 
   test('[11.3#3] Appendix G lists every vector', () => {

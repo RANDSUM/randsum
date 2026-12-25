@@ -63,11 +63,15 @@ describe('8.9 Alternative spellings', () => {
     expectSameRoll('4d10x>8+1', '4d10!{>8}+1', [9, 2, 3, 4, 5])
   })
 
-  test('[8.9#14] [8.9#15] [8.9#16] minN, maxN, and both in either order, are Cap', () => {
+  test('[8.9#60] [8.9#61] [8.9#62] minN, maxN, and both in either order, are Cap', () => {
     expectSameRoll('4d10min3', '4d10C{<3}', D10)
     expectSameRoll('4d10max8', '4d10C{>8}', D10)
     expectSameRoll('4d10min3max8', '4d10C{<3,>8}', D10)
     expectSameRoll('4d10max8min3', '4d10C{<3,>8}', D10)
+    expectSameRoll('4d10mi3', '4d10C{<3}', D10)
+    expectSameRoll('4d10ma8', '4d10C{>8}', D10)
+    expectSameRoll('4d10mi3ma8', '4d10C{<3,>8}', D10)
+    expectSameRoll('4d10ma8mi3', '4d10C{<3,>8}', D10)
   })
 
   test('[8.9#17] cs and csc count successes', () => {
@@ -114,11 +118,13 @@ describe('8.9 Alternative spellings', () => {
     expect(rolled('2d6x2+3', [2, 3, 4]).result.rolls).toHaveLength(1)
   })
 
-  test('[8.9#25] an exact x face must be a face of the die', () => {
+  test('[8.9#71] an explosion spelling with an exact face must name a face of the die', () => {
     expectAccepted('5d10x10cs>=8')
     expectAccepted('5d10x=10cs>=8')
+    expectAccepted('1d6e6')
     expectRejected('1d6x10+1')
     expectRejected('1d6x=7+1')
+    ;['1d6e7', '1d6ra7', '1d6!=7', '1d6!!=7', '1d6!p=7'].forEach(expectRejected)
   })
 
   test('[8.9#26] [8.9#27] a target from the die needs faces 1 to S', () => {
@@ -192,5 +198,91 @@ describe('8.9 Alternative spellings', () => {
   test('[8.9#50] chat commands are rejected; pool groups, coins and parentheses are notation', () => {
     ;['/r 2d6', '#2d6', '[[2d6]]'].forEach(expectRejected)
     ;['{4d6,3d8}kh', '1dc', '(2d6+1)*2'].forEach(expectAccepted)
+  })
+  describe('spellings of other dice libraries', () => {
+    const R = [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+
+    test('[8.9#51] pl and plN are Drop lowest', () => {
+      expectSameRoll('4d6pl', '4d6L', R)
+      expectSameRoll('4d6pl2', '4d6L2', R)
+    })
+
+    test('[8.9#52] ph and phN are Drop highest', () => {
+      expectSameRoll('4d6ph', '4d6H', R)
+      expectSameRoll('4d6PH2', '4d6H2', R)
+      expect(rolled('4d6ph', [2, 6, 3, 5]).pool).toEqual([2, 3, 5])
+    })
+
+    test('[8.9#53] pc drops the dice that match', () => {
+      expectSameRoll('4d6p<3', '4d6D{<3}', R)
+      expectSameRoll('4d6p6', '4d6D{6}', R)
+    })
+
+    test('[8.9#54] ro and roc reroll each matching die once', () => {
+      expectSameRoll('4d6ro', '4d6ro{1}', [1, 2, 6, 3, 4, 5])
+      expectSameRoll('4d6ro<3', '4d6ro{<3}', [1, 2, 6, 3, 4, 5])
+    })
+
+    test('[8.9#55] ec explodes', () => {
+      expectSameRoll('4d6e6', '4d6!{6}', R)
+      expectSameRoll('4d6e>4', '4d6!{>4}', R)
+    })
+
+    test('[8.9#56] [8.9#65] ! with an operator explodes on that condition', () => {
+      expectSameRoll('4d6!>4', '4d6!{>4}', R)
+      expectSameRoll('4d6!=6', '4d6!{=6}', R)
+      expectSameRoll('4d6!>=5', '4d6!{>=5}', R)
+      expectSameRoll('4d6!<2', '4d6!{<2}', R)
+      expectSameRoll('4d6!<=1', '4d6!{<=1}', R)
+    })
+
+    test('[8.9#57] !! with an operator compounds on that condition', () => {
+      expectSameRoll('4d6!!>4', '4d6!!{>4}', R)
+      expectSameRoll('4d6!!=6', '4d6!!{=6}', R)
+    })
+
+    test('[8.9#58] !p with an operator penetrates on that condition', () => {
+      expectSameRoll('4d6!p>4', '4d6!p{>4}', R)
+      expectSameRoll('4d6!p>=5', '4d6!p{>=5}', R)
+    })
+
+    test('[8.9#65] a number alone after ! keeps its RDN meaning', () => {
+      expectSameRoll('4d6!4', '4d6!4{6}', R)
+    })
+
+    test('[8.9#59] rac explodes at most one new die', () => {
+      expectSameRoll('4d6ra6', '4d6!1{6}', R)
+      expectSameRoll('4d6ra>4', '4d6!1{>4}', R)
+    })
+
+    test('[8.9#63] [8.9#72] a bare condition after a die expression counts', () => {
+      expectSameRoll('4d6>=4', '4d6#{>=4}', R)
+      expectSameRoll('4d6>4', '4d6#{>4}', R)
+      expectSameRoll('4d6<3', '4d6#{<3}', R)
+      expectSameRoll('4d6<=2', '4d6#{<=2}', R)
+      expectSameRoll('4d6=6', '4d6#{=6}', R)
+      expectSameRoll('4d6L>=4', '4d6L#{>=4}', R)
+      expect(rolled('4d6>=4', [5, 2, 6, 3]).total).toBe(2)
+      ;['4d6>=4#{>5}', '4d6>=4cs6'].forEach(expectRejected)
+    })
+
+    test('[8.9#64] [8.9#69] s alone sorts ascending; s before {, a, d or f is the modifier it begins', () => {
+      expectSameRoll('4d6s', '4d6sa', R)
+      expect(rolled('4d6s', [5, 6, 1, 2]).pool).toEqual([1, 2, 5, 6])
+      ;['4d6sf', '4d6sf<2', '4d6sd', '4d6s{5}'].forEach(expectAccepted)
+    })
+
+    test('[8.9#66] only the operators of Section 5.1 are conditions', () => {
+      expectRejected('4d6!<>3')
+    })
+
+    test('[8.9#67] ec, rac and pc need a condition', () => {
+      ;['4d6e', '4d6ra', '4d6p'].forEach(expectRejected)
+    })
+
+    test('[8.9#73] a bare condition straight after a braceless explosion is an error', () => {
+      ;['4d6!o>4', '4d6!3>4', '4d6!!2>4', '4d6!i>4', '4d6!r>4'].forEach(expectRejected)
+      ;['4d6!o{>4}', '4d6!o#{>4}'].forEach(expectAccepted)
+    })
   })
 })

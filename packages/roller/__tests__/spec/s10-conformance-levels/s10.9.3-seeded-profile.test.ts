@@ -7,11 +7,11 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import type { ClaimsFile, VectorRequest } from '@randsum/notation-spec'
 import { isSeededTest, runClaims } from '@randsum/notation-spec'
-import claims from '@randsum/notation-spec/claims/v0.14.0.json'
+import claims from '@randsum/notation-spec/claims/v0.15.0.json'
 import { evaluate } from '../adapter/evaluate'
 import { specText } from '../claims/registry'
 
-const SPEC = specText('v0.14.0')
+const SPEC = specText('v0.15.0')
 const CLAIMS = claims as ClaimsFile
 
 /** The adapter's answer to `notation` rolled with `seed`, as JSON for comparing. */

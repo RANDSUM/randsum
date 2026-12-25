@@ -6,7 +6,7 @@ import { describe, expect, test } from 'bun:test'
 import { specText } from '../claims/registry'
 import { expectAccepted, expectRejected, expectSameRoll, rolled } from '../support'
 
-const SPEC = specText('v0.14.0')
+const SPEC = specText('v0.15.0')
 const ABNF = SPEC.slice(SPEC.indexOf('```abnf'), SPEC.indexOf('```', SPEC.indexOf('```abnf') + 3))
 
 /** [claims, notations the rule derives, notations it does not]. */
@@ -58,8 +58,8 @@ const RULES: readonly (readonly [string, readonly string[], readonly string[]])[
     ['{1d6,1d8}!', '{1d6,1d8}R{1}']
   ],
   [
-    '[F#156] group-count = mod-count / alt-count-group',
-    ['{1d6,1d8}#{>3}'],
+    '[F#199] group-count = mod-count / alt-count-group / alt-target',
+    ['{1d6,1d8}#{>3}', '{1d6,1d8}>=3'],
     ['{1d6,1d8}#{>3}#{<2}']
   ],
   [
@@ -167,7 +167,7 @@ const RULES: readonly (readonly [string, readonly string[], readonly string[]])[
   [
     '[F#71] mod-reroll-once = %i"ro" condition-block',
     ['4d6ro{1}', '4d6RO{1}'],
-    ['4d6ro', '4d6ro{1}1']
+    ['4d6ro{}', '4d6ro{1}1']
   ],
   ['[F#72] mod-explode = "!" [condition-block]', ['4d6!', '4d6!{>4}'], ['4d6!{}']],
   [
@@ -247,7 +247,7 @@ const RULES: readonly (readonly [string, readonly string[], readonly string[]])[
     ['1d20ms{<}', '1d20ms{<15,3}']
   ],
   [
-    '[F#168] mod-alt: drop, reroll, x, clamp, count, ms, xo, x-limit and sf spellings',
+    '[F#186] mod-alt: drop, reroll, x, clamp, count, ms, xo, x-limit, sf, ro, e, ra, compare, p, s and target spellings',
     [
       '4d10dh',
       '4d10r',
@@ -257,7 +257,16 @@ const RULES: readonly (readonly [string, readonly string[], readonly string[]])[
       '4d10ms5',
       '4d10xo',
       '4d10x5=10',
-      '4d10sf'
+      '4d10sf',
+      '4d10ro',
+      '4d10e10',
+      '4d10ra10',
+      '4d10!>8',
+      '4d10!!>8',
+      '4d10!p>8',
+      '4d10p<3',
+      '4d10s',
+      '4d10>=8'
     ],
     []
   ],
@@ -267,8 +276,8 @@ const RULES: readonly (readonly [string, readonly string[], readonly string[]])[
     ['4d10r<']
   ],
   [
-    '[F#169] alt-drop = ( %i"dh" / %i"dl" / %i"d" ) [non-neg-integer]',
-    ['4d10dh', '4d10DL2', '4d10d', '4d10d2'],
+    '[F#187] alt-drop = ( %i"dh" / %i"dl" / %i"ph" / %i"pl" / %i"d" ) [non-neg-integer]',
+    ['4d10dh', '4d10DL2', '4d10d', '4d10d2', '4d10ph', '4d10PL2'],
     []
   ],
   [
@@ -278,8 +287,8 @@ const RULES: readonly (readonly [string, readonly string[], readonly string[]])[
   ],
   ['[F#171] alt-x = %i"x" [bare-condition]', ['4d10x+1', '4d10X>8+1', '4d10x=10+1'], []],
   [
-    '[F#172] alt-clamp = ( %i"min" / %i"max" ) non-neg-integer',
-    ['4d10min2', '4d10MAX8'],
+    '[F#197] alt-clamp = ( %i"min" / %i"max" / %i"mi" / %i"ma" ) non-neg-integer',
+    ['4d10min2', '4d10MAX8', '4d10mi2', '4d10MA8'],
     ['4d10min', '4d10max']
   ],
   [
@@ -296,7 +305,32 @@ const RULES: readonly (readonly [string, readonly string[], readonly string[]])[
   ],
   ['[F#177] alt-sf = %i"sf" [bare-condition]', ['4d10sf', '4d10sf<3', '4d10SF2'], ['4d10sf<']],
   ['[F#110] repeat = %i"x" positive-integer', ['2d6x2', '2d6X3'], ['2d6x0', '2d6x02']],
-  ['[F#111] mod-sort = %i"sa" / %i"sd"', ['4d6sa', '4d6SD'], ['4d6sx']],
+  ['[F#111] mod-sort = %i"sa" / %i"sd"', ['4d6sa', '4d6SD'], ['4d6sb']],
+  ['[F#188] alt-drop-match = %i"p" bare-condition', ['4d6p<3', '4d6P6'], ['4d6p', '4d6p<']],
+  ['[F#189] alt-reroll-once = %i"ro" [bare-condition]', ['4d6ro', '4d6RO<3', '4d6ro2'], ['4d6ro<']],
+  ['[F#190] alt-e = %i"e" bare-condition', ['4d6e6', '4d6E>4'], ['4d6e', '4d6e>']],
+  ['[F#191] alt-ra = %i"ra" bare-condition', ['4d6ra6', '4d6RA>=5'], ['4d6ra', '4d6ra<']],
+  [
+    '[F#192] alt-explode-compare = "!" comparison-op non-neg-integer',
+    ['4d6!>4', '4d6!=6', '4d6!<=1'],
+    ['4d6!<>3', '4d6!>']
+  ],
+  [
+    '[F#193] alt-compound-compare = "!!" comparison-op non-neg-integer',
+    ['4d6!!>4', '4d6!!=6'],
+    ['4d6!!>']
+  ],
+  [
+    '[F#194] alt-penetrate-compare = "!" %i"p" comparison-op non-neg-integer',
+    ['4d6!p>4', '4d6!P>=5'],
+    ['4d6!p>']
+  ],
+  ['[F#195] alt-sort = %i"s"', ['4d6s', '4d6S+1'], []],
+  [
+    '[F#196] alt-target = ( ">=" / "<=" / ">" / "<" / "=" ) non-neg-integer',
+    ['4d6>=4', '4d6<3', '4d6=6', '4d6>4', '4d6<=2'],
+    ['4d6>=', '4d6=>4']
+  ],
   [
     '[F#112] [F#113] annotation: one or more characters but "]"',
     ['2d6[a]', '2d6[ ]', '2d6[a b]'],
@@ -341,7 +375,7 @@ describe('Appendix F: ABNF rules', () => {
     rejected.forEach(expectRejected)
   })
 
-  test('[F#179] [F#35] [F#40] [F#55] [F#60] [F#63] [F#69] [F#86] [F#153] [F#167] [F#109] [F#115] the grammar is grouped under its section comments, in order', () => {
+  test('[F#180] [F#35] [F#40] [F#55] [F#60] [F#63] [F#69] [F#86] [F#153] [F#167] [F#109] [F#115] the grammar is grouped under its section comments, in order', () => {
     const headings = [
       ';; Top Level',
       ';; Pool Groups',
@@ -358,7 +392,7 @@ describe('Appendix F: ABNF rules', () => {
     const positions = headings.map(h => ABNF.indexOf(h))
     positions.forEach(p => expect(p).toBeGreaterThan(-1))
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
-    expect(ABNF).toContain('RANDSUM Dice Notation (RDN) 0.14.0')
+    expect(ABNF).toContain('RANDSUM Dice Notation (RDN) 0.15.0')
     expect(ABNF.search(/mod-cap\s+=/)).toBeGreaterThan(ABNF.indexOf(';; Stage 1'))
     expect(ABNF.search(/mod-count\s+=/)).toBeGreaterThan(ABNF.indexOf(';; Stage 3'))
   })
@@ -373,16 +407,25 @@ describe('Appendix F: ABNF rules', () => {
     expectAccepted(' 2d6 ')
   })
 
-  test('[F#120] [F#7] [F#137] P10: of overlapping tokens, the longest is taken', () => {
+  test('[F#120] [F#7] [F#184] P10: of overlapping tokens, the longest is taken', () => {
     expectSameRoll('4d6kh', '4d6K', [2, 5, 3, 6])
     expectSameRoll('4d10dl', '4d10L', [7, 1, 9, 2])
     expectSameRoll('4d10rr', '4d10R{1}', [1, 2, 3, 4, 5])
     expectSameRoll('2d6**2', '2d6*2', [3, 4])
+    expectSameRoll('4d6ra6', '4d6!1{6}', [6, 2, 6, 3, 5])
+    expectSameRoll('4d6pl', '4d6L', [2, 5, 3, 6])
+    expectSameRoll('4d10max8mi3', '4d10C{<3,>8}', [7, 1, 9, 2])
   })
 
-  test('[F#121] P1: S{ is Count Successes, Sa and Sd are Sort', () => {
+  test('[F#185] 4d6!>4 is Explode on more than 4, never ! then a Count', () => {
+    expectSameRoll('4d6!>4', '4d6!{>4}', [5, 2, 6, 3, 1, 2])
+  })
+
+  test('[F#181] P1: S{ is Count Successes, Sa and Sd are Sort, sf is Subtract Failures, s alone sorts', () => {
     expect(rolled('4d6S{5}', [5, 6, 1, 2]).total).toBe(2)
     expect(rolled('4d6Sa', [5, 6, 1, 2]).pool).toEqual([1, 2, 5, 6])
+    expect(rolled('4d6s', [5, 6, 1, 2]).pool).toEqual([1, 2, 5, 6])
+    expectSameRoll('4d6sf<2', '4d6sf{<2}', [5, 6, 1, 2])
   })
 
   test('[F#122] P2: ** before digits is Multiply Total', () => {
@@ -479,15 +522,27 @@ describe('Appendix F: ABNF rules', () => {
     expectAccepted('2d6[a]x2')
   })
 
-  test('[F#27] each spelling becomes its RDN modifier, and min with max is one Cap, cs with df one Count', () => {
+  test('[F#182] each spelling becomes its RDN modifier, and min with max is one Cap, cs with df one Count', () => {
     expectAccepted('4d10min2max8')
+    expectAccepted('4d10mi2ma8')
     expectAccepted('4d10cs>8df<2')
     expectRejected('4d10min2C{>8}')
     expectRejected('4d10cs>8F{2}')
   })
 
-  test('[F#135] the Foundry forms the prose rejects', () => {
-    ;['1d6x=7+1', '4dFcs', '2dcr', '2d101even', '10d10cs=8df1df2'].forEach(expectRejected)
+  test('[F#198] the Foundry forms the prose rejects', () => {
+    ;[
+      '1d6e7',
+      '1d6ra7',
+      '1d6!=7',
+      '1d6!!=7',
+      '1d6!p=7',
+      '1d6x=7+1',
+      '4dFcs',
+      '2dcr',
+      '2d101even',
+      '10d10cs=8df1df2'
+    ].forEach(expectRejected)
   })
 
   test('[F#30] [F#31] [F#138] [F#139] P10 examples', () => {

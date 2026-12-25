@@ -156,11 +156,12 @@ describe('8.10 Pool groups', () => {
     expect(rolled('{1d6+2,5}kl', [[1, 6]]).total).toBe(3)
   })
 
-  test('[8.10#9] [8.10#14] Count counts the members whose totals match', () => {
+  test('[8.10#17] [8.10#14] Count counts the members whose totals match', () => {
     const d = (v: number): [number, number] => [v, 6]
     const nine = [d(1), d(2), d(3), d(4), d(5), d(6), d(3), d(3), d(3)]
     expect(rolled('{3d6,3d6,3d6}#{>=10}', nine).total).toBe(1)
     expectSameRoll('{3d6,3d6,3d6}cs>=10', '{3d6,3d6,3d6}#{>=10}', nine)
+    expectSameRoll('{3d6,3d6,3d6}>=10', '{3d6,3d6,3d6}#{>=10}', nine)
     expect(rolled('{1d6,1d6}cf<3', [d(1), d(5)]).total).toBe(1)
   })
 
