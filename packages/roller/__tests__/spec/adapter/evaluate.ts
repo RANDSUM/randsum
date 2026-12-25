@@ -10,7 +10,7 @@ import type {
   VectorRequest
 } from '@randsum/notation-spec'
 import type { DiceNotation, RandomFn, RollExpression, RollRecord, RollStep } from '../../../src'
-import { createReplayRandom } from '../../../src/random'
+import { createReplayRandom, createSeededRandom } from '../../../src/random'
 import { roll } from '../../../src/roll'
 
 /**
@@ -46,6 +46,10 @@ function counted(random: RandomFn): { readonly fn: RandomFn; readonly draws: () 
 const QUEUE_EXHAUSTED = /^createReplayRandom: queue exhausted/
 
 export function evaluate(request: VectorRequest): AdapterResponse {
+  // A seed asks for roller's own seeded generator (spec Section 10.9.3): the
+  // same seed gives the same roll, in this process or any other.
+  const { seed } = request as VectorRequest & { readonly seed?: number }
+  if (typeof seed === 'number') return rollWith(request, createSeededRandom(seed), false)
   // Draw dice shuffle in their own way, which the queue cannot replay (spec
   // Section 11.3): roll them at random and say so. So does a claim test that asks
   // for the implementation's own random source, and a request with no values at

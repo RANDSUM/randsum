@@ -195,8 +195,8 @@ async function discord(browser: Browser, origin: string): Promise<void> {
   })
   await page.goto(`${origin}/404.html`, { waitUntil: 'networkidle' })
   const examples = [
-    { file: 'discord-roll-drop.png', notation: '4d6R{1}L+2', seed: 38 },
-    { file: 'discord-roll-explode.png', notation: '3d8!+5', seed: 22 }
+    { file: 'discord-roll-drop.png', notation: '4d6R{1}L+2', seed: 1 },
+    { file: 'discord-roll-explode.png', notation: '3d8!+5', seed: 2 }
   ] as const
   for (const { file, notation, seed } of examples) {
     const [record] = roll(notation, { randomFn: createSeededRandom(seed) }).rolls

@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-import { createSeededRandom } from '../../../src/random'
 import { roll } from '../../../src/roll'
 import { expectAccepted, expectRejected, queue, rolled } from '../support'
 
@@ -106,7 +105,7 @@ describe('6.5.3 Unique', () => {
   })
 
   test('[6.5.3#12] a pool an explosion grows past the faces before Unique runs fails as well', () => {
-    expect(() => roll('6d6!U', { randomFn: createSeededRandom(1) })).not.toThrow()
+    expect(() => roll('6d6!U', { randomFn: queue(6, [1, 2, 3, 4, 5, 1, 6]) })).not.toThrow()
     const random = queue(6, [6, 1, 2, 3, 4, 5, 2])
     expect(() => roll('6d6!U', { randomFn: random })).toThrow(
       /7 dice cannot all differ on a die of 6 faces/

@@ -5,14 +5,15 @@ export type { RandomFn } from './types/core'
 /**
  * Creates a deterministic random number generator from a seed.
  *
- * Uses a linear congruential generator (LCG) so the same seed always produces
- * the same sequence of numbers in `[0, 1)` — useful for reproducible rolls,
- * seeded tests, and replayable sessions.
+ * The same seed always gives the same sequence of numbers in `[0, 1)`, for
+ * reproducible rolls, seeded tests and replayable sessions, and nearby seeds
+ * (1, 2, 3...) give unrelated sequences. The seed is mixed by SplitMix32 into
+ * the state of sfc32, a small fast generator that passes PractRand and
+ * TestU01's BigCrush, and each number joins two of its 32-bit outputs, so it
+ * has 53 random bits. It is not cryptographically secure.
  *
- * The modulo is normalized so any integer seed (including negative seeds) yields
- * a value in `[0, 1)`. JavaScript's `%` keeps the dividend's sign, so a negative
- * seed could otherwise drive the state negative and produce impossible dice
- * faces; `((x % m) + m) % m` keeps the state in `[0, m)`.
+ * Any number is a seed: it is truncated to an integer, and integers beyond 32
+ * bits and negative ones are mixed in whole.
  *
  * @param seed - Initial seed value (any integer)
  * @returns A `RandomFn` returning pseudo-random numbers in `[0, 1)`
@@ -27,14 +28,29 @@ export type { RandomFn } from './types/core'
  * ```
  */
 export function createSeededRandom(seed: number): RandomFn {
-  const state = { seed }
-  const m = 2 ** 32
-
-  return (): number => {
-    // LCG parameters (same constants used by many standard libraries).
-    state.seed = (((state.seed * 1664525 + 1013904223) % m) + m) % m
-    return state.seed / m
+  const whole = Number.isFinite(seed) ? Math.trunc(seed) : 0
+  const low = (whole % 2 ** 32) >>> 0
+  const high = (Math.floor(whole / 2 ** 32) % 2 ** 32) >>> 0
+  // SplitMix32 spreads the seed over sfc32's state
+  const mix = { state: (low ^ Math.imul(high, 0x85ebca6b)) >>> 0 }
+  const splitMix = (): number => {
+    mix.state = (mix.state + 0x9e3779b9) >>> 0
+    const a = Math.imul(mix.state ^ (mix.state >>> 16), 0x21f0aaad)
+    const b = Math.imul(a ^ (a >>> 15), 0x735a2d97)
+    return (b ^ (b >>> 15)) >>> 0
   }
+  const s = { a: splitMix(), b: splitMix(), c: splitMix() ^ high, d: 1 }
+  const next = (): number => {
+    s.d = (s.d + 1) >>> 0
+    const t = (((s.a + s.b) >>> 0) + s.d) >>> 0
+    s.a = (s.b ^ (s.b >>> 9)) >>> 0
+    s.b = (s.c + (s.c << 3)) >>> 0
+    s.c = (((s.c << 21) | (s.c >>> 11)) + t) >>> 0
+    return t
+  }
+  // sfc32's authors discard its first outputs
+  for (const _ of Array.from({ length: 12 })) next()
+  return (): number => ((next() >>> 5) * 2 ** 26 + (next() >>> 6)) / 2 ** 53
 }
 
 /**
