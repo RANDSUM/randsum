@@ -1592,7 +1592,7 @@ function disallowedInText(text) {
 
 // packages/roller/src/core/lexicon.generated.ts
 var LEXICON = {
-  "specVersion": "0.12.0",
+  "specVersion": "0.13.0",
   "whitespace": [
     " ",
     "\t",

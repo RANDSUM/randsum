@@ -42,9 +42,9 @@ The Claude Code plugin's `/roll` mod rolls with `plugins/randsum/hooks/roller.ge
 
 ## Conformance vectors
 
-The RDN spec, its conformance vectors, its claims and the `rdn-conformance` runner live in github.com/RANDSUM/notation-spec and reach this repo as the `@randsum/notation-spec` devDependency. `bun run conformance` (part of `check`) runs every vector and claim test against roller through `__tests__/spec/adapter/adapter.ts` and requires Level 4 with the Records profile (`--records`, RDN Section 10.9.1): the adapter answers each roll with its record; a roller change that breaks one fails there.
+The RDN spec, its conformance vectors, its claims and the `rdn-conformance` runner live in github.com/RANDSUM/notation-spec and reach this repo as the `@randsum/notation-spec` devDependency. `bun run conformance` (part of `check`) runs every vector and claim test against roller through `__tests__/spec/adapter/adapter.ts` and requires Level 4 with the Records and Descriptions profiles (`--descriptions`, RDN Sections 10.9.1 and 10.9.2): the adapter answers each roll with its record, each step with the sentence of the spec's Table 10.3; a roller change that breaks one fails there.
 
-`__tests__/spec/` backs every claim of the spec with a test (Jrvs: every claim, even one a vector covers). The claims are listed in the package's `claims/v<version>.json` (now v0.12.0), one per sentence, table row, example line or ABNF rule of the normative text, each with an id such as `6.5.2#4`; a test cites the ids it checks in brackets in its title (`[6.5.2#4]`), and `coverage.test.ts` fails on a claim no test cites and on a citation of a claim the spec no longer makes. The spec changes in its own repository; when roller moves to a release of the package that adds claims, back each new one here. Tests of Sections 10 and 11.3 are in `__tests__/spec/s10-conformance-levels/conformance-claims.test.ts`, and of the Records profile in `s10.9-records-profile.test.ts`.
+`__tests__/spec/` backs every claim of the spec with a test (Jrvs: every claim, even one a vector covers). The claims are listed in the package's `claims/v<version>.json` (now v0.13.0), one per sentence, table row, example line or ABNF rule of the normative text, each with an id such as `6.5.2#4`; a test cites the ids it checks in brackets in its title (`[6.5.2#4]`), and `coverage.test.ts` fails on a claim no test cites and on a citation of a claim the spec no longer makes. The spec changes in its own repository; when roller moves to a release of the package that adds claims, back each new one here. Tests of Sections 10 and 11.3 are in `__tests__/spec/s10-conformance-levels/conformance-claims.test.ts`, of the Records profile in `s10.9-records-profile.test.ts`, and of the Descriptions profile in `s10.9.2-descriptions-profile.test.ts`.
 
 The conformance suite is the engine's test suite (Jrvs: "we can delete all the core tests except for the conformance ones, assuming those confomance ones also include corner case and coverage tests"). Corner cases of the public functions that no vector reaches (options objects, tokens, validation messages, random sources, traces) are in `__tests__/core/surface.test.ts`; keep line coverage of `src/` near complete with `bun test --coverage` when adding code.
 
@@ -55,7 +55,7 @@ bun run test        # bun:test
 bun run build       # bunup: ESM + DTS
 bun run typecheck   # bun check
 bun run size        # size-limit
-bun run conformance # rdn-conformance --level 4 --require-claims --records through roll()
+bun run conformance # rdn-conformance --level 4 --require-claims --descriptions through roll()
 bun run check       # build + typecheck + test + conformance + lexicon:check
 ```
 

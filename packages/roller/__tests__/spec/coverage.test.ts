@@ -5,14 +5,14 @@
  * document itself (a definition, a reference, a cross-reference) is tested
  * against the spec text, in s00-document.test.ts.
  *
- * The claims live in @randsum/notation-spec's claims/v0.12.0.json, made and held
+ * The claims live in @randsum/notation-spec's claims/v0.13.0.json, made and held
  * to the spec text in the spec's own repository, github.com/RANDSUM/notation-spec.
  * When a release of that package adds claims, back each one here.
  */
 import { describe, expect, test } from 'bun:test'
 import { citations, loadRegistry } from './claims/registry'
 
-const SOURCE = '@randsum/notation-spec claims/v0.12.0.json'
+const SOURCE = '@randsum/notation-spec claims/v0.13.0.json'
 
 const registry = loadRegistry()
 const cited = citations()

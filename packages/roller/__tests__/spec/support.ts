@@ -1,7 +1,7 @@
 /**
  * Helpers for the tests that back the spec's claims. Each such test cites the
  * claims it checks in its title, as `[6.5.2#4]`; `@randsum/notation-spec`'s
- * `claims/v0.12.0.json` lists every claim and `coverage.test.ts` fails on any claim nothing backs.
+ * `claims/v0.13.0.json` lists every claim and `coverage.test.ts` fails on any claim nothing backs.
  */
 import { expect } from 'bun:test'
 import { roll } from '../../src/roll'
