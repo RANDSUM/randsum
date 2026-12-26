@@ -58,6 +58,9 @@ export async function fetchRemoteTables(
       { once: true }
     )
   })
+  // Handled here too, so a fetchImpl that throws before the race leaves no
+  // rejection unhandled when the timer fires
+  timedOut.catch(() => undefined)
   const response = await Promise.race([fetchImpl(url, { signal }), timedOut])
   if (!response.ok) {
     throw new SchemaError(

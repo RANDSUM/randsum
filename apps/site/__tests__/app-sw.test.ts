@@ -30,6 +30,37 @@ async function activate(workerSource: string, names: readonly string[]): Promise
   return [...caches].sort()
 }
 
+/**
+ * Runs the worker's fetch handler offline for `path`, against caches made in
+ * the order given, each holding its own copy of `path`; returns whose copy it answered.
+ */
+async function offline(path: string, names: readonly string[], mode = 'no-cors'): Promise<string> {
+  const handlers = new Map<string, (event: unknown) => void>()
+  const self = {
+    location: { origin: 'https://app.randsum.dev' },
+    addEventListener: (type: string, handler: (event: unknown) => void) => {
+      handlers.set(type, handler)
+    }
+  }
+  const store = new Map(names.map(name => [name, new Map([[path, name]])]))
+  const matchIn = (name: string, request: string | { url: string }): string | undefined =>
+    store.get(name)?.get(typeof request === 'string' ? request : new URL(request.url).pathname)
+  const cacheStorage = {
+    open: (name: string) =>
+      Promise.resolve({ match: (request: string | { url: string }) => matchIn(name, request) }),
+    match: (request: string | { url: string }) =>
+      Promise.resolve(names.map(name => matchIn(name, request)).find(hit => hit !== undefined))
+  }
+  const fetchOffline = (): Promise<never> => Promise.reject(new TypeError('offline'))
+  new Function('self', 'caches', 'fetch', source)(self, cacheStorage, fetchOffline)
+  const answered: Promise<unknown>[] = []
+  handlers.get('fetch')?.({
+    request: { method: 'GET', mode, url: `https://app.randsum.dev${path}` },
+    respondWith: (p: Promise<unknown>) => answered.push(p)
+  })
+  return String(await answered[0])
+}
+
 describe('app service worker', () => {
   test('activating keeps its own cache and the previous build, and deletes older builds', async () => {
     const left = await activate(source, [
@@ -39,6 +70,15 @@ describe('app service worker', () => {
       'randsum-app-dev'
     ])
     expect(left).toEqual(['other-cache', 'randsum-app-0123456789ab', 'randsum-app-dev'])
+  })
+
+  test("offline, this build's copy answers before the previous build's", async () => {
+    const caches = ['randsum-app-0123456789ab', 'randsum-app-dev']
+    expect(await offline('/', caches, 'navigate')).toBe('randsum-app-dev')
+    expect(await offline('/icon.svg', caches)).toBe('randsum-app-dev')
+    expect(await offline('/_astro/old.js', ['randsum-app-0123456789ab'])).toBe(
+      'randsum-app-0123456789ab'
+    )
   })
 
   test('activating with only its own cache deletes nothing', async () => {

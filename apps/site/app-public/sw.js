@@ -22,6 +22,11 @@ const SHELL = [
 // Vary header the cached copy doesn't satisfy; the fingerprint is the identity.
 const MATCH = { ignoreVary: true, ignoreSearch: true }
 
+// This build's copy first; then any cache, where the build before this one
+// still holds the /_astro/ files its open tabs load
+const cached = async request =>
+  (await (await caches.open(CACHE)).match(request, MATCH)) ?? caches.match(request, MATCH)
+
 // Every /_astro/ file the page names: scripts, styles, fonts
 const assetsIn = html => [...new Set(html.match(/\/_astro\/[^"'()\s]+/g) ?? [])]
 
@@ -87,7 +92,7 @@ self.addEventListener('fetch', event => {
           }
           return response
         } catch {
-          return (await caches.match('/', MATCH)) ?? Response.error()
+          return (await cached('/')) ?? Response.error()
         }
       })()
     )
@@ -97,7 +102,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/_astro/') || SHELL.includes(url.pathname)) {
     event.respondWith(
       (async () => {
-        const hit = await caches.match(request, MATCH)
+        const hit = await cached(request)
         if (hit) return hit
         const response = await fetch(request)
         if (response.ok) {

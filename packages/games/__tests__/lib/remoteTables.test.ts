@@ -72,6 +72,23 @@ describe('fetchRemoteTables', () => {
     ).rejects.toThrow(/Timed out/)
   })
 
+  test('a fetch that throws at once leaves no rejection unhandled when the timer fires', async () => {
+    const unhandled: unknown[] = []
+    const record = (reason: unknown): void => {
+      unhandled.push(reason)
+    }
+    process.on('unhandledRejection', record)
+    const throwing = (): Promise<Response> => {
+      throw new TypeError('bad url')
+    }
+    await expect(
+      fetchRemoteTables('https://example.com/t.json', undefined, throwing, 10)
+    ).rejects.toThrow('bad url')
+    await Bun.sleep(40)
+    process.off('unhandledRejection', record)
+    expect(unhandled).toEqual([])
+  })
+
   test('an error status is a SchemaError', async () => {
     await expect(
       fetchRemoteTables(
