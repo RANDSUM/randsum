@@ -23,6 +23,7 @@ apps/api/
     v1.ts      # handleV1(): decoded request -> { status, body }. Pure, never throws.
     random.ts  # Unbiased crypto integers (rejection sampling); injectable word source for tests
     oauth.ts   # No-op OAuth server (discovery, /register, /authorize, /token) for clients that insist on sign-in
+    body.ts    # cappedBytes(): reads a body only up to a route's cap
   __tests__/   # v1 routes, random, and the Worker end to end (MCP included)
   cloudflare.config.ts  # the Worker: name, domain, rate limit, observability (cf CLI)
   wrangler.config.ts    # bundler options for the Wrangler build cf delegates to
@@ -52,7 +53,8 @@ bun run check      # typecheck + test
   tests run without it.
 - **Body caps**: a `/v1` POST body may be 4 KB and an `/mcp` body 16 KB, counted in bytes. A
   declared Content-Length over the cap is refused before reading (413), and a body without one is
-  read only until it passes the cap.
+  read only until it passes the cap (`cappedBytes` in `body.ts`). The OAuth endpoints read 8 KB at
+  most and treat a larger body as empty.
 - **Query strings**: a bare `%` (`?notation=d%`) cannot be decoded, so the 400 tells the caller to
   send it as `%25`.
 - **Caching**: `/v1` and `/v1/games` are cacheable for 5 minutes; everything that rolls or draws

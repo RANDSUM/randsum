@@ -20,6 +20,8 @@
  * used as an open redirect.
  */
 
+import { cappedBytes } from './body'
+
 /** Hosts whose https callbacks `/authorize` may redirect to. */
 const CALLBACK_HOSTS: ReadonlySet<string> = new Set(['claude.ai', 'claude.com'])
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -89,8 +91,10 @@ function authorizationServer(origin: string): Response {
 }
 
 async function readObject(request: Request): Promise<Readonly<Record<string, unknown>>> {
-  const raw = await request.text()
-  if (raw.length > 8192) return {}
+  // Read no more than 8 KiB: a larger body is refused as empty
+  const bytes = await cappedBytes(request, 8192)
+  if (bytes === 'too large') return {}
+  const raw = new TextDecoder().decode(bytes)
   const type = request.headers.get('Content-Type') ?? ''
   if (type.includes('application/x-www-form-urlencoded')) {
     return Object.fromEntries(new URLSearchParams(raw))
