@@ -69,6 +69,7 @@ function totalTypeParam(rollDef: NormalizedRollDefinition): string {
  * record holds them and its total is the roller's.
  */
 function withPostResolve(
+  dice: NonNullable<NormalizedRollDefinition['dice']>,
   diceCode: string,
   postResolve: NormalizedRollDefinition['postResolveModifiers'],
   inputs: NormalizedRollDefinition['inputs'],
@@ -78,6 +79,12 @@ function withPostResolve(
     op.add === undefined ? [] : [integerOrInputCode(op.add, inputs, optional)]
   )
   if (adds.length === 0) return diceCode
+  if (stringFaces(dice)) {
+    throw new SchemaError(
+      'postResolveModifiers add to a total, and dice with string faces have none (RDN 4.2)',
+      'INVALID_SPEC'
+    )
+  }
   return `${diceCode.slice(0, -1)}\${signed(${adds.join(' + ')})}\``
 }
 
@@ -235,6 +242,7 @@ function generateFunctionBody(
     const overridePostResolve =
       rollCase.override.postResolveModifiers ?? rollDef.postResolveModifiers
     const diceCode = withPostResolve(
+      overrideDice,
       buildDiceNotationCode(overrideDice, overrideMod, rollDef.inputs, optional),
       overridePostResolve,
       rollDef.inputs,
@@ -274,6 +282,7 @@ function generateFunctionBody(
     throw new SchemaError('rollDef.dice is required for single-pool roll', 'INVALID_SPEC')
   }
   const defaultDiceCode = withPostResolve(
+    rollDef.dice,
     buildDiceNotationCode(rollDef.dice, rollDef.modify ?? [], rollDef.inputs, optional),
     rollDef.postResolveModifiers,
     rollDef.inputs,

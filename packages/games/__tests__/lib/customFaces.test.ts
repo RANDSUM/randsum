@@ -114,3 +114,17 @@ describe('custom faces: string, in other spec forms', () => {
     expect(typeof game['roll']!({ words: false }).total).toBe('number')
   })
 })
+
+describe('custom faces: string, with a post-resolve add', () => {
+  test('codegen refuses the spec, since string faces have no total to add to', async () => {
+    const spec: RandSumSpec = {
+      ...tableDieSpec,
+      roll: {
+        dice: { pool: { faces: ['hit', 'miss'] }, quantity: 1 },
+        resolve: 'faces',
+        postResolveModifiers: [{ add: 1 }]
+      }
+    }
+    await expect(generateCode(spec)).rejects.toThrow(/string faces have none/)
+  })
+})

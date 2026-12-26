@@ -16,6 +16,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync
 } from 'node:fs'
 import { join } from 'node:path'
@@ -38,13 +39,21 @@ cpSync(join(dist, '_astro'), join(out, '_astro'), { recursive: true })
 cpSync(join(dist, 'favicon.ico'), join(out, 'favicon.ico'))
 rmSync(join(dist, 'app-shell'), { recursive: true, force: true })
 
-// The service worker's cache is named after this build: the page and the
-// fingerprinted files it can load. A deploy that changes either ships a new
-// sw.js, whose activation deletes the previous build's cache (app-public/sw.js).
+// The service worker's cache is named after this build: every file in
+// dist-app/, by path and content, so a deploy that changes any of them (the
+// page, a fingerprinted file, the manifest, an icon, the worker) ships a new
+// sw.js, whose activation deletes the builds before the previous one
+// (app-public/sw.js).
 const DEV_CACHE = "const CACHE = 'randsum-app-dev'"
-const build = createHash('sha256')
-  .update(readFileSync(join(out, 'index.html')))
-  .update(readdirSync(join(out, '_astro'), { recursive: true }).map(String).sort().join('\n'))
+const files = readdirSync(out, { recursive: true })
+  .map(String)
+  .filter(file => statSync(join(out, file)).isFile())
+  .sort()
+const build = files
+  .reduce(
+    (hash, file) => hash.update(file).update(readFileSync(join(out, file))),
+    createHash('sha256')
+  )
   .digest('hex')
   .slice(0, 12)
 const worker = join(out, 'sw.js')
