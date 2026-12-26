@@ -56,7 +56,7 @@ nothing.
 ### The Claude Code plugin
 
 The `randsum` plugin runs inside Claude Code. Its skills are instructions for
-Claude, and its `/roll` command rolls on your machine with no network call. The
+Claude, and its `/roll` command has Claude roll through the MCP server. The
 only service it contacts is the RANDSUM MCP server at `api.randsum.dev/mcp`
 (and, if that is not connected, the HTTP API at `api.randsum.dev/v1`), which
 handles data as described above. It sends nothing anywhere else.

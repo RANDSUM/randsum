@@ -1,6 +1,6 @@
 ---
 title: Claude Code plugin
-description: Claude Code plugin with skills for dice rolling, coding with RANDSUM, probability analysis, and game spec authoring, plus a /roll command that rolls without a model turn.
+description: Claude Code plugin with skills for dice rolling, coding with RANDSUM, probability analysis, and game spec authoring, plus a /roll command for rolling your own dice.
 ---
 
 import { Tabs, TabItem, Card, CardGrid } from '@astrojs/starlight/components'
@@ -41,16 +41,16 @@ Or invoke explicitly with `/randsum:dice-rolling`, `/randsum:randsum-library`, `
 
 ## Roll your own dice: `/roll`
 
-The plugin adds a `/roll` command that rolls on your machine with the RANDSUM engine, with no model turn and no tokens:
+The plugin adds a `/roll` command for throwing your own dice:
 
 ```
 /roll 4d6L
 /roll 1d20 + 5, 2d6
 ```
 
-The result prints at once and stays on the status line, and Claude is told the number as your roll, so it reacts to it instead of rolling for you. That suits a game where Claude is the GM and you want to throw your own dice. `/roll` with no notation rolls a d20.
+Claude rolls the notation with the RANDSUM MCP server's `roll` tool and reports the dice and the total as your roll, so it reacts to it instead of rolling for you. That suits a game where Claude is the GM and you want to throw your own dice. `/roll` with no notation rolls a d20.
 
-`/roll` is a Claude Code mod (a hooks module), an early-access feature of recent Claude Code builds. On a build without it, the command is simply absent and the rest of the plugin works as before. It is not available in claude.ai or Claude Desktop chat; there, ask Claude to roll and the connector does it.
+`/roll` is a plain plugin command, so it works wherever Claude Code loads plugin commands. In claude.ai or Claude Desktop chat, ask Claude to roll and the [connector](/tools/mcp/) does it.
 
 ## Setup
 
@@ -194,7 +194,7 @@ See the [Roller documentation](/roller/introduction/) for the full API.
 
 The plugin collects no personal data. Its only network calls go to
 `api.randsum.dev` (the MCP server, or the HTTP API as a fallback) with the
-notation and game parameters of a roll, and `/roll` makes none. See the
+notation and game parameters of a roll. See the
 [privacy policy](/privacy/).
 
 ## Links
