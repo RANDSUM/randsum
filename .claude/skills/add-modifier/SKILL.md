@@ -37,7 +37,7 @@ Follow that repository's `AGENTS.md`. In outline:
 
    Register the module in `MODULES` and the text in `TEXT` in `packages/roller/src/core/modifiers/index.ts`. `TEXT` covers every `ModifierOptions` key, so a missing entry is a type error. An arithmetic operator instead goes in `ARITHMETIC` in `modifiers/arithmetic.ts`.
 5. **Docs data.** Add its group to `packages/roller/src/docs/modifierDocData.ts` and to `MODIFIER_DOCS_BY_NAME` at its priority position. `__tests__/docs/modifierDocSync.test.ts` checks the order, the category against `TEXT`, and the counts.
-6. **Tokens for display.** If the docs key differs from the rule's, add the rule to `KEYS` in `packages/roller/src/core/tokenize.ts`, and its key to `TOKEN_MODIFIERS` in `packages/ui/src/internal/ink.ts` so the input colours it.
+6. **Tokens for display.** If the docs key differs from the rule's, add the rule to `KEYS` in `packages/roller/src/core/tokenize.ts`, and its key to `TOKEN_MODIFIERS` in RANDSUM/ui's `src/internal/ink.ts` so the input colours it.
 
 ## Tests
 
@@ -49,8 +49,8 @@ The conformance suite is the test of behavior: `bun run --filter @randsum/roller
 
 ## Public docs and release
 
-- Update `llms.txt` at the repo root if the public notation surface changes, and `plugins/randsum/skills/dice-rolling/references/NOTATION.md` with the quick reference in `plugins/randsum/skills/dice-rolling/SKILL.md`.
-- Run `bun run plugin:roller` so the plugin's `/roll` bundle picks up the modifier, and bump the plugin's version.
+- Update `llms.txt` at the repo root if the public notation surface changes, and, in RANDSUM/claude-plugin once the release is out, `plugins/randsum/skills/dice-rolling/references/NOTATION.md` with the quick reference in its `SKILL.md`.
+- After the roller release, run the `plugin:roller` script in RANDSUM/claude-plugin with the new version so its `/roll` bundle picks up the modifier, and bump the plugin's version.
 - Write a changeset by hand (`.changeset/<short-name>.md`; Releases in the root `AGENTS.md` shows the format) releasing `@randsum/roller`, `@randsum/games` and `@randsum/mcp`.
 
 ## Verification

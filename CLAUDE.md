@@ -5,7 +5,7 @@
 - Review changes with the built-in `/code-review`.
 - Subagents in `.claude/agents/`: `senior-dev` (implementation in an isolated worktree cut from `main`), `ttrpg-enthusiast` (read-only game-mechanics review), `json-schema-expert` (`.randsum.json` specs and the meta-schema).
 - Project skills in `.claude/skills/`: `add-modifier` (invoke as `/add-modifier`), and the vendored Cloudflare skills below.
-- The `randsum` plugin's skills do not load in this repo's sessions. Load the working tree with `claude --plugin-dir plugins/randsum`.
+- The `randsum` plugin lives in RANDSUM/claude-plugin; its skills do not load in this repo's sessions.
 
 ### Cloudflare Skills
 

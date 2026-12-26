@@ -38,9 +38,7 @@ const PUBLISH_ORDER: readonly string[] = [
   'packages/roller',
   'packages/games',
   'packages/mcp',
-  // React components over roller; nothing depends on it.
-  'packages/ui',
-  // The Discord bot kit: roller at runtime, ui bundled in.
+  // The Discord bot kit: roller at runtime, @randsum/ui (from npm) bundled in.
   'packages/discord'
 ]
 

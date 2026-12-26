@@ -40,15 +40,11 @@
     "prepare": "[ -z \"$CI\" ] && [ -d .git ] && (git config --unset-all --local core.hooksPath 2>/dev/null; lefthook install) || true",
     "check:workspace-scripts": "bun scripts/check-workspace-scripts.ts",
     "sync:release-versions": "bun scripts/sync-release-versions.ts",
-    "version:packages": "changeset version && bun scripts/sync-release-versions.ts",
+    "version:packages": "bun scripts/lockstep-minor.ts && changeset version && bun scripts/sync-release-versions.ts",
     "skills:sync": "bun scripts/sync-cloudflare-skills.ts",
     "check:ci-aggregator": "bun scripts/check-ci-aggregator.ts",
     "check:changesets": "bun scripts/check-changesets.ts",
     "check:doc-claims": "bun scripts/check-doc-claims.ts",
-    "plugin:roller": "bun scripts/build-plugin-roller.ts",
-    "check:plugin-roller": "bun scripts/build-plugin-roller.ts --check",
-    "check:plugin-version": "bun scripts/check-plugin-version.ts",
-    "check:plugin-scan": "bun scripts/check-plugin-scan.ts",
     "build": "bun run --filter '@randsum/mcp...' --filter '@randsum/ui...' --filter '@randsum/discord...' build",
     "test": "bun run --filter '*' test",
     "lint": "biome lint .",
@@ -56,8 +52,7 @@
     "typecheck": "bun run --filter '@randsum/*' typecheck && bun run typecheck:scripts",
     "typecheck:scripts": "bun check --no-script -p scripts",
     "size": "bun run --filter '*' size",
-    "check": "bun run check:workspace-scripts && bun run check:ci-aggregator && bun run check:changesets && bun run check:doc-claims && bun run check:plugin-roller && bun run check:plugin-scan && biome ci . && bun run typecheck:scripts && bun run --filter '@randsum/*' check && bun run knip && bun run size && bun run check:plugin-version",
-    "eval:plugin": "bun scripts/eval-plugin.ts",
+    "check": "bun run check:workspace-scripts && bun run check:ci-aggregator && bun run check:changesets && bun run check:doc-claims && biome ci . && bun run typecheck:scripts && bun run --filter '@randsum/*' check && bun run knip && bun run size",
     "smoke:live": "bun scripts/smoke-live.ts",
     "bench": "bun run packages/roller/__benchmarks__/roll.bench.ts",
     "profile": "bun --cpu-prof packages/roller/__benchmarks__/roll.bench.ts",
@@ -74,5 +69,9 @@
     "packages/*",
     "apps/*",
     "apps/site/cloudflare"
-  ]
+  ],
+  "overrides": {
+    "@randsum/games": "workspace:*",
+    "@randsum/roller": "workspace:*"
+  }
 }

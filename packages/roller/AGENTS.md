@@ -38,7 +38,7 @@ The `size-limit` block in `package.json` is the only copy of the budgets, one pe
 
 ## Plugin bundle
 
-The Claude Code plugin's `/roll` mod rolls with `plugins/randsum/hooks/roller.generated.js`, a bundle of `src/roll/index.ts`. After changing anything under `src/`, run `bun run plugin:roller` from the repo root and commit the result; `bun run check:plugin-roller` fails in CI otherwise. A new bundle changes the plugin, so also bump `version` in `plugins/randsum/.claude-plugin/plugin.json`.
+The Claude Code plugin (RANDSUM/claude-plugin) rolls `/roll` with a readable bundle of `src/roll/index.ts`, built from this repo's `@randsum/roller@<version>` release tag. Its weekly CI fails once npm has a newer roller than the bundle, and its `plugin:roller` script re-bundles it.
 
 ## Conformance vectors
 

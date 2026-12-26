@@ -53,10 +53,10 @@
   "devDependencies": {
     "@randsum/games": "workspace:~",
     "@randsum/roller": "workspace:~",
-    "@randsum/ui": "workspace:~"
+    "@randsum/ui": "^11.0.0"
   },
   "scripts": {
-    "build": "rm -rf dist && bunup && chmod +x dist/index.js",
+    "build": "rm -rf dist && bun scripts/view-page.ts && bunup && chmod +x dist/index.js",
     "dev": "bun run src/index.ts",
     "test": "bun test --parallel --randomize",
     "prepublishOnly": "bun ../../scripts/ensure-bun-publish.ts && bun run build",

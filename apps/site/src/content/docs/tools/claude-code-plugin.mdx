@@ -1,6 +1,6 @@
 ---
 title: Claude Code plugin
-description: Claude Code plugin with skills for dice rolling, coding with RANDSUM, probability analysis, and game spec authoring, plus a /roll command that rolls without a model turn.
+description: Claude Code plugin with skills for dice rolling, coding with RANDSUM, probability analysis, and game spec authoring, plus a /roll command for rolling your own dice.
 ---
 
 import { Tabs, TabItem, Card, CardGrid } from '@astrojs/starlight/components'
@@ -41,20 +41,20 @@ Or invoke explicitly with `/randsum:dice-rolling`, `/randsum:randsum-library`, `
 
 ## Roll your own dice: `/roll`
 
-The plugin adds a `/roll` command that rolls on your machine with the RANDSUM engine, with no model turn and no tokens:
+The plugin adds a `/roll` command for throwing your own dice:
 
 ```
 /roll 4d6L
 /roll 1d20 + 5, 2d6
 ```
 
-The result prints at once and stays on the status line, and Claude is told the number as your roll, so it reacts to it instead of rolling for you. That suits a game where Claude is the GM and you want to throw your own dice. `/roll` with no notation rolls a d20.
+Claude rolls the notation with the RANDSUM MCP server's `roll` tool and reports the dice and the total as your roll, so it reacts to it instead of rolling for you. That suits a game where Claude is the GM and you want to throw your own dice. `/roll` with no notation rolls a d20.
 
-`/roll` is a Claude Code mod (a hooks module), an early-access feature of recent Claude Code builds. On a build without it, the command is simply absent and the rest of the plugin works as before. It is not available in claude.ai or Claude Desktop chat; there, ask Claude to roll and the connector does it.
+`/roll` is a plain plugin command, so it works wherever Claude Code loads plugin commands. In claude.ai or Claude Desktop chat, ask Claude to roll and the [connector](/tools/mcp/) does it.
 
 ## Setup
 
-All skill files live in the [`plugins/randsum/skills/`](https://github.com/RANDSUM/randsum/tree/main/plugins/randsum/skills) directory.
+All skill files live in the [`plugins/randsum/skills/`](https://github.com/RANDSUM/claude-plugin/tree/main/plugins/randsum/skills) directory.
 
 <Tabs>
 <TabItem label="Claude Code">
@@ -62,11 +62,11 @@ All skill files live in the [`plugins/randsum/skills/`](https://github.com/RANDS
 Add the RANDSUM marketplace and install the plugin from inside Claude Code:
 
 ```bash
-/plugin marketplace add RANDSUM/randsum
+/plugin marketplace add RANDSUM/claude-plugin
 /plugin install randsum@randsum
 ```
 
-On Claude Code 2.1.275 or later, one command does both: `/plugin install randsum --marketplace RANDSUM/randsum`.
+On Claude Code 2.1.275 or later, one command does both: `/plugin install randsum --marketplace RANDSUM/claude-plugin`.
 
 The plugin also connects the hosted [`@randsum/mcp`](/tools/mcp/) server at `https://api.randsum.dev/mcp`, so the skills can roll with the real engine instead of simulating, with nothing to install. You do not need a separate `claude mcp add`.
 
@@ -75,7 +75,7 @@ The plugin also connects the hosted [`@randsum/mcp`](/tools/mcp/) server at `htt
 **For a whole team.** Run these once in your project's shell and commit the `.claude/settings.json` they write. Everyone who trusts the folder is then offered the marketplace and the plugin:
 
 ```bash
-claude plugin marketplace add RANDSUM/randsum --scope project
+claude plugin marketplace add RANDSUM/claude-plugin --scope project
 claude plugin install randsum@randsum --scope project
 ```
 
@@ -122,9 +122,9 @@ The core skill for an agent rolling dice in conversation. It turns a natural-lan
 - How to report dice, total and meaning in one compact block
 
 **Files:**
-- [`plugins/randsum/skills/dice-rolling/SKILL.md`](https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/dice-rolling/SKILL.md): main skill definition
-- [`plugins/randsum/skills/dice-rolling/references/NOTATION.md`](https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/dice-rolling/references/NOTATION.md): full notation reference
-- [`plugins/randsum/skills/dice-rolling/references/GAME_SYSTEMS.md`](https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/dice-rolling/references/GAME_SYSTEMS.md): game system mechanics
+- [`plugins/randsum/skills/dice-rolling/SKILL.md`](https://github.com/RANDSUM/claude-plugin/blob/main/plugins/randsum/skills/dice-rolling/SKILL.md): main skill definition
+- [`plugins/randsum/skills/dice-rolling/references/NOTATION.md`](https://github.com/RANDSUM/claude-plugin/blob/main/plugins/randsum/skills/dice-rolling/references/NOTATION.md): full notation reference
+- [`plugins/randsum/skills/dice-rolling/references/GAME_SYSTEMS.md`](https://github.com/RANDSUM/claude-plugin/blob/main/plugins/randsum/skills/dice-rolling/references/GAME_SYSTEMS.md): game system mechanics
 
 ### RANDSUM Library
 
@@ -137,8 +137,8 @@ For an agent writing code. Teaches which package fits (`@randsum/roller`, a `@ra
 - Seeded rolls for tests, narrow subpath imports for small bundles, and when to use the REST API
 
 **Files:**
-- [`plugins/randsum/skills/randsum-library/SKILL.md`](https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/randsum-library/SKILL.md): main skill definition
-- [`plugins/randsum/skills/randsum-library/references/GAMES.md`](https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/randsum-library/references/GAMES.md): every game's API
+- [`plugins/randsum/skills/randsum-library/SKILL.md`](https://github.com/RANDSUM/claude-plugin/blob/main/plugins/randsum/skills/randsum-library/SKILL.md): main skill definition
+- [`plugins/randsum/skills/randsum-library/references/GAMES.md`](https://github.com/RANDSUM/claude-plugin/blob/main/plugins/randsum/skills/randsum-library/references/GAMES.md): every game's API
 
 ### Dice Probability
 
@@ -151,8 +151,8 @@ Teaches an agent to analyze probability distributions for dice rolls. Handles ex
 - Game-system outcome probabilities (e.g., "chance of critical success in Blades")
 
 **Files:**
-- [`plugins/randsum/skills/dice-probability/SKILL.md`](https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/dice-probability/SKILL.md): main skill definition
-- [`plugins/randsum/skills/dice-probability/references/PROBABILITY_TABLES.md`](https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/dice-probability/references/PROBABILITY_TABLES.md): precomputed reference tables
+- [`plugins/randsum/skills/dice-probability/SKILL.md`](https://github.com/RANDSUM/claude-plugin/blob/main/plugins/randsum/skills/dice-probability/SKILL.md): main skill definition
+- [`plugins/randsum/skills/dice-probability/references/PROBABILITY_TABLES.md`](https://github.com/RANDSUM/claude-plugin/blob/main/plugins/randsum/skills/dice-probability/references/PROBABILITY_TABLES.md): precomputed reference tables
 
 ### Game Spec Creator
 
@@ -165,8 +165,8 @@ Teaches an agent the `.randsum.json` spec format: a declarative JSON Schema for 
 - Validation rules and common patterns across game systems
 
 **Files:**
-- [`plugins/randsum/skills/game-spec-creator/SKILL.md`](https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/game-spec-creator/SKILL.md): main skill definition
-- [`plugins/randsum/skills/game-spec-creator/references/SPEC_EXAMPLES.md`](https://github.com/RANDSUM/randsum/blob/main/plugins/randsum/skills/game-spec-creator/references/SPEC_EXAMPLES.md): example specs for existing game systems
+- [`plugins/randsum/skills/game-spec-creator/SKILL.md`](https://github.com/RANDSUM/claude-plugin/blob/main/plugins/randsum/skills/game-spec-creator/SKILL.md): main skill definition
+- [`plugins/randsum/skills/game-spec-creator/references/SPEC_EXAMPLES.md`](https://github.com/RANDSUM/claude-plugin/blob/main/plugins/randsum/skills/game-spec-creator/references/SPEC_EXAMPLES.md): example specs for existing game systems
 
 ## Programmatic usage
 
@@ -194,14 +194,14 @@ See the [Roller documentation](/roller/introduction/) for the full API.
 
 The plugin collects no personal data. Its only network calls go to
 `api.randsum.dev` (the MCP server, or the HTTP API as a fallback) with the
-notation and game parameters of a roll, and `/roll` makes none. See the
+notation and game parameters of a roll. See the
 [privacy policy](/privacy/).
 
 ## Links
 
-- [All skills on GitHub](https://github.com/RANDSUM/randsum/tree/main/plugins/randsum/skills)
-- [Dice Rolling skill](https://github.com/RANDSUM/randsum/tree/main/plugins/randsum/skills/dice-rolling)
-- [RANDSUM Library skill](https://github.com/RANDSUM/randsum/tree/main/plugins/randsum/skills/randsum-library)
-- [Dice Probability skill](https://github.com/RANDSUM/randsum/tree/main/plugins/randsum/skills/dice-probability)
-- [Game Spec Creator skill](https://github.com/RANDSUM/randsum/tree/main/plugins/randsum/skills/game-spec-creator)
+- [All skills on GitHub](https://github.com/RANDSUM/claude-plugin/tree/main/plugins/randsum/skills)
+- [Dice Rolling skill](https://github.com/RANDSUM/claude-plugin/tree/main/plugins/randsum/skills/dice-rolling)
+- [RANDSUM Library skill](https://github.com/RANDSUM/claude-plugin/tree/main/plugins/randsum/skills/randsum-library)
+- [Dice Probability skill](https://github.com/RANDSUM/claude-plugin/tree/main/plugins/randsum/skills/dice-probability)
+- [Game Spec Creator skill](https://github.com/RANDSUM/claude-plugin/tree/main/plugins/randsum/skills/game-spec-creator)
 - [Claude Code skills documentation](https://code.claude.com/docs/en/skills)

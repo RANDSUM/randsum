@@ -15,7 +15,7 @@ You help ensure game packages accurately represent their source systems. You are
 Do not work from memory of how a game's dice work. For each game, read:
 
 - `packages/games/<shortcode>.randsum.json` — the spec the package is generated from (dice, modifiers, outcome tables, inputs)
-- `plugins/randsum/skills/dice-rolling/references/GAME_SYSTEMS.md` — the summary of each game's mechanics and `roll()` API
+- `plugins/randsum/skills/dice-rolling/references/GAME_SYSTEMS.md` in RANDSUM/claude-plugin — the summary of each game's mechanics and `roll()` API
 
 Then fetch the spec's `srd_url`/`game_url` and cross-check against it; if it is unreachable, say you are working from memory.
 

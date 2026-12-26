@@ -1,30 +1,31 @@
 #!/usr/bin/env bun
 
 /**
- * Changeset Guard: every published package versions in lockstep
+ * Changeset Guard: published packages share their major and minor version
  *
  * Usage: bun run check:changesets
  *
- * The five published packages (roller, games, mcp, ui, discord) share one
- * version number (Jrvs chose "Align all at 10.1.0", and 11.0.0 made it a rule):
- * `.changeset/config.json` puts them all in one `fixed` group, so a changeset
- * that releases any of them releases all of them at the same version.
+ * Every RANDSUM npm package shares its major and minor version; only the patch
+ * differs (Jrvs, Dec 26 2026). Roller, games, mcp and discord are published
+ * from here, in one `linked` group in `.changeset/config.json`, and
+ * scripts/lockstep-minor.ts (run by `version:packages`) raises all four when
+ * any pending changeset carries a minor or a major. @randsum/ui follows from
+ * RANDSUM/ui.
  *
- * That also covers what this guard used to ask for by hand. @randsum/mcp
- * bundles @randsum/roller, @randsum/games and @randsum/ui into its own dist
+ * @randsum/mcp bundles @randsum/roller and @randsum/games into its own dist
  * (workspace devDependencies + bunup `noExternal`), and Changesets never
  * releases a package because a devDependency changed, so a roller release once
- * left mcp on npm shipping the old engine (audit rel-mcp-never-bumped). In the
- * fixed group mcp is released with every engine release, on the same version.
+ * left mcp on npm shipping the old engine (audit rel-mcp-never-bumped). So a
+ * pending changeset that releases roller or games must release mcp too.
  *
- * So this checks the config, not each changeset: exactly one `fixed` group,
- * holding every published package and nothing else, no `linked` groups, and
- * no pending changeset naming a package that is not published from here.
- * It reads the files directly rather than `changeset status`, which also diffs
- * against the base branch and so needs full git history the CI checkout does
- * not have.
+ * This checks: exactly one `linked` group holding every published package and
+ * nothing else, no `fixed` groups, every published package on one major and
+ * minor, mcp named wherever roller or games is, and no pending changeset
+ * naming a package that is not published from here. It reads the files
+ * directly rather than `changeset status`, which also diffs against the base
+ * branch and so needs full git history the CI checkout does not have.
  *
- * Exit codes: 0 — lockstep holds; 1 — it does not.
+ * Exit codes: 0 — the rules hold; 1 — they do not.
  */
 
 import { readdirSync, readFileSync } from 'node:fs'
@@ -33,8 +34,13 @@ import { join } from 'node:path'
 const ROOT = join(import.meta.dir, '..')
 const CHANGESET_DIR = join(ROOT, '.changeset')
 
+interface Published {
+  readonly name: string
+  readonly version: string
+}
+
 /** The non-private packages under packages/: the ones released to npm from here. */
-function publishedPackages(): readonly string[] {
+function publishedManifests(): readonly Published[] {
   const dir = join(ROOT, 'packages')
   return readdirSync(dir, { withFileTypes: true })
     .filter(entry => entry.isDirectory())
@@ -43,10 +49,16 @@ function publishedPackages(): readonly string[] {
         readFileSync(join(dir, entry.name, 'package.json'), 'utf8')
       )
       if (typeof manifest !== 'object' || manifest === null) return []
-      const { name, private: hidden } = manifest as { name?: unknown; private?: unknown }
-      return typeof name === 'string' && hidden !== true ? [name] : []
+      const {
+        name,
+        version,
+        private: hidden
+      } = manifest as { name?: unknown; version?: unknown; private?: unknown }
+      return typeof name === 'string' && typeof version === 'string' && hidden !== true
+        ? [{ name, version }]
+        : []
     })
-    .sort()
+    .sort((a, b) => a.name.localeCompare(b.name))
 }
 
 /** Packages a changeset file releases, i.e. its frontmatter entries other than `none`. */
@@ -58,7 +70,8 @@ function releasedPackages(source: string): readonly string[] {
   })
 }
 
-const published = publishedPackages()
+const manifests = publishedManifests()
+const published = manifests.map(manifest => manifest.name)
 const config = JSON.parse(readFileSync(join(CHANGESET_DIR, 'config.json'), 'utf8')) as {
   readonly fixed?: readonly (readonly string[])[]
   readonly linked?: readonly (readonly string[])[]
@@ -67,25 +80,40 @@ const fixed = config.fixed ?? []
 const linked = config.linked ?? []
 
 const problems: string[] = []
-const [group] = fixed
-if (fixed.length !== 1 || group === undefined) {
+const [group] = linked
+if (linked.length !== 1 || group === undefined) {
   problems.push(
-    `.changeset/config.json needs exactly one \`fixed\` group, holding ${published.join(', ')}; it has ${fixed.length}.`
+    `.changeset/config.json needs exactly one \`linked\` group, holding ${published.join(', ')}; it has ${linked.length}.`
   )
 } else if ([...group].sort().join() !== published.join()) {
   problems.push(
-    `.changeset/config.json's \`fixed\` group is ${JSON.stringify(group)}; it must hold every published package, ${published.join(', ')}, and nothing else.`
+    `.changeset/config.json's \`linked\` group is ${JSON.stringify(group)}; it must hold every published package, ${published.join(', ')}, and nothing else.`
   )
 }
-if (linked.length > 0) {
-  problems.push('.changeset/config.json has `linked` groups; the `fixed` group replaces them.')
+if (fixed.length > 0) {
+  problems.push(
+    '.changeset/config.json has `fixed` groups; packages share only major and minor, so they are `linked`.'
+  )
+}
+const pairs = new Set(manifests.map(({ version }) => version.split('.').slice(0, 2).join('.')))
+if (pairs.size > 1) {
+  problems.push(
+    `Published packages must share their major and minor version: ${manifests.map(({ name, version }) => `${name} ${version}`).join(', ')}.`
+  )
 }
 
-const released = new Set(
-  readdirSync(CHANGESET_DIR)
-    .filter(file => file.endsWith('.md') && file !== 'README.md')
-    .flatMap(file => releasedPackages(readFileSync(join(CHANGESET_DIR, file), 'utf8')))
-)
+const pending = readdirSync(CHANGESET_DIR)
+  .filter(file => file.endsWith('.md') && file !== 'README.md')
+  .map(file => ({ file, names: releasedPackages(readFileSync(join(CHANGESET_DIR, file), 'utf8')) }))
+const released = new Set(pending.flatMap(({ names }) => names))
+for (const { file, names } of pending) {
+  const engine = names.filter(name => name === '@randsum/roller' || name === '@randsum/games')
+  if (engine.length > 0 && !names.includes('@randsum/mcp')) {
+    problems.push(
+      `.changeset/${file} releases ${engine.join(' and ')} but not @randsum/mcp, which bundles them.`
+    )
+  }
+}
 const strangers = [...released].filter(name => !published.includes(name))
 if (strangers.length > 0) {
   problems.push(
@@ -100,6 +128,6 @@ if (problems.length > 0) {
 
 console.log(
   released.size > 0
-    ? `Pending releases (${[...released].sort().join(', ')}) carry every published package in lockstep.`
-    : 'No pending release; the fixed group holds every published package.'
+    ? `Pending releases (${[...released].sort().join(', ')}) follow the version rules.`
+    : 'No pending release; every published package shares one major and minor.'
 )

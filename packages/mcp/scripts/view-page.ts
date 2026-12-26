@@ -1,16 +1,20 @@
-// Builds dist/mcp-app.html, and dist/mcp-app-page.js exporting it as a
-// string (the `@randsum/ui/mcp-app-page` subpath): the page an MCP Apps host (Claude, among others)
-// loads in a sandboxed frame when the RANDSUM server's `roll` or `roll_game`
-// tool runs. Hosts read the page as one string from a ui:// resource and
-// allow no outside scripts by default, so `src/mcp-app.ts` and everything it
-// imports (Lit, the roller's trace) are bundled into one inline module.
-// @randsum/mcp imports the string and serves it as its ui:// resource.
+// Builds src/view.generated.ts: the page an MCP Apps host (Claude, among
+// others) loads in a sandboxed frame when `roll` or `roll_game` runs, exported
+// as one HTML string. Hosts read the page from a ui:// resource and allow no
+// outside scripts by default, so `<randsum-mcp-app>` from @randsum/ui and
+// everything it imports (Lit, the roller's trace) are bundled into one inline
+// module.
+//
+// @randsum/ui ships a prebuilt page too, but that one carries the roller it
+// was published with. Building it here bundles this repo's roller and games
+// (the root `overrides` resolve ui's own to the workspace), so the card always
+// describes a roll exactly as the tool that made it.
 import { join } from 'node:path'
 
 const root = join(import.meta.dir, '..')
 
 const build = await Bun.build({
-  entrypoints: [join(root, 'src/mcp-app.ts')],
+  entrypoints: [Bun.resolveSync('@randsum/ui/mcp-app', root)],
   target: 'browser',
   format: 'esm',
   minify: true,
@@ -27,7 +31,7 @@ if (!build.success || output === undefined) {
 const script = (await output.text()).replaceAll('</script', '<\\/script')
 
 if (script.includes('dev mode')) {
-  console.error('mcp-app-html: the page bundles a development build of Lit')
+  console.error('view-page: the page bundles a development build of Lit')
   process.exit(1)
 }
 
@@ -49,13 +53,8 @@ const page = `<!doctype html>
 </html>
 `
 
-await Bun.write(join(root, 'dist/mcp-app.html'), page)
 await Bun.write(
-  join(root, 'dist/mcp-app-page.js'),
-  `// The <randsum-mcp-app> page, built by scripts/mcp-app-html.ts.\nexport default ${JSON.stringify(page)}\n`
+  join(root, 'src/view.generated.ts'),
+  `// The <randsum-mcp-app> page, built by scripts/view-page.ts. Do not edit.\nconst page: string = ${JSON.stringify(page)}\nexport default page\n`
 )
-await Bun.write(
-  join(root, 'dist/mcp-app-page.d.ts'),
-  '/** The <randsum-mcp-app> page: one self-contained HTML document. */\ndeclare const page: string\nexport default page\n'
-)
-console.log(`dist/mcp-app.html ${(page.length / 1024).toFixed(1)} KB`)
+console.log(`src/view.generated.ts ${(page.length / 1024).toFixed(1)} KB`)

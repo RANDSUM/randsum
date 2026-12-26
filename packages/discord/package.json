@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@randsum/games": "workspace:~",
-    "@randsum/ui": "workspace:~"
+    "@randsum/ui": "^11.0.0"
   },
   "scripts": {
     "build": "rm -rf dist && bunup",

@@ -123,7 +123,7 @@ export const toolPackages: PackageInfo[] = [
     description:
       'Claude Code plugin with skills for dice rolling, probability analysis, and game spec authoring.',
     npmPackage: 'plugins/randsum/skills/dice-rolling/SKILL.md',
-    sourceUrl: 'https://github.com/RANDSUM/randsum/tree/main/plugins/randsum',
+    sourceUrl: 'https://github.com/RANDSUM/claude-plugin',
     category: 'tool',
     color: 'var(--product-plugin)'
   },

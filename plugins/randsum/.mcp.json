@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "randsum": {
-      "type": "http",
-      "url": "https://api.randsum.dev/mcp"
-    }
-  }
-}

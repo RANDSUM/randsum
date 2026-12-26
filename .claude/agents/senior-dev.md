@@ -25,6 +25,5 @@ Before reporting done:
 - [ ] `bun run typecheck` passes
 - [ ] `bun run --filter <package> test` passes for each affected package
 - [ ] After a `.randsum.json` change, `bun run --filter @randsum/games gen` was run
-- [ ] After a `packages/roller/src` change, `bun run plugin:roller` was run
 - [ ] A changeset exists if a published package changed: write `.changeset/<short-name>.md` by hand (see Releases in the root `AGENTS.md`)
 - [ ] Changes are committed with conventional commit message

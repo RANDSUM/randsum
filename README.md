@@ -34,7 +34,7 @@ This repository contains multiple packages and applications for dice rolling and
   - `@randsum/games/root-rpg` - Root RPG
   - `@randsum/games/salvageunion` - Salvage Union
 
-- **[@randsum/ui](packages/ui)** - the roller as Lit Web Components in three sizes (max, compact, mini), with React, Vue and React Native wrappers and every part importable on its own
+- **[@randsum/ui](https://github.com/RANDSUM/ui)** - the roller as Lit Web Components in three sizes (max, compact, mini), with React, Vue and React Native wrappers and every part importable on its own
 - **[@randsum/discord](packages/discord)** - a Discord dice bot kit for Cloudflare Workers, with slash commands made from any game's spec and a starter template
 
 ### Applications (private)
@@ -46,9 +46,9 @@ This repository contains multiple packages and applications for dice rolling and
 
 Give Claude or any other agent the real engine instead of made-up numbers. Every option is on [randsum.dev/tools/agents](https://randsum.dev/tools/agents/).
 
-- **[Claude Code plugin](plugins/randsum)** - Skills for rolling, coding with RANDSUM, probability and game specs, a `/roll` command, and the MCP server bundled:
+- **[Claude Code plugin](https://github.com/RANDSUM/claude-plugin)** - Skills for rolling, coding with RANDSUM, probability and game specs, a `/roll` command, and the MCP server bundled:
   ```
-  /plugin marketplace add RANDSUM/randsum
+  /plugin marketplace add RANDSUM/claude-plugin
   /plugin install randsum@randsum
   ```
 - **[@randsum/mcp](packages/mcp)** - MCP server with `roll`, `validate` and `roll_game` tools, hosted at `https://api.randsum.dev/mcp` (add it as a Claude connector, or `claude mcp add --transport http randsum https://api.randsum.dev/mcp`) or run locally: `bunx -y @randsum/mcp`

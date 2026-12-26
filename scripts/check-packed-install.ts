@@ -18,9 +18,6 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { $ } from 'bun'
 
-// @randsum/ui's framework entries need an optional peer this project does not install.
-const NEEDS_PEER = /^@randsum\/ui\/(react|vue|native|svelte|ssr)(\/|$)/
-
 const packDir = process.argv[2]
 if (packDir === undefined) {
   console.error('Usage: bun scripts/check-packed-install.ts <dir of .tgz files>')
@@ -41,7 +38,6 @@ function specifiers({ name, exports }: Manifest): readonly string[] {
   return Object.entries(exports)
     .filter(([, entry]) => typeof entry === 'object' && entry !== null)
     .map(([subpath]) => name + subpath.slice(1))
-    .filter(specifier => !NEEDS_PEER.test(specifier))
 }
 
 const tarballs = readdirSync(packDir)
