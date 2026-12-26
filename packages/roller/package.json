@@ -85,7 +85,7 @@
   ],
   "dependencies": {},
   "devDependencies": {
-    "@randsum/notation-spec": "0.10.0"
+    "@randsum/notation-spec": "0.10.2"
   },
   "scripts": {
     "dev": "bunup --watch",
