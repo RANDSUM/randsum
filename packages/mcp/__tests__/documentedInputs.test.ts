@@ -29,15 +29,3 @@ describe.each(TABLES)('%s', file => {
     expect(missing(row, names)).toEqual([])
   })
 })
-
-describe('the plugin GAME_SYSTEMS.md', () => {
-  const text = readFileSync(
-    join(root, 'plugins/randsum/skills/dice-rolling/references/GAME_SYSTEMS.md'),
-    'utf8'
-  )
-
-  test.each(games)('lists every $game input', ({ game, names }) => {
-    const section = text.split(/^## /m).find(part => part.split('\n')[0]?.includes(`\`${game}\``))
-    expect(missing(section ?? '', names)).toEqual([])
-  })
-})

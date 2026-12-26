@@ -75,6 +75,10 @@ const UNKNOWN_PACKAGE_ALLOWLIST = new Map<string, string>([
   [
     'notation-spec',
     'the spec, released from github.com/RANDSUM/notation-spec; roller and the site install it from npm'
+  ],
+  [
+    'ui',
+    'the Web Components, released from github.com/RANDSUM/ui; mcp, discord and the site install it from npm'
   ]
 ])
 

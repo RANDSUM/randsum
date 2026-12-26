@@ -243,7 +243,7 @@ export const PRODUCTS: readonly ProductInfo[] = [
     href: '/tools/claude-code-plugin/',
     snippet: {
       lang: 'bash',
-      code: '/plugin marketplace add RANDSUM/randsum\n/plugin install randsum@randsum'
+      code: '/plugin marketplace add RANDSUM/claude-plugin\n/plugin install randsum@randsum'
     },
     screenshot: {
       alt: 'The roll card RANDSUM shows in Claude for 4d6L+2: the total, each die, the dropped one, and Roll again',

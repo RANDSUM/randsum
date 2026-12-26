@@ -46,12 +46,13 @@ One entry, `src/index.ts`, re-exporting:
 ## Dependencies
 
 `@discordjs/builders`, `discord-api-types` and `@randsum/roller` are runtime
-dependencies. `@randsum/ui` is a devDependency bundled into `dist` (bunup
-`noExternal`), so a bot never installs Lit. Never import a `@randsum/ui`
+dependencies. `@randsum/ui` (published from RANDSUM/ui) is a devDependency
+bundled into `dist` (bunup `noExternal`), so a bot never installs Lit. A UI
+fix reaches bots only after a discord release that picks it up. Never import a `@randsum/ui`
 element here: only its headless entries.
 
 ## Starter
 
-`templates/discord-bot/` at the repo root is the starter a new bot copies. It
-is not a workspace member; `__tests__/template.test.ts` typechecks its source
-against this package.
+The starter a new bot copies is the template repository
+RANDSUM/discord-bot-template. Its CI runs its commands against the published
+packages every week, and Dependabot moves its pins to a new major.

@@ -97,10 +97,6 @@
     },
     { "includes": ["**/package.json"], "json": { "formatter": { "lineWidth": 120 } } },
     {
-      "includes": ["packages/ui/__tests__/**"],
-      "linter": { "rules": { "correctness": { "noReactNativeRawText": "off" } } }
-    },
-    {
       "includes": ["packages/games/src/**"],
       "linter": {
         "rules": {
@@ -130,12 +126,7 @@
       }
     },
     {
-      "includes": [
-        "**/*.css",
-        "**/*.astro",
-        "!apps/site/src/styles/theme.css",
-        "!packages/ui/src/tokens.css"
-      ],
+      "includes": ["**/*.css", "**/*.astro", "!apps/site/src/styles/theme.css"],
       "plugins": [
         "./biome-plugins/no-raw-color.grit",
         "./biome-plugins/no-raw-type.grit",

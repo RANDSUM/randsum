@@ -38,12 +38,13 @@ if (token === undefined) throw new Error('Set DISCORD_TOKEN')
 await registerCommands({ applicationId, token, commands })
 ```
 
-The starter at
-[`templates/discord-bot`](https://github.com/RANDSUM/randsum/tree/main/templates/discord-bot)
-is a complete Worker with `/roll` and a game command:
+The starter, the template repository
+[RANDSUM/discord-bot-template](https://github.com/RANDSUM/discord-bot-template),
+is a complete Worker with `/roll` and a game command. Press **Use this
+template** there, or:
 
 ```bash
-bunx degit RANDSUM/randsum/templates/discord-bot my-bot
+bunx degit RANDSUM/discord-bot-template my-bot
 ```
 
 ## Your own commands

@@ -4,17 +4,17 @@ Instructions for coding agents working in this repository. Each package and app 
 
 ## Architecture
 
-Bun workspace monorepo for a dice rolling ecosystem targeting tabletop RPGs. All packages are TypeScript, published to npm under `@randsum`.
+Bun workspace monorepo for a dice rolling ecosystem targeting tabletop RPGs. All packages are TypeScript, published to npm under `@randsum`. Three pieces live in their own repositories: `@randsum/ui` in RANDSUM/ui, the Claude Code plugin in RANDSUM/claude-plugin, and the Discord bot starter in RANDSUM/discord-bot-template.
 
 - **`@randsum/roller`** (`packages/roller/`): zero-dependency dice engine with built-in notation parsing and validation. Every other package depends on it via `workspace:~`.
 - **`@randsum/games`** (`packages/games/`): code-generated game interpretations as subpath exports: `blades`, `daggerheart`, `fate`, `fifth` (D&D 5e), `pbta`, `root-rpg`, `salvageunion`, plus `schema` (the codegen/validation API) and `tables` (rolls on tables the caller owns).
 - **`@randsum/mcp`** (`packages/mcp/`): MCP server exposing `roll`, `validate` and `roll_game`.
-- **`@randsum/ui`** (`packages/ui/`): the roller as Lit Web Components (`<randsum-roller size="mini|compact|max">` plus each part as its own element), one subpath per element (lodash style), with `react/`, `vue/`, `native/` (React Native), `svelte` types and `ssr`; no root entry. It stands alone: Kith.town uses RANDSUM, never the reverse, so no published RANDSUM package names a Kith.town package. It reads Kith.town's `--st-*` theme roles where its own `--rsui-*` tokens are unset (a CSS variable name, not an import). Depends on roller, games and lit; React, React Native, Vue, Svelte and `@lit-labs/ssr` are optional peers.
-- **`@randsum/discord`** (`packages/discord/`): the Discord dice bot kit: request verification, dispatch, reroll buttons, the reply renderer and `gameCommand`, which makes a slash command from a game's spec. `apps/discord-bot` is built on it; `templates/discord-bot/` is the starter a new bot copies.
+- **`@randsum/ui`** (RANDSUM/ui, from npm here): the roller as Lit Web Components (`<randsum-roller size="mini|compact|max">` plus each part as its own element), one subpath per element (lodash style), with React, Vue and React Native (`native`) wrappers, Svelte types and an `ssr` entry; no root entry. It stands alone: Kith.town uses RANDSUM, never the reverse, so no published RANDSUM package names a Kith.town package. It reads Kith.town's `--st-*` theme roles where its own `--rsui-*` tokens are unset (a CSS variable name, not an import). Depends on roller, games and lit; React, React Native, Vue, Svelte and `@lit-labs/ssr` are optional peers.
+- **`@randsum/discord`** (`packages/discord/`): the Discord dice bot kit: request verification, dispatch, reroll buttons, the reply renderer and `gameCommand`, which makes a slash command from a game's spec. `apps/discord-bot` is built on it; RANDSUM/discord-bot-template is the starter a new bot copies.
 - **`@randsum/api`** (`apps/api/`, private): Cloudflare Worker at api.randsum.dev serving the `/v1` REST API and `/mcp`, the hosted `@randsum/mcp` behind the Claude connector.
 - **`@randsum/discord-bot`** (`apps/discord-bot/`, private): Discord bot, a Cloudflare Worker at bot.randsum.dev.
 - **`@randsum/site`** (`apps/site/`, private): Astro + Starlight docs site at randsum.dev. It builds the notation spec, served at notation.randsum.dev (randsum.dev 301s `/spec` there), and the Roller app at app.randsum.dev, whose product page is `/app`. Its rollers are `@randsum/ui` components, wrapped in `src/components/rollers/` and server-rendered by `ServerRoller.astro`.
-- **Claude Code plugin** (`plugins/randsum/`): the `randsum` plugin that the root `.claude-plugin/marketplace.json` publishes. Four skills, a `/roll` mod in `hooks/` (it rolls with a committed bundle of roller's `roll()`, rebuilt by `bun run plugin:roller`), and its own `.mcp.json`, which connects only the hosted MCP at `https://api.randsum.dev/mcp`. The root `.mcp.json` holds the maintainers' ops server and never ships. Maintainer notes are in `plugins/AGENTS.md`; the plugin's README is its directory listing.
+- **Claude Code plugin** (RANDSUM/claude-plugin): the `randsum` plugin. The root `.claude-plugin/marketplace.json` still lists it, pointing at that repository, so people who added this repo's marketplace keep getting it. Its `/roll` mod bundles roller's `roll()` from a roller release tag. The root `.mcp.json` holds the maintainers' ops server and never ships.
 
 Game packages never depend on each other, only on `@randsum/roller`.
 
@@ -70,7 +70,7 @@ Publishable packages produce ESM only: `dist/<entry>.js` plus `dist/<entry>.d.ts
 
 ## Releases
 
-Releases are automated with changesets and npm Trusted Publishing. Your part is one step: when a published package (`roller`, `games`, `mcp`, `ui`, `discord`) changes, add a changeset. Write `.changeset/<short-name>.md` by hand (`bun run changeset` is an interactive menu, for people), then run `bun run check:changesets`:
+Releases are automated with changesets and npm Trusted Publishing. Your part is one step: when a published package (`roller`, `games`, `mcp`, `discord`) changes, add a changeset. Write `.changeset/<short-name>.md` by hand (`bun run changeset` is an interactive menu, for people), then run `bun run check:changesets`:
 
 ```markdown
 ---
@@ -82,7 +82,7 @@ Releases are automated with changesets and npm Trusted Publishing. Your part is 
 Say what changes for someone who uses the package.
 ```
 
-The five published packages are one `fixed` group in `.changeset/config.json`, so they always release together on one version number (mcp, which bundles roller, games and ui, included). A changeset may name only the packages it changes; the check fails when the fixed group stops holding every published package.
+Every RANDSUM npm package shares its major and minor version; only the patch differs. The four published here are one `linked` group in `.changeset/config.json`, and `version:packages` runs `scripts/lockstep-minor.ts` first, which raises all four whenever any pending changeset is a minor or a major. A patch releases only the packages it names, except that a changeset releasing roller or games must also release mcp, which bundles them. `bun run check:changesets` fails otherwise. `@randsum/ui` (RANDSUM/ui) follows each new minor from its own repository: its `check:version` fails until it does.
 
 Never run `npm publish` or `bun publish` yourself: npm would ship the literal `workspace:~` range. Publishing goes only through `scripts/publish.ts`. The release workflow is described in `CONTRIBUTING.md`.
 
@@ -113,7 +113,7 @@ Key syntax: `NdS`, `+X`/`-X`, `L`/`H` (drop lowest/highest), `R{<3}` (reroll), `
 ## Git Hooks (Lefthook)
 
 - **pre-commit**: `bun install --frozen-lockfile`, then in parallel Biome (`check --write`), typecheck and `gen:check`.
-- **pre-push**: in a Claude Code session, the review stamp first; then build, then in parallel `gen:check`, tests, knip and the plugin version bump.
+- **pre-push**: in a Claude Code session, the review stamp first; then build, then in parallel `gen:check`, tests and knip.
 
 A failing step prints its own fix (`fail_text` in `lefthook.yml`). Do not `--no-verify` past a real failure. CI never installs the hooks.
 

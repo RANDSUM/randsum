@@ -45,7 +45,7 @@ roll("2d{hit,miss}") // String faces: values are the faces, total is null
 
 - [Agent integrations](https://randsum.dev/tools/agents/): overview of every way an agent can roll with RANDSUM
 - [Claude connector](https://randsum.dev/tools/mcp/): tools `roll`, `validate`, `roll_game` at `https://api.randsum.dev/mcp`. Add it as a custom connector in Claude; any other MCP client takes the same URL (`claude mcp add --transport http randsum https://api.randsum.dev/mcp`). Local stdio fallback: `claude mcp add randsum -- bunx -y @randsum/mcp`
-- [Claude Code plugin](https://randsum.dev/tools/claude-code-plugin/): skills, a `/roll` command and the hosted connector's tools. `/plugin marketplace add RANDSUM/randsum`, then `/plugin install randsum@randsum`
+- [Claude Code plugin](https://randsum.dev/tools/claude-code-plugin/): skills, a `/roll` command and the hosted connector's tools. `/plugin marketplace add RANDSUM/claude-plugin`, then `/plugin install randsum@randsum`
 
 ## Specification
 

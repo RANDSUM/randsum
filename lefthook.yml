@@ -63,9 +63,6 @@ pre-push:
           - name: test
             run: bun run test
             fail_text: Fix the failing tests above (`bun run test`)
-          - name: plugin-version
-            run: bun run check:plugin-version
-            fail_text: Bump `version` in plugins/randsum/.claude-plugin/plugin.json. Installed users stay on the old version until it changes
           - name: knip
             run: bun run knip
             fail_text: Remove the unused files, exports or dependencies knip lists above (`bun run knip`)

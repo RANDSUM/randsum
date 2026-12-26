@@ -5,20 +5,24 @@
     "email": "alxjrvs@gmail.com"
   },
   "metadata": {
-    "description": "RANDSUM Dice Notation (RDN) tools for Claude Code — dice rolling, probability analysis, and game spec creation for tabletop RPGs",
+    "description": "RANDSUM Dice Notation (RDN) tools for Claude Code \u2014 dice rolling, probability analysis, and game spec creation for tabletop RPGs",
     "version": "1.0.0"
   },
   "plugins": [
     {
       "name": "randsum",
-      "source": "./plugins/randsum",
-      "description": "RDN-conformant dice notation skills for Claude Code — roll dice, analyze probability, and create game specs for tabletop RPGs",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/RANDSUM/claude-plugin.git",
+        "path": "plugins/randsum"
+      },
+      "description": "RDN-conformant dice notation skills for Claude Code \u2014 roll dice, analyze probability, and create game specs for tabletop RPGs",
       "author": {
         "name": "RANDSUM",
         "url": "https://randsum.dev"
       },
       "homepage": "https://randsum.dev",
-      "repository": "https://github.com/RANDSUM/randsum",
+      "repository": "https://github.com/RANDSUM/claude-plugin",
       "license": "MIT",
       "keywords": [
         "dice",

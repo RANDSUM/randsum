@@ -25,7 +25,6 @@ jobs:
       roller: ${{ steps.filter.outputs.roller }}
       games: ${{ steps.filter.outputs.games }}
       mcp: ${{ steps.filter.outputs.mcp }}
-      ui: ${{ steps.filter.outputs.ui }}
       discord: ${{ steps.filter.outputs.discord }}
       site: ${{ steps.filter.outputs.site }}
       skill: ${{ steps.filter.outputs.skill }}
@@ -69,41 +68,25 @@ jobs:
               - 'packages/roller/**'
               - 'packages/games/**'
               - '.github/workflows/ci.yml'
-            ui:
-              - 'packages/roller/**'
-              - 'packages/ui/**'
-              - '.github/workflows/ci.yml'
             discord:
               - 'packages/roller/**'
               - 'packages/games/**'
-              - 'packages/ui/**'
               - 'packages/discord/**'
-              # The starter's only gate is the kit's template test.
-              - 'templates/discord-bot/**'
               - '.github/workflows/ci.yml'
             mcp:
               - 'packages/roller/**'
               - 'packages/games/**'
-              # The roll card mcp inlines is built from ui.
-              - 'packages/ui/**'
               - 'packages/mcp/**'
               # Its tests hold the pages that list each game's inputs.
               - 'apps/site/src/content/docs/**'
-              - 'plugins/randsum/skills/**'
               - '.github/workflows/ci.yml'
             site:
               - 'packages/**'
               - 'apps/site/**'
               # The site build prepends the repo-root llms.txt to dist/llms.txt.
               - 'llms.txt'
-              - 'plugins/**'
               - '.github/workflows/ci.yml'
             skill:
-              - 'plugins/**'
-              # The plugin's /roll mod commits a bundle of roller's roll().
-              - 'packages/roller/src/**'
-              - 'scripts/build-plugin-roller.ts'
-              - 'scripts/check-plugin-*.ts'
               - '.claude-plugin/**'
               - '.claude/**'
               - '.mcp.json'
@@ -112,14 +95,12 @@ jobs:
               - 'apps/discord-bot/**'
               - 'packages/roller/**'
               - 'packages/games/**'
-              - 'packages/ui/**'
               - 'packages/discord/**'
               - '.github/workflows/ci.yml'
             api:
               - 'apps/api/**'
               - 'packages/roller/**'
               - 'packages/games/**'
-              - 'packages/ui/**'
               - 'packages/mcp/**'
               - '.github/workflows/ci.yml'
             changesets:
@@ -143,7 +124,6 @@ jobs:
             {"pkg":"roller","size":true},
             {"pkg":"games","size":true},
             {"pkg":"mcp"},
-            {"pkg":"ui","size":true},
             {"pkg":"discord","size":true},
             {"pkg":"discord-bot"},
             {"pkg":"api"},
@@ -154,7 +134,7 @@ jobs:
             '$all | map(select($changed[.pkg] == "true" or $changed.shared == "true"))')
           echo "matrix={\"include\":$include}" >> "$GITHUB_OUTPUT"
 
-  # The per-package jobs (roller, games, mcp, ui, discord, discord-bot, api, site) were
+  # The per-package jobs (roller, games, mcp, discord, discord-bot, api, site) were
   # near-identical, differing only in filter name, node version and
   # size gate. They are folded into one matrix, populated dynamically by the
   # `changes` job so only changed packages get a leg. The `include` entries
@@ -271,32 +251,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # check:plugin-version diffs against the base branch's merge base.
-          fetch-depth: 0
           persist-credentials: false
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@2.1.358
       - name: Verify project agent config
         run: claude plugin validate --strict .claude
-      # Strict, so a warning fails CI too: Anthropic's plugin directory runs the
-      # same checks (and more) on every version it ingests from main.
-      - name: Verify plugin
-        run: claude plugin validate --strict plugins/randsum
-      # Hooks modules are early access; this pinned build runs them only when asked.
-      - name: Test the plugin's /roll mod
-        run: claude plugin test plugins/randsum
-        env:
-          CLAUDE_CODE_ENABLE_FUNCTION_HOOKS: '1'
-      - uses: alxjrvs/ci/setup-bun@v1
-      - name: Plugin roller bundle is fresh
-        run: bun run check:plugin-roller
-      - name: No plugin directory scan patterns
-        run: bun run check:plugin-scan
-      - name: Plugin changes bump its version
-        if: github.event_name == 'pull_request'
-        run: bun run check:plugin-version "origin/$BASE_REF"
-        env:
-          BASE_REF: ${{ github.base_ref }}
+      # The plugin lives in RANDSUM/claude-plugin; this marketplace entry points
+      # there, so people who added this repo's marketplace keep getting it.
       - name: Verify marketplace
         run: claude plugin validate --strict .claude-plugin/marketplace.json
 
@@ -395,7 +356,7 @@ jobs:
     name: CI Success
     if: always()
     # `package` is the consolidated matrix job: its single `result` aggregates
-    # every leg (roller, games, mcp, ui, discord, discord-bot, api, site) — if
+    # every leg (roller, games, mcp, discord, discord-bot, api, site) — if
     # any leg fails, the aggregate is `failure`, so listing it once still covers
     # all eight packages. `repo` runs the repo-wide gates, including the
     # `ci-aggregator` step that guards this very list.

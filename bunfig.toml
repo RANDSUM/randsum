@@ -13,6 +13,7 @@ minimumReleaseAge = 604800 # seconds
 # First-party (Jrvs's own Kith.town kit): the private site builds on `kithtown`
 # (with its @kithtown/* building blocks); each is adopted the day it ships. Bun
 # matches names, not scopes, so each one installed is listed.
-# @randsum/notation-spec is RANDSUM's own spec, released from RANDSUM/notation-spec;
-# roller and the site read each release the day it ships.
-minimumReleaseAgeExcludes = ['@randsum/notation-spec', 'kithtown', '@kithtown/api', '@kithtown/astro', '@kithtown/bot', '@kithtown/client', '@kithtown/core', '@kithtown/gates', '@kithtown/rules', '@kithtown/ui', '@kithtown/worker']
+# @randsum/notation-spec and @randsum/ui are RANDSUM's own, released from
+# RANDSUM/notation-spec and RANDSUM/ui;
+# the packages and the site adopt each release the day it ships.
+minimumReleaseAgeExcludes = ['@randsum/notation-spec', '@randsum/ui', 'kithtown', '@kithtown/api', '@kithtown/astro', '@kithtown/bot', '@kithtown/client', '@kithtown/core', '@kithtown/gates', '@kithtown/rules', '@kithtown/ui', '@kithtown/worker']
