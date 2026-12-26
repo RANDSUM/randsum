@@ -284,7 +284,7 @@ describe('$conditionalPool ref details (#992)', () => {
   test('codegen tracks conditional pool total by name', async () => {
     const code = await generateCode(CONDITIONAL_POOL_DETAILS_SPEC)
     expect(code).toContain('const conditionalPoolTotals: Record<string, number> = {}')
-    expect(code).toContain("conditionalPoolTotals['bonus'] = cpTotal")
+    expect(code).toContain("conditionalPoolTotals['bonus'] = diceOf('Bonus')")
     expect(code).toContain("bonusPool: conditionalPoolTotals['bonus'] ?? 0")
   })
 

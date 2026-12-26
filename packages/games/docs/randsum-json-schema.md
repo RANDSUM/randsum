@@ -275,9 +275,11 @@ default roll and the desperate override
 
 Applied to the resolved total. The only supported operation
 is `add` (`randsum.json:391-402`). Codegen writes it into the notation it
-rolls (after a single pool's dice, or after the last of several pools), so the
-roll records hold it and add up to the total; outcome comparisons between pools
-read their dice alone. Daggerheart uses this to apply the proficiency modifier
+rolls, so the roll's expression holds it and adds up to the total. After a
+single pool it joins that pool's record; several pools are rolled as one
+notation with the add after them in parentheses (`(1d12[Hope]+1d12[Fear])+3`),
+so each pool's record holds its dice alone and comparisons between pools read
+only dice. Daggerheart uses this to apply the proficiency modifier
 after Hope/Fear resolution (`daggerheart.randsum.json:55`):
 
 ```json

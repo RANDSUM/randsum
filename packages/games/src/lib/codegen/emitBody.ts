@@ -1,6 +1,6 @@
 import { SchemaError } from '../errors'
-import type { NormalizedRollDefinition } from '../normalizedTypes'
-import type { RemoteTableLookupOperation } from '../types'
+import type { NormalizedPoolDefinition, NormalizedRollDefinition } from '../normalizedTypes'
+import type { IntegerOrInput, RemoteTableLookupOperation } from '../types'
 import {
   detailsNeedsConditionalPool,
   detailsNeedsDiceTotal,
@@ -76,108 +76,87 @@ function generateMultiPoolBody(rollDef: NormalizedRollDefinition): string[] {
 
   const optional = inputAllOptional(rollDef.inputs)
 
-  // A modifier added after resolving is written on the last pool's notation, so
-  // its record holds it and the records add up to the total.
-  const postAdds = (rollDef.postResolveModifiers ?? []).flatMap(op =>
-    op.add === undefined ? [] : [integerOrInputCode(op.add, rollDef.inputs, optional)]
-  )
-  const lastPool = poolNames.at(-1)
-
-  // Roll each pool on its own
-  for (const poolName of poolNames) {
-    const dc = dicePools[poolName]
-    if (dc === undefined) continue
-    const pool = dc.pool
+  /** One pool as labelled notation: `1d12[Hope]`. */
+  const poolNotation = (
+    name: string,
+    pool: NormalizedPoolDefinition,
+    quantity: IntegerOrInput | undefined,
+    what: string
+  ): string => {
     if (pool.sides === undefined) {
-      throw new SchemaError(
-        'Custom faces are not supported in multi-pool (dicePools) rolls',
-        'INVALID_SPEC'
-      )
+      throw new SchemaError(`Custom faces are not supported in ${what}`, 'INVALID_SPEC')
     }
     const sides = integerOrInputCode(pool.sides, rollDef.inputs, optional)
-    const quantitySource = dc.quantity ?? pool.quantity
     const qty =
-      quantitySource !== undefined
-        ? integerOrInputCode(quantitySource, rollDef.inputs, optional)
-        : '1'
-    const added =
-      poolName === lastPool && postAdds.length > 0 ? `\${signed(${postAdds.join(' + ')})}` : ''
-    lines.push(
-      `  const ${poolName}Result = log.roll(\`${templateSlot(qty)}d${templateSlot(sides)}${added}[${poolLabel(poolName)}]\`)`
-    )
-    // The pool's dice alone, which the comparison reads
-    lines.push(
-      `  const ${poolName}Total = ${poolName}Result.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)`
-    )
+      quantity !== undefined ? integerOrInputCode(quantity, rollDef.inputs, optional) : '1'
+    return `${templateSlot(qty)}d${templateSlot(sides)}[${poolLabel(name)}]`
   }
 
-  lines.push(
-    `  const rolls: RollRecord[] = [${poolNames.map(n => `...${n}Result.rolls`).join(', ')}]`
-  )
-  const hasMutableTotal =
-    (rollDef.conditionalPools !== undefined && Object.keys(rollDef.conditionalPools).length > 0) ||
-    hasEffectivePostResolveModifiers(rollDef.postResolveModifiers)
+  // Every pool is one notation, rolled once: the base pools added, each
+  // conditional pool added or subtracted as written, so its record says which.
+  // A modifier added after resolving follows the dice in parentheses, so it
+  // joins no pool's record: each record holds its pool's dice alone, and the
+  // expression holds the sum and the modifier.
+  const base = poolNames.flatMap(name => {
+    const dc = dicePools[name]
+    return dc === undefined
+      ? []
+      : [
+          poolNotation(
+            name,
+            dc.pool,
+            dc.quantity ?? dc.pool.quantity,
+            'multi-pool (dicePools) rolls'
+          )
+        ]
+  })
+  lines.push(`  const dice = { notation: \`${base.join('+')}\` }`)
 
-  if (hasMutableTotal) {
-    lines.push(`  const acc = { total: ${poolNames.map(n => `${n}Total`).join(' + ')} }`)
-  } else {
-    lines.push(`  const total = ${poolNames.map(n => `${n}Total`).join(' + ')}`)
-  }
-
-  // Emit conditional pools (track totals by name for $conditionalPool details refs)
   const detailsDef = rollDef.details
   const hasDetails = detailsDef !== undefined && Object.keys(detailsDef).length > 0
   const cpNamesNeeded = hasDetails ? detailsNeedsConditionalPool(detailsDef) : new Set<string>()
+  const conditional = Object.entries(rollDef.conditionalPools ?? {})
+  for (const [name, cp] of conditional) {
+    const cond = conditionCodeFromCondition(cp.condition, optional)
+    const sign = cp.arithmetic === 'add' ? '+' : '-'
+    const written = poolNotation(name, cp.pool, cp.pool.quantity, 'conditional pools')
+    lines.push(`  if (${cond}) dice.notation += \`${sign}${written}\``)
+  }
 
-  if (rollDef.conditionalPools !== undefined && Object.keys(rollDef.conditionalPools).length > 0) {
-    if (cpNamesNeeded.size > 0) {
-      lines.push(`  const conditionalPoolTotals: Record<string, number> = {}`)
-    }
-    for (const [name, cp] of Object.entries(rollDef.conditionalPools)) {
+  const postAdds = (rollDef.postResolveModifiers ?? []).flatMap(op =>
+    op.add === undefined ? [] : [integerOrInputCode(op.add, rollDef.inputs, optional)]
+  )
+  const notation =
+    postAdds.length > 0
+      ? `\`(\${dice.notation})\${signed(${postAdds.join(' + ')})}\``
+      : 'dice.notation'
+  lines.push(`  const r = log.roll(${notation})`)
+  lines.push(`  const rolls: RollRecord[] = r.rolls`)
+  // Each pool's dice alone, found by its label: the comparison reads these
+  lines.push(
+    `  const diceOf = (label: string): number => r.rolls.filter(x => x.label === label).flatMap(x => x.rolls).reduce((s, v) => s + v, 0)`
+  )
+  for (const name of poolNames) {
+    if (dicePools[name] === undefined) continue
+    lines.push(`  const ${name}Total = diceOf('${poolLabel(name)}')`)
+  }
+  if (cpNamesNeeded.size > 0) {
+    lines.push(`  const conditionalPoolTotals: Record<string, number> = {}`)
+    for (const [name, cp] of conditional) {
+      if (!cpNamesNeeded.has(name)) continue
       const cond = conditionCodeFromCondition(cp.condition, optional)
-      const cpPool = cp.pool
-      if (cpPool.sides === undefined) {
-        throw new SchemaError('Custom faces are not supported in conditional pools', 'INVALID_SPEC')
-      }
-      const cpSides = integerOrInputCode(cpPool.sides, rollDef.inputs, optional)
-      const cpQty =
-        cpPool.quantity !== undefined
-          ? integerOrInputCode(cpPool.quantity, rollDef.inputs, optional)
-          : '1'
-      const sign = cp.arithmetic === 'add' ? '+=' : '-='
-      // A subtracted pool is written subtracted, so its record says so.
-      const minus = cp.arithmetic === 'add' ? '' : '-'
-      lines.push(`  if (${cond}) {`)
-      lines.push(
-        `    const cpResult = log.roll(\`${minus}${templateSlot(cpQty)}d${templateSlot(cpSides)}[${poolLabel(name)}]\`)`
-      )
-      lines.push(
-        `    const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)`
-      )
-      if (cpNamesNeeded.has(name)) {
-        lines.push(`    conditionalPoolTotals['${name}'] = cpTotal`)
-      }
-      lines.push(`    acc.total ${sign} cpTotal`)
-      lines.push(`    rolls.push(...cpResult.rolls)`)
-      lines.push(`  }`)
+      lines.push(`  if (${cond}) conditionalPoolTotals['${name}'] = diceOf('${poolLabel(name)}')`)
     }
   }
 
-  // Capture diceTotal for details (sum of base pools, before postResolve)
+  // The dice, signed, before any modifier: the records' applied totals
   const needsDiceTotal = hasDetails && detailsNeedsDiceTotal(detailsDef)
   const multiPoolHasPostResolve = hasEffectivePostResolveModifiers(rollDef.postResolveModifiers)
   const multiPoolDiceTotalAlias = multiPoolHasPostResolve ? 'diceTotal' : 'total'
   if (needsDiceTotal && multiPoolHasPostResolve) {
-    lines.push(`  const diceTotal = acc.total`)
+    lines.push(`  const diceTotal = r.rolls.reduce((s, x) => s + (x.appliedTotal ?? 0), 0)`)
   }
-
-  // Emit postResolveModifiers for multi-pool (rolled on the last pool's notation above)
-  for (const add of postAdds) lines.push(`  acc.total += ${add}`)
-
-  // Extract final total from accumulator before use
-  if (hasMutableTotal) {
-    lines.push(`  const total = acc.total`)
-  }
+  lines.push(`  const total = ${totalExpr}`)
 
   // Build details object if declared
   const detailsPart = hasDetails ? ', details' : ''

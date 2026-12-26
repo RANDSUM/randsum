@@ -172,10 +172,10 @@ const CODEGEN_MULTI_SPEC = {
 }
 
 describe('dicePools codegen', () => {
-  test('generated code rolls each pool', async () => {
+  test('generated code rolls every pool in one notation', async () => {
     const code = await generateCode(CODEGEN_MULTI_SPEC)
     const matches = code.match(/log\.roll\(/g) ?? []
-    expect(matches.length).toBeGreaterThanOrEqual(2)
+    expect(matches.length).toBe(1)
   })
 
   test('generated code references pool names', async () => {

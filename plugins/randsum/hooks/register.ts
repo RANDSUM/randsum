@@ -20,8 +20,15 @@ const CLOSERS: Readonly<Record<string, string>> = { '{': '}', '[': ']', '(': ')'
 /** Operators, around which spaces join a roll's terms: `1d20 + 5`. */
 const OPERATOR = /[+\-*/%]/
 
-/** What a new roll starts with: a number, a die (`d20`, `d%`, `dF`, `d{a,b}`), a group or parentheses. */
-const ROLL_START = /^(?:\d|[dD][\d%F{]|[{(])/
+/**
+ * What a new roll starts with: a number, a die (`d20`, `d%`, `dF`, `d{a,b}`,
+ * `g6`, `z6`, `DD6`), a group or parentheses.
+ */
+const ROLL_START = /^(?:\d|[dD][\d%F{]|[gGzZ]\d|DD\d|[{(])/
+
+/** Whether a roll so far ends in an operator: `1d20 +`, `4d6 %`, but not the `%` of `d%`. */
+const endsInOperator = (roll: string): boolean =>
+  OPERATOR.test(roll.at(-1) ?? '') && !/[dD]%$/.test(roll)
 
 /**
  * `/roll` arguments as roll() arguments: `1d20 + 5, 2d6` is `['1d20+5', '2d6']`.
@@ -58,8 +65,7 @@ export function parseArgs(args: string): readonly string[] {
         .slice(i + 1)
         .join('')
         .trimStart()
-      const before = state.current.at(-1) ?? ''
-      const joins = OPERATOR.test(before) || OPERATOR.test(rest.charAt(0))
+      const joins = endsInOperator(state.current) || OPERATOR.test(rest.charAt(0))
       if (!joins && ROLL_START.test(rest)) finish()
       return
     }

@@ -66,31 +66,25 @@ export function roll(
         'The Difficulty the total must meet; sets success and margin'
       )
     }
-    const hopeResult = log.roll(`1d${input?.amplifyHope ? 20 : 12}[Hope]`)
-    const hopeTotal = hopeResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
-    const fearResult = log.roll(
-      `1d${input?.amplifyFear ? 20 : 12}${signed(input?.modifier ?? 0)}[Fear]`
-    )
-    const fearTotal = fearResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
-    const rolls: RollRecord[] = [...hopeResult.rolls, ...fearResult.rolls]
-    const acc = { total: hopeTotal + fearTotal }
+    const dice = {
+      notation: `1d${input?.amplifyHope ? 20 : 12}[Hope]+1d${input?.amplifyFear ? 20 : 12}[Fear]`
+    }
+    if (input?.rollingWith === 'Advantage') dice.notation += `+1d6[Advantage]`
+    if (input?.rollingWith === 'Disadvantage') dice.notation += `-1d6[Disadvantage]`
+    const r = log.roll(`(${dice.notation})${signed(input?.modifier ?? 0)}`)
+    const rolls: RollRecord[] = r.rolls
+    const diceOf = (label: string): number =>
+      r.rolls
+        .filter(x => x.label === label)
+        .flatMap(x => x.rolls)
+        .reduce((s, v) => s + v, 0)
+    const hopeTotal = diceOf('Hope')
+    const fearTotal = diceOf('Fear')
     const conditionalPoolTotals: Record<string, number> = {}
-    if (input?.rollingWith === 'Advantage') {
-      const cpResult = log.roll(`1d6[Advantage]`)
-      const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
-      conditionalPoolTotals['advantage'] = cpTotal
-      acc.total += cpTotal
-      rolls.push(...cpResult.rolls)
-    }
-    if (input?.rollingWith === 'Disadvantage') {
-      const cpResult = log.roll(`-1d6[Disadvantage]`)
-      const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)
-      conditionalPoolTotals['disadvantage'] = cpTotal
-      acc.total -= cpTotal
-      rolls.push(...cpResult.rolls)
-    }
-    acc.total += input?.modifier ?? 0
-    const total = acc.total
+    if (input?.rollingWith === 'Advantage') conditionalPoolTotals['advantage'] = diceOf('Advantage')
+    if (input?.rollingWith === 'Disadvantage')
+      conditionalPoolTotals['disadvantage'] = diceOf('Disadvantage')
+    const total = log.total(r)
     const details = {
       hope: { roll: hopeTotal, amplified: input?.amplifyHope ?? false },
       fear: { roll: fearTotal, amplified: input?.amplifyFear ?? false },

@@ -74,6 +74,12 @@ describe('parseArgs', () => {
     expect(parseArgs('2d6[fire damage]')).toEqual(['2d6[fire damage]'])
     expect(parseArgs('2d{fire, ice}')).toEqual(['2d{fire, ice}'])
     expect(parseArgs('(1d8 + 4) * 2, 1d6')).toEqual(['(1d8 + 4)*2', '1d6'])
+    expect(parseArgs('2d6 g6')).toEqual(['2d6', 'g6'])
+    expect(parseArgs('1d20 z6')).toEqual(['1d20', 'z6'])
+    expect(parseArgs('3d6 DD6')).toEqual(['3d6', 'DD6'])
+    expect(parseArgs('d% 1d20')).toEqual(['d%', '1d20'])
+    expect(parseArgs('4d6 % 3')).toEqual(['4d6%3'])
+    expect(parseArgs('4d6 L')).toEqual(['4d6L'])
   })
 
   test('a space joins a modifier to its die, and separates only a new roll', async () => {

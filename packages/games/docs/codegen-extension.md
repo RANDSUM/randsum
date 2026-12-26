@@ -564,10 +564,11 @@ source. The first two lines of every generated file say so. CI's
 with the roller's `roll` directly: the log keeps each notation's expression and
 every draw, which the result returns as `expressions` and `draws`, so a game
 roll can be explained and replayed (`createReplayRandom(result.draws)`). Write
-anything that changes the total into the notation (a `postResolveModifiers` add
-goes on the last pool, a subtracted conditional pool is rolled as `-1d6`), so
-the records add up to the total; `__tests__/records-explain-total.test.ts`
-checks every game.
+anything that changes the total into the notation, so the expression adds up to
+the total: several pools are one notation (a subtracted conditional pool is
+`-1d6[Disadvantage]`), and a `postResolveModifiers` add follows them in
+parentheses, outside every pool's record;
+`__tests__/records-explain-total.test.ts` checks every game.
 
 **Don't conflate "when" and new resolve strategies.** `when[]` handles
 input-dependent pipeline overrides (e.g. "if rating is 0, use 2d6 keep

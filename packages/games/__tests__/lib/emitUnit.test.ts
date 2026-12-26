@@ -253,7 +253,10 @@ describe('emitBody: multi-pool with postResolve and diceTotal', () => {
       }
     }
     const code = await generateCode(spec)
-    expect(code).toContain('const diceTotal = acc.total')
+    expect(code).toContain('log.roll(`(${dice.notation})${signed((input?.bonus ?? 0))}`)')
+    expect(code).toContain(
+      'const diceTotal = r.rolls.reduce((s, x) => s + (x.appliedTotal ?? 0), 0)'
+    )
     expect(code).toContain('diceTotal: diceTotal')
   })
 })

@@ -1,9 +1,13 @@
 // Offline for the RANDSUM Roller at app.randsum.dev. The host serves only the
 // app, so the worker is scoped to the whole origin. The page is network-first (a deploy shows up on the next
 // online visit) and falls back to the cached copy; fingerprinted /_astro/
-// assets and the app's own files are cache-first. Each time a page is cached,
-// the /_astro/ files it no longer names are deleted, so old builds do not pile up.
-const CACHE = 'randsum-app-v3'
+// assets and the app's own files are cache-first.
+//
+// scripts/build-app.ts names the cache after each build (replacing the
+// development name below), so every deploy ships a new worker: it installs into
+// a cache of its own, and activating it deletes the caches of earlier builds,
+// /_astro/ files and all, so old builds do not pile up.
+const CACHE = 'randsum-app-dev'
 const SHELL = [
   '/',
   '/manifest.webmanifest',
@@ -20,31 +24,13 @@ const MATCH = { ignoreVary: true, ignoreSearch: true }
 // Every /_astro/ file the page names: scripts, styles, fonts
 const assetsIn = html => [...new Set(html.match(/\/_astro\/[^"'()\s]+/g) ?? [])]
 
-// Caches the page's /_astro/ files, then deletes every cached /_astro/ file the
-// cached page does not name: those of builds this one replaced.
-async function syncAssets(cache) {
-  const page = await cache.match('/', MATCH)
-  if (!page) return
-  const current = assetsIn(await page.text())
-  await cache.addAll(current).catch(() => undefined)
-  const keep = new Set(current)
-  const keys = await cache.keys()
-  await Promise.all(
-    keys
-      .filter(key => {
-        const { pathname } = new URL(key.url)
-        return pathname.startsWith('/_astro/') && !keep.has(pathname)
-      })
-      .map(key => cache.delete(key, MATCH))
-  )
-}
-
 self.addEventListener('install', event => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE)
       await cache.addAll(SHELL)
-      await syncAssets(cache)
+      const page = await cache.match('/', MATCH)
+      if (page) await cache.addAll(assetsIn(await page.text())).catch(() => undefined)
       await self.skipWaiting()
     })()
   )
@@ -97,8 +83,6 @@ self.addEventListener('fetch', event => {
           if (response.ok) {
             const cache = await caches.open(CACHE)
             await cache.put('/', response.clone())
-            // A new deploy's page: fetch its files, drop the old build's
-            event.waitUntil(syncAssets(cache))
           }
           return response
         } catch {
