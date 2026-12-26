@@ -4,9 +4,11 @@ name: Release
 # `workflow_run` runs in the PRIVILEGED base-repo context, and the publish job
 # below holds the OIDC id-token used for npm Trusted Publishing. To avoid a
 # "pwn-request" exposure every job here MUST:
-#   - only ever check out trusted DEFAULT-BRANCH code (the bare `actions/checkout`
-#     below resolves to the default branch in workflow_run context — never pass a
-#     PR ref/sha to checkout here), and
+#   - only ever check out trusted main code: `select-mode` and `publish` check out
+#     `github.event.workflow_run.head_sha`, the main commit CI passed on (the gate
+#     below admits only a push or manual run of this repository's main), and
+#     `version` checks out the default branch's tip, which it must build the
+#     version PR on. Never pass a PR ref/sha to checkout here, and
 #   - NEVER download or execute artifacts uploaded by the triggering CI run
 #     (fork PRs can populate those). No `actions/download-artifact` belongs here.
 # The trigger is gated on `branches: [main]`, conclusion == 'success', a push
@@ -57,6 +59,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The commit CI passed on, not main's tip, which may have moved since
+          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       # Pinned by commit, not the moving v1 tag: these jobs hold the npm and
       # release credentials.
@@ -81,6 +85,9 @@ jobs:
       pull-requests: write # open or update the version PR
       actions: write # approve the PR's waiting CI runs
     steps:
+      # main's tip, not the CI run's commit: the version PR is a branch cut from
+      # main, and one cut from an older commit would undo what landed since.
+      # Its own CI gates whatever it versions before anything is published.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -184,13 +191,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The commit CI passed on, so what is published is what CI checked
+          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - uses: alxjrvs/ci/setup-bun@da03adcdfc136afe686ba624cd65c4179cc98856 # v1
         with:
-          # No registry-url: that makes setup-node write an .npmrc _authToken line
-          # (with a placeholder token) which shadows OIDC Trusted Publishing. The
-          # committed root .npmrc already sets registry=registry.npmjs.org, so npm
-          # targets the right registry and authenticates purely via OIDC.
+          # No registry-url, because none is needed: the committed root .npmrc
+          # already sets registry=registry.npmjs.org. (One would do no harm:
+          # setup-node's .npmrc line reads NODE_AUTH_TOKEN, unset here, and
+          # npm >= 11.5.1 uses OIDC Trusted Publishing when the job can mint an
+          # id-token, as RANDSUM/notation-spec's release does with registry-url set.)
           # Node 24 bundles npm >= 11.5.1 (the Trusted Publishing minimum).
           node-version: '24'
       - name: Publish

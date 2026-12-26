@@ -1,0 +1,5 @@
+---
+'@randsum/games': major
+---
+
+Every game result now carries `expressions` and `draws`: the expression of each notation the game rolled, and every face drawn, so `roll(sameInput, { randomFn: createReplayRandom(result.draws) })` repeats a game roll. Records now add up to the total: Daggerheart's Disadvantage die is recorded as subtracted, and a `postResolveModifiers` add (Daggerheart's and Fate's modifier) is written into the rolled notation, so it appears in a record. `GameRollResult` takes a fourth type parameter for the total (`null` for a table die of string faces), and the result before logging is exported as `GameRollCore`. `fifth({ crit: false })` no longer returns a `criticals` object: a conditional details field keyed on a boolean input appears only when it is `true`. `fetchRemoteTables` (and Salvage Union's `loadTables`) time out after 5 seconds, body included, and pass an abort signal to `fetchImpl`. Table rolls on dice with string faces throw a `SchemaError`. Node.js 20 or later is required.

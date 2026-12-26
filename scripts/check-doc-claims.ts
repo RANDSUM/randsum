@@ -38,6 +38,12 @@
  *             cell of a table row, passes `validateNotation`
  *   size      no KB figure on a line about bundle size or size-limit; the limits
  *             live in each package.json and a copy only drifts
+ *   options   no `roll({ sides, quantity, modifiers })`: roller takes notation
+ *             or a number of sides, and that options object is gone (11.0.0)
+ *   files     in an AGENTS.md, a backticked file or directory name on its own
+ *             (`notationToOptions.ts`, `transformers/`) and each file of a
+ *             tree diagram (`  longform.ts  # ...`) exists under the doc's
+ *             directory or its package
  *
  *   packages  llms.txt, CHANGELOG.md and SECURITY.md name every published
  *             package, and SECURITY.md supports its current major version
@@ -408,6 +414,52 @@ const checkNotation = (line: string): readonly string[] => {
     .map(notation => `notation \`${notation}\` fails validateNotation`)
 }
 
+/** roll()'s options object, removed in 11.0.0. Game rolls (`roll({ modifier: 5 })`) take objects and pass. */
+const OPTIONS_OBJECT = /(?<![\w.])roll\(\s*\{[^}]*\b(sides|quantity|modifiers)\s*:/
+
+const checkOptionsObject = (line: string): readonly string[] =>
+  OPTIONS_OBJECT.test(line)
+    ? ['`roll({ sides, quantity, modifiers })` is gone: roll() takes notation or a number of sides']
+    : []
+
+/** A bare file or directory name: `longform.ts`, `parse/notationToOptions.ts`, `transformers/`. */
+const NAMED_FILE = /^[\w.-]+(?:\/[\w.-]+)*(?:\.(?:ts|tsx|js|mjs|json|md|astro|ya?ml)|\/)$/
+
+/** A file in a fenced tree diagram, with its comment: `    longform.ts  # ...`. */
+const TREE_FILE = /^\s*([\w.-]+\.(?:ts|tsx|js|mjs|json|md|astro|ya?ml))\s+#/
+
+/** Whether a tracked file or directory under one of `dirs` is `name` or ends with `/name`. */
+const namedUnder = (name: string, dirs: readonly string[]): boolean => {
+  const clean = name.replace(/\/$/, '')
+  const within = (path: string): boolean =>
+    dirs.some(dir => dir === '.' || dir === '' || path === dir || path.startsWith(`${dir}/`))
+  const matches = (path: string): boolean => path === clean || path.endsWith(`/${clean}`)
+  return [...trackedFiles, ...trackedDirs].some(path => within(path) && matches(path))
+}
+
+const checkAgentFiles = (line: string, ctx: Context): readonly string[] => {
+  if (!/(^|\/)AGENTS\.md$/.test(ctx.file)) return []
+  const dirs = [ctx.dir, ctx.manifest.dir]
+  const named = ctx.inFence
+    ? [line.match(TREE_FILE)?.[1]].flatMap(name => (name === undefined ? [] : [name]))
+    : [...line.matchAll(/`([^`\n]+)`/g)]
+        .map(m => bare(m[1] ?? ''))
+        .filter(token => NAMED_FILE.test(token) && !GENERATED_SEGMENT.test(token))
+        // `.d.ts`, `.randsum.json`: an extension, not a file
+        .filter(token => !token.startsWith('.'))
+        // `dist-app/`, `dist-notation/`: build output, gitignored
+        .filter(token => !/^dist-/.test(token))
+        // `randsum.dev/app/`: a URL path, not a file
+        .filter(token => !/^[\w-]+\.(dev|io|com|org)\//.test(token))
+        // `v0.9.0.md`: a version of the spec, in the @randsum/notation-spec package
+        .filter(token => !/^v\d+\.\d+\.\d+\.(md|json)$/.test(token))
+        // A token rooted at a repo directory is a path claim, checked in checkPaths
+        .filter(token => !anchored(token, ctx))
+  return named
+    .filter(name => !namedUnder(name, dirs))
+    .map(name => `\`${name}\` names no file or directory under ${ctx.dir}`)
+}
+
 const SIZE_TOPIC = /size-limit|size limit|bundle size/i
 const KB_FIGURE = /\d+(\.\d+)?\s?(KB|kB|KiB)\b/
 
@@ -440,7 +492,9 @@ const problems: readonly Problem[] = scanned.flatMap(file => {
       ...checkPaths(line, ctx),
       ...checkImports(line),
       ...checkNotation(line),
-      ...checkSize(line)
+      ...checkSize(line),
+      ...checkOptionsObject(line),
+      ...checkAgentFiles(line, ctx)
     ].map(message => ({ file, line: index + 1, message }))
   })
 })
@@ -533,6 +587,6 @@ if (allProblems.length > 0) {
 }
 
 console.log(
-  `Doc claims guard passed: scripts, paths, @randsum imports, notation, size figures and ` +
+  `Doc claims guard passed: scripts, paths, file names, @randsum imports, notation, options objects, size figures and ` +
     `AGENTS.md shims hold across ${scanned.length} docs.`
 )

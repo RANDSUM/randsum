@@ -274,9 +274,11 @@ default roll and the desperate override
 ### 3.5 `postResolveModifiers`
 
 Applied to the resolved total. The only supported operation
-is `add` (`randsum.json:391-402`). Daggerheart uses this to apply the
-proficiency modifier after Hope/Fear resolution
-(`daggerheart.randsum.json:43`):
+is `add` (`randsum.json:391-402`). Codegen writes it into the notation it
+rolls (after a single pool's dice, or after the last of several pools), so the
+roll records hold it and add up to the total; outcome comparisons between pools
+read their dice alone. Daggerheart uses this to apply the proficiency modifier
+after Hope/Fear resolution (`daggerheart.randsum.json:55`):
 
 ```json
 "postResolveModifiers": [{ "add": { "$input": "modifier" } }]
@@ -619,8 +621,9 @@ The `details` field lets a spec attach typed metadata to the result. A
 | `{ "$dieCheck": { ... } }`                 | Boolean comparison on one die by (pool-index, die-index).   |
 
 `DetailsFieldDef` additionally supports nested objects and a `when/value`
-shape that emits the nested object _only_ when an input is present. D&D 5e
-uses this to attach `criticals.isNatural1` / `isNatural20` only when the
+shape that emits the nested object _only_ when its input is on: `true` for a
+boolean input (so `false` leaves it out), or given at all for any other input.
+D&D 5e uses this to attach `criticals.isNatural1` / `isNatural20` only when the
 caller opts in via `crit: true`
 (`packages/games/fifth.randsum.json:27-39`):
 
@@ -629,8 +632,8 @@ caller opts in via `crit: true`
   "criticals": {
     "when": { "input": "crit" },
     "value": {
-      "isNatural1":  { "$dieCheck": { "pool": 0, "field": "initial", "die": 0, "operator": "=", "value": 1 } },
-      "isNatural20": { "$dieCheck": { "pool": 0, "field": "initial", "die": 0, "operator": "=", "value": 20 } }
+      "isNatural1":  { "$dieCheck": { "pool": 0, "field": "final", "die": 0, "operator": "=", "value": 1 } },
+      "isNatural20": { "$dieCheck": { "pool": 0, "field": "final", "die": 0, "operator": "=", "value": 20 } }
     }
   }
 }
@@ -964,7 +967,7 @@ Every successful codegen run produces a `src/<shortcode>.generated.ts`
 module with this consistent shape:
 
 1. A banner comment: `// Auto-generated from <name> spec. Run \`bun run gen\` to regenerate.`
-2. Imports from `@randsum/roller/roll` and `@randsum/roller/validate`.
+2. Imports from `@randsum/roller/validate` and `src/lib/rollOptions.ts` (`gameRoll`, which rolls each notation and logs its expression and draws).
 3. A string-literal union export for the result type (e.g.
    `export type BladesRollResult = 'critical' | 'failure' | 'partial' | 'success'`).
 4. An interface export for `details` when the spec declares one

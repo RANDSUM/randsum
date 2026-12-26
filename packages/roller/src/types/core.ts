@@ -72,7 +72,6 @@ export type GeometricDieNotation = `${'g' | 'G'}${number}` | `${number}${'g' | '
  * ```ts
  * roll(20)              // number - d20
  * roll("4d6L")          // notation string
- * roll({ sides: 6, quantity: 4 })  // options object
  * roll("d%")            // percentile (1d100)
  * roll("4dF")           // four Fate/Fudge dice
  * roll("z6")            // zero-bias d6 (0-5)

@@ -251,7 +251,7 @@ import { cappedRandom, exceedsLimits, wordFaces } from '@randsum/roller/results'
 import type { NotationLimits } from '@randsum/roller/results'
 ```
 
-`wordFaces(record)` lists what dice with words on their faces show (`2d{fire,ice}` gives `['ice', 'fire']`), to put in place of a total that means nothing, and is `undefined` for dice with numbers. `exceedsLimits(notation, limits)` returns why a notation is over the limits, or `undefined`, so a bot or an API can refuse a million dice before it rolls. `maxDice` and `maxSides` apply to each pool, `maxTotalDice` and `maxPools` to the whole roll with its repeats, and `maxLength` to the text. `cappedRandom(maxDraws)` covers what notation cannot show, the dice that explosions and rerolls add: pass it as `randomFn` and the roll throws a `RollError` past that many draws.
+`wordFaces(record)` lists what dice with words on their faces show (`2d{fire,ice}` gives `['ice', 'fire']`), to put in place of the total, which is `null` for them, and is `undefined` for dice with numbers. `exceedsLimits(notation, limits)` returns why a notation is over the limits, or `undefined`, so a bot or an API can refuse a million dice before it rolls. `maxDice` and `maxSides` apply to each pool, `maxTotalDice` and `maxPools` to the whole roll with its repeats, and `maxLength` to the text. `cappedRandom(maxDraws)` covers what notation cannot show, the dice that explosions and rerolls add: pass it as `randomFn` and the roll throws a `RollError` past that many draws.
 
 ### Reproducing a roll
 

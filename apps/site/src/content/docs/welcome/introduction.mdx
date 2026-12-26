@@ -132,14 +132,14 @@ All packages ship as ESM with full type declarations. No Node.js built-ins requi
 
 | Runtime | Supported |
 |---|---|
-| Node.js 18+ | Yes |
+| Node.js 20+ | Yes |
 | Bun 1.3.10+ | Yes |
 | Deno | Yes |
 | Browser (ESM) | Yes |
 | Edge functions (Cloudflare, Vercel) | Yes |
 
 <Aside type="tip" title="When does roll() throw?">
-`roll()` throws on invalid input. A string that isn't valid notation, for any reason the spec gives (a typo, a modifier that can't apply, a limit), throws `NotationParseError`; an options object with bad values throws `ValidationError`, or `ModifierError` for its modifiers. All of them extend `RandsumError`. Valid notation written in your own source code won't throw. For user-provided strings, validate first with `validateNotation()` or `isDiceNotation()` (available from `@randsum/roller`). See [Error Handling](/roller/error-handling/) for the full pattern.
+`roll()` throws on invalid input. A string that isn't valid notation, for any reason the spec gives (a typo, a modifier that can't apply, a limit), throws `NotationParseError`; an argument that is neither notation nor a whole number of sides, or no argument at all, throws `ValidationError`; a failure only rolling shows (too many dice drawn, a random source answering outside [0, 1)) throws `RollError`. All of them extend `RandsumError`. Valid notation written in your own source code won't throw. For user-provided strings, validate first with `validateNotation()` or `isDiceNotation()` (available from `@randsum/roller`). See [Error Handling](/roller/error-handling/) for the full pattern.
 </Aside>
 
 ## Where to go next

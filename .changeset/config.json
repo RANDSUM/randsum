@@ -7,8 +7,10 @@
     }
   ],
   "commit": false,
-  "fixed": [],
-  "linked": [["@randsum/roller", "@randsum/games"]],
+  "fixed": [
+    ["@randsum/roller", "@randsum/games", "@randsum/mcp", "@randsum/ui", "@randsum/discord"]
+  ],
+  "linked": [],
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "minor",

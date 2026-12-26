@@ -16,7 +16,7 @@ However, this alignment has not been formally audited across all other publishab
 2. Create inconsistency in the published package surface — some packages shipping ESM+CJS while others ship ESM-only creates confusion for consumers building framework integrations or server-side bundles.
 3. Prevent reliable size-limit enforcement — `size-limit` import-graph checks behave differently against CJS vs. ESM artifacts.
 
-CJS support was historically relevant when targeting broad Node.js compatibility. The current engine requirement in roller is `node >=18.0.0`. Node 18+ supports ESM natively with `"type": "module"`. The bundler ecosystem (esbuild, rollup, webpack 5, Vite, Bun) all perform ESM tree-shaking. No `@randsum/*` package requires CJS output for its stated use cases.
+CJS support was historically relevant when targeting broad Node.js compatibility. The engine requirement in roller was `node >=18.0.0` when this was decided (raised to `>=20.0.0` in 11.0.0, since the lexer uses `String.prototype.isWellFormed`). Node 18+ supports ESM natively with `"type": "module"`. The bundler ecosystem (esbuild, rollup, webpack 5, Vite, Bun) all perform ESM tree-shaking. No `@randsum/*` package requires CJS output for its stated use cases.
 
 ## Decision
 
