@@ -15,9 +15,15 @@ describe('8.7 Arithmetic expressions', () => {
     ).toBe(7)
   })
 
-  test('[8.7#13] [8.7#14] [8.7#15] [8.7#16] [8.7#17] [8.7#18] [F#141] the operators and their precedence', () => {
-    // ** lowest, then + and -, then * // %, then a unary sign; equal precedence left to right.
+  test('[8.7#33] **N is a postfix that multiplies everything written before it; what follows continues from the product', () => {
     expect(rolled('2d6+3**2', [3, 4]).total).toBe(20)
+    expect(rolled('2d6+3**2+1', [3, 4]).total).toBe(21)
+    expect(rolled('2d6+3**2*3', [3, 4]).total).toBe(60)
+    expect(rolled('2d6*2**2', [3, 4]).total).toBe(28)
+  })
+
+  test('[8.7#13] [8.7#15] [8.7#16] [8.7#17] [8.7#18] [F#141] the operators and their precedence', () => {
+    // + and -, then * // %, then a unary sign; equal precedence left to right.
     expect(rolled('2d6+3*2', [3, 4]).total).toBe(13)
     expect(rolled('2d6-3+2', [3, 4]).total).toBe(6)
     expect(rolled('2d6*3//2', [3, 4]).total).toBe(10)
