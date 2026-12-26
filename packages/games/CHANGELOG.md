@@ -1,5 +1,16 @@
 # @randsum/games
 
+## 11.0.0
+
+### Major Changes
+
+- [#1564](https://github.com/RANDSUM/randsum/pull/1564) [`a38edb9`](https://github.com/RANDSUM/randsum/commit/a38edb90e8e0615133882096a6d78d62f2889737) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Every game result now carries `expressions` and `draws`: the expression of each notation the game rolled, and every face drawn, so `roll(sameInput, { randomFn: createReplayRandom(result.draws) })` repeats a game roll. The expressions add up to the total: a game with several pools (Daggerheart) rolls them as one notation, its Disadvantage die recorded as subtracted and its modifier in the expression after the pools (`(1d12[Hope]+1d12[Fear]-1d6[Disadvantage])+3`), so each pool's record holds its dice alone; a single pool's `postResolveModifiers` add (Fate's modifier) is written into that pool's notation, so its record adds up to the total. `GameRollResult` takes a fourth type parameter for the total (`null` for a table die of string faces), and the result before logging is exported as `GameRollCore`. `fifth({ crit: false })` no longer returns a `criticals` object: a conditional details field keyed on a boolean input appears only when it is `true`. `fetchRemoteTables` (and Salvage Union's `loadTables`) time out after 5 seconds, body included, and pass an abort signal to `fetchImpl`. Table rolls on dice with string faces throw a `SchemaError`. Node.js 20 or later is required.
+
+### Patch Changes
+
+- Updated dependencies [[`a38edb9`](https://github.com/RANDSUM/randsum/commit/a38edb90e8e0615133882096a6d78d62f2889737)]:
+  - @randsum/roller@11.0.0
+
 ## 10.2.0
 
 ### Minor Changes

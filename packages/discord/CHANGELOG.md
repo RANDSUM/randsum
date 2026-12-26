@@ -1,5 +1,16 @@
 # @randsum/discord
 
+## 11.0.0
+
+### Major Changes
+
+- [#1564](https://github.com/RANDSUM/randsum/pull/1564) [`a38edb9`](https://github.com/RANDSUM/randsum/commit/a38edb90e8e0615133882096a6d78d62f2889737) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `renderTrace` writes no sum line for a record without a total (dice with words on their faces), following roller 11's `total: null`. Node.js 20 or later is required.
+
+### Patch Changes
+
+- Updated dependencies [[`a38edb9`](https://github.com/RANDSUM/randsum/commit/a38edb90e8e0615133882096a6d78d62f2889737)]:
+  - @randsum/roller@11.0.0
+
 ## 10.2.0
 
 ### Minor Changes
