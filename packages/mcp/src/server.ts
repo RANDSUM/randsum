@@ -84,7 +84,10 @@ function failure(error: unknown): CallToolResult {
 /** Output of the `roll` tool (RollToolResult). */
 const rollOutput = {
   notation: z.string().describe('The notation that was rolled'),
-  total: z.number().describe('Combined total across every pool'),
+  total: z
+    .number()
+    .nullable()
+    .describe('Combined total across every pool; null for dice with words on their faces'),
   pools: z
     .array(
       z.object({
@@ -97,9 +100,9 @@ const rollOutput = {
           .array(z.string())
           .optional()
           .describe(
-            'Only for dice with words on their faces, e.g. "2d{fire,ice}": what the dice that count show. Report these; rolls and total are then face positions, not a result'
+            'Only for dice with words on their faces, e.g. "2d{fire,ice}": what the dice that count show. Report these; rolls are then face positions, and there is no total'
           ),
-        total: z.number(),
+        total: z.number().nullable().describe('Null for dice with words on their faces'),
         description: z.string()
       })
     )

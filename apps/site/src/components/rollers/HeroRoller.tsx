@@ -74,7 +74,7 @@ export function HeroRoller(): React.JSX.Element {
     const handler = (): void => {
       setCycling(false)
       if (slotRef.current) clearTimeout(slotRef.current)
-      const pick = (): number => roll(LANDING_PRESETS.length).total - 1
+      const pick = (): number => (roll(LANDING_PRESETS.length).total ?? 1) - 1
       const finalIdx = pick()
       const step = { current: 0 }
       const tick = (): void => {

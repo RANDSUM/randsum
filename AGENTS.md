@@ -82,7 +82,7 @@ Releases are automated with changesets and npm Trusted Publishing. Your part is 
 Say what changes for someone who uses the package.
 ```
 
-`roller` and `games` are linked and version together, and the check fails when a changeset releases roller, games or ui without also releasing mcp, which bundles them.
+The five published packages are one `fixed` group in `.changeset/config.json`, so they always release together on one version number (mcp, which bundles roller, games and ui, included). A changeset may name only the packages it changes; the check fails when the fixed group stops holding every published package.
 
 Never run `npm publish` or `bun publish` yourself: npm would ship the literal `workspace:~` range. Publishing goes only through `scripts/publish.ts`. The release workflow is described in `CONTRIBUTING.md`.
 

@@ -34,6 +34,19 @@ describe('oauth', () => {
     expect(body['code_challenge_methods_supported']).toEqual(['S256'])
   })
 
+  test('reads no more than 8 KiB of a body, even one that never ends', async () => {
+    const endless = new ReadableStream<Uint8Array>({
+      pull: controller => controller.enqueue(new Uint8Array(1024).fill(0x61))
+    })
+    const response = await call('/token', {
+      method: 'POST',
+      body: endless,
+      duplex: 'half'
+    })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: 'unsupported_grant_type' })
+  })
+
   test('the full flow: register, authorize, token', async () => {
     const registered = await call('/register', {
       method: 'POST',

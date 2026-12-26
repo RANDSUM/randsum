@@ -71,7 +71,7 @@ writeFileSync(
 // randsum.dev (public/_headers) and app.randsum.dev (app-public/_headers) do.
 writeFileSync(
   join(out, '_headers'),
-  '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n\n/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n'
+  "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Content-Security-Policy: frame-ancestors 'self'\n\n/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n"
 )
 writeFileSync(
   join(out, 'robots.txt'),

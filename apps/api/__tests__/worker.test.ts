@@ -65,6 +65,51 @@ describe('worker', () => {
     expect(huge.status).toBe(413)
   })
 
+  test('counts a body in bytes, not characters', async () => {
+    // 1500 three-byte characters: 1500 UTF-16 units, but 4500 bytes
+    const wide = JSON.stringify({ notation: '2d6', note: '€'.repeat(1500) })
+    expect(wide.length).toBeLessThan(4096)
+    const response = await call('/v1/roll', { method: 'POST', body: wide })
+    expect(response.status).toBe(413)
+  })
+
+  test('refuses a declared Content-Length over the cap before reading', async () => {
+    const response = await call('/v1/roll', {
+      method: 'POST',
+      headers: { 'Content-Length': '999999' },
+      body: '{"notation":"1d6"}'
+    })
+    expect(response.status).toBe(413)
+  })
+
+  test('a body with no Content-Length is read only up to the cap', async () => {
+    const chunk = new TextEncoder().encode('x'.repeat(1024))
+    const pulled = { chunks: 0 }
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled.chunks += 1
+        controller.enqueue(chunk)
+      }
+    })
+    const response = await call('/v1/roll', { method: 'POST', body, duplex: 'half' } as RequestInit)
+    expect(response.status).toBe(413)
+    expect(pulled.chunks).toBeLessThan(10)
+  })
+
+  test('a bare % in a query says to percent-encode it as %25', async () => {
+    const bare = await call('/v1/roll?notation=d%')
+    expect(bare.status).toBe(400)
+    expect(((await bare.json()) as { error: string }).error).toContain('%25')
+    const encoded = await call('/v1/roll?notation=d%25')
+    expect(encoded.status).toBe(200)
+  })
+
+  test('word dice have no total', async () => {
+    const response = await call('/v1/roll?notation=2d%7Ba%2Cb%7D')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ total: null })
+  })
+
   test('paths outside /v1 and /mcp are JSON 404s', async () => {
     const response = await call('/v2/roll')
     expect(response.status).toBe(404)
@@ -123,6 +168,16 @@ describe('/mcp', () => {
     expect(await rolled.json()).toMatchObject({
       result: { structuredContent: { notation: '3d6' } }
     })
+  })
+
+  test('a body over 16 KB is refused unread', async () => {
+    const big = await mcp({
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'roll', arguments: { notation: '1d6', padding: 'x'.repeat(17 * 1024) } }
+    })
+    expect(big.status).toBe(413)
   })
 
   test('GET is refused: there is no stream to open', async () => {

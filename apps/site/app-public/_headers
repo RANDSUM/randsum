@@ -1,10 +1,12 @@
 # Headers for app.randsum.dev (`--mode app` in cloudflare/cloudflare.config.ts), copied into dist-app/ by
 # scripts/build-app.ts.
 
-# Never guess a file's type, and send other sites only our origin, not the page.
+# Never guess a file's type, send other sites only our origin, not the page,
+# and let no other site frame ours (clickjacking).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'self'
 
 # Astro fingerprints every file under /_astro/, so it can be cached forever.
 /_astro/*

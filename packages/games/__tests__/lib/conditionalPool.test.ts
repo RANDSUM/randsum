@@ -133,14 +133,18 @@ describe('conditionalPools codegen', () => {
     const code = await generateCode(COND_POOL_SPEC)
     expect(code).toContain("'Advantage'")
     expect(code).toContain("'Disadvantage'")
-    expect(code).toContain('cpResult')
-    expect(code).toContain('+= cpTotal')
-    expect(code).toContain('-= cpTotal')
+    expect(code).toContain(
+      "if (input.rollingWith === 'Advantage') dice.notation += `+1d6[Advantage]`"
+    )
+    expect(code).toContain(
+      "if (input.rollingWith === 'Disadvantage') dice.notation += `-1d6[Disadvantage]`"
+    )
   })
 
-  test('generated code uses const accumulator for mutable total', async () => {
+  test('generated code rolls the pools once and totals the roll', async () => {
     const code = await generateCode(COND_POOL_SPEC)
-    expect(code).toContain('const acc = { total:')
-    expect(code).toContain('const total = acc.total')
+    expect(code).toContain('const dice = { notation: `1d12[Hope]+1d12[Fear]` }')
+    expect(code).toContain('const r = log.roll(dice.notation)')
+    expect(code).toContain('const total = log.total(r)')
   })
 })

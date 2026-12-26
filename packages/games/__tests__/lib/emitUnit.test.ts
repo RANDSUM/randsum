@@ -35,7 +35,7 @@ describe('emitModifiers: cap modifier codegen', () => {
       }
     }
     const code = await generateCode(spec)
-    expect(code).toContain('executeRoll(`4d6C{<2}`')
+    expect(code).toContain('log.roll(`4d6C{<2}`')
   })
 
   test('generates cap with max only', async () => {
@@ -51,7 +51,7 @@ describe('emitModifiers: cap modifier codegen', () => {
       }
     }
     const code = await generateCode(spec)
-    expect(code).toContain('executeRoll(`4d6C{>5}`')
+    expect(code).toContain('log.roll(`4d6C{>5}`')
   })
 
   test('generates cap with both min and max', async () => {
@@ -67,7 +67,7 @@ describe('emitModifiers: cap modifier codegen', () => {
       }
     }
     const code = await generateCode(spec)
-    expect(code).toContain('executeRoll(`4d6C{<2,>5}`')
+    expect(code).toContain('log.roll(`4d6C{<2,>5}`')
   })
 })
 
@@ -177,7 +177,7 @@ describe('emitBody: when branch with dice override', () => {
     }
     const code = await generateCode(spec)
     expect(code).toContain("input.mode === 'advantage'")
-    expect(code).toContain('executeRoll(`2d20K1`')
+    expect(code).toContain('log.roll(`2d20K1`')
   })
 })
 
@@ -253,7 +253,10 @@ describe('emitBody: multi-pool with postResolve and diceTotal', () => {
       }
     }
     const code = await generateCode(spec)
-    expect(code).toContain('const diceTotal = acc.total')
+    expect(code).toContain('log.roll(`(${dice.notation})${signed((input?.bonus ?? 0))}`)')
+    expect(code).toContain(
+      'const diceTotal = r.rolls.reduce((s, x) => s + (x.appliedTotal ?? 0), 0)'
+    )
     expect(code).toContain('diceTotal: diceTotal')
   })
 })

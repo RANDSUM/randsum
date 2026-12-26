@@ -19,16 +19,18 @@ export interface RollPoolResult {
   /** Every die as first rolled, before modifiers: dropped and rerolled dice included. */
   readonly initialRolls: readonly number[]
   readonly rolls: readonly number[]
-  /** What the dice that count show, when their faces are words. The total then means nothing. */
+  /** What the dice that count show, when their faces are words. */
   readonly faces?: readonly string[]
-  readonly total: number
+  /** The pool's total, or null when its faces are words, which have no total (RDN 4.2) */
+  readonly total: number | null
   readonly description: string
 }
 
 /** Structured result returned by the `roll` tool handler. */
 export interface RollToolResult {
   readonly notation: string
-  readonly total: number
+  /** The combined total, or null when the dice have words on their faces (RDN 4.2) */
+  readonly total: number | null
   readonly pools: readonly RollPoolResult[]
   readonly description: string
 }

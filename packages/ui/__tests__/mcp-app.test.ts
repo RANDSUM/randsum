@@ -145,6 +145,13 @@ describe('toRollResult', () => {
     expect(result?.description).toContain('Drop the lowest die')
   })
 
+  test('reads a roll of word dice, whose total is null', () => {
+    const result = toRollResult(rollToolResult('2d{fire,ice}' as DiceNotation))
+    expect(result).not.toBeNull()
+    expect(result?.total).toBeNull()
+    expect(toRollResult({ structuredContent: { notation: '1d6', total: 'six' } })).toBeNull()
+  })
+
   test('names the game and its outcome for roll_game', () => {
     const result = toRollResult({
       structuredContent: { game: 'blades', total: 4, result: 'partial', rolls: [4] }

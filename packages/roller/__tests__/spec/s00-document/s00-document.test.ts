@@ -364,7 +364,7 @@ describe('12 and 13: text, randomness and privacy in the roller', () => {
     const random = createSeededRandom(5)
     const counts = [0, 0, 0, 0, 0, 0, 0]
     Array.from({ length: 6000 }).forEach(() => {
-      const v = roll('1d7', { randomFn: random }).total
+      const v = roll('1d7', { randomFn: random }).total ?? 0
       counts[v - 1] = (counts[v - 1] ?? 0) + 1
     })
     counts.forEach(c => expect(Math.abs(c / 6000 - 1 / 7)).toBeLessThan(0.025))

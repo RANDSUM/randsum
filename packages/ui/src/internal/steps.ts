@@ -81,8 +81,8 @@ export interface Timeline {
    * Result row is worth showing
    */
   readonly changed: boolean
-  /** The pool's total, shown as `= 18` on the Result row */
-  readonly total: number
+  /** The pool's total, shown as `= 18` on the Result row; null for word dice, which have none */
+  readonly total: number | null
 }
 
 interface Building {
@@ -243,10 +243,12 @@ export function timeline(record: RollRecord): Timeline {
       final: l.alive ? l.value : undefined,
       chained: l.chained
     })),
+    // Word dice have no total, so no Result row
     changed:
-      lanes.some(l => l.nodes.length > 1 || !l.alive) ||
-      lanes.some(l => l.nodes[0]?.row !== 0) ||
-      rows.some(r => r.math !== undefined),
+      record.total !== null &&
+      (lanes.some(l => l.nodes.length > 1 || !l.alive) ||
+        lanes.some(l => l.nodes[0]?.row !== 0) ||
+        rows.some(r => r.math !== undefined)),
     total: record.total
   }
 }

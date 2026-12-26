@@ -81,7 +81,8 @@ export function emitDetailsObjectCode(
   details: Readonly<Record<string, NormalizedDetailsFieldDef>>,
   optional: boolean,
   indent: string,
-  diceTotalAlias = 'diceTotal'
+  diceTotalAlias: string,
+  inputs: NormalizedRollDefinition['inputs']
 ): string[] {
   const fields: string[] = []
   for (const [fieldName, def] of Object.entries(details)) {
@@ -93,12 +94,16 @@ export function emitDetailsObjectCode(
         break
       case 'conditional': {
         const condAccessor = optional ? `input?.${def.when.input}` : `input.${def.when.input}`
+        // A boolean input turns the object on when true (`crit: false` is off);
+        // any other input, when it is given.
+        const present =
+          inputs?.[def.when.input]?.type === 'boolean'
+            ? `${condAccessor} === true`
+            : `${condAccessor} !== undefined`
         const subFields = Object.entries(def.fields)
           .map(([k, v]) => `${k}: ${normalizedLeafValueCode(v, optional, diceTotalAlias)}`)
           .join(', ')
-        fields.push(
-          `${indent}  ${fieldName}: ${condAccessor} !== undefined ? { ${subFields} } : undefined`
-        )
+        fields.push(`${indent}  ${fieldName}: ${present} ? { ${subFields} } : undefined`)
         break
       }
       case 'nested': {

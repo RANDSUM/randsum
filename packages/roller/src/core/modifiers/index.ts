@@ -2,6 +2,7 @@
 // a modifier: release it in @randsum/notation-spec, regenerate the lexicon
 // (`bun run --filter @randsum/roller lexicon`), then add its module here; the
 // lexicon test fails until every feature the lexicon lists has one.
+import { RollError } from '../../errors'
 import type { Modifier, ModifierType } from '../ast'
 import { cap, replace } from './clamp'
 import { compound, explode, explodeOnce, explodeSequence, wild } from './explode'
@@ -66,7 +67,7 @@ const BY_TYPE: ReadonlyMap<ModifierType, ModifierModule> = new Map(
 /** The module that runs a modifier. */
 export function moduleOf<T extends ModifierType>(m: ModifierOf<T> | Modifier): ModifierModule {
   const module = BY_TYPE.get(m.type)
-  if (module === undefined) throw new Error(`No module runs the "${m.type}" modifier`)
+  if (module === undefined) throw new RollError(`No module runs the "${m.type}" modifier`)
   return module
 }
 

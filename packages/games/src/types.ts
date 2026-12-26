@@ -1,21 +1,44 @@
+import type { RollExpression } from '@randsum/roller'
+
 /**
  * Generic type for game-specific roll results.
  * When TDetails is undefined, `details` is omitted from the type.
  * When TDetails is a concrete type, `details` is required.
  *
+ * Every result carries what reproduces and explains it: `expressions`, each
+ * notation the game rolled as it ran (in the order rolled), and `draws`, every
+ * face drawn. `roll(sameInput, { randomFn: createReplayRandom(result.draws) })`
+ * repeats the roll, and the records in `rolls` (their `appliedTotal`s) add up to
+ * `total`.
+ *
  * @template TResult - The type of the game-specific result (e.g., 'hit', 'miss', 'critical')
  * @template TDetails - Additional details about the roll, or undefined if none
  * @template TRollRecord - The type of roll record (typically RollRecord from @randsum/roller)
+ * @template TTotal - `number`, or `null` for a table die with string faces, which has no total
  */
 export type GameRollResult<
   TResult,
   TDetails = undefined,
-  TRollRecord = never
+  TRollRecord = never,
+  TTotal extends number | null = number
+> = GameRollCore<TResult, TDetails, TRollRecord, TTotal> & {
+  /** Each notation the game rolled, as it ran, in the order rolled */
+  readonly expressions: readonly RollExpression[]
+  /** Every face drawn, in order: `createReplayRandom(draws)` repeats the roll */
+  readonly draws: readonly number[]
+}
+
+/** A game roll's result before its expressions and draws are attached. */
+export type GameRollCore<
+  TResult,
+  TDetails = undefined,
+  TRollRecord = never,
+  TTotal extends number | null = number
 > = TDetails extends undefined
-  ? { readonly rolls: readonly TRollRecord[]; readonly total: number; readonly result: TResult }
+  ? { readonly rolls: readonly TRollRecord[]; readonly total: TTotal; readonly result: TResult }
   : {
       readonly rolls: readonly TRollRecord[]
-      readonly total: number
+      readonly total: TTotal
       readonly result: TResult
       readonly details: TDetails
     }

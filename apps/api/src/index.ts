@@ -14,10 +14,11 @@
  * reads the token.
  */
 import { faultRecord, handleMcpRequest } from '@randsum/mcp/remote'
+import { cappedBytes } from './body'
 import { handleOAuth, OAUTH_PATHS } from './oauth'
 import { handleV1 } from './v1'
 
-/** Cloudflare's Workers rate limiting binding (wrangler.jsonc `ratelimits`). */
+/** Cloudflare's Workers rate limiting binding (`RATE_LIMITER` in cloudflare.config.ts). */
 interface RateLimiter {
   limit(options: { readonly key: string }): Promise<{ readonly success: boolean }>
 }
@@ -27,8 +28,14 @@ export interface Env {
 }
 
 // A JSON body is a notation, a seed or a handful of game inputs. Anything
-// bigger is not a request this API understands.
-const MAX_BODY_LENGTH = 4096
+// bigger is not a request this API understands. In bytes, as sent.
+const MAX_BODY_BYTES = 4096
+
+// An MCP request is one JSON-RPC message: a tool call with a notation, or the
+// handshake. 16 KB is far more than any of them needs.
+const MAX_MCP_BODY_BYTES = 16 * 1024
+
+const TOO_LARGE = 'Request body is too large.'
 
 const CORS_HEADERS: Readonly<Record<string, string>> = {
   'Access-Control-Allow-Origin': '*',
@@ -58,33 +65,36 @@ function json(body: unknown, status: number, cacheable = false): Response {
 }
 
 const ILL_FORMED = 'Input must be well-formed UTF-8.'
+const BARE_PERCENT =
+  'A "%" in a query string must be percent-encoded as %25: write ?notation=d%25 for d%, and ?notation=4d6%25%2B2 for 4d6%+2.'
 const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true })
 
 /**
- * The body as UTF-8 text, or undefined when its bytes are ill-formed. RDN
- * rejects ill-formed UTF-8 rather than repairing it (spec Section 8), and
+ * Bytes as UTF-8 text, or undefined when they are ill-formed. RDN rejects
+ * ill-formed UTF-8 rather than repairing it (spec Section 8), and
  * `request.text()` would repair it with U+FFFD.
  */
-async function strictText(request: {
-  arrayBuffer(): Promise<ArrayBuffer>
-}): Promise<string | undefined> {
+function strictText(bytes: Uint8Array): string | undefined {
   try {
-    return STRICT_UTF8.decode(await request.arrayBuffer())
+    return STRICT_UTF8.decode(bytes)
   } catch {
     return undefined
   }
 }
 
 /**
- * Whether every query parameter decodes to well-formed UTF-8. `URLSearchParams`
- * turns an ill-formed percent-encoding into U+FFFD; `decodeURIComponent` throws.
+ * Why the query string cannot be read, or undefined when every parameter
+ * decodes to well-formed UTF-8. `URLSearchParams` turns an ill-formed
+ * percent-encoding into U+FFFD; `decodeURIComponent` throws. A `%` that starts
+ * no escape (`?notation=d%`) is the usual cause: say how to send one.
  */
-function wellFormedQuery(url: URL): boolean {
+function queryProblem(url: URL): string | undefined {
+  const parts = url.search.slice(1).split('&')
   try {
-    for (const part of url.search.slice(1).split('&')) decodeURIComponent(part.replaceAll('+', ' '))
-    return true
+    for (const part of parts) decodeURIComponent(part.replaceAll('+', ' '))
+    return undefined
   } catch {
-    return false
+    return parts.some(part => /%(?![0-9a-f]{2})/i.test(part)) ? BARE_PERCENT : ILL_FORMED
   }
 }
 
@@ -94,12 +104,14 @@ async function readInput(
   url: URL
 ): Promise<Readonly<Record<string, unknown>> | Response> {
   if (request.method !== 'POST') {
-    if (!wellFormedQuery(url)) return json({ error: ILL_FORMED }, 400)
+    const problem = queryProblem(url)
+    if (problem !== undefined) return json({ error: problem }, 400)
     return Object.fromEntries(url.searchParams)
   }
-  const raw = await strictText(request)
+  const bytes = await cappedBytes(request, MAX_BODY_BYTES)
+  if (bytes === 'too large') return json({ error: TOO_LARGE }, 413)
+  const raw = strictText(bytes)
   if (raw === undefined) return json({ error: ILL_FORMED }, 400)
-  if (raw.length > MAX_BODY_LENGTH) return json({ error: 'Request body is too large.' }, 413)
   if (raw.trim() === '') return {}
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -121,11 +133,13 @@ async function route(request: Request): Promise<Response> {
     if (request.method !== 'POST') {
       return new Response('Method not allowed', { status: 405, headers: { Allow: 'POST' } })
     }
-    // Checked here, since the MCP transport reads the body with `request.json()`,
-    // which repairs ill-formed UTF-8 instead of rejecting it.
-    const body = await strictText(request.clone())
-    if (body === undefined) return new Response(ILL_FORMED, { status: 400 })
-    return handleMcpRequest(request)
+    // Read here, at most MAX_MCP_BODY_BYTES of it, and checked, since the MCP
+    // transport reads the body with `request.json()`, which reads any size and
+    // repairs ill-formed UTF-8 instead of rejecting it.
+    const bytes = await cappedBytes(request, MAX_MCP_BODY_BYTES)
+    if (bytes === 'too large') return new Response(TOO_LARGE, { status: 413 })
+    if (strictText(bytes) === undefined) return new Response(ILL_FORMED, { status: 400 })
+    return handleMcpRequest(new Request(request, { body: bytes }))
   }
 
   if (OAUTH_PATHS.has(pathname)) return handleOAuth(request, url)

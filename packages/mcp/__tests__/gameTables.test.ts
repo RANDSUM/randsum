@@ -47,6 +47,23 @@ describe('salvageUnionTables', () => {
     expect(await salvageUnionTables(fetchTables, 1)).toEqual(LIST)
     expect(calls).toHaveLength(1)
   })
+
+  test('a fetch that never answers times out and is forgotten', async () => {
+    const hanging = (): Promise<Response> => new Promise<Response>(() => {})
+    const { setTimeout: wait } = await import('node:timers/promises')
+    const pending = salvageUnionTables(hanging, 0)
+    const outcome = await Promise.race([
+      pending.then(
+        () => 'answered',
+        (error: unknown) => (error instanceof Error ? error.message : String(error))
+      ),
+      wait(15_000, 'still waiting')
+    ])
+    expect(outcome).toMatch(/Timed out/)
+    const { calls, fetchTables } = counting()
+    expect(await salvageUnionTables(fetchTables, 1)).toEqual(LIST)
+    expect(calls).toHaveLength(1)
+  }, 20_000)
 })
 
 describe('matchTableName', () => {

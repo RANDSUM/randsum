@@ -59,6 +59,32 @@ describe('roll arguments', () => {
   test('string faces have no total to combine', () => {
     expect(() => roll('2d{a,b}', 20)).toThrow(/Cannot combine/)
   })
+
+  test('string faces report no total, in the result or its record (RDN 4.2)', () => {
+    const result = roll('2d{a,b}', seeded())
+    expect(result.total).toBeNull()
+    expect(result.rolls[0]?.total).toBeNull()
+    expect(result.rolls[0]?.appliedTotal).toBeNull()
+    expect(result.values.every(v => v === 'a' || v === 'b')).toBe(true)
+    // A list mixing numbers and words is string faces too
+    expect(roll('2d{1,a}', seeded()).total).toBeNull()
+  })
+
+  test('a roll needs an argument', () => {
+    // @ts-expect-error: roll() takes at least one argument
+    expect(() => roll()).toThrow(ValidationError)
+    // @ts-expect-error: a config alone is not a roll
+    expect(() => roll(seeded())).toThrow(ValidationError)
+  })
+
+  test('rolls[] holds each die expression with its sign; expressions holds the arithmetic between them', () => {
+    const sum = roll('1d8-1d4+2', seeded())
+    expect(sum.rolls.map(r => r.parameters.arithmetic)).toEqual(['add', 'subtract'])
+    expect(sum.rolls.reduce((t, r) => t + (r.appliedTotal ?? 0), 0)).toBe(sum.total ?? Number.NaN)
+    const product = roll('1d6*1d6', seeded())
+    expect(product.expressions[0]?.kind).toBe('operation')
+    expect(product.expressions[0]?.value).toBe(product.total)
+  })
 })
 
 describe('read-only notation', () => {
@@ -162,6 +188,7 @@ describe('random sources', () => {
   })
 
   test('createReplayRandom refuses what it cannot replay', () => {
+    expect(() => createReplayRandom([])({ sides: 6 })).toThrow(RollError)
     expect(() => createReplayRandom([])({ sides: 6 })).toThrow(/exhausted/)
     expect(() => createReplayRandom([1])()).toThrow(/named no die/)
     expect(() => createReplayRandom([7])({ sides: 6 })).toThrow(/not a face/)

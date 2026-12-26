@@ -422,8 +422,11 @@ export function recordOf<T>(
       : (faces as number[])
   const initialRolls = numbers(outcome.initial)
   const rolls = numbers(outcome.pool)
-  const diceTotal = outcome.total ?? rolls.reduce((sum, v) => sum + v, 0)
-  const total = exact(applyArithmetic(diceTotal, arithmetic), `The total of "${notation}"`)
+  // String faces have no total (Section 4.2): positions are not to be summed.
+  const total =
+    outcome.total === null
+      ? null
+      : exact(applyArithmetic(outcome.total, arithmetic), `The total of "${notation}"`)
   const first: RollStep = {
     kind: 'rolls',
     notation: die,
@@ -457,7 +460,7 @@ export function recordOf<T>(
     rolls,
     ...(faces !== undefined ? { customResults: initialRolls.map(p => faces[p - 1] as T) } : {}),
     steps,
-    appliedTotal: subtract ? -total : total,
+    appliedTotal: total === null ? null : subtract ? -total : total,
     total
   }
 }

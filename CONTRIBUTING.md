@@ -90,7 +90,7 @@ Releases are automated via [changesets](https://github.com/changesets/changesets
 
 ### Versioning
 
-`@randsum/roller` and `@randsum/games` are **linked** in `.changeset/config.json`, so they always bump together. `updateInternalDependencies` is `minor`, so a minor or major bump to core updates dependents' `workspace:~` ranges; patch bumps stay local. `@randsum/mcp` bundles roller and games as devDependencies, which never trigger a release, so `bun run check:changesets` fails when a pending changeset releases roller or games without also releasing mcp. Every `private: true` workspace (site, discord-bot, api) is skipped by `privatePackages: { version: false, tag: false }`.
+The five published packages (`@randsum/roller`, `@randsum/games`, `@randsum/mcp`, `@randsum/ui`, `@randsum/discord`) are one **fixed** group in `.changeset/config.json`: a changeset that releases any of them releases all five, on one shared version number. That is also how `@randsum/mcp`, which bundles roller, games and ui as devDependencies (which never trigger a release on their own), always ships the current engine. `bun run check:changesets` fails when the fixed group stops holding exactly the published packages, when a `linked` group comes back, or when a changeset names a package this repo does not publish. `updateInternalDependencies` is `minor`, so a minor or major bump updates dependents' `workspace:~` ranges; patch bumps stay local. Every `private: true` workspace (site, discord-bot, api) is skipped by `privatePackages: { version: false, tag: false }`.
 
 ## Resources
 

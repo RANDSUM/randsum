@@ -104,14 +104,17 @@ import { roll } from '@randsum/roller'
 
 const result = roll('4d6L+2')
 
-result.total   // Final total after all modifiers
-result.values  // Die values as numbers, e.g. [3, 5]
-result.rolls   // Array of RollRecord objects with full history
+result.total       // Final total after all modifiers
+result.values      // Die values as numbers, e.g. [3, 5]
+result.rolls       // One RollRecord per die expression, with its steps
+result.expressions // The whole notation as it ran
 ```
 
 </CodeExample>
 
-Each entry in `result.rolls` is a `RollRecord` containing the original rolls, modifier logs, and final values for that dice group.
+Each entry in `result.rolls` is a `RollRecord` containing the original rolls, modifier logs, and final values for that dice group, with its sign in `parameters.arithmetic`. Arithmetic between dice groups (`1d6*1d6`, `(1d8+4)*2`) is only in `result.expressions`, the complete record of how the dice reached the total.
+
+Dice with words on their faces (`2d{hit,miss}`) have no total: `result.total` is `null`, and `result.values` holds the faces themselves.
 
 <NotationRoller defaultNotation="4d6L+2" />
 

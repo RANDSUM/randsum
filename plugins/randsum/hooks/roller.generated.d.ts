@@ -11,8 +11,9 @@ export interface RollRecord {
   readonly description: readonly string[]
   readonly initialRolls: readonly number[]
   readonly rolls: readonly number[]
-  readonly total: number
-  readonly appliedTotal: number
+  /** Null for dice with string faces, which have no total */
+  readonly total: number | null
+  readonly appliedTotal: number | null
   readonly steps: readonly { readonly kind: 'rolls' | 'arithmetic' }[]
   readonly parameters: { readonly key: string }
   readonly label?: string
@@ -39,7 +40,8 @@ export interface RollExpression {
 export interface RollResult {
   readonly rolls: readonly RollRecord[]
   readonly values: readonly (number | string)[]
-  readonly total: number
+  /** Null for dice with string faces, which have no total (RDN 4.2) */
+  readonly total: number | null
   readonly expressions: readonly RollExpression[]
 }
 

@@ -59,7 +59,7 @@ export interface Outcome {
   readonly pool: readonly (number | string)[]
   /** Every die expression's pool, in written order. */
   readonly pools: readonly (readonly (number | string)[])[]
-  readonly total: number
+  readonly total: number | null
   readonly result: RollerRollResult
 }
 

@@ -8,7 +8,8 @@ export type NotationCheck =
   | { readonly kind: 'valid'; readonly description: string }
 
 export interface RollResult {
-  readonly total: number
+  /** The roll's total, or null for dice with words on their faces, which have none */
+  readonly total: number | null
   readonly records: readonly RollRecord[]
   /** How the records reach the total: each argument's expression as it ran */
   readonly expressions?: readonly RollExpression[]

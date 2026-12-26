@@ -18,27 +18,57 @@ function traverse(json: unknown, dataPath: string | undefined): unknown {
     .reduce((acc: unknown, part: string) => (isRecord(acc) ? acc[part] : undefined), json)
 }
 
-/** How `fetchRemoteTables` reads a URL: `fetch`, or the caller's cache or proxy. */
-export type TablesFetch = (url: string) => Promise<Response>
+/**
+ * How `fetchRemoteTables` reads a URL: `fetch`, or the caller's cache or proxy.
+ * It is passed an abort signal that fires when the fetch takes too long.
+ */
+export type TablesFetch = (
+  url: string,
+  init?: { readonly signal?: AbortSignal }
+) => Promise<Response>
+
+/** How long a table fetch may take, body included, before it fails. */
+export const TABLES_TIMEOUT_MS = 5000
 
 /**
  * Fetch a table list from its owner's URL, traversed by `dataPath` when the
  * list sits inside a larger document. Pass `fetchImpl` to add caching or to
- * read a copy the caller already has.
+ * read a copy the caller already has. A fetch that takes longer than
+ * `timeoutMs` (the response and its body together) fails with a `SchemaError`,
+ * even when `fetchImpl` ignores the abort signal.
  */
 export async function fetchRemoteTables(
   url: string,
   dataPath?: string,
-  fetchImpl: TablesFetch = fetch
+  fetchImpl: TablesFetch = fetch,
+  timeoutMs: number = TABLES_TIMEOUT_MS
 ): Promise<readonly RemoteTable[]> {
-  const response = await fetchImpl(url)
+  const signal = AbortSignal.timeout(timeoutMs)
+  const timedOut = new Promise<never>((_, reject) => {
+    signal.addEventListener(
+      'abort',
+      () => {
+        reject(
+          new SchemaError(
+            `Timed out after ${String(timeoutMs)} ms fetching table data from ${url}`,
+            'EXTERNAL_REF_FAILED'
+          )
+        )
+      },
+      { once: true }
+    )
+  })
+  // Handled here too, so a fetchImpl that throws before the race leaves no
+  // rejection unhandled when the timer fires
+  timedOut.catch(() => undefined)
+  const response = await Promise.race([fetchImpl(url, { signal }), timedOut])
   if (!response.ok) {
     throw new SchemaError(
       `Failed to fetch table data from ${url}: ${String(response.status)}`,
       'EXTERNAL_REF_FAILED'
     )
   }
-  const data = traverse(await response.json(), dataPath)
+  const data = traverse(await Promise.race([response.json(), timedOut]), dataPath)
   if (!Array.isArray(data)) {
     throw new SchemaError(`Table data from ${url} is not a list`, 'EXTERNAL_REF_FAILED')
   }

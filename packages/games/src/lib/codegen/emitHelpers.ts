@@ -6,13 +6,7 @@ import type {
   NormalizedRollDefinition,
   NormalizedSpec
 } from '../normalizedTypes'
-import type {
-  Condition,
-  InputDeclaration,
-  IntegerOrInput,
-  PostResolveModifyOperation,
-  TableRange
-} from '../types'
+import type { Condition, InputDeclaration, IntegerOrInput, TableRange } from '../types'
 
 /**
  * Escape an author-supplied string for safe interpolation inside a single-quoted TypeScript
@@ -148,21 +142,6 @@ export function hasEffectivePostResolveModifiers(
 ): boolean {
   if (!postResolveModifiers || postResolveModifiers.length === 0) return false
   return postResolveModifiers.some(op => op.add !== undefined)
-}
-
-export function buildPostResolveTotalExpr(
-  postResolveModifiers: NormalizedRollDefinition['postResolveModifiers'],
-  inputs: NormalizedRollDefinition['inputs'],
-  optional: boolean
-): string {
-  if (!postResolveModifiers || postResolveModifiers.length === 0) return 'r.total'
-  const adds = postResolveModifiers
-    .filter(
-      (op): op is PostResolveModifyOperation & { add: IntegerOrInput } => op.add !== undefined
-    )
-    .map(op => integerOrInputCode(op.add, inputs, optional))
-  if (adds.length === 0) return 'r.total'
-  return `r.total + ${adds.join(' + ')}`
 }
 
 export type CollectedResults =

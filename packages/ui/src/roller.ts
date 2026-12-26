@@ -39,7 +39,8 @@ export type RollerSize = 'max' | 'compact' | 'mini'
 export interface HistoryEntry {
   readonly id: number
   readonly notation: string
-  readonly total: number
+  /** Null for word dice, which have no total: `words` says what they showed */
+  readonly total: number | null
   /** What word dice (`2d{fire,ice}`) showed, in place of a total. */
   readonly words?: string
   readonly description: string
@@ -53,7 +54,7 @@ function isHistoryEntry(value: unknown): value is HistoryEntry {
   return (
     typeof entry['id'] === 'number' &&
     typeof entry['notation'] === 'string' &&
-    typeof entry['total'] === 'number' &&
+    (typeof entry['total'] === 'number' || entry['total'] === null) &&
     (entry['words'] === undefined || typeof entry['words'] === 'string') &&
     typeof entry['description'] === 'string'
   )

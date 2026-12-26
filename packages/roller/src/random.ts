@@ -1,3 +1,4 @@
+import { RollError } from './errors'
 import type { RandomDie, RandomFn } from './types/core'
 
 export type { RandomFn } from './types/core'
@@ -64,7 +65,7 @@ export function createSeededRandom(seed: number): RandomFn {
  * `roll(notation, { randomFn: createReplayRandom(result.draws) })` repeats it.
  * A draw dice shuffle asks for no die, so it cannot be replayed.
  *
- * @throws Error when the queue runs out, a value is not a face of its die, or a
+ * @throws RollError when the queue runs out, a value is not a face of its die, or a
  *   draw names no die
  */
 export function createReplayRandom(values: readonly number[]): RandomFn {
@@ -72,13 +73,13 @@ export function createReplayRandom(values: readonly number[]): RandomFn {
   return (die?: RandomDie): number => {
     const value = values[state.index]
     if (value === undefined) {
-      throw new Error(`createReplayRandom: queue exhausted after ${values.length} draw(s)`)
+      throw new RollError(`createReplayRandom: queue exhausted after ${values.length} draw(s)`)
     }
-    if (die === undefined) throw new Error('createReplayRandom: a draw named no die')
+    if (die === undefined) throw new RollError('createReplayRandom: a draw named no die')
     state.index += 1
     const position = die.faces === undefined ? value - 1 : die.faces.indexOf(value)
     if (position < 0 || position >= die.sides || !Number.isInteger(position)) {
-      throw new Error(`createReplayRandom: ${value} is not a face of a ${die.sides}-sided die`)
+      throw new RollError(`createReplayRandom: ${value} is not a face of a ${die.sides}-sided die`)
     }
     return position / die.sides
   }

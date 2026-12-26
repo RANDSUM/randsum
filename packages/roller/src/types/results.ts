@@ -151,14 +151,21 @@ export interface RollRecord<T = string> {
   initialRolls: number[]
   /** What happened, step by step: the dice as rolled, each modifier, then the arithmetic */
   steps: RollStep[]
-  /** Total including arithmetic modifiers */
-  appliedTotal: number
+  /**
+   * Its total with its sign applied (negative when `parameters.arithmetic` is
+   * `'subtract'`), or null for dice with string faces, which have no total
+   * (RDN Section 4.2)
+   */
+  appliedTotal: number | null
   /** Custom face results (for non-numeric dice) */
   customResults?: T[]
   /** Annotation label (e.g., "fire" from [fire]) */
   label?: string
-  /** Final total for this roll */
-  total: number
+  /**
+   * This die expression's total, its own arithmetic included, or null for dice
+   * with string faces, which have no total (RDN Section 4.2)
+   */
+  total: number | null
 }
 
 /**
@@ -177,7 +184,14 @@ export interface RollRecord<T = string> {
  * ```
  */
 export interface RollerRollResult<T = string> {
-  /** Individual roll records */
+  /**
+   * One record per die expression, in notation order. Each holds its own dice
+   * and the arithmetic written on it alone, and `parameters.arithmetic` gives
+   * its sign. For a plain signed sum (`1d8-1d4+2`) the records' `appliedTotal`s
+   * add up to `total`; arithmetic between die expressions (`1d6*1d6`,
+   * `(1d8+4)*2`, a pool group) is not in `rolls`, only in `expressions`, which
+   * is the complete record of how the total was reached.
+   */
   rolls: RollRecord<T>[]
   /**
    * Aggregate values — a flat array of individual die results.
@@ -186,8 +200,12 @@ export interface RollerRollResult<T = string> {
    * pools (`sides: T[]`) contribute their actual face values (`T`).
    */
   values: (number | T)[]
-  /** Combined total of all rolls */
-  total: number
+  /**
+   * Combined total of all rolls, or null when the dice have string faces
+   * (`2d{hit,miss}`): string faces have no sum, so they report no total
+   * (RDN Section 4.2). Read the faces from `values`.
+   */
+  total: number | null
   /**
    * The face each die landed on, in the order drawn, explosions and rerolls
    * included. `roll(sameNotation, { randomFn: createReplayRandom(draws) })`
@@ -208,6 +226,6 @@ export interface RollerRollResult<T = string> {
   evaluations?: {
     readonly rolls: RollRecord<T>[]
     readonly expression: RollExpression
-    readonly total: number
+    readonly total: number | null
   }[]
 }

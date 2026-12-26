@@ -142,7 +142,8 @@ export function renderTrace(record: TraceableRollRecord): readonly string[] {
     ]
     return dice.length > 0 ? [`**${heading}**  ${dice.join(' ')}`] : []
   })
-  if (record.steps.length <= 1) return lines
+  // Word dice have no total, so no sum line
+  if (record.steps.length <= 1 || record.total === null) return lines
   const sum = record.rolls.reduce((acc, value) => acc + value, 0)
   return [...lines, `${formatAsMath(record.rolls, record.total - sum)}  **= ${record.total}**`]
 }

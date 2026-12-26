@@ -9,7 +9,14 @@ import type {
   RollRecordJson,
   VectorRequest
 } from '@randsum/notation-spec'
-import type { DiceNotation, RandomFn, RollExpression, RollRecord, RollStep } from '../../../src'
+import type {
+  DiceNotation,
+  ModifierOptions,
+  RandomFn,
+  RollExpression,
+  RollRecord,
+  RollStep
+} from '../../../src'
 import { createReplayRandom, createSeededRandom } from '../../../src/random'
 import { roll } from '../../../src/roll'
 
@@ -78,36 +85,51 @@ function rollWith(request: VectorRequest, random: RandomFn, seeded: boolean): Ad
   try {
     const result = roll(request.notation as DiceNotation, { randomFn: source.fn })
     const draws = source.draws()
-    const record = result.rolls[0]
-    if (record === undefined) return { id, error: 'roll() returned no pool' }
-    const custom = record.customResults
-    if (custom !== undefined) {
-      const [expression] = result.expressions
-      const recorded =
-        expression === undefined ? {} : { record: recordOf(expression, result.rolls) }
-      return { id, pool: custom, total: null, ...recorded, ...unseeded, draws }
-    }
-    // A repeated notation answers with each evaluation's pool and total.
+    // A repeated notation answers with each evaluation's pool, total and record.
     if (result.evaluations !== undefined) {
       const results = result.evaluations.map(evaluation => ({
-        pool: evaluation.rolls.flatMap(pooled => pooled.rolls),
+        pool: poolOf(evaluation.rolls),
         total: evaluation.total,
         record: recordOf(evaluation.expression, evaluation.rolls)
       }))
       return { id, results, ...unseeded, draws }
     }
-    // Several pools answer as one: their dice one after another, in notation order.
-    const pool = result.rolls.flatMap(pooled => pooled.rolls)
-    const [expression] = result.expressions
-    const recorded = expression === undefined ? {} : { record: recordOf(expression, result.rolls) }
-    return { id, pool, total: result.total, ...recorded, ...unseeded, draws }
+    // Every field is roll()'s own, as it returned it: its values (the faces
+    // themselves for string faces), its total (null where it has none), and the
+    // record read from its expression and records. Nothing is filled in here, so
+    // a roller that sums string faces, or returns a roll with no dice, fails the
+    // suite rather than passing it.
+    const [expression, ...more] = result.expressions
+    if (expression === undefined || more.length > 0) {
+      throw new AdapterError(
+        `roll() returned ${result.expressions.length} expressions for one notation`
+      )
+    }
+    return {
+      id,
+      pool: result.values,
+      total: result.total,
+      record: recordOf(expression, result.rolls),
+      ...unseeded,
+      draws
+    }
   } catch (error) {
+    // The adapter's own failures are bugs here, not the roller's answer.
+    if (error instanceof AdapterError) throw error
     return {
       id,
       error: error instanceof Error ? error.message : String(error),
       draws: source.draws()
     }
   }
+}
+
+/** A mistake in this adapter or in the roller's records, never an answer to the request. */
+class AdapterError extends Error {}
+
+/** The dice of several records as one pool, as `roll()` builds `values`. */
+function poolOf(records: readonly RollRecord[]): (number | string)[] {
+  return records.flatMap((record): (number | string)[] => record.customResults ?? record.rolls)
 }
 
 /**
@@ -121,10 +143,19 @@ function recordOf(expression: RollExpression, records: readonly RollRecord[]): R
   return {
     expression: nodeOf(expression, keys),
     pools: records.map(record => {
-      // A Custom Faces die records the 1-based position of each face; the record holds the face
+      // Roller records a string-faced die by its face's 1-based position
+      // (`parameters.faces` lists them); the profile's record holds the face.
       const { faces } = record.parameters
-      const face = (value: number | string): number | string =>
-        faces === undefined || typeof value !== 'number' ? value : (faces[value - 1] ?? value)
+      const face = (position: number): number | string => {
+        if (faces === undefined) return position
+        const shown = faces[position - 1]
+        if (shown === undefined) {
+          throw new AdapterError(
+            `${record.parameters.key} recorded position ${position} of ${faces.length} faces`
+          )
+        }
+        return shown
+      }
       return {
         steps: record.steps.flatMap(step =>
           step.kind === 'rolls' ? [{ ...stepOf(step), pool: step.pool.map(face) }] : []
@@ -137,8 +168,11 @@ function recordOf(expression: RollExpression, records: readonly RollRecord[]): R
 function nodeOf(node: RollExpression, keys: readonly (string | undefined)[]): RecordNode {
   const { value } = node
   switch (node.kind) {
-    case 'dice':
-      return { kind: 'dice', pool: keys.indexOf(node.key), value }
+    case 'dice': {
+      const pool = keys.indexOf(node.key)
+      if (pool < 0) throw new AdapterError(`The expression names ${node.key}, which has no record`)
+      return { kind: 'dice', pool, value }
+    }
     case 'number':
       return { kind: 'number', value }
     case 'negate':
@@ -169,7 +203,7 @@ function nodeOf(node: RollExpression, keys: readonly (string | undefined)[]): Re
             pool: node.initial,
             origins: node.initial.map(() => null),
             // The group's first step, its members' totals (Section 10.9.2)
-            description: node.description ?? 'Total each member'
+            description: describedGroup(node)
           },
           ...node.steps.map(stepOf)
         ],
@@ -179,6 +213,14 @@ function nodeOf(node: RollExpression, keys: readonly (string | undefined)[]): Re
 }
 
 type PoolStep = RollStep & { readonly kind: 'rolls' }
+
+/** A pool group's description, which roller always writes. */
+function describedGroup(node: RollExpression): string {
+  if (node.description === undefined) {
+    throw new AdapterError(`The pool group ${node.notation} has no description`)
+  }
+  return node.description
+}
 
 function stepOf(step: PoolStep): RecordStep {
   const modifier = modifierOf(step)
@@ -191,7 +233,12 @@ function stepOf(step: PoolStep): RecordStep {
   }
 }
 
-/** Roller's name for a modifier, and its notation as written, to the spec's name (Appendix C). */
+/**
+ * Roller's name for a modifier, and its notation as written, to the spec's name
+ * (Appendix C). Roller keys several of the spec's modifiers by one option (Reroll
+ * and Reroll Once are both `reroll`), so those read their spelling; every other
+ * key has exactly one name, and a key with none is an error, not a guess.
+ */
 function modifierOf(step: PoolStep): string | undefined {
   const written = step.notation.toLowerCase()
   switch (step.modifier) {
@@ -211,12 +258,35 @@ function modifierOf(step: PoolStep): string | undefined {
           : 'Count'
     case 'minus':
       return 'Margin of Success'
+    case 'plus':
+    case 'multiply':
+    case 'integerDivide':
+    case 'modulo':
+    case 'multiplyTotal':
+      throw new AdapterError(`A pool step names the arithmetic "${step.modifier}"`)
     default:
-      return MODIFIERS[step.modifier] ?? step.modifier
+      return MODIFIERS[step.modifier]
   }
 }
 
-const MODIFIERS: Readonly<Record<string, string>> = {
+const MODIFIERS: Readonly<
+  Record<
+    Exclude<
+      keyof ModifierOptions,
+      | 'reroll'
+      | 'explodeSequence'
+      | 'drop'
+      | 'count'
+      | 'minus'
+      | 'plus'
+      | 'multiply'
+      | 'integerDivide'
+      | 'modulo'
+      | 'multiplyTotal'
+    >,
+    string
+  >
+> = {
   cap: 'Cap',
   replace: 'Replace',
   explode: 'Explode',

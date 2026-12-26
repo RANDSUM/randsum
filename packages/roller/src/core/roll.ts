@@ -129,7 +129,7 @@ function rollPlan<T>(
   plan: Plan<T>,
   position: number,
   source: DiceSource
-): { rolls: RollRecord<T>[]; expression: RollExpression; total: number }[] {
+): { rolls: RollRecord<T>[]; expression: RollExpression; total: number | null }[] {
   return evaluate(plan.notation, source).map((evaluation, count) => {
     const minus = plan.pools === undefined ? subtracted(plan.notation.expression) : new Set()
     const pools: readonly PoolLayout[] =
@@ -153,8 +153,8 @@ function rollPlan<T>(
       plan.notation.source,
       node => keys.get(node) ?? ''
     )
-    const total = evaluation.total ?? rolls.reduce((sum, r) => sum + r.appliedTotal, 0)
-    return { rolls, expression, total }
+    // Null for string faces, which have no total (Section 4.2)
+    return { rolls, expression, total: evaluation.total }
   })
 }
 
@@ -182,7 +182,10 @@ function assertExact(value: number, notation: string): void {
  *
  * @param args - One or more roll arguments (notation strings or numbers),
  *               optionally followed by a RollConfig object
- * @returns Roll result containing individual rolls, total, values array, and error (if any)
+ * @returns The roll's records, values, total (null for string faces), draws and expressions
+ * @throws NotationParseError for invalid notation, ValidationError for no
+ *   argument or an argument that is neither notation nor a whole number of
+ *   sides, RollError for a failure only rolling shows
  *
  * @example Number (1 die, sides = number)
  * ```ts
@@ -213,6 +216,7 @@ function assertExact(value: number, notation: string): void {
  * ```ts
  * const result = roll('4d{hit,miss,miss}')
  * result.values // => ["hit", "miss", "miss", "hit"] - the faces themselves
+ * result.total  // => null - string faces have no total (RDN 4.2)
  * ```
  *
  * @example With custom RNG
@@ -242,18 +246,28 @@ function assertExact(value: number, notation: string): void {
  * try {
  *   const result = roll("invalid notation")
  * } catch (e) {
- *   e.message // => "Invalid dice notation: ..."
+ *   e // => NotationParseError
+ *   e.message // => 'Invalid notation "invalid notation": Unexpected "i" at position 0'
  * }
  * ```
  */
-export function roll<T = string>(...args: RollArgument<T>[]): RollerRollResult<T>
-export function roll<T = string>(...args: [...RollArgument<T>[], RollConfig]): RollerRollResult<T>
+export function roll<T = string>(
+  ...args: [RollArgument<T>, ...RollArgument<T>[]]
+): RollerRollResult<T>
+export function roll<T = string>(
+  ...args: [RollArgument<T>, ...RollArgument<T>[], RollConfig]
+): RollerRollResult<T>
 export function roll<T = string>(
   ...args: RollArgument<T>[] | [...RollArgument<T>[], RollConfig]
 ): RollerRollResult<T> {
   const lastArg = args[args.length - 1]
   const config = lastArg !== undefined && isRollConfig(lastArg) ? lastArg : undefined
   const rollArgs = (config === undefined ? args : args.slice(0, -1)) as RollArgument<T>[]
+  if (rollArgs.length === 0) {
+    throw new ValidationError(
+      'roll() needs at least one argument: dice notation or a number of sides'
+    )
+  }
 
   const plans = rollArgs.map(arg => planOf<T>(arg))
   // The dice of every argument and repeat count towards one bound (RDN 9.4).
@@ -271,8 +285,13 @@ export function roll<T = string>(
   const source = sourceOf(config?.randomFn ?? Math.random, draws)
   const perArgument = plans.map((plan, index) => rollPlan(plan, index + 1, source))
   const rolls = perArgument.flatMap(evaluations => evaluations.flatMap(e => e.rolls))
-  const total = perArgument.flat().reduce((sum, e) => sum + e.total, 0)
-  assertExact(total, rolls.map(r => r.notation).join(' '))
+  // String faces have no total (Section 4.2), and nothing may combine with them,
+  // so one evaluation without a total leaves the roll without one.
+  const totals = perArgument.flat().map(e => e.total)
+  const total = totals.some(t => t === null)
+    ? null
+    : totals.reduce<number>((sum, t) => sum + (t ?? 0), 0)
+  if (total !== null) assertExact(total, rolls.map(r => r.notation).join(' '))
 
   // concat, not flatMap: it copies a large pool's dice in one go
   const values = ([] as (number | T)[]).concat(...rolls.map(r => r.customResults ?? r.rolls))

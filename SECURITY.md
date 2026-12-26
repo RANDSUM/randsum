@@ -6,8 +6,8 @@ RANDSUM ships as scoped packages under `@randsum/*`. Only the versions below rec
 
 | Package                  | Supported version | Notes                                               |
 | ------------------------ | ----------------- | --------------------------------------------------- |
-| `@randsum/roller`        | 10.x              | Core dice engine. Version-linked with games         |
-| `@randsum/games`         | 10.x              | Game interpretations. Version-linked with roller    |
+| `@randsum/roller`        | 10.x              | Core dice engine                                    |
+| `@randsum/games`         | 10.x              | Game interpretations                                |
 | `@randsum/mcp`           | 10.x              | MCP server; bundles roller, games and ui            |
 | `@randsum/ui`            | 10.x              | Roller Web Components                               |
 | `@randsum/discord`       | 10.x              | Discord bot kit                                     |
@@ -17,4 +17,4 @@ Security patches land on the latest minor of each supported major; older minors 
 
 ## Reporting a Vulnerability
 
-If you find a vulnerability, let me know — either open a PR, file a private security advisory at https://github.com/RANDSUM/randsum/security/advisories, or email me at alxjrvs [@t] gmail [.] com. I'll aim to acknowledge reports within 7 days and ship a fix in the next patch release for the affected package.
+If you find a vulnerability, report it privately through GitHub's private vulnerability reporting: https://github.com/RANDSUM/randsum/security/advisories/new. Please don't open a public issue or pull request for it, since that discloses it before a fix ships. I'll aim to acknowledge reports within 7 days and ship a fix in the next patch release for the affected package.

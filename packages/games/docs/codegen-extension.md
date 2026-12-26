@@ -47,7 +47,7 @@ All paths are relative to `packages/games/`.
 | `src/lib/typeGuards.ts` | `getRollDefinitions(spec)` (returns `{ roll: spec.roll }`), plus `isDetailsLeaf` / `isConditionalDetails` / `isInputRef` / `isConditionalRef`. |
 | `src/lib/codegen.ts` | `generateCode(spec)` — top-level codegen entry. Detects `remoteTableLookup` and emits `TABLES_URL` and `loadTables` (no data is fetched or embedded), assembles imports, delegates per-roll emission. |
 | `src/lib/codegen/emitBody.ts` | `generateRollParts(key, rollDef, …)`. Emits the function body, overloads, and result type. Delegates to `emitModifiers`, `emitOutcome`, `emitDetails`. |
-| `src/lib/codegen/emitModifiers.ts` | Translates `modify[]` entries to roller `RollOptions.modifiers` literals. |
+| `src/lib/codegen/emitModifiers.ts` | Translates `modify[]` entries to RDN notation after the die (`4d6C{<2}K1+3`), as a template literal the generated code rolls. |
 | `src/lib/codegen/emitOutcome.ts` | Emits outcome-classification logic (`ranges` / `degreeOfSuccess` / `tableLookup` / result-mapping leaves). |
 | `src/lib/codegen/emitDetails.ts` | Emits the `details` object interface + runtime construction. |
 | `src/lib/codegen/emitHelpers.ts` | Helpers shared across emitters: `integerOrInputCode`, `collectResults`, `buildInputType`, `getSingleInputOverload`, `needsValidationImports`, `generateValidationLines`. Most of the codegen's intelligence lives here. |
@@ -497,7 +497,7 @@ const spec = {
   }
 }
 const code = await generateCode(spec)
-expect(code).toContain('cap: { lessThan: 2 }')
+expect(code).toContain('log.roll(`4d6C{<2}`)')
 ```
 
 `shortcode` prefix `test-` keeps fixture specs from clashing with shipped
@@ -559,9 +559,16 @@ game that uses the feature.
 source. The first two lines of every generated file say so. CI's
 `gen:check` will revert you.
 
-**Don't rename the `executeRoll` alias.** Generated code imports `roll as
-executeRoll` from the roller, so the module's own `roll` export can use the name
-without a collision.
+**Roll through the log.** Generated code rolls every notation with
+`log.roll(...)`, from `gameRoll(options)` in `src/lib/rollOptions.ts`, never
+with the roller's `roll` directly: the log keeps each notation's expression and
+every draw, which the result returns as `expressions` and `draws`, so a game
+roll can be explained and replayed (`createReplayRandom(result.draws)`). Write
+anything that changes the total into the notation, so the expression adds up to
+the total: several pools are one notation (a subtracted conditional pool is
+`-1d6[Disadvantage]`), and a `postResolveModifiers` add follows them in
+parentheses, outside every pool's record;
+`__tests__/records-explain-total.test.ts` checks every game.
 
 **Don't conflate "when" and new resolve strategies.** `when[]` handles
 input-dependent pipeline overrides (e.g. "if rating is 0, use 2d6 keep

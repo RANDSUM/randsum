@@ -185,10 +185,10 @@ describe('postResolveModifiers codegen', () => {
     }
   }
 
-  test('generated code adds bonus to r.total', async () => {
+  test('generated code writes the bonus into the notation, so its record holds it', async () => {
     const code = await generateCode(CODEGEN_SPEC)
-    // Should contain r.total + something, not just r.total
-    expect(code).toMatch(/r\.total \+/)
+    expect(code).toContain('log.roll(`2d6${signed((input?.bonus ?? 0))}`)')
+    expect(code).toContain('const total = log.total(r)')
   })
 
   test('generated code references the bonus input', async () => {
@@ -196,12 +196,12 @@ describe('postResolveModifiers codegen', () => {
     expect(code).toContain('bonus')
   })
 
-  test('no postResolveModifiers: generates plain r.total', async () => {
+  test('no postResolveModifiers: the notation is the dice alone', async () => {
     const { postResolveModifiers: _prm, ...rollWithoutPRM } = CODEGEN_SPEC.roll
     const specNoBonus = { ...CODEGEN_SPEC, roll: rollWithoutPRM }
     const code = await generateCode(specNoBonus)
-    // Should be exactly r.total, not r.total + anything
-    expect(code).toContain('const total = r.total')
-    expect(code).not.toMatch(/r\.total \+/)
+    expect(code).toContain('log.roll(`2d6`)')
+    expect(code).toContain('const total = log.total(r)')
+    expect(code).not.toContain('signed(')
   })
 })

@@ -952,7 +952,7 @@
           "type": "object",
           "required": ["when", "value"],
           "additionalProperties": false,
-          "description": "Conditional details object: present when the input exists, undefined otherwise",
+          "description": "Conditional details object: present when the input is on (true, for a boolean input; given, for any other), undefined otherwise",
           "properties": {
             "when": {
               "type": "object",
@@ -961,7 +961,7 @@
               "properties": {
                 "input": {
                   "type": "string",
-                  "description": "Name of the input to check for presence"
+                  "description": "Name of the input that turns the object on: a boolean input when true, any other when given"
                 }
               }
             },

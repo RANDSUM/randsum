@@ -26,7 +26,7 @@ export function readout(
     </div>`
   }
   const words = shownWords(result)
-  const total = words ?? String(result.total)
+  const total = words ?? String(result.total ?? '')
   return html`<div
     class="rsui-readout"
     role="group"
