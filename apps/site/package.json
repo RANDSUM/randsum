@@ -19,6 +19,7 @@
   "dependencies": {
     "@astrojs/react": "7.1.10",
     "@astrojs/starlight": "0.43.3",
+    "@lit-labs/ssr": "4.1.0",
     "@randsum/games": "workspace:~",
     "@randsum/notation-spec": "0.10.2",
     "@randsum/roller": "workspace:~",
