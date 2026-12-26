@@ -5,8 +5,9 @@
 //
 // scripts/build-app.ts names the cache after each build (replacing the
 // development name below), so every deploy ships a new worker: it installs into
-// a cache of its own, and activating it deletes the caches of earlier builds,
-// /_astro/ files and all, so old builds do not pile up.
+// a cache of its own. Activating it keeps the build before it, whose tabs may
+// still be open and lazy-load its /_astro/ files (caches.match reads every
+// cache), and deletes the builds older than that, so they do not pile up.
 const CACHE = 'randsum-app-dev'
 const SHELL = [
   '/',
@@ -39,12 +40,12 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     (async () => {
-      const keys = await caches.keys()
-      await Promise.all(
-        keys
-          .filter(key => key.startsWith('randsum-app-') && key !== CACHE)
-          .map(key => caches.delete(key))
+      // caches.keys() lists caches in the order they were made: the last
+      // earlier build is the one before this
+      const earlier = (await caches.keys()).filter(
+        key => key.startsWith('randsum-app-') && key !== CACHE
       )
+      await Promise.all(earlier.slice(0, -1).map(key => caches.delete(key)))
       await self.clients.claim()
     })()
   )

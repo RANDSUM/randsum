@@ -21,10 +21,12 @@ const CLOSERS: Readonly<Record<string, string>> = { '{': '}', '[': ']', '(': ')'
 const OPERATOR = /[+\-*/%]/
 
 /**
- * What a new roll starts with: a number, a die (`d20`, `d%`, `dF`, `d{a,b}`,
- * `g6`, `z6`, `DD6`), a group or parentheses.
+ * What a new roll starts with after a space: a number, a die (`d20`, `d%`,
+ * `dF`, `g6`, `z6`, `DD6`), a group or parentheses. Not `d{`: after a space it
+ * is a drop condition (`4d6 D{<2}`) of the roll before, so a die of custom
+ * faces (`d{fire,ice}`) after another roll needs a comma.
  */
-const ROLL_START = /^(?:\d|[dD][\d%F{]|[gGzZ]\d|DD\d|[{(])/
+const ROLL_START = /^(?:\d|[dD][\d%F]|[gGzZ]\d|DD\d|[{(])/
 
 /** Whether a roll so far ends in an operator: `1d20 +`, `4d6 %`, but not the `%` of `d%`. */
 const endsInOperator = (roll: string): boolean =>

@@ -80,10 +80,16 @@ describe('parseArgs', () => {
     expect(parseArgs('d% 1d20')).toEqual(['d%', '1d20'])
     expect(parseArgs('4d6 % 3')).toEqual(['4d6%3'])
     expect(parseArgs('4d6 L')).toEqual(['4d6L'])
+    expect(parseArgs('4d6 D{<2}')).toEqual(['4d6D{<2}'])
+    expect(parseArgs('4d6 d{1}')).toEqual(['4d6d{1}'])
+    expect(parseArgs('1d20, d{fire,ice}')).toEqual(['1d20', 'd{fire,ice}'])
   })
 
   test('a space joins a modifier to its die, and separates only a new roll', async () => {
     expect(parseArgs('4d6 L')).toEqual(['4d6L'])
+    expect(parseArgs('4d6 D{<2}')).toEqual(['4d6D{<2}'])
+    expect(parseArgs('4d6 d{1}')).toEqual(['4d6d{1}'])
+    expect(parseArgs('1d20, d{fire,ice}')).toEqual(['1d20', 'd{fire,ice}'])
     expect(parseArgs('4d6 R{1,2} 1d20')).toEqual(['4d6R{1,2}', '1d20'])
     expect(parseArgs('1d20 2d6')).toEqual(['1d20', '2d6'])
     expect(parseArgs('2d6 [fire damage], 1d4')).toEqual(['2d6[fire damage]', '1d4'])
