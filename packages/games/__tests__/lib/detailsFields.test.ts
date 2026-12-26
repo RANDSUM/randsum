@@ -346,7 +346,7 @@ describe('conditional (when) details (#992)', () => {
 
   test('codegen emits ternary for conditional field', async () => {
     const code = await generateCode(CONDITIONAL_DETAILS_SPEC)
-    expect(code).toContain('advantageInfo: input?.advantage !== undefined ?')
+    expect(code).toContain('advantageInfo: input?.advantage === true ?')
   })
 
   test('runtime returns undefined for conditional when input missing', async () => {

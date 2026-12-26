@@ -417,7 +417,7 @@ export function RollSteps({
                 { style: [styles.poolHeadingText, pool.notation ? null : styles.poolHeadingLabel] },
                 pool.text
               ),
-              h(Text, { style: styles.poolHeadingText }, record.total)
+              h(Text, { style: styles.poolHeadingText }, record.total ?? '')
             )
           : null,
         layout === 'stacks' ? stacks(draw, t) : lanes(draw, t)

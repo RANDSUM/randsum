@@ -14,16 +14,59 @@ import type { RollExpression, RollResult } from './roller.generated.js'
 
 const DEFAULT_NOTATION = '1d20'
 
+/** Brackets whose contents are one part of a roll: faces, conditions, labels, groups. */
+const CLOSERS: Readonly<Record<string, string>> = { '{': '}', '[': ']', '(': ')' }
+
+/** Operators, around which spaces join a roll's terms: `1d20 + 5`. */
+const OPERATOR = /[+\-*/%]/
+
+/** What a new roll starts with: a number, a die (`d20`, `d%`, `dF`, `d{a,b}`), a group or parentheses. */
+const ROLL_START = /^(?:\d|[dD][\d%F{]|[{(])/
+
 /**
  * `/roll` arguments as roll() arguments: `1d20 + 5, 2d6` is `['1d20+5', '2d6']`.
- * Spaces around an operator join its sides; other spaces and commas separate rolls.
+ * Only commas and spaces outside braces, brackets and parentheses separate
+ * rolls, so `4d6R{1,2}`, `{4d6,3d8}K`, `2d6[fire damage]` and `2d{fire, ice}`
+ * stay whole. A space separates rolls only before the start of a new roll;
+ * elsewhere (`1d20 + 5`, `4d6 L`) it joins the parts it sits between.
  */
 export function parseArgs(args: string): readonly string[] {
-  const parts = args
-    .replace(/\s*([+\-*/%])\s*/g, '$1')
-    .split(/[\s,]+/)
-    .filter(part => part.length > 0)
-  return parts.length > 0 ? parts : [DEFAULT_NOTATION]
+  const rolls: string[] = []
+  const state = { current: '', open: [] as string[] }
+  const chars = [...args]
+  const finish = (): void => {
+    if (state.current.length > 0) rolls.push(state.current)
+    state.current = ''
+  }
+  chars.forEach((char, i) => {
+    const closer = state.open.at(-1)
+    if (closer !== undefined) {
+      // Inside brackets everything is the roll's own: spaces, commas, operators.
+      state.current += char
+      if (char === closer) state.open.pop()
+      else if (CLOSERS[char] !== undefined) state.open.push(CLOSERS[char])
+      return
+    }
+    if (CLOSERS[char] !== undefined) {
+      state.open.push(CLOSERS[char])
+      state.current += char
+      return
+    }
+    if (char === ',') return finish()
+    if (/\s/.test(char)) {
+      const rest = chars
+        .slice(i + 1)
+        .join('')
+        .trimStart()
+      const before = state.current.at(-1) ?? ''
+      const joins = OPERATOR.test(before) || OPERATOR.test(rest.charAt(0))
+      if (!joins && ROLL_START.test(rest)) finish()
+      return
+    }
+    state.current += char
+  })
+  finish()
+  return rolls.length > 0 ? rolls : [DEFAULT_NOTATION]
 }
 
 const list = (values: readonly unknown[]): string => values.join(', ')
@@ -108,12 +151,15 @@ export const register: Register = on => {
           : `${record.notation} ${kept}`
       })
       groups.push(...workings(result))
-      const line = `${asked} = ${result.total}`
+      // Dice with words on their faces have no total (RDN 4.2): say what they show
+      const shown = result.total === null ? list(result.values) : String(result.total)
+      const line = `${asked} = ${shown}`
       $.ui.status(`Last roll: ${line}`)
+      const outcome = result.total === null ? `the dice show ${shown}` : `total ${shown}`
       return {
         text: `${line}\n${groups.join('\n')}`,
         context: [
-          `The user rolled ${asked} themselves with the RANDSUM /roll command: total ${result.total}; ${groups.join('; ')}. This is their roll, made outside the conversation with a real random number generator. Use this result as rolled and do not reroll it.`
+          `The user rolled ${asked} themselves with the RANDSUM /roll command: ${outcome}; ${groups.join('; ')}. This is their roll, made outside the conversation with a real random number generator. Use this result as rolled and do not reroll it.`
         ]
       }
     } catch (error) {

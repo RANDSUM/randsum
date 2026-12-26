@@ -68,7 +68,7 @@ describe('S10.1 — Level 1 Core Conformance', () => {
       Array.from({ length: 100 }, () => roll('2d6*2')).forEach(({ total }) => {
         expect(total).toBeGreaterThanOrEqual(4)
         expect(total).toBeLessThanOrEqual(24)
-        expect(total % 2).toBe(0)
+        expect((total ?? 1) % 2).toBe(0)
       })
     })
   })

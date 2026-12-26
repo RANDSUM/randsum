@@ -238,6 +238,6 @@ describe('roll records are complete', () => {
   test('each argument has its expression', () => {
     const result = roll('1d6', '2d8+1', { randomFn: createSeededRandom(3) })
     expect(result.expressions.map(e => e.notation)).toEqual(['1d6', '2d8+1'])
-    expect(sum(result.expressions.map(e => e.value ?? 0))).toBe(result.total)
+    expect(sum(result.expressions.map(e => e.value ?? 0))).toBe(result.total ?? Number.NaN)
   })
 })

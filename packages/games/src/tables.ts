@@ -1,9 +1,8 @@
 // The ./tables subpath: roll on a table the caller owns. RANDSUM rolls the dice
 // and finds the row; the rows, and their text, stay the app's own data.
-import { roll as executeRoll } from '@randsum/roller/roll'
 import type { RollArgument, RollRecord } from '@randsum/roller'
 import type { GameRollOptions } from './types'
-import { rollConfig } from './lib/rollOptions'
+import { gameRoll } from './lib/rollOptions'
 
 /**
  * A table's rows by the totals they cover: `'1'`, `'2-5'`, `'11-19'`, `'20'`.
@@ -61,8 +60,8 @@ export function findRow<TRow>(
 
 /**
  * Roll on a table: throw its dice (one d20 unless `dice` says otherwise, such
- * as `{ quantity: 3, sides: 12 }` for a summed table) and find the row the total
- * lands on.
+ * as `'3d12'` for a summed table) and find the row the total lands on. Dice
+ * with string faces have no total, so they throw a `SchemaError`.
  *
  * @example
  * ```ts
@@ -76,12 +75,14 @@ export function rollTable<TRow>(
   rows: TableRows<TRow>,
   options?: RollTableOptions
 ): TableRollResult<TRow> {
-  const r = executeRoll(options?.dice ?? '1d20', rollConfig(options))
+  const log = gameRoll(options)
+  const r = log.roll(options?.dice ?? '1d20')
+  const total = log.total(r)
   const dice = r.rolls.flatMap(record => record.rolls)
-  const found = findRow(rows, r.total)
+  const found = findRow(rows, total)
   return found === undefined
-    ? { kind: 'none', total: r.total, dice, rolls: r.rolls }
-    : { kind: 'row', total: r.total, dice, key: found.key, row: found.row, rolls: r.rolls }
+    ? { kind: 'none', total, dice, rolls: r.rolls }
+    : { kind: 'row', total, dice, key: found.key, row: found.row, rolls: r.rolls }
 }
 
 export type ColumnsRollResult<TRow> =
@@ -110,31 +111,34 @@ export function rollColumnsTable<TRow>(
   options?: RollTableOptions
 ): ColumnsRollResult<TRow> {
   const dice = options?.dice ?? '1d20'
-  const first = executeRoll(dice, rollConfig(options))
-  const column = findRow(columns, first.total)
+  const log = gameRoll(options)
+  const first = log.roll(dice)
+  const firstTotal = log.total(first)
+  const column = findRow(columns, firstTotal)
   if (column === undefined) {
     return {
       kind: 'none',
-      column: { total: first.total, key: undefined },
+      column: { total: firstTotal, key: undefined },
       entry: undefined,
       rolls: first.rolls
     }
   }
-  const second = executeRoll(dice, rollConfig(options))
+  const second = log.roll(dice)
+  const secondTotal = log.total(second)
   const rolls = [...first.rolls, ...second.rolls]
-  const entry = findRow(column.row, second.total)
+  const entry = findRow(column.row, secondTotal)
   if (entry === undefined) {
     return {
       kind: 'none',
-      column: { total: first.total, key: column.key },
-      entry: { total: second.total, key: undefined },
+      column: { total: firstTotal, key: column.key },
+      entry: { total: secondTotal, key: undefined },
       rolls
     }
   }
   return {
     kind: 'row',
-    column: { total: first.total, key: column.key },
-    entry: { total: second.total, key: entry.key },
+    column: { total: firstTotal, key: column.key },
+    entry: { total: secondTotal, key: entry.key },
     row: entry.row,
     rolls
   }

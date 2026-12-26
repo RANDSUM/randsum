@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { conformanceFiles } from '../src/spec/conformanceFiles'
 
 // Runs after `bun run build` (the `check` chain builds first). Assertions are
 // booleans so a failure does not print a 400 KB page.
@@ -49,6 +50,21 @@ describe.skipIf(root === '' || versioned === '')('built spec pages (notation.ran
   test('links within the spec by host paths, not /spec/', () => {
     for (const html of [root, versioned, read('conformance/index.html')]) {
       expect(/(href|src)="\/spec\//.test(html)).toBe(false)
+    }
+  })
+
+  // Every vectors, claims, lexicon and schema file the installed package has,
+  // byte for byte, and no other
+  test('serves every conformance file of the installed @randsum/notation-spec', () => {
+    const expected = conformanceFiles()
+    expect(Object.keys(expected).length).toBeGreaterThan(0)
+    const built = fs
+      .readdirSync(path.join(out, 'conformance'))
+      .filter(name => name.endsWith('.json'))
+      .sort()
+    expect(built).toEqual(Object.keys(expected).sort())
+    for (const [name, source] of Object.entries(expected)) {
+      expect(read(`conformance/${name}`) === fs.readFileSync(source, 'utf-8')).toBe(true)
     }
   })
 

@@ -1,7 +1,9 @@
-# Never guess a file's type, and send other sites only our origin, not the page.
+# Never guess a file's type, send other sites only our origin, not the page,
+# and let no other site frame ours (clickjacking).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'self'
 
 # Serve the hosted games meta-schema with an explicit JSON content type.
 #

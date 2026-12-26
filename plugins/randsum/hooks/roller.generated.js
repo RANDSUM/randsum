@@ -1261,7 +1261,7 @@ var BY_TYPE = new Map(MODULES.flatMap((module) => module.types.map((type) => [ty
 function moduleOf(m) {
   const module = BY_TYPE.get(m.type);
   if (module === undefined)
-    throw new Error(`No module runs the "${m.type}" modifier`);
+    throw new RollError(`No module runs the "${m.type}" modifier`);
   return module;
 }
 var TEXT = {
@@ -4169,8 +4169,7 @@ function recordOf(outcome, arithmetic, subtract, argument, position, index, eval
   const numbers = (faces) => words && core.type === "faces" ? faces.map((face) => core.faces.indexOf(face) + 1) : faces;
   const initialRolls = numbers(outcome.initial);
   const rolls = numbers(outcome.pool);
-  const diceTotal = outcome.total ?? rolls.reduce((sum, v) => sum + v, 0);
-  const total = exact(applyArithmetic(diceTotal, arithmetic), `The total of "${notation}"`);
+  const total = outcome.total === null ? null : exact(applyArithmetic(outcome.total, arithmetic), `The total of "${notation}"`);
   const first = {
     kind: "rolls",
     notation: die,
@@ -4202,7 +4201,7 @@ function recordOf(outcome, arithmetic, subtract, argument, position, index, eval
     rolls,
     ...faces !== undefined ? { customResults: initialRolls.map((p) => faces[p - 1]) } : {},
     steps,
-    appliedTotal: subtract ? -total : total,
+    appliedTotal: total === null ? null : subtract ? -total : total,
     total
   };
 }
@@ -4289,8 +4288,7 @@ function rollPlan(plan, position, source) {
     const rolls = pools.map((pool, index) => recordOf(outcomeOf(evaluation, pool.node), pool.arithmetic, pool.subtract, plan.argument, position, index, count));
     const keys = new Map(pools.map((pool, index) => [pool.node, rolls[index]?.parameters.key ?? ""]));
     const expression = expressionOf(evaluation.tree, plan.notation.source, (node) => keys.get(node) ?? "");
-    const total = evaluation.total ?? rolls.reduce((sum, r) => sum + r.appliedTotal, 0);
-    return { rolls, expression, total };
+    return { rolls, expression, total: evaluation.total };
   });
 }
 function assertExact(value, notation) {
@@ -4302,6 +4300,9 @@ function roll(...args) {
   const lastArg = args[args.length - 1];
   const config = lastArg !== undefined && isRollConfig(lastArg) ? lastArg : undefined;
   const rollArgs = config === undefined ? args : args.slice(0, -1);
+  if (rollArgs.length === 0) {
+    throw new ValidationError("roll() needs at least one argument: dice notation or a number of sides");
+  }
   const plans = rollArgs.map((arg) => planOf(arg));
   validateTotalRolls(plans.flatMap((plan) => plan.dice.map((node) => node.core.quantity * plan.notation.repeat)));
   if (plans.length > 1 && plans.some((plan) => plan.dice.some(hasStringFaces))) {
@@ -4311,8 +4312,10 @@ function roll(...args) {
   const source = sourceOf(config?.randomFn ?? Math.random, draws);
   const perArgument = plans.map((plan, index) => rollPlan(plan, index + 1, source));
   const rolls = perArgument.flatMap((evaluations) => evaluations.flatMap((e) => e.rolls));
-  const total = perArgument.flat().reduce((sum, e) => sum + e.total, 0);
-  assertExact(total, rolls.map((r) => r.notation).join(" "));
+  const totals = perArgument.flat().map((e) => e.total);
+  const total = totals.some((t) => t === null) ? null : totals.reduce((sum, t) => sum + (t ?? 0), 0);
+  if (total !== null)
+    assertExact(total, rolls.map((r) => r.notation).join(" "));
   const values = [].concat(...rolls.map((r) => r.customResults ?? r.rolls));
   const [only] = perArgument;
   const evaluations = perArgument.length === 1 && only !== undefined && only.length > 1 ? only : undefined;

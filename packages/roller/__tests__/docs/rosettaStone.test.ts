@@ -33,7 +33,10 @@ describe('Rosetta Stone — notation examples', () => {
 
           const result = roll(example.notation as DiceNotation)
           expect(result.rolls.length).toBeGreaterThanOrEqual(1)
-          expect(typeof result.total).toBe('number')
+          // String faces have no total (RDN 4.2); every other die has a number
+          const strings = result.rolls.some(r => r.parameters.faces !== undefined)
+          expect(typeof result.total).toBe(strings ? 'object' : 'number')
+          if (strings) expect(result.total).toBeNull()
         })
 
         test(`notation "${example.notation}" result has expected dice count`, () => {

@@ -9,7 +9,6 @@ import {
 } from './emitDetails'
 import {
   buildInputType,
-  buildPostResolveTotalExpr,
   capitalize,
   collectResults,
   conditionCode,
@@ -40,6 +39,34 @@ function poolLabel(name: string): string {
   return (words.charAt(0).toUpperCase() + words.slice(1)).replace(/['\\]/g, '\\$&')
 }
 
+/** A numeric roll's total, read from the roller (the modifiers are in its notation). */
+const totalExpr = 'log.total(r)'
+
+/** Whether a roll's dice are a table die of string faces, which has no total. */
+function stringFaces(rollDef: NormalizedRollDefinition): boolean {
+  const dice = rollDef.dice
+  const pool = dice !== undefined && 'pool' in dice ? dice.pool : undefined
+  return pool?.faces?.some(face => typeof face === 'string') ?? false
+}
+
+/**
+ * A dice notation template literal with the spec's postResolve adds written
+ * after it (`\`4d{-1,0,1}\${signed(input?.modifier ?? 0)}\``), so the roll's
+ * record holds them and its total is the roller's.
+ */
+function withPostResolve(
+  diceCode: string,
+  postResolve: NormalizedRollDefinition['postResolveModifiers'],
+  inputs: NormalizedRollDefinition['inputs'],
+  optional: boolean
+): string {
+  const adds = (postResolve ?? []).flatMap(op =>
+    op.add === undefined ? [] : [integerOrInputCode(op.add, inputs, optional)]
+  )
+  if (adds.length === 0) return diceCode
+  return `${diceCode.slice(0, -1)}\${signed(${adds.join(' + ')})}\``
+}
+
 function generateMultiPoolBody(rollDef: NormalizedRollDefinition): string[] {
   const { dicePools, resolve } = rollDef
   if (dicePools === undefined) return []
@@ -49,7 +76,14 @@ function generateMultiPoolBody(rollDef: NormalizedRollDefinition): string[] {
 
   const optional = inputAllOptional(rollDef.inputs)
 
-  // Emit one executeRoll per pool
+  // A modifier added after resolving is written on the last pool's notation, so
+  // its record holds it and the records add up to the total.
+  const postAdds = (rollDef.postResolveModifiers ?? []).flatMap(op =>
+    op.add === undefined ? [] : [integerOrInputCode(op.add, rollDef.inputs, optional)]
+  )
+  const lastPool = poolNames.at(-1)
+
+  // Roll each pool on its own
   for (const poolName of poolNames) {
     const dc = dicePools[poolName]
     if (dc === undefined) continue
@@ -66,9 +100,12 @@ function generateMultiPoolBody(rollDef: NormalizedRollDefinition): string[] {
       quantitySource !== undefined
         ? integerOrInputCode(quantitySource, rollDef.inputs, optional)
         : '1'
+    const added =
+      poolName === lastPool && postAdds.length > 0 ? `\${signed(${postAdds.join(' + ')})}` : ''
     lines.push(
-      `  const ${poolName}Result = executeRoll(\`${templateSlot(qty)}d${templateSlot(sides)}[${poolLabel(poolName)}]\`, rollConfig(options))`
+      `  const ${poolName}Result = log.roll(\`${templateSlot(qty)}d${templateSlot(sides)}${added}[${poolLabel(poolName)}]\`)`
     )
+    // The pool's dice alone, which the comparison reads
     lines.push(
       `  const ${poolName}Total = ${poolName}Result.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)`
     )
@@ -108,9 +145,11 @@ function generateMultiPoolBody(rollDef: NormalizedRollDefinition): string[] {
           ? integerOrInputCode(cpPool.quantity, rollDef.inputs, optional)
           : '1'
       const sign = cp.arithmetic === 'add' ? '+=' : '-='
+      // A subtracted pool is written subtracted, so its record says so.
+      const minus = cp.arithmetic === 'add' ? '' : '-'
       lines.push(`  if (${cond}) {`)
       lines.push(
-        `    const cpResult = executeRoll(\`${templateSlot(cpQty)}d${templateSlot(cpSides)}[${poolLabel(name)}]\`, rollConfig(options))`
+        `    const cpResult = log.roll(\`${minus}${templateSlot(cpQty)}d${templateSlot(cpSides)}[${poolLabel(name)}]\`)`
       )
       lines.push(
         `    const cpTotal = cpResult.rolls.flatMap(r => r.rolls).reduce((s, v) => s + v, 0)`
@@ -132,14 +171,8 @@ function generateMultiPoolBody(rollDef: NormalizedRollDefinition): string[] {
     lines.push(`  const diceTotal = acc.total`)
   }
 
-  // Emit postResolveModifiers for multi-pool
-  if (rollDef.postResolveModifiers !== undefined && rollDef.postResolveModifiers.length > 0) {
-    for (const op of rollDef.postResolveModifiers) {
-      if (op.add !== undefined) {
-        lines.push(`  acc.total += ${integerOrInputCode(op.add, rollDef.inputs, optional)}`)
-      }
-    }
-  }
+  // Emit postResolveModifiers for multi-pool (rolled on the last pool's notation above)
+  for (const add of postAdds) lines.push(`  acc.total += ${add}`)
 
   // Extract final total from accumulator before use
   if (hasMutableTotal) {
@@ -149,7 +182,9 @@ function generateMultiPoolBody(rollDef: NormalizedRollDefinition): string[] {
   // Build details object if declared
   const detailsPart = hasDetails ? ', details' : ''
   if (hasDetails) {
-    lines.push(...emitDetailsObjectCode(detailsDef, optional, '  ', multiPoolDiceTotalAlias))
+    lines.push(
+      ...emitDetailsObjectCode(detailsDef, optional, '  ', multiPoolDiceTotalAlias, rollDef.inputs)
+    )
   }
 
   // Emit comparison logic
@@ -204,29 +239,30 @@ function generateFunctionBody(
     if (overrideDice === undefined) {
       throw new SchemaError('when branch has no dice and no override.dice', 'INVALID_SPEC')
     }
-    const diceCode = buildDiceNotationCode(overrideDice, overrideMod, rollDef.inputs, optional)
-    const needsPre = overrideRanges.some(
-      r => r.poolCondition !== undefined && r.poolCondition.pool !== 'postModify'
-    )
-    const needsPost = overrideRanges.some(r => r.poolCondition?.pool === 'postModify')
-
     const overridePostResolve =
       rollCase.override.postResolveModifiers ?? rollDef.postResolveModifiers
-    const overrideTotalExpr = buildPostResolveTotalExpr(
+    const diceCode = withPostResolve(
+      buildDiceNotationCode(overrideDice, overrideMod, rollDef.inputs, optional),
       overridePostResolve,
       rollDef.inputs,
       optional
     )
+    const needsPre = overrideRanges.some(
+      r => r.poolCondition !== undefined && r.poolCondition.pool !== 'postModify'
+    )
+    const needsPost = overrideRanges.some(r => r.poolCondition?.pool === 'postModify')
     lines.push(`  if (${cond}) {`)
-    lines.push(`    const r = executeRoll(${diceCode}, rollConfig(options))`)
+    lines.push(`    const r = log.roll(${diceCode})`)
     if (needsPre) lines.push(`    const preModify = r.rolls.flatMap(x => x.initialRolls)`)
     if (needsPost) lines.push(`    const postModify = r.rolls.flatMap(x => x.rolls)`)
     if (hasDetails && needsDiceTotal) {
       lines.push(`    const diceTotal = r.rolls.flatMap(x => x.rolls).reduce((a, b) => a + b, 0)`)
     }
-    lines.push(`    const total = ${overrideTotalExpr}`)
+    lines.push(`    const total = ${totalExpr}`)
     if (hasDetails) {
-      lines.push(...emitDetailsObjectCode(detailsDef, optional, '    ', 'diceTotal'))
+      lines.push(
+        ...emitDetailsObjectCode(detailsDef, optional, '    ', 'diceTotal', rollDef.inputs)
+      )
     }
     lines.push(
       ...generateOutcomeLines(
@@ -244,9 +280,9 @@ function generateFunctionBody(
   if (rollDef.dice === undefined) {
     throw new SchemaError('rollDef.dice is required for single-pool roll', 'INVALID_SPEC')
   }
-  const defaultDiceCode = buildDiceNotationCode(
-    rollDef.dice,
-    rollDef.modify ?? [],
+  const defaultDiceCode = withPostResolve(
+    buildDiceNotationCode(rollDef.dice, rollDef.modify ?? [], rollDef.inputs, optional),
+    rollDef.postResolveModifiers,
     rollDef.inputs,
     optional
   )
@@ -256,12 +292,7 @@ function generateFunctionBody(
   )
   const needsPost = defaultRanges.some(r => r.poolCondition?.pool === 'postModify')
 
-  const totalExpr = buildPostResolveTotalExpr(
-    rollDef.postResolveModifiers,
-    rollDef.inputs,
-    optional
-  )
-  lines.push(`  const r = executeRoll(${defaultDiceCode}, rollConfig(options))`)
+  lines.push(`  const r = log.roll(${defaultDiceCode})`)
   if (needsPre) lines.push(`  const preModify = r.rolls.flatMap(x => x.initialRolls)`)
   if (needsPost) lines.push(`  const postModify = r.rolls.flatMap(x => x.rolls)`)
 
@@ -270,11 +301,12 @@ function generateFunctionBody(
     lines.push(`  const diceTotal = r.rolls.flatMap(x => x.rolls).reduce((a, b) => a + b, 0)`)
   }
 
-  lines.push(`  const total = ${totalExpr}`)
+  // A table die of string faces has no total (RDN 4.2)
+  lines.push(`  const total = ${stringFaces(rollDef) ? 'null' : totalExpr}`)
 
   // Build details object if declared
   if (hasDetails) {
-    lines.push(...emitDetailsObjectCode(detailsDef, optional, '  ', 'diceTotal'))
+    lines.push(...emitDetailsObjectCode(detailsDef, optional, '  ', 'diceTotal', rollDef.inputs))
   }
 
   // faces resolve: the result is the rolled face label (a "table die"), read from roller's
@@ -398,7 +430,9 @@ export function generateRollParts(
     parts.push(``)
   }
 
-  const baseType = `GameRollResult<${prefixedResultName}, ${detailsTypeName}, RollRecord>`
+  const totalType = stringFaces(rollDef) ? ', null' : ''
+  const baseType = `GameRollResult<${prefixedResultName}, ${detailsTypeName}, RollRecord${totalType}>`
+  const coreType = `GameRollCore<${prefixedResultName}, ${detailsTypeName}, RollRecord${totalType}>`
   const announce = rollDef.announce
   validateAnnounce(rollDef, results.kind === 'union' ? results.values : undefined, specName)
   const returnType = announce === undefined ? baseType : `${baseType} & ${announceTsType(announce)}`
@@ -438,16 +472,19 @@ export function generateRollParts(
   )
 
   const body = generateFunctionBody(rollDef, optional, specName, prefixedResultName)
+  // The body returns the plain result from several places; run it as a closure,
+  // then attach every expression and draw its rolls logged (and announce what
+  // it returned, as a saved roll is announced).
+  parts.push(`  const log = gameRoll(options)`)
+  parts.push(`  const base = ((): ${coreType} => {`)
+  parts.push(...body.map(line => `  ${line}`))
+  parts.push(`  })()`)
+  const logged = 'expressions: log.expressions, draws: log.draws'
   if (announce === undefined) {
-    parts.push(...body)
+    parts.push(`  return { ...base, ${logged} }`)
   } else {
-    // The body returns the plain result from several places; run it as a closure
-    // and announce what it returned, as a saved roll is announced.
-    parts.push(`  const base = ((): ${baseType} => {`)
-    parts.push(...body.map(line => `  ${line}`))
-    parts.push(`  })()`)
     const announceArgs = announceTakesInput(announce) ? 'base, input' : 'base'
-    parts.push(`  return { ...base, ...${announceFunctionName(key)}(${announceArgs}) }`)
+    parts.push(`  return { ...base, ${logged}, ...${announceFunctionName(key)}(${announceArgs}) }`)
   }
   parts.push(`}`)
   parts.push(``)

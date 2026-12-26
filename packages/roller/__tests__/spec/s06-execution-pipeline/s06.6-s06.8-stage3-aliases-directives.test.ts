@@ -341,6 +341,6 @@ describe('6.8 Non-modifier features', () => {
 
   test('[6.8.3#13] the reference implementation reports the sum of the evaluations as well', () => {
     const r = roll('2d6+3x3', { randomFn: () => 0 })
-    expect(r.total).toBe(r.rolls.reduce((sum, x) => sum + x.total, 0))
+    expect(r.total).toBe(r.rolls.reduce((sum, x) => sum + (x.total ?? Number.NaN), 0))
   })
 })

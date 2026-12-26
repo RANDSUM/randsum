@@ -64,12 +64,15 @@ function numbersOf(fields: Readonly<Record<string, unknown>>): Readonly<Record<s
 export function toRollResult(result: ToolResult): RollResult | null {
   const data = result.structuredContent
   const records = result._meta?.[RECORDS_META_KEY]
-  if (data === undefined || typeof data['total'] !== 'number') return null
+  // A roll of word dice (`2d{fire,ice}`) has a null total; anything else is not a roll
+  const total = data?.['total']
+  if (data === undefined || (typeof total !== 'number' && total !== null)) return null
   const shown = isRecordList(records) ? records : []
   if (typeof data['game'] === 'string') {
+    if (total === null) return null
     const announcement = isFields(data['announcement']) ? data['announcement'] : {}
     return gameRollResult(data['game'], {
-      total: data['total'],
+      total,
       result: data['result'],
       rolls: shown,
       ...(typeof announcement['headline'] === 'string'
@@ -80,7 +83,7 @@ export function toRollResult(result: ToolResult): RollResult | null {
   }
   const expressions = result._meta?.[EXPRESSIONS_META_KEY]
   return {
-    total: data['total'],
+    total,
     records: shown,
     ...(isExpressionList(expressions) ? { expressions } : {}),
     notation: typeof data['notation'] === 'string' ? data['notation'] : '',

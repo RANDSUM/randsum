@@ -10,7 +10,7 @@
 [![bundle size](https://img.shields.io/bundlephobia/minzip/@randsum/roller)](https://bundlephobia.com/package/@randsum/roller)
 [![CI](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml/badge.svg)](https://github.com/RANDSUM/randsum/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/npm/l/@randsum/roller)](https://github.com/RANDSUM/randsum/blob/main/LICENSE)
-[![RDN Level 4](https://notation.randsum.dev/badges/v0.11.0/level-4.svg)](https://notation.randsum.dev/conformance/)
+[![RDN Level 4](https://notation.randsum.dev/badges/v0.15.0/level-4.svg)](https://notation.randsum.dev/conformance/)
 
 [Docs](https://randsum.dev/roller/introduction/) · [Notation spec](https://notation.randsum.dev/) · [Releases](https://github.com/RANDSUM/randsum/releases)
 
@@ -53,21 +53,28 @@ roll("4d6L", { randomFn: myRandom })
 
 ### `roll(...args)`
 
-Accepts one or more roll arguments (a number, a notation string, or an options
-object), optionally followed by a `RollConfig` (`{ randomFn }`) as the **last**
+Accepts one or more roll arguments (a number of sides or a notation string),
+optionally followed by a `RollConfig` (`{ randomFn }`) as the **last**
 argument. Returns a `RollerRollResult`:
 
 ```typescript
 const result = roll("2d6+3")
 
-result.total // number — combined total after all modifiers
+result.total // number | null — combined total after all modifiers
 result.values // (number | T)[] — individual die values (3, 5, ...)
-result.rolls // RollRecord[] — full per-pool records with modifier history
+result.rolls // RollRecord[] — one record per die expression, with its steps
+result.expressions // RollExpression[] — the whole notation as it ran
 ```
 
 `values` is honest about what was rolled: numeric pools contribute actual
-numbers, and custom-faced dice (`{ sides: ['+', '-', ' '] }`) contribute their
-actual face values (`T`).
+numbers, and dice with string faces (`2d{hit,miss}`) contribute the faces
+themselves. String faces have no sum, so their `total` is `null` (RDN 4.2).
+
+`rolls` is per die expression: each record holds its dice and the arithmetic
+written on it alone, with its sign in `parameters.arithmetic` (`1d8-1d4+2` is
+`1d8+2`, added, and `1d4`, subtracted). Arithmetic between die expressions
+(`1d6*1d6`, `(1d8+4)*2`, a pool group) is only in `expressions`, the complete
+record of how the dice reached the total.
 
 `roll()` throws on invalid input. Catch `RandsumError` (the base class) to handle
 every RANDSUM error, or catch a subclass for specific handling:

@@ -172,10 +172,9 @@ const CODEGEN_MULTI_SPEC = {
 }
 
 describe('dicePools codegen', () => {
-  test('generated code contains executeRoll calls for each pool', async () => {
+  test('generated code rolls each pool', async () => {
     const code = await generateCode(CODEGEN_MULTI_SPEC)
-    // Should have multiple executeRoll calls
-    const matches = code.match(/executeRoll/g) ?? []
+    const matches = code.match(/log\.roll\(/g) ?? []
     expect(matches.length).toBeGreaterThanOrEqual(2)
   })
 

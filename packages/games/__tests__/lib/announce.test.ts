@@ -82,7 +82,9 @@ describe('announce', () => {
 
   test('a block that reads no input gives announce() no input parameter', async () => {
     const code = await generateCode(spec({ results: GOOD.results }))
-    expect(code).toContain('return { ...base, ...announce(base) }')
+    expect(code).toContain(
+      'return { ...base, expressions: log.expressions, draws: log.draws, ...announce(base) }'
+    )
     expect(code).not.toMatch(/export function announce\([^)]*input/)
   })
 

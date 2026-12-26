@@ -115,7 +115,7 @@ describe('dynamic pool sides (conditional IntegerOrInput)', () => {
     test('static sides pool is unaffected', async () => {
       const code = await generateCode(DYNAMIC_SIDES_SPEC)
       // fear pool uses static 12
-      expect(code).toContain('executeRoll(`1d12[Fear]`')
+      expect(code).toContain('log.roll(`1d12[Fear]`')
     })
   })
 })

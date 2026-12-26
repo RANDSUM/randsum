@@ -268,7 +268,7 @@ export function rollSteps(
         ${
           multiPool
             ? html`<h3 class="rsui-pool-heading">
-              ${name(pool)}<span>${record.total}</span>
+              ${name(pool)}<span>${record.total ?? nothing}</span>
             </h3>`
             : nothing
         }

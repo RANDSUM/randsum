@@ -126,8 +126,8 @@ export type RandomFn = (die?: RandomDie) => number
 export interface RollConfig {
   /**
    * Custom random function (default: Math.random). Every call must return a
-   * number in [0, 1), as Math.random does. The roller does not check: a value
-   * outside that range yields faces the die does not have (a d6 showing 31).
+   * number in [0, 1), as Math.random does; `roll()` throws a `RollError` on a
+   * value outside that range.
    */
   randomFn?: RandomFn
 }

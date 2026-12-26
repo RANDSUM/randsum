@@ -65,8 +65,13 @@ const {
 // Mock functions delegate to real implementations by default.
 const mockNotation = mock((...args: Parameters<typeof realNotation>) => realNotation(...args))
 const mockRoll = mock(
-  (...args: Parameters<typeof realRoll>): { total: number; result?: unknown; rolls: unknown[] } =>
-    realRoll(...args)
+  (
+    ...args: Parameters<typeof realRoll>
+  ): {
+    total: number | null
+    result?: unknown
+    rolls: unknown[]
+  } => realRoll(...args)
 )
 
 void mock.module('@randsum/roller', () => ({
