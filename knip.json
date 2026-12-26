@@ -29,8 +29,9 @@
       "project": ["src/**/*.ts", "__tests__/**/*.ts"]
     },
     "packages/mcp": {
-      "entry": ["src/remote.ts", "__tests__/**/*.test.ts"],
-      "project": ["src/**/*.ts", "__tests__/**/*.ts"]
+      "entry": ["src/remote.ts", "scripts/*.ts", "__tests__/**/*.test.ts"],
+      "project": ["src/**/*.ts", "scripts/*.ts", "__tests__/**/*.ts"],
+      "ignoreDependencies": ["@randsum/ui"]
     },
     "packages/discord": {
       "entry": ["src/index.ts", "__tests__/**/*.test.ts"],

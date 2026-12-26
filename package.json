@@ -69,5 +69,9 @@
     "packages/*",
     "apps/*",
     "apps/site/cloudflare"
-  ]
+  ],
+  "overrides": {
+    "@randsum/games": "workspace:*",
+    "@randsum/roller": "workspace:*"
+  }
 }

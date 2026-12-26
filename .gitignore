@@ -110,3 +110,6 @@ packages/games/.test-tmp/
 apps/site/dist-app
 apps/site/dist-notation
 
+
+# Built by packages/mcp/scripts/view-page.ts from the workspace roller.
+packages/mcp/src/view.generated.ts

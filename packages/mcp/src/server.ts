@@ -5,7 +5,7 @@ import type { GameShortcode } from '@randsum/games'
 import type { InputDeclaration } from '@randsum/games/schema'
 import type { RollExpression, RollRecord } from '@randsum/roller'
 import { RandsumError } from '@randsum/roller/errors'
-import viewHtml from '@randsum/ui/mcp-app-page'
+import viewHtml from './view.generated'
 import { z } from 'zod'
 import { version as VERSION } from '../package.json'
 import { GAME_INPUTS, isRequiredInput, rollGameWithRecords } from './tools/rollGame'
@@ -199,9 +199,10 @@ const rollGameInput = z
 
 /**
  * The MCP Apps view (the `ui://` extension): `<randsum-mcp-app>` from
- * `@randsum/ui`, built into one self-contained page and inlined here at build
- * time. Hosts that support MCP Apps (Claude among them) render it in a
- * sandboxed frame for `roll` and `roll_game`; every other client ignores it.
+ * `@randsum/ui`, built by scripts/view-page.ts into one self-contained page with
+ * this repo's roller and inlined at build time. Hosts that support MCP Apps
+ * (Claude among them) render it in a sandboxed frame for `roll` and
+ * `roll_game`; every other client ignores it.
  */
 const VIEW_URI = 'ui://randsum/roll.html'
 const VIEW_MIME_TYPE = 'text/html;profile=mcp-app'

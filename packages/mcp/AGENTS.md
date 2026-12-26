@@ -18,8 +18,9 @@ Three tools, each backed by a pure, directly-testable handler:
 `roll` and `roll_game` carry `_meta.ui.resourceUri` (plus the older flat `ui/resourceUri`), pointing
 at the resource `ui://randsum/roll.html` (`text/html;profile=mcp-app`). Hosts that support MCP Apps
 (Claude among them) render it in a sandboxed frame; other clients ignore it. The page is
-`<randsum-mcp-app>` from `@randsum/ui`, imported as one string from `@randsum/ui/mcp-app-page` and
-inlined into `dist` at build time, so nothing is fetched at run time. Each roll's `RollRecord`s go
+`<randsum-mcp-app>` from `@randsum/ui` (published from RANDSUM/ui), bundled by
+`scripts/view-page.ts` into one string in a gitignored generated file that the build writes,
+with this repo's roller and games, and inlined into `dist` at build time, so nothing is fetched at run time. Each roll's `RollRecord`s go
 in the result's `_meta['randsum/records']` for the view to draw the steps; `structuredContent`, the
 model's text and the REST API are unchanged (`rollNotationWithRecords` and `rollGameWithRecords`
 wrap the plain handlers).
@@ -58,6 +59,7 @@ Smoke-test the live server by piping a JSON-RPC `initialize` message to `bun src
 
 - `@modelcontextprotocol/sdk` (exact-pinned) and `zod` (its required peer, exact-pinned) are
   **regular runtime dependencies** — external, NOT bundled.
-- `@randsum/roller`, `@randsum/games` and `@randsum/ui` (only for the view page) are **dev dependencies** (`workspace:~`), bundled into
+- `@randsum/roller`, `@randsum/games` (`workspace:~`) and `@randsum/ui` (from npm, only for the view
+  page; the root `overrides` resolve its roller and games to the workspace) are **dev dependencies**, bundled into
   `dist/index.js` and `dist/remote.js` via bunup `noExternal: [/^@randsum\//]`. This keeps
   the published surface to just the SDK + zod.
