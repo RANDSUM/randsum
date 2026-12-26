@@ -1,7 +1,7 @@
 {
   "name": "@randsum/games",
   "description": "TTRPG game packages using RDN-conformant dice notation for the RANDSUM ecosystem",
-  "version": "10.2.0",
+  "version": "11.0.0",
   "type": "module",
   "sideEffects": true,
   "private": false,

@@ -1,5 +1,17 @@
 # @randsum/ui
 
+## 11.0.0
+
+### Major Changes
+
+- [#1564](https://github.com/RANDSUM/randsum/pull/1564) [`a38edb9`](https://github.com/RANDSUM/randsum/commit/a38edb90e8e0615133882096a6d78d62f2889737) Thanks [@alxjrvs](https://github.com/alxjrvs)! - `RollResult.total` and `HistoryEntry.total` are `number | null`: a roll of word dice (`2d{fire,ice}`) has no total, and the readout, history and roll steps show its faces instead. The MCP app card now renders such a roll rather than ignoring it. Node.js 20 or later is required.
+
+### Patch Changes
+
+- Updated dependencies [[`a38edb9`](https://github.com/RANDSUM/randsum/commit/a38edb90e8e0615133882096a6d78d62f2889737), [`a38edb9`](https://github.com/RANDSUM/randsum/commit/a38edb90e8e0615133882096a6d78d62f2889737)]:
+  - @randsum/games@11.0.0
+  - @randsum/roller@11.0.0
+
 ## 10.2.0
 
 ### Minor Changes
