@@ -21,6 +21,7 @@ import {
   inputAllOptional,
   integerOrInputCode,
   quoteString,
+  toDiceConfig,
   toPascalCase
 } from './emitHelpers'
 import {
@@ -42,11 +43,24 @@ function poolLabel(name: string): string {
 /** A numeric roll's total, read from the roller (the modifiers are in its notation). */
 const totalExpr = 'log.total(r)'
 
-/** Whether a roll's dice are a table die of string faces, which has no total. */
-function stringFaces(rollDef: NormalizedRollDefinition): boolean {
-  const dice = rollDef.dice
-  const pool = dice !== undefined && 'pool' in dice ? dice.pool : undefined
-  return pool?.faces?.some(face => typeof face === 'string') ?? false
+/** Whether dice, in either form, are a table die of string faces, which has no total. */
+function stringFaces(dice: NormalizedRollDefinition['dice']): boolean {
+  if (dice === undefined) return false
+  return toDiceConfig(dice).pool.faces?.some(face => typeof face === 'string') ?? false
+}
+
+/**
+ * The total's type parameter: none for numbers, `null` when every roll is of
+ * string faces, `number | null` when only some `when` branches are.
+ */
+function totalTypeParam(rollDef: NormalizedRollDefinition): string {
+  const branches = [
+    rollDef.dice,
+    ...(rollDef.when ?? []).map(c => c.override.dice ?? rollDef.dice)
+  ].filter(dice => dice !== undefined)
+  const strings = branches.filter(stringFaces).length
+  if (strings === 0) return ''
+  return strings === branches.length ? ', null' : ', number | null'
 }
 
 /**
@@ -237,7 +251,7 @@ function generateFunctionBody(
     if (hasDetails && needsDiceTotal) {
       lines.push(`    const diceTotal = r.rolls.flatMap(x => x.rolls).reduce((a, b) => a + b, 0)`)
     }
-    lines.push(`    const total = ${totalExpr}`)
+    lines.push(`    const total = ${stringFaces(overrideDice) ? 'null' : totalExpr}`)
     if (hasDetails) {
       lines.push(
         ...emitDetailsObjectCode(detailsDef, optional, '    ', 'diceTotal', rollDef.inputs)
@@ -281,7 +295,7 @@ function generateFunctionBody(
   }
 
   // A table die of string faces has no total (RDN 4.2)
-  lines.push(`  const total = ${stringFaces(rollDef) ? 'null' : totalExpr}`)
+  lines.push(`  const total = ${stringFaces(rollDef.dice) ? 'null' : totalExpr}`)
 
   // Build details object if declared
   if (hasDetails) {
@@ -409,7 +423,7 @@ export function generateRollParts(
     parts.push(``)
   }
 
-  const totalType = stringFaces(rollDef) ? ', null' : ''
+  const totalType = totalTypeParam(rollDef)
   const baseType = `GameRollResult<${prefixedResultName}, ${detailsTypeName}, RollRecord${totalType}>`
   const coreType = `GameRollCore<${prefixedResultName}, ${detailsTypeName}, RollRecord${totalType}>`
   const announce = rollDef.announce

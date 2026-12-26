@@ -72,3 +72,45 @@ describe('custom faces: string (table die)', () => {
     })
   })
 })
+
+describe('custom faces: string, in other spec forms', () => {
+  test('a table die written as a dice array has no total', async () => {
+    const spec: RandSumSpec = {
+      ...tableDieSpec,
+      roll: {
+        dice: [
+          { pool: { faces: ['hit', 'miss'] }, quantity: 1 },
+          { pool: { faces: ['hit', 'miss'] }, quantity: 1 }
+        ],
+        resolve: 'faces'
+      }
+    }
+    expect(await generateCode(spec)).toContain('const total = null')
+    const game = await compileSpec(spec)
+    const r = game['roll']!()
+    expect(r.total).toBeNull()
+    expect(['hit', 'miss']).toContain(String(r.result))
+  })
+
+  test('a when branch that rolls a table die has no total, and the other branch does', async () => {
+    const spec: RandSumSpec = {
+      ...tableDieSpec,
+      roll: {
+        inputs: { words: { type: 'boolean', default: false } },
+        dice: { pool: { sides: 6 }, quantity: 1 },
+        resolve: 'sum',
+        when: [
+          {
+            condition: { input: 'words', operator: '=', value: true },
+            override: { dice: { pool: { faces: ['hit', 'miss'] }, quantity: 1 } }
+          }
+        ]
+      }
+    }
+    const code = await generateCode(spec)
+    expect(code).toContain('RollRecord, number | null>')
+    const game = await compileSpec(spec)
+    expect(game['roll']!({ words: true }).total).toBeNull()
+    expect(typeof game['roll']!({ words: false }).total).toBe('number')
+  })
+})
