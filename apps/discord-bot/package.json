@@ -20,7 +20,7 @@
     "@randsum/discord": "workspace:~",
     "@randsum/games": "workspace:~",
     "@randsum/roller": "workspace:~",
-    "discord-api-types": "0.38.63"
+    "discord-api-types": "0.38.64"
   },
   "keywords": [
     "discord",
