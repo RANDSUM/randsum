@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { roll as rollOn } from '@randsum/games/salvageunion'
 import { ROLLABLE_NAMES, SU_TABLES } from './suTables'
 
