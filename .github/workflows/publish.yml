@@ -64,7 +64,7 @@ jobs:
           persist-credentials: false
       # Pinned by commit, not the moving v1 tag: these jobs hold the npm and
       # release credentials.
-      - uses: alxjrvs/ci/setup-bun@da03adcdfc136afe686ba624cd65c4179cc98856 # v1
+      - uses: alxjrvs/ci/setup-bun@9afc4f394f4d6615ee76741f3a28cc4bf68e3674 # v1
         with:
           # changesets/action runs the Changesets CLI with `node`; CLI 3 needs node >= 22.11.
           node-version: '24'
@@ -72,7 +72,7 @@ jobs:
       # not on npm yet, otherwise 'none'.
       - name: Select mode
         id: select-mode
-        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action/select-mode@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
 
   version:
     name: Version
@@ -91,12 +91,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: alxjrvs/ci/setup-bun@da03adcdfc136afe686ba624cd65c4179cc98856 # v1
+      - uses: alxjrvs/ci/setup-bun@9afc4f394f4d6615ee76741f3a28cc4bf68e3674 # v1
         with:
           node-version: '24'
       - name: Create or update the version PR
         id: version
-        uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action/version@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           # The input defaults to github.token; it is also handed to the script
           # as GITHUB_TOKEN, which changelog-github needs.
@@ -194,7 +194,7 @@ jobs:
           # The commit CI passed on, so what is published is what CI checked
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-      - uses: alxjrvs/ci/setup-bun@da03adcdfc136afe686ba624cd65c4179cc98856 # v1
+      - uses: alxjrvs/ci/setup-bun@9afc4f394f4d6615ee76741f3a28cc4bf68e3674 # v1
         with:
           # No registry-url, because none is needed: the committed root .npmrc
           # already sets registry=registry.npmjs.org. (One would do no harm:
@@ -204,7 +204,7 @@ jobs:
           # Node 24 bundles npm >= 11.5.1 (the Trusted Publishing minimum).
           node-version: '24'
       - name: Publish
-        uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action/publish@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           # No NPM_TOKEN/NODE_AUTH_TOKEN: npm authenticates via OIDC Trusted
           # Publishing (id-token: write above). A token here would override OIDC.
