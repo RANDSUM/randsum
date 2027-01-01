@@ -45,8 +45,8 @@ imported only by `SpecLayout`, since its resets are global to the page.
   gives the embed snippets.
 - `/llms.txt` and `/llms-full.txt` on the spec's host are built from the same entry.
 - From RDN 1.0.0 a version has companion documents beside its core: the
-  `companions` collection reads the package's `spec/conformance/` and
-  `spec/guide/`, and `src/pages/spec/v/[version]/[document].astro` serves them at
+  `companions` collection reads the conformance and guide folders of the
+  package's spec folder, and `src/pages/spec/v/[version]/[document].astro` serves them at
   `/v/<version>/conformance/` and `/v/<version>/guide/`, each canonical to itself.
   Appendix H (the roller's quick reference) is added only to versions before 1.0.0.
 - Code blocks go through Starlight's Expressive Code, which reads a few
