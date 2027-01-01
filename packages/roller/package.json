@@ -85,7 +85,7 @@
   ],
   "dependencies": {},
   "devDependencies": {
-    "@randsum/notation-spec": "0.10.3"
+    "@randsum/notation-spec": "0.11.3"
   },
   "scripts": {
     "dev": "bunup --watch",
@@ -94,18 +94,18 @@
     "test": "bun test --parallel --randomize",
     "typecheck": "bun check --no-script",
     "size": "size-limit",
-    "conformance": "rdn-conformance --level 4 --require-claims --descriptions --seeded -- bun __tests__/spec/adapter/adapter.ts",
+    "conformance": "rdn-conformance --level 4 --require-claims --descriptions --seeded --spellings foundry,roll20,d20,rpg-dice-roller --vectors node_modules/@randsum/notation-spec/vectors/v1.0.0.json --claims node_modules/@randsum/notation-spec/claims/v1.0.0.json -- bun __tests__/spec/adapter/adapter.ts",
     "check": "bun run build && bun run typecheck && bun run test && bun run conformance && bun run lexicon:check",
     "lexicon:check": "bun scripts/gen-lexicon.ts --check"
   },
   "size-limit": [
     {
       "path": "dist/index.js",
-      "limit": "21.5 KB"
+      "limit": "22.25 KB"
     },
     {
       "path": "dist/tokenize.js",
-      "limit": "12.85 KB"
+      "limit": "13.1 KB"
     },
     {
       "path": "dist/docs/index.js",
@@ -117,7 +117,7 @@
     },
     {
       "path": "dist/results.js",
-      "limit": "13.85 KB"
+      "limit": "14.2 KB"
     }
   ]
 }

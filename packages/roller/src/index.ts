@@ -6,7 +6,6 @@ export type {
   CustomFacesNotation,
   DrawDieNotation,
   ExpressionNotation,
-  GeometricDieNotation,
   FateDieNotation,
   PercentileDie,
   RandomDie,
@@ -18,6 +17,7 @@ export type {
 
 export type {
   RollExpression,
+  RollFraction,
   RollOperator,
   RollParams,
   RollRecord,

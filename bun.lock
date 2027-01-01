@@ -133,7 +133,7 @@
       "name": "@randsum/roller",
       "version": "11.0.0",
       "devDependencies": {
-        "@randsum/notation-spec": "0.10.3",
+        "@randsum/notation-spec": "0.11.3",
       },
     },
     "packages/ui": {
@@ -763,7 +763,7 @@
 
     "@randsum/mcp": ["@randsum/mcp@workspace:packages/mcp"],
 
-    "@randsum/notation-spec": ["@randsum/notation-spec@0.10.3", "", { "bin": { "rdn-conformance": "dist/cli.js" } }, "sha512-s64R2eOkuY8qJFaix60svFRn8b6oW+IDVB+b8kfQqZ1ni9bSF/WxY/C4ybbiVhW3e+2gk8blLu746fhHNFHzRw=="],
+    "@randsum/notation-spec": ["@randsum/notation-spec@0.11.3", "", { "bin": { "rdn-conformance": "dist/cli.js" } }, "sha512-mml0CWM0DqTzmpvBqop5rhH/krEqY+aUbf50H77kPjt9eQDyWUZuebgdlHTH6kxKOqu2PV9hjnkGOZOJ/H7Lnw=="],
 
     "@randsum/roller": ["@randsum/roller@workspace:packages/roller"],
 
@@ -2118,6 +2118,8 @@
     "@oxc-minify/binding-wasm32-wasi/@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
 
     "@oxc-transform/binding-wasm32-wasi/@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
+
+    "@randsum/site/@randsum/notation-spec": ["@randsum/notation-spec@0.10.3", "", { "bin": { "rdn-conformance": "dist/cli.js" } }, "sha512-s64R2eOkuY8qJFaix60svFRn8b6oW+IDVB+b8kfQqZ1ni9bSF/WxY/C4ybbiVhW3e+2gk8blLu746fhHNFHzRw=="],
 
     "@react-native/community-cli-plugin/commander": ["commander@12.1.0", "", {}, "sha512-Vw8qHK3bZM9y/P10u3Vib8o/DdkvA2OtPtZvD871QKjy74Wj1WSKFILMPRPSdUSx5RFK1arlJzEtA4PkFgnbuA=="],
 

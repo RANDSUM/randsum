@@ -5,7 +5,6 @@
 - [Overview](#overview)
 - [Basic Syntax](#basic-syntax)
 - [Special Dice](#special-dice)
-  - [Geometric Die](#geometric-die-gn)
   - [Draw Die](#draw-die-ddn)
 - [Modifiers](#modifiers)
   - [Basic Arithmetic](#basic-arithmetic)
@@ -31,7 +30,6 @@
   - [Wild Die](#wild-die-w)
   - [Annotations/Labels](#annotationslabels-text)
   - [Repeat Operator](#repeat-operator-xn)
-  - [Total Multiplier](#total-multiplier-)
   - [Combining Modifiers](#combining-modifiers)
 - [Multiple Dice Groups](#multiple-dice-groups-in-a-single-roll)
 - [Common Use Cases](#common-use-cases)
@@ -63,15 +61,6 @@ roll("4d6")
 ```
 
 ## Special Dice
-
-### Geometric Die (`gN`)
-
-Roll dN again while it shows N; the result is the sum of every roll. Safety cap at 1000 iterations.
-
-```typescript
-roll("g6")   // e.g. [6, 6, 2] → 14 (mean 4.2)
-roll("3g6")  // Three independent geometric rolls
-```
 
 ### Draw Die (`DDN`)
 
@@ -267,28 +256,6 @@ roll("4d6*3") // Multiply dice sum by 3
 
 **Use cases:** Critical hits that double or triple base damage before modifiers. Or systems where dice are multiplied before bonuses are added.
 
-### Total Multiplier (\*\*)
-
-Multiply the total where it is written, like `*`; written last, it multiplies the final total:
-
-```typescript
-roll("2d6+3**2") // (dice + 3) * 2
-
-roll("4d6L+2**3") // ((drop lowest) + 2) * 3
-```
-
-**How it works:** `**` multiplies everything written before it (inside parentheses or a pool group, everything before it there), and the roll continues from the product.
-
-**Example:** `2d6+3**2` rolls [4, 5] = 9. Plus 3 = 12. Multiplied by 2 = 24.
-
-**Use cases:** Final multipliers like area effect multipliers, critical hit total multipliers, or system-wide bonuses that apply to the entire result.
-
-**Difference from `*`:** `*` binds tighter than `+`; `**` takes everything before it:
-
-- `2d6+3*2` = 9 + 6 = 15
-- `2d6+3**2` = (9 + 3) × 2 = 24
-- `2d6*2+3**2` = ((9 × 2) + 3) × 2 = 42
-
 ### Count Successes (S{...})
 
 Count dice meeting a threshold instead of summing values. Used in dice pool systems like World of Darkness and Shadowrun:
@@ -431,7 +398,7 @@ roll("4d6L+2") // Drop lowest, add 2
 roll("2d20!H+1") // Explode, then drop highest, add 1
 roll("4d6R{<3}L") // Reroll under 3, then drop lowest
 roll("3d6!!*2+3") // Compound explode, multiply by 2, add 3
-roll("2d6*2+3**2") // Multiply dice by 2, add 3, multiply total by 2
+roll("(2d6*2+3)*2") // Multiply dice by 2, add 3, double it all
 roll("4d6!K3+2") // Explode, then keep highest 3, add 2
 roll("3d6!pL+1") // Penetrate explode, drop lowest, add 1
 roll("5d6W+2") // Wild die with modifier
@@ -441,7 +408,8 @@ roll("4d6Lx6") // Six ability score rolls
 **Important Notes:**
 
 - Arithmetic follows precedence: `2d6*2+3` = (sum × 2) + 3, and `2d6+3*2` = sum + 6
-- You can use both multipliers together: `2d6*2+3**2` = ((sum × 2) + 3) × 2
+- Parentheses group it: `(2d6*2+3)*2` = ((sum × 2) + 3) × 2
+- Inside `floor`, `ceil` and `round`, `/` divides exactly and the function rounds: `floor((1d20-10)/2)` is a D&D ability modifier
 - Write explode before drop to let an exploded die be dropped: `4d6!L` explodes first, then drops the lowest of everything rolled; `4d6L!` drops first, then explodes
 - `4d6C{>4}L` caps every die before the lowest is dropped
 
@@ -467,7 +435,7 @@ roll("2d12-1d6") // Roll 2d12, add them, then subtract 1d6
 ### D&D 5e Critical Hits
 
 - **Double base damage**: `2d6*2+3` → (9 × 2) + 3 = 21
-- **Double total damage**: `2d6+3**2` → (9 + 3) × 2 = 24
+- **Double total damage**: `(2d6+3)*2` → (9 + 3) × 2 = 24
 
 ### D&D 5e Ability Score Generation
 
@@ -494,7 +462,7 @@ roll("2d6!p+3") // Penetrate with modifier
 
 ```typescript
 roll("8d6*2") // 8d6 damage, doubled for area effect
-roll("8d6+5**2") // 8d6+5 damage, doubled for area effect
+roll("(8d6+5)*2") // 8d6+5 damage, doubled for area effect
 ```
 
 ## Performance Considerations

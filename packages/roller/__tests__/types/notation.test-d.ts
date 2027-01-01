@@ -68,7 +68,9 @@ const _multiPool2: DiceNotation = '4d6L+2d8'
 const _fate: RollArgument = 'dF'
 const _percentile: RollArgument = 'd%'
 const _percentile3: RollArgument = '3d%'
-const _geometric: RollArgument = 'g6'
+const _floor: RollArgument = 'floor(1d20/2)'
+const _abs: RollArgument = 'ABS(1d6-4)'
+const _dieThenFunction: RollArgument = '1d20+ceil(1d6/2)'
 const _draw: RollArgument = 'DD6'
 const _zeroBias: RollArgument = 'z6'
 const _customFaces: RollArgument = 'd{H,T}'
@@ -135,7 +137,9 @@ void [
   _fate,
   _percentile,
   _percentile3,
-  _geometric,
+  _floor,
+  _abs,
+  _dieThenFunction,
   _draw,
   _zeroBias,
   _customFaces,

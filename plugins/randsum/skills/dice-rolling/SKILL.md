@@ -97,12 +97,12 @@ Case-insensitive. `NdS` rolls N dice with S sides; `d20` means `1d20`.
 | `5d10F{3}` | Count dice at 3 or under as failures |
 | `5d6W` | D6 System wild die |
 | `2d6*2+3` | Multiply the total where written: double, then add 3 |
-| `2d6+3**2` | Multiply the total so far: add 3, then double |
+| `(2d6+3)*2` | Add 3, then double: parentheses group arithmetic |
 | `4d6//2` | Integer-divide the total |
 | `4d6%3` | Total modulo 3 |
 | `4dF` | Fate dice |
 | `d%` | Percentile, 1d100 |
-| `g6` | Geometric die: roll d6 again while it shows 6, sum every roll |
+| `floor((1d20-10)/2)` | Rounding function: `/` divides exactly inside `floor`, `ceil`, `round` |
 | `3DD6` | Draw 3 from a d6 without replacement |
 | `4d6Lx6` | Repeat 6 times |
 | `2d6+3[fire]` | Label a group |

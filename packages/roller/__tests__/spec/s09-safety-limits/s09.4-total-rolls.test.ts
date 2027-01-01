@@ -33,8 +33,8 @@ describe('S09.4 — total die rolls', () => {
     expect(() => roll('10000d6!{>=1}x100')).toThrow(RollError)
   })
 
-  test('geometric sequences count towards the bound', () => {
-    expect(() => roll('10000g1')).toThrow(RollError)
+  test('compounding counts towards the bound', () => {
+    expect(() => roll('10000d1!!')).toThrow(RollError)
   })
 
   test('a roll at the bound still rolls', () => {

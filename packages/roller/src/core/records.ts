@@ -2,7 +2,7 @@
 // description, a plain object of its parameters, and its steps, recorded as the
 // roll ran: each modifier's effect on the dice, and the arithmetic after them.
 import type { ModifierOptions, ParsedNotationOptions, RollOptions } from '../notation/types'
-import { formatNotation, geometricDescription, optionsToDescription } from './describe'
+import { formatNotation, optionsToDescription } from './describe'
 import { dieWord } from './modifiers/words'
 import { modifiersToDescription, modifiersToNotation } from './text'
 import type {
@@ -14,7 +14,7 @@ import type {
   RollRecord,
   RollStep
 } from '../types'
-import type { DiceNode, DieCore, Modifier } from './ast'
+import type { DiceNode, DieCore, FunctionName, Modifier } from './ast'
 import type { DiceOutcome, Evaluated, ModifierStep } from './evaluate'
 import { type ArithmeticStep, applyArithmetic } from './layout'
 import { TEXT, moduleOf } from './modifiers'
@@ -45,7 +45,6 @@ export function modifiersOf(
 export function special(node: DiceNode): ParsedNotationOptions | undefined {
   const { core } = node
   const base = { quantity: core.quantity, arithmetic: 'add' as const }
-  if (core.type === 'geometric') return { ...base, sides: core.sides, dieType: 'geometric' }
   if (core.type === 'numbered') {
     return core.draw ? { ...base, sides: core.sides, dieType: 'draw' } : undefined
   }
@@ -157,24 +156,19 @@ function describe<T>(
         ...(numeric ? { numericFaces: faces.map(Number) } : { faces: faces.map(f => f as T) })
       })
     }
-    case 'draw': {
+    default: {
       const values = q === 1 ? 'value' : 'values'
+      const sides = die?.sides ?? 0
       return read(
-        `${prefix}DD${die.sides}`,
-        `Draw ${q} ${values} from 1 to ${die.sides} without replacement`,
+        `${prefix}DD${sides}`,
+        `Draw ${q} ${values} from 1 to ${sides} without replacement`,
         {
           ...base,
-          sides: die.sides,
+          sides,
           draw: true
         }
       )
     }
-    default:
-      return read(`${prefix}g${die?.sides ?? 0}`, geometricDescription(q, die?.sides ?? 0), {
-        ...base,
-        sides: die?.sides ?? 0,
-        geometric: true
-      })
   }
 }
 
@@ -304,8 +298,17 @@ const OPERATIONS: Readonly<Record<RollOperator, (right: string) => string>> = {
   '+': right => `Add ${right}`,
   '-': right => `Subtract ${right}`,
   '*': right => `Multiply by ${right}`,
+  '/': right => `Divide by ${right}`,
   '//': right => `Integer divide by ${right}`,
   '%': right => `Modulo ${right}`
+}
+
+/** What each function does, in words (Section 5.4). */
+const FUNCTIONS: Readonly<Record<FunctionName, string>> = {
+  floor: 'Round down',
+  ceil: 'Round up',
+  round: 'Round to the nearest integer, halves away from zero',
+  abs: 'Take the absolute value'
 }
 
 /** A group's core, for its modifiers' object form: a pool of member totals. */
@@ -347,17 +350,15 @@ export function expressionOf(
           notation: text(e.node.span),
           value: e.value
         }
-      case 'multiplyTotal': {
-        const factor = e.node.type === 'multiplyTotal' ? e.node.factor : 1
+      case 'function':
         return {
-          kind: 'multiplyTotal',
-          factor,
+          kind: 'function',
+          name: e.name,
           operand: walk(e.operand),
           notation: text(e.node.span),
-          description: wording('multiplyTotal', factor).description,
+          description: FUNCTIONS[e.name],
           value: e.value
         }
-      }
       case 'binary': {
         const left = walk(e.left)
         const right = walk(e.right)

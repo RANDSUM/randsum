@@ -76,8 +76,10 @@ function diceNodes(notation: Notation): DiceNode[] {
         found.push(e)
         return
       case 'unary':
-      case 'multiplyTotal':
         walk(e.operand)
+        return
+      case 'function':
+        walk(e.argument)
         return
       case 'paren':
         walk(e.inner)

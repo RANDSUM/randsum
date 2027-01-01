@@ -1,7 +1,7 @@
 /**
  * Helpers for the tests that back the spec's claims. Each such test cites the
  * claims it checks in its title, as `[6.5.2#4]`; `@randsum/notation-spec`'s
- * `claims/v0.15.0.json` lists every claim and `coverage.test.ts` fails on any claim nothing backs.
+ * `claims/v1.0.0.json` lists every claim and `coverage.test.ts` fails on any claim nothing backs.
  */
 import { expect } from 'bun:test'
 import { roll } from '../../src/roll'
@@ -40,8 +40,8 @@ const FATE_2 = [-2, -1, 0, 1, 2]
 /** The die size and the 1-based face index of each value, for the notation's first die. */
 function dieOf(notation: string): { sides: number; index: (v: number) => number } {
   const plain = { index: (v: number): number => v }
-  // The first die: past any opening parenthesis, brace or unary sign.
-  const n = notation.trim().replace(/^[\s({]+/, '')
+  // The first die: past any opening parenthesis, brace, function name or unary sign.
+  const n = notation.trim().replace(/^(?:[a-z]+\(|[\s({])+/i, '')
   if (/^[+-]?\d*dc/i.test(n)) return { sides: 2, index: v => v + 1 }
   if (/^[+-]?\d*dF\.2/i.test(n)) return { sides: 5, index: v => FATE_2.indexOf(v) + 1 }
   if (/^[+-]?\d*dF/i.test(n)) return { sides: 3, index: v => FATE.indexOf(v) + 1 }
@@ -124,17 +124,49 @@ export function expectSameRoll(
   expect(left.total).toBe(right.total)
 }
 
+/** Options keys whose feature is arithmetic (Section 5.3), not a modifier of Appendix B. */
+const ARITHMETIC_KEYS: ReadonlySet<OptionKey> = new Set([
+  'plus',
+  'multiply',
+  'integerDivide',
+  'modulo'
+])
+
+/** A section number as numbers, so `8.10` sorts after `8.9`. */
+const sectionKey = (section: string): number[] => section.split('.').map(Number)
+
+function bySection(a: string, b: string): number {
+  const [x, y] = [sectionKey(a), sectionKey(b)]
+  const at = (list: number[], i: number): number => list[i] ?? -1
+  const i = Array.from({ length: Math.max(x.length, y.length) }, (_, n) => n).find(
+    n => at(x, n) !== at(y, n)
+  )
+  return i === undefined ? 0 : at(x, i) - at(y, i)
+}
+
 /**
- * Every options key roller takes, with the priority the spec gives its feature
- * (the lexicon's Appendix C records), in priority order. A key names its feature
- * in camel case: `explodeLimit` is Explode Limit.
+ * Every options key roller takes, with the section of the spec that defines its
+ * feature (the lexicon's Appendix B records), in the spec's order: the modifiers
+ * by section, then the arithmetic operators a record lists (Section 5.3). A key
+ * names its feature in camel case (`explodeLimit` is Explode Limit); `minus` is
+ * Margin of Success, the options object's form of it.
  */
-export const RANDSUM_MODIFIERS: readonly { readonly name: OptionKey; readonly priority: number }[] =
+export const RANDSUM_MODIFIERS: readonly { readonly name: OptionKey; readonly section: string }[] =
   (Object.keys(TEXT) as OptionKey[])
     .map(name => {
-      const feature = name.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase())
+      if (ARITHMETIC_KEYS.has(name)) return { name, section: '5.3' }
+      const feature =
+        name === 'minus'
+          ? 'Margin of Success'
+          : name.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase())
       const record = LEXICON.features.find(f => f.name === feature)
       if (record === undefined) throw new Error(`No lexicon feature for ${name}`)
-      return { name, priority: record.priority }
+      return { name, section: record.section }
     })
-    .sort((a, b) => a.priority - b.priority)
+    .sort((a, b) =>
+      ARITHMETIC_KEYS.has(a.name) !== ARITHMETIC_KEYS.has(b.name)
+        ? ARITHMETIC_KEYS.has(a.name)
+          ? 1
+          : -1
+        : bySection(a.section, b.section)
+    )

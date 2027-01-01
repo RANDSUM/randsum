@@ -94,7 +94,7 @@ describe('read-only notation', () => {
     expect(labels('(1d6+2[a])')).toEqual(['a'])
     expect(labels('{1d6+2[a],1d8}')).toEqual(['a', undefined])
     expect(labels('-(1d6)+2[a]')).toEqual(['a'])
-    expect(labels('1d6+2[a]**2')).toEqual(['a'])
+    expect(labels('floor((1d6+2[a])/2)')).toEqual(['a'])
   })
 
   test.each([
@@ -147,6 +147,17 @@ describe('tokenize', () => {
       '3|N|3'
     ])
     expect(tokenize('1d6]').at(-1)).toMatchObject({ text: ']', category: 'unknown' })
+    // Arithmetic and rounding functions have no modifier verb: they scale the total
+    expect(tokenize('floor(1d6/2)+5*2//3%4').map(t => t.category)).toEqual([
+      'Scale',
+      'Core',
+      'Scale',
+      'Scale',
+      'Scale',
+      'Scale',
+      'Scale',
+      'Scale'
+    ])
     expect(tokenize('d')).toEqual([
       { text: 'd', key: 'unknown', category: 'unknown', start: 0, end: 1, description: '' }
     ])
@@ -160,7 +171,7 @@ describe('tokenize', () => {
     expect(view('3d6rr1')[1]).toBe('rr1|R{..}|Reroll dice showing 1')
     expect(view('4d6dh')[1]).toBe('dh|H|Drop the highest die')
     expect(view('1d20ms<15')[1]).toBe('ms<15|ms{<..}|Subtract the total from 15')
-    expect(view('g6L')[1]).toBe('L|L|Drop the lowest die')
+    expect(view('3DD6L')[1]).toBe('L|L|Drop the lowest die')
     expect(view('3d6sa')[1]).toBe('sa|sort|Sort the dice from lowest to highest')
   })
 
@@ -179,7 +190,15 @@ describe('tokenize', () => {
 
 describe('random sources', () => {
   test('a roll records its draws, and replaying them repeats it', () => {
-    const notations = ['4d6L+2', '3d6!R{1}', '1d20+4dF', '2d{a,b,c}', 'g6', '3z6U', '10d10S{7}']
+    const notations = [
+      '4d6L+2',
+      '3d6!R{1}',
+      '1d20+4dF',
+      '2d{a,b,c}',
+      'floor(1d20/3)',
+      '3z6U',
+      '10d10S{7}'
+    ]
     for (const n of notations) {
       const first = roll(n as DiceNotation, { randomFn: createSeededRandom(7) })
       const again = roll(n as DiceNotation, { randomFn: createReplayRandom(first.draws) })

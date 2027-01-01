@@ -26,7 +26,6 @@ export type ModifierName =
   | 'integerDivide'
   | 'modulo'
   | 'sort'
-  | 'multiplyTotal'
 
 // `+1` stands for the pair of constant keys (−1, +1).
 export const MODIFIER_TABLE: Readonly<Record<ModifierName, ModifierRow>> = {
@@ -124,6 +123,5 @@ export const MODIFIER_TABLE: Readonly<Record<ModifierName, ModifierRow>> = {
       { text: 'sa', label: 'Sort up' },
       { text: 'sd', label: 'Sort down' }
     ]
-  },
-  multiplyTotal: { docKeys: ['**'], keys: [{ text: '**2', label: 'Double total' }] }
+  }
 }

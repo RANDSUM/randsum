@@ -21,7 +21,7 @@ export const LANDING_PRESETS: readonly Preset[] = [
   { label: 'Percentile', notation: 'd%' },
   { label: 'Escalating', notation: '1d4+1d6+1d8+1d10+1d12+1d20' },
   { label: 'Capped', notation: '3d8C{>6}' },
-  { label: 'Geometric', notation: 'g6' },
+  { label: 'Ability modifier', notation: 'floor((1d20-10)/2)' },
   { label: 'Draw dice', notation: '5DD10' },
   { label: 'Something fancy', notation: '6d8L2H1R{1,2}U!C{>7}+5-2' }
 ]

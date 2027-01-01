@@ -59,8 +59,7 @@ const TOKEN_MODIFIERS: Readonly<Record<string, string>> = {
   '-': 'minus',
   '//': 'integerDivide',
   '%': 'modulo',
-  sort: 'sort',
-  '**': 'multiplyTotal'
+  sort: 'sort'
 }
 
 export function tokenModifier(token: Token): string | undefined {

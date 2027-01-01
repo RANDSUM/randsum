@@ -100,7 +100,7 @@ roll("d%") // Percentile: 1d100
 roll("4dF") // Fate Core: 4 Fate dice (-4 to +4)
 roll("dF.2") // Extended Fudge die (-2 to +2)
 roll("5d6W") // D6 System wild die
-roll("g6") // Geometric die (reroll while max; sum all rolls)
+roll("floor((1d20-10)/2)") // Rounding function (floor, ceil, round, abs)
 roll("3DD6") // Draw die (no replacement)
 roll("4d6Lx6") // Repeat operator (6 ability scores)
 roll("2d6+3[fire]") // Annotation/label
@@ -108,7 +108,7 @@ roll("4d6//2") // Integer division
 roll("5d10F{3}") // Count failures <= 3
 ```
 
-Key syntax: `NdS`, `+X`/`-X`, `L`/`H` (drop lowest/highest), `R{<3}` (reroll), `!` (explode), `!{condition}`, `U` (unique), `C{<1,>6}` (cap), `d%`, `dF`/`dF.2`, `W` (wild die), `F{N}` (count failures), `//N`, `%N`, `gN`, `DDN`, `xN` (repeat), `[text]` (annotation).
+Key syntax: `NdS`, `+X`/`-X`, `L`/`H` (drop lowest/highest), `R{<3}` (reroll), `!` (explode), `!{condition}`, `U` (unique), `C{<1,>6}` (cap), `d%`, `dF`/`dF.2`, `W` (wild die), `F{N}` (count failures), `//N`, `%N`, `floor(…)`/`ceil(…)`/`round(…)`/`abs(…)`, `DDN`, `xN` (repeat), `[text]` (annotation).
 
 ## Git Hooks (Lefthook)
 

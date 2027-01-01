@@ -7,11 +7,11 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import type { ClaimsFile, VectorRequest } from '@randsum/notation-spec'
 import { isSeededTest, runClaims } from '@randsum/notation-spec'
-import claims from '@randsum/notation-spec/claims/v0.15.0.json'
+import claims from '@randsum/notation-spec/claims/v1.0.0.json'
 import { evaluate } from '../adapter/evaluate'
 import { specText } from '../claims/registry'
 
-const SPEC = specText('v0.15.0')
+const SPEC = specText('v1.0.0', 'conformance')
 const CLAIMS = claims as ClaimsFile
 
 /** The adapter's answer to `notation` rolled with `seed`, as JSON for comparing. */
@@ -26,7 +26,7 @@ describe('10.9.3 Seeded', () => {
     Math.random = realRandom
   })
 
-  test('[10.9.3#1] [10.9.3#5] [10.9.3#6] the same notation and seed give the same result, record included, whatever was rolled between', () => {
+  test('[C3.3#1] [C3.3#5] [C3.3#6] the same notation and seed give the same result, record included, whatever was rolled between', () => {
     const first = seeded('4d6R{<2}!L+3', 7)
     for (const seed of [1, 2, 3, 8, 9]) seeded('10d20', seed)
     expect(seeded('4d6R{<2}!L+3', 7)).toBe(first)
@@ -36,7 +36,7 @@ describe('10.9.3 Seeded', () => {
     expect(JSON.parse(repeated).results).toHaveLength(3)
   })
 
-  test('[10.9.3#2] [10.9.3#3] a seed reproduces a roll; the spec fixes no generator', () => {
+  test('[C3.3#2] [C3.3#3] a seed reproduces a roll; the spec fixes no generator', () => {
     expect(SPEC).toContain(
       'A seed lets a roll be reproduced and checked later, and lets a test or a replay see the same dice every time.'
     )
@@ -46,7 +46,7 @@ describe('10.9.3 Seeded', () => {
     expect(seeded('3d6', 42)).toBe(seeded('3d6', 42))
   })
 
-  test('[10.9.3#4] through the adapter a seed is any integer from 0 to 4294967295', () => {
+  test('[C3.3#4] through the adapter a seed is any integer from 0 to 4294967295', () => {
     for (const seed of [0, 1, 2 ** 31, 4294967295]) {
       const answer = JSON.parse(seeded('10d20', seed))
       expect(answer.error).toBeUndefined()
@@ -55,14 +55,14 @@ describe('10.9.3 Seeded', () => {
     expect(seeded('10d20', 0)).not.toBe(seeded('10d20', 4294967295))
   })
 
-  test('[10.9.3#7] a seeded roll draws from the seed alone, never from Math.random', () => {
+  test('[C3.3#7] a seeded roll draws from the seed alone, never from Math.random', () => {
     Math.random = () => {
       throw new Error('a seeded roll read Math.random')
     }
     expect(JSON.parse(seeded('4d6!R{1}', 5)).error).toBeUndefined()
   })
 
-  test('[10.9.3#8] [10.9.3#9] [10.9.3#10] the Seeded profile claim tests pass: distinct, independent and uniform across seeds', async () => {
+  test('[C3.3#8] [C3.3#9] [C3.3#10] the Seeded profile claim tests pass: distinct, independent and uniform across seeds', async () => {
     const report = await runClaims(CLAIMS, evaluate, 4, { seeded: true })
     const profile = report.tests.filter(t => t.seeded === true)
     expect(profile.length).toBe(CLAIMS.tests.filter(isSeededTest).length)
@@ -73,7 +73,7 @@ describe('10.9.3 Seeded', () => {
     expect(failing).toEqual([])
   })
 
-  test('[10.9.3#11] anyone who knows a seed can reproduce its roll', () => {
+  test('[C3.3#11] anyone who knows a seed can reproduce its roll', () => {
     expect(SPEC).toContain(
       'Anyone who knows a seed can reproduce its roll, so Section 13.4 applies to how seeds are chosen as it does to the generator.'
     )

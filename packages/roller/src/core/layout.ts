@@ -8,10 +8,7 @@ import type { OptionKey } from './modifiers/types'
 
 /** One arithmetic step on a die expression's total, in the order it runs. */
 export interface ArithmeticStep {
-  readonly option: Extract<
-    OptionKey,
-    'plus' | 'minus' | 'multiply' | 'integerDivide' | 'modulo' | 'multiplyTotal'
-  >
+  readonly option: Extract<OptionKey, 'plus' | 'minus' | 'multiply' | 'integerDivide' | 'modulo'>
   readonly value: number
 }
 
@@ -120,18 +117,6 @@ function terms(e: Expression, negative: boolean): Term[] | undefined {
  * expression before it, or else the first after it.
  */
 export function layout(e: Expression): PoolLayout[] | undefined {
-  if (e.type === 'multiplyTotal') {
-    const inner = layout(e.operand)
-    const [only] = inner ?? []
-    if (inner?.length !== 1 || only === undefined) return undefined
-    if (only.arithmetic.some(step => step.option === 'multiplyTotal')) return undefined
-    return [
-      {
-        ...only,
-        arithmetic: [...only.arithmetic, { option: 'multiplyTotal', value: e.factor }]
-      }
-    ]
-  }
   const list = terms(e, false)
   if (list === undefined) return undefined
   const pools = list.flatMap(term => (term.kind === 'pool' ? [term] : []))
@@ -166,7 +151,6 @@ export function applyArithmetic(total: number, steps: readonly ArithmeticStep[])
       case 'minus':
         return value - step.value
       case 'multiply':
-      case 'multiplyTotal':
         return value * step.value
       case 'integerDivide': {
         const remainder = value % step.value
@@ -190,15 +174,24 @@ export function subtracted(e: Expression, negative = false): Set<DiceNode> {
       return subtracted(e.operand, e.op === '-' ? !negative : negative)
     case 'paren':
       return subtracted(e.inner, negative)
-    case 'multiplyTotal':
-      return subtracted(e.operand, negative)
     case 'binary':
       return e.op === '+' || e.op === '-'
         ? new Set([
             ...subtracted(e.left, negative),
             ...subtracted(e.right, e.op === '-' ? !negative : negative)
           ])
-        : new Set()
+        : // Exact `/`, inside floor, ceil or round: the quotient keeps its dividend's sign
+          e.op === '/'
+          ? subtracted(e.left, negative)
+          : new Set()
+    case 'function':
+      // floor, ceil and round keep their argument's sign. abs has none of its own, so its
+      // dice count as the sign outside it: all subtracted when it is, none otherwise.
+      return e.name === 'abs'
+        ? negative
+          ? new Set([...subtracted(e.argument), ...subtracted(e.argument, true)])
+          : new Set()
+        : subtracted(e.argument, negative)
     default:
       return new Set()
   }

@@ -57,6 +57,25 @@ const syntaxDocs: readonly NotationDoc[] = [
     examples: [{ description: 'Double a roll plus 4', notation: '(1d8+4)*2' }]
   },
   {
+    key: 'floor()',
+    category: 'Special',
+    title: 'Rounding Functions',
+    description:
+      'floor, ceil and round make a value an integer, and abs takes its absolute value. Inside floor, ceil and round, / divides exactly, so nothing is rounded until the function rounds.',
+    displayBase: 'floor( )',
+    forms: [
+      { notation: 'floor(1d20/2)', note: 'Round down' },
+      { notation: 'ceil(1d20/2)', note: 'Round up' },
+      { notation: 'round(1d20/4)', note: 'Round to the nearest integer, halves away from zero' },
+      { notation: 'abs(1d6-4)', note: 'Absolute value' }
+    ],
+    examples: [
+      { description: 'Half a d20 roll less 10, rounded down', notation: 'floor((1d20-10)/2)' },
+      { description: 'Half a d6, rounded up', notation: 'ceil(1d6/2)' },
+      { description: 'Distance from 4', notation: 'abs(1d6-4)' }
+    ]
+  },
+  {
     key: '{ , }',
     category: 'Special',
     title: 'Pool Group',

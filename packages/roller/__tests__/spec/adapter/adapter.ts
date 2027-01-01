@@ -10,5 +10,7 @@ import { evaluate } from './evaluate'
 for await (const line of createInterface({ input: process.stdin })) {
   if (line.trim() === '') continue
   const request = JSON.parse(line) as VectorRequest
-  process.stdout.write(`${JSON.stringify(evaluate(request))}\n`)
+  // U+2028 and U+2029 end a line for some readers: escape them (RDN Conformance C5)
+  const json = JSON.stringify(evaluate(request))
+  process.stdout.write(`${json.replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')}\n`)
 }

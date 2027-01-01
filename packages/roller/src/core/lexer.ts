@@ -30,7 +30,7 @@ export interface Lexeme {
 
 /** What the lexer expects next. */
 type State =
-  /** An operand: a die, a number, a sign, `(` or `{`. */
+  /** An operand: a die, a number, a sign, a function, `(` or `{`. */
   | 'operand'
   /** After a die expression: modifiers, an annotation, an operator, a close or a repeat. */
   | 'die'
@@ -161,7 +161,10 @@ const AFTER: Readonly<Record<Exclude<State, 'operand'>, readonly Candidate[]>> =
 }
 const OPERAND_ENTRIES = candidates(
   LEXICON.lexemes.filter(
-    t => t.rule === 'add-op' || (t.kind === 'group' && t.literals.some(l => OPENERS.has(l)))
+    t =>
+      t.rule === 'add-op' ||
+      t.kind === 'function' ||
+      (t.kind === 'group' && t.literals.some(l => OPENERS.has(l)))
   )
 )
 const DIE_CANDIDATES = candidates(DIE_ENTRIES)
@@ -275,7 +278,10 @@ function operandLexeme(input: Input, at: number, spaced: boolean): Lexeme | unde
     }
   }
   const opener = longest(input, at, OPERAND_ENTRIES, undefined)
-  return opener === undefined ? undefined : fromMatch(opener, text.slice(at, at + 1), at, spaced)
+  if (opener === undefined) return undefined
+  // A function is its name and `(` (Section 5.4); a sign or an opener is one character.
+  const length = opener.lexeme.kind === 'function' ? opener.literal.length + 1 : 1
+  return fromMatch(opener, text.slice(at, at + length), at, spaced)
 }
 
 function suffixLexeme(
@@ -323,6 +329,6 @@ function nextState(lexeme: Lexeme, state: State): State {
     if (lexeme.literal === '}') return 'group'
     return 'operand'
   }
-  if (lexeme.kind === 'operator') return lexeme.rule === 'mod-multiply-total' ? 'value' : 'operand'
+  if (lexeme.kind === 'operator' || lexeme.kind === 'function') return 'operand'
   return state
 }

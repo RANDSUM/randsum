@@ -49,9 +49,6 @@ describe('Rosetta Stone — notation examples', () => {
           const firstRoll = result.rolls[0]
           if (firstRoll === undefined) return
 
-          // Geometric dice roll again on the maximum — initialRolls.length is variable by design
-          if (firstRoll.parameters.geometric) return
-
           expect(firstRoll.initialRolls.length).toBe(expectedQuantity)
         })
       }

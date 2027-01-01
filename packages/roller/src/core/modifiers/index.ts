@@ -11,14 +11,7 @@ import { reroll, unique } from './substitute'
 import { count, failures, margin, sort } from './total'
 import type { ModifierModule, ModifierOf, OptionText } from './types'
 import type { ModifierOptions } from '../../notation/types'
-import {
-  integerDivideText,
-  minusText,
-  moduloText,
-  multiplyText,
-  multiplyTotalText,
-  plusText
-} from './arithmetic'
+import { integerDivideText, minusText, moduloText, multiplyText, plusText } from './arithmetic'
 import { capText, replaceText } from './clamp'
 import {
   compoundText,
@@ -100,6 +93,5 @@ export const TEXT: {
   minus: minusText,
   multiply: multiplyText,
   integerDivide: integerDivideText,
-  modulo: moduloText,
-  multiplyTotal: multiplyTotalText
+  modulo: moduloText
 }

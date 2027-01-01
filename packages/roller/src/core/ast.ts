@@ -15,6 +15,8 @@ export type Comparator = '>' | '>=' | '<' | '<=' | '='
 export interface Condition {
   readonly op: Comparator
   readonly value: number
+  /** What a die that matches counts, written `*W`: Count alone takes one (Section 8.8.1). */
+  readonly weight?: number
 }
 
 /** What a die can show (Section 4). */
@@ -34,12 +36,6 @@ export type DieCore =
       readonly quantity: number
       readonly faces: readonly (number | string)[]
       readonly alias?: 'fate' | 'zero-bias' | 'coin'
-    }
-  | {
-      /** Geometric (`gN`): rolls a dN while it shows N (Section 4.3). */
-      readonly type: 'geometric'
-      readonly quantity: number
-      readonly sides: number
     }
 
 /** A modifier in its RDN form, as it runs (Section 6). */
@@ -100,6 +96,10 @@ export type Modifier = ModifierKind & {
   readonly flag?: string
 }
 
+export type BinaryOperator = '+' | '-' | '*' | '/' | '//' | '%'
+
+export type FunctionName = 'floor' | 'ceil' | 'round' | 'abs'
+
 export type Expression =
   | DiceNode
   | {
@@ -115,16 +115,17 @@ export type Expression =
     }
   | {
       readonly type: 'binary'
-      readonly op: '+' | '-' | '*' | '//' | '%'
+      /** `/` is exact division, only within a rounding function's argument (Section 5.4). */
+      readonly op: BinaryOperator
       readonly left: Expression
       readonly right: Expression
       readonly span: Span
     }
   | {
-      /** `**N`: everything before it in its expression, times N (Section 6.7.6). */
-      readonly type: 'multiplyTotal'
-      readonly operand: Expression
-      readonly factor: number
+      /** `floor(x)`, `ceil(x)`, `round(x)` and `abs(x)` (Section 5.4). */
+      readonly type: 'function'
+      readonly name: FunctionName
+      readonly argument: Expression
       readonly span: Span
     }
   | {

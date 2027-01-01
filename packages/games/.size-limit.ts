@@ -5,9 +5,9 @@ import { readdirSync } from 'node:fs'
 // salvageunion bakes its remote tables into the bundle; daggerheart carries its
 // saved-roll announcements. Every game carries the roll log (src/lib/rollOptions.ts)
 // that gives results their expressions and draws.
-const LIMIT = '20.1 KB'
+const LIMIT = '20.7 KB'
 const OVERRIDES: Readonly<Record<string, string>> = {
-  daggerheart: '20.55 KB',
+  daggerheart: '21.15 KB',
   salvageunion: '33 KB'
 }
 

@@ -12,7 +12,6 @@ import {
   minusText,
   moduloText,
   multiplyText,
-  multiplyTotalText,
   plusText
 } from './modifiers/arithmetic'
 import { type Lexeme, lex } from './lexer'
@@ -41,7 +40,6 @@ const VERBS: ReadonlyMap<string, string> = new Map(LEXICON.features.map(f => [f.
 const KEYS: Readonly<Record<string, string>> = {
   'standard-die': 'xDN',
   'custom-faces-die': 'd{...}',
-  'geometric-die': 'gN',
   'draw-die': 'DDN',
   'percentile-die': 'd%',
   'fate-die': 'dF',
@@ -94,7 +92,6 @@ const KEYS: Readonly<Record<string, string>> = {
   'mod-margin-below': 'ms{<..}',
   'mod-sort': 'sort',
   'alt-sort': 'sort',
-  'mod-multiply-total': '**',
   repeat: 'xN',
   annotation: 'label',
   number: 'N'
@@ -105,6 +102,8 @@ function keyOf(token: Lexeme): string {
     return ['dh', 'ph'].includes(token.literal.toLowerCase()) ? 'H' : 'L'
   if (token.rule === 'alt-reroll') return token.literal.toLowerCase() === 'rr' ? 'R{..}' : 'ro{..}'
   if (token.rule === 'alt-ms' && token.operand.startsWith('<')) return 'ms{<..}'
+  if (token.kind === 'function') return 'floor()'
+  if (token.rule === 'div-op') return 'floor()'
   if (token.kind === 'operator') return token.literal
   if (token.literal === '(' || token.literal === ')') return '( )'
   if (token.kind === 'group') return '{ , }'
@@ -115,7 +114,8 @@ function categoryOf(token: Lexeme): ModifierCategory {
   if (token.rule === 'standard-die') return 'Core'
   if (token.kind === 'die') return 'Special'
   if (token.literal === '{' || token.literal === '}' || token.literal === ',') return 'Filter'
-  if (token.kind === 'group' || token.kind === 'number') return 'Scale'
+  // Arithmetic is no modifier in RDN 1.0, so the lexicon gives it no verb
+  if (['group', 'number', 'function', 'operator'].includes(token.kind)) return 'Scale'
   const verb = VERBS.get(token.feature)
   if (verb === undefined) return 'Special'
   return verb === 'None' ? 'Order' : (verb as Verb)
@@ -146,7 +146,6 @@ function optionsAt(pool: string, modifier = ''): ParsedNotationOptions | undefin
 
 const SPECIAL_DICE: Readonly<Record<string, string>> = {
   'draw-die': 'Draw die',
-  'geometric-die': 'Geometric die',
   'fate-die': 'Fate die',
   'zero-bias-die': 'Zero-bias die',
   'custom-faces-die': 'Custom faces'
@@ -182,7 +181,14 @@ const OPERATORS: Readonly<Record<string, (value: number) => string[]>> = {
   '*': multiplyText.describe,
   '//': integerDivideText.describe,
   '%': moduloText.describe,
-  '**': multiplyTotalText.describe
+  '/': value => [`Divide by ${value}, exactly`]
+}
+
+const FUNCTIONS: Readonly<Record<string, string>> = {
+  floor: 'Round down',
+  ceil: 'Round up',
+  round: 'Round to the nearest integer',
+  abs: 'Absolute value'
 }
 
 /** Foundry's `x` takes a bare target (`x10` is `x=10`); described as the RDN form it means. */
@@ -194,6 +200,7 @@ function explodeForm(token: Lexeme): Lexeme {
 
 function describe(token: Lexeme, pool: string): string {
   if (token.kind === 'die') return describeDie(token)
+  if (token.kind === 'function') return FUNCTIONS[token.literal.toLowerCase()] ?? token.text
   if (token.rule === 'alt-x') return describeModifier(pool, explodeForm(token))
   if (token.kind === 'modifier' || token.kind === 'alternative' || token.rule === 'mod-sort') {
     return describeModifier(pool, token)
@@ -217,7 +224,6 @@ function joined(tokens: readonly Lexeme[]): readonly Lexeme[] {
     const join =
       previous !== undefined &&
       previous.kind === 'operator' &&
-      previous.rule !== 'mod-multiply-total' &&
       previous.end === token.start &&
       (token.kind === 'number' || (token.kind === 'die' && previous.rule === 'add-op'))
     if (!join) {

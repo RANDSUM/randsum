@@ -71,6 +71,168 @@ function validateTotalRolls(quantities) {
   }
 }
 
+// packages/roller/src/core/roller.ts
+var MAX_DRAWS = 1e6;
+var EXPLOSION_LIMIT = 1000;
+var REROLL_LIMIT = 99;
+function exact(value, what) {
+  if (!Number.isSafeInteger(value)) {
+    throw new RollError(`${what} is not an exact integer (Section 9.4)`);
+  }
+  return value;
+}
+function matches(condition, value) {
+  switch (condition.op) {
+    case ">":
+      return value > condition.value;
+    case ">=":
+      return value >= condition.value;
+    case "<":
+      return value < condition.value;
+    case "<=":
+      return value <= condition.value;
+    default:
+      return value === condition.value;
+  }
+}
+var anyMatch = (conditions, value) => typeof value === "number" && conditions.some((c) => matches(c, value));
+function extreme(pool, end) {
+  const state = { index: -1, value: 0 };
+  pool.forEach((face, i) => {
+    const value = Number(face);
+    const better = end === "lowest" ? value < state.value : value > state.value;
+    if (state.index === -1 || better) {
+      state.index = i;
+      state.value = value;
+    }
+  });
+  return state.index;
+}
+function removeExtremes(pool, end, count) {
+  const sign = end === "lowest" ? 1 : -1;
+  const gone = new Set(pool.map((face, index) => ({ value: Number(face), index })).sort((a, b) => sign * (a.value - b.value) || a.index - b.index).slice(0, Math.max(0, Math.min(count, pool.length))).map((entry) => entry.index));
+  const kept = pool.filter((_, index) => !gone.has(index));
+  kept.forEach((face, index) => {
+    pool[index] = face;
+  });
+  pool.length = kept.length;
+}
+function drawOf(core) {
+  if (core.type === "faces") {
+    return {
+      sides: core.faces.length,
+      faces: core.faces,
+      ...core.alias === undefined ? {} : { alias: core.alias }
+    };
+  }
+  return { sides: core.sides };
+}
+function maxOf(core) {
+  if (core.type !== "faces")
+    return core.sides;
+  return core.faces.reduce((max, face) => Math.max(max, Number(face)), Number.NEGATIVE_INFINITY);
+}
+
+class Roller {
+  source;
+  draws = 0;
+  constructor(source) {
+    this.source = source;
+  }
+  face(die) {
+    this.draws += 1;
+    if (this.draws > MAX_DRAWS) {
+      throw new RollError(`The roll draws more than ${MAX_DRAWS} dice (Section 9.4)`);
+    }
+    const position = this.source(die);
+    if (!Number.isInteger(position) || position < 1 || position > die.sides) {
+      throw new RollError(`The dice source answered ${position} for a die of ${die.sides} sides`);
+    }
+    return die.faces === undefined ? position : die.faces[position - 1] ?? position;
+  }
+  number(die) {
+    return Number(this.face(die));
+  }
+  pass(sides, count) {
+    const swapped = new Map;
+    const at = (i) => swapped.get(i) ?? i + 1;
+    return Array.from({ length: Math.min(count, sides) }, (_, i) => {
+      const j = i + this.number({ sides: sides - i }) - 1;
+      const value = at(j);
+      swapped.set(j, at(i));
+      return value;
+    });
+  }
+}
+
+// packages/roller/src/core/fraction.ts
+function gcd(a, b) {
+  const pair = { a: Math.abs(a), b: Math.abs(b) };
+  while (pair.b !== 0) {
+    const rest = pair.a % pair.b;
+    pair.a = pair.b;
+    pair.b = rest;
+  }
+  return pair.a;
+}
+var parts = (value) => typeof value === "number" ? { numerator: value, denominator: 1 } : value;
+function reduce(numerator, denominator) {
+  const sign = denominator < 0 ? -1 : 1;
+  const divisor = gcd(numerator, denominator) || 1;
+  const n = exact(sign * numerator / divisor, "A total");
+  const d = exact(sign * denominator / divisor, "A total");
+  return d === 1 ? n : { numerator: n, denominator: d };
+}
+function truncated(value) {
+  const remainder = value.numerator % value.denominator;
+  return (value.numerator - remainder) / value.denominator;
+}
+function operate(op, left, right) {
+  const a = parts(left);
+  const b = parts(right);
+  const times = (x, y) => exact(x * y, "A total");
+  switch (op) {
+    case "+":
+      return reduce(exact(times(a.numerator, b.denominator) + times(b.numerator, a.denominator), "A total"), times(a.denominator, b.denominator));
+    case "-":
+      return reduce(exact(times(a.numerator, b.denominator) - times(b.numerator, a.denominator), "A total"), times(a.denominator, b.denominator));
+    case "*":
+      return reduce(times(a.numerator, b.numerator), times(a.denominator, b.denominator));
+    default: {
+      if (b.numerator === 0) {
+        throw new RollError(`A divisor of ${op} evaluated to 0 (Sections 5.3, 5.4, 10.4)`);
+      }
+      const quotient = reduce(times(a.numerator, b.denominator), times(a.denominator, b.numerator));
+      if (op === "/")
+        return quotient;
+      const whole = truncated(parts(quotient));
+      return op === "//" ? whole : operate("-", left, operate("*", right, whole));
+    }
+  }
+}
+function applyFunction(name, value) {
+  const { numerator: n, denominator: d } = parts(value);
+  switch (name) {
+    case "floor":
+      return floorDiv(n, d);
+    case "ceil":
+      return -floorDiv(-n, d);
+    case "round": {
+      const whole = floorDiv(2 * Math.abs(n) + d, 2 * d);
+      return n < 0 ? -whole : whole;
+    }
+    case "abs":
+      return Math.abs(n / d);
+  }
+}
+function floorDiv(n, d) {
+  const remainder = (n % d + d) % d;
+  return (n - remainder) / d;
+}
+function whole(value) {
+  return typeof value === "number" ? value : truncated(value);
+}
+
 // packages/roller/src/core/check.ts
 var TOTAL_PHASE = new Set([
   "count",
@@ -127,9 +289,6 @@ function checkDiceNode(notation, core, modifiers) {
   checkQuantities(notation, core, modifiers);
 }
 function checkOnDie(notation, core, m) {
-  if (core.type === "geometric" && m.type !== "margin" && m.type !== "marginBelow") {
-    fail(notation, m, `A geometric die takes only Scale modifiers, not "${m.text}" (Section 4.3)`);
-  }
   if (core.type === "faces") {
     if (core.faces.some((face) => typeof face === "string")) {
       fail(notation, m, `A die with string faces takes no modifiers here: "${m.text}" (Section 4.2)`);
@@ -240,6 +399,9 @@ function mergeFlags(modifiers) {
 function checkGroupNode(notation, node) {
   const members = node.members.length;
   node.modifiers.forEach((m, i) => {
+    if ((m.type === "keep" || m.type === "drop") && members === 1) {
+      fail(notation, m, `A pool group of one member takes no Keep or Drop: "${m.text}" (Section 5.5)`);
+    }
     if ((m.type === "keep" || m.type === "drop") && (m.count < 1 || m.count > members)) {
       fail(notation, m, `"${m.text}" names more than the group's ${members} members (Section 8.10)`);
     }
@@ -264,8 +426,8 @@ function* walk(expression) {
       yield* walk(expression.left);
       yield* walk(expression.right);
       return;
-    case "multiplyTotal":
-      yield* walk(expression.operand);
+    case "function":
+      yield* walk(expression.argument);
       return;
     case "paren":
       yield* walk(expression.inner);
@@ -296,100 +458,6 @@ function checkNotation(parsed) {
   const total = dice.reduce((n, d) => n + d.core.quantity, 0) * repeat;
   if (total > LIMITS.dice) {
     reject(source, `The notation rolls ${total} dice, more than the ${LIMITS.dice} allowed (Section 9.4)`);
-  }
-}
-
-// packages/roller/src/core/roller.ts
-var MAX_DRAWS = 1e6;
-var EXPLOSION_LIMIT = 1000;
-var REROLL_LIMIT = 99;
-function exact(value, what) {
-  if (!Number.isSafeInteger(value)) {
-    throw new RollError(`${what} is not an exact integer (Section 9.4)`);
-  }
-  return value;
-}
-function matches(condition, value) {
-  switch (condition.op) {
-    case ">":
-      return value > condition.value;
-    case ">=":
-      return value >= condition.value;
-    case "<":
-      return value < condition.value;
-    case "<=":
-      return value <= condition.value;
-    default:
-      return value === condition.value;
-  }
-}
-var anyMatch = (conditions, value) => typeof value === "number" && conditions.some((c) => matches(c, value));
-function extreme(pool, end) {
-  const state = { index: -1, value: 0 };
-  pool.forEach((face, i) => {
-    const value = Number(face);
-    const better = end === "lowest" ? value < state.value : value > state.value;
-    if (state.index === -1 || better) {
-      state.index = i;
-      state.value = value;
-    }
-  });
-  return state.index;
-}
-function removeExtremes(pool, end, count) {
-  const sign = end === "lowest" ? 1 : -1;
-  const gone = new Set(pool.map((face, index) => ({ value: Number(face), index })).sort((a, b) => sign * (a.value - b.value) || a.index - b.index).slice(0, Math.max(0, Math.min(count, pool.length))).map((entry) => entry.index));
-  const kept = pool.filter((_, index) => !gone.has(index));
-  kept.forEach((face, index) => {
-    pool[index] = face;
-  });
-  pool.length = kept.length;
-}
-function drawOf(core) {
-  if (core.type === "faces") {
-    return {
-      sides: core.faces.length,
-      faces: core.faces,
-      ...core.alias === undefined ? {} : { alias: core.alias }
-    };
-  }
-  return { sides: core.sides };
-}
-function maxOf(core) {
-  if (core.type !== "faces")
-    return core.sides;
-  return core.faces.reduce((max, face) => Math.max(max, Number(face)), Number.NEGATIVE_INFINITY);
-}
-
-class Roller {
-  source;
-  draws = 0;
-  constructor(source) {
-    this.source = source;
-  }
-  face(die) {
-    this.draws += 1;
-    if (this.draws > MAX_DRAWS) {
-      throw new RollError(`The roll draws more than ${MAX_DRAWS} dice (Section 9.4)`);
-    }
-    const position = this.source(die);
-    if (!Number.isInteger(position) || position < 1 || position > die.sides) {
-      throw new RollError(`The dice source answered ${position} for a die of ${die.sides} sides`);
-    }
-    return die.faces === undefined ? position : die.faces[position - 1] ?? position;
-  }
-  number(die) {
-    return Number(this.face(die));
-  }
-  pass(sides, count) {
-    const swapped = new Map;
-    const at = (i) => swapped.get(i) ?? i + 1;
-    return Array.from({ length: Math.min(count, sides) }, (_, i) => {
-      const j = i + this.number({ sides: sides - i }) - 1;
-      const value = at(j);
-      swapped.set(j, at(i));
-      return value;
-    });
   }
 }
 
@@ -881,7 +949,7 @@ var drop = {
   }
 };
 var keep = {
-  features: ["Keep", "Keep Middle"],
+  features: ["Keep", "Keep lowest", "Keep Middle"],
   types: ["keep", "keepMiddle"],
   option: (m) => m.type === "keepMiddle" ? "drop" : "keep",
   pool: (m, pool) => {
@@ -1085,13 +1153,14 @@ var count = {
     const upper = m.conditions.filter((c) => c.op === ">" || c.op === ">=");
     const lower = m.conditions.filter((c) => c.op === "<" || c.op === "<=");
     const deduct = upper.length > 0 && lower.length > 0;
-    const hit = (conditions, value) => conditions.some((c) => matches(c, value));
+    const hit = (conditions, value) => conditions.reduce((most, c) => matches(c, value) ? Math.max(most, c.weight ?? 1) : most, 0);
     const worth = new Map;
     const countOf = (value) => {
       const known = worth.get(value);
       if (known !== undefined)
         return known;
-      const counted = deduct && hit(lower, value) ? -1 : hit(m.conditions, value) ? 1 : 0;
+      const failed = deduct ? hit(lower, value) : 0;
+      const counted = failed > 0 ? -failed : hit(m.conditions, value);
       worth.set(value, counted);
       return counted;
     };
@@ -1104,6 +1173,11 @@ var count = {
     const options = comparison(conditions, current);
     if (deduct)
       options.deduct = true;
+    const weights = [
+      ...new Set(conditions.flatMap((c) => (c.weight ?? 1) > 1 ? [c.weight ?? 1] : []))
+    ].sort((a, b) => a - b).map((weight) => ({ ...comparison(conditions.filter((c) => c.weight === weight)), weight }));
+    if (weights.length > 0)
+      options.weights = weights;
     return options;
   }
 };
@@ -1152,20 +1226,30 @@ var countText = {
     }
     if (parts.length === 0)
       return;
+    for (const { weight, ...conditions } of options.weights ?? []) {
+      for (const part of countText.notation?.({ ...conditions })?.slice(2, -1).split(",") ?? []) {
+        const at = parts.indexOf(part);
+        if (at >= 0)
+          parts[at] = `${part}*${weight}`;
+        else
+          parts.splice(parts.findLastIndex((p) => p.startsWith(part.replace(/\d.*/, ""))) + 1 || parts.length, 0, `${part}*${weight}`);
+      }
+    }
     return `#{${parts.join(",")}}`;
   },
   describe: (options) => {
-    const { deduct, lessThan, lessThanOrEqual, ...successes } = options;
+    const { deduct, lessThan, lessThanOrEqual, weights, ...successes } = options;
+    const weighted = (weights ?? []).map(({ weight, ...w }) => `, dice ${showing(w)} counting ${weight} each`).join("");
     if (!deduct) {
       const which = showing(options);
-      return which === "" ? [] : [`Count dice ${which}`];
+      return which === "" ? [] : [`Count dice ${which}${weighted}`];
     }
     const failures = showing({
       ...lessThan === undefined ? {} : { lessThan },
       ...lessThanOrEqual === undefined ? {} : { lessThanOrEqual }
     });
     const counted = showing(successes);
-    return [`Count dice ${counted}, less dice ${failures}`];
+    return [`Count dice ${counted}, less dice ${failures}${weighted}`];
   }
 };
 var subtractFailuresText = {
@@ -1219,15 +1303,6 @@ var multiplyText = {
   },
   describe: (options) => {
     return [`Multiply dice by ${options}`];
-  }
-};
-var multiplyTotalText = {
-  category: "Scale",
-  notation: (options) => {
-    return `**${options}`;
-  },
-  describe: (options) => {
-    return [`Multiply total by ${options}`];
   }
 };
 var plusText = {
@@ -1289,24 +1364,12 @@ var TEXT = {
   minus: minusText,
   multiply: multiplyText,
   integerDivide: integerDivideText,
-  modulo: moduloText,
-  multiplyTotal: multiplyTotalText
+  modulo: moduloText
 };
 
 // packages/roller/src/core/evaluate.ts
 function initialPool(core, roller) {
   const draw = drawOf(core);
-  if (core.type === "geometric") {
-    return Array.from({ length: core.quantity }).flatMap(() => {
-      const sequence = [];
-      for (;; ) {
-        const value = roller.number(draw);
-        sequence.push(value);
-        if (value !== core.sides || sequence.length >= EXPLOSION_LIMIT)
-          return sequence;
-      }
-    });
-  }
   if (core.type === "numbered" && core.draw) {
     const pool = [];
     while (pool.length < core.quantity) {
@@ -1351,7 +1414,7 @@ function evaluateDice(node, roller) {
 }
 function evaluateGroup(node, roller, dice) {
   const members = node.members.map((member) => evaluateExpression(member, roller, dice));
-  const pool = members.map((member) => member.value ?? 0);
+  const pool = members.map((member) => whole(member.value ?? 0));
   const initial = pool.map(Number);
   const core = { type: "numbered", quantity: pool.length, sides: 0, draw: false };
   const steps = [];
@@ -1368,22 +1431,6 @@ function evaluateGroup(node, roller, dice) {
   const value = state.counted ? state.total : exact(pool.reduce((s, v) => s + Number(v), 0), "A total");
   return { type: "group", outcome: { node, initial, steps }, members, value };
 }
-function arithmetic(op, left, right) {
-  switch (op) {
-    case "+":
-      return exact(left + right, "A total");
-    case "-":
-      return exact(left - right, "A total");
-    case "*":
-      return exact(left * right, "A total");
-    default: {
-      if (right === 0)
-        throw new RollError(`A divisor of ${op} evaluated to 0 (Section 9.5)`);
-      const remainder = left % right;
-      return op === "%" ? remainder : (left - remainder) / right;
-    }
-  }
-}
 function evaluateExpression(e, roller, dice) {
   switch (e.type) {
     case "dice": {
@@ -1396,23 +1443,28 @@ function evaluateExpression(e, roller, dice) {
     case "unary": {
       const operand = evaluateExpression(e.operand, roller, dice);
       const value = operand.value ?? 0;
-      return { type: "unary", node: e, operand, value: e.op === "-" ? -value : value };
+      return {
+        type: "unary",
+        node: e,
+        operand,
+        value: e.op === "-" ? operate("-", 0, value) : value
+      };
     }
     case "paren": {
       const operand = evaluateExpression(e.inner, roller, dice);
       return { type: "paren", node: e, operand, value: operand.value ?? 0 };
     }
-    case "multiplyTotal": {
-      const operand = evaluateExpression(e.operand, roller, dice);
-      const value = exact((operand.value ?? 0) * e.factor, "A total");
-      return { type: "multiplyTotal", node: e, operand, value };
+    case "function": {
+      const operand = evaluateExpression(e.argument, roller, dice);
+      const value = exact(applyFunction(e.name, operand.value ?? 0), "A total");
+      return { type: "function", name: e.name, node: e, operand, value };
     }
     case "group":
       return evaluateGroup(e, roller, dice);
     case "binary": {
       const left = evaluateExpression(e.left, roller, dice);
       const right = evaluateExpression(e.right, roller, dice);
-      const value = arithmetic(e.op, left.value ?? 0, right.value ?? 0);
+      const value = operate(e.op, left.value ?? 0, right.value ?? 0);
       return { type: "binary", node: e, left, right, value };
     }
   }
@@ -1423,7 +1475,7 @@ function evaluate(parsed, source) {
     const dice = [];
     const tree = evaluateExpression(parsed.expression, roller, dice);
     const strings = dice.some((d) => d.total === null);
-    return { total: strings ? null : tree.value ?? 0, dice, tree };
+    return { total: strings ? null : whole(tree.value ?? 0), dice, tree };
   });
 }
 
@@ -1506,20 +1558,6 @@ function terms(e, negative) {
   return pool === undefined ? undefined : [{ kind: "pool", subtract: negative, ...pool }];
 }
 function layout(e) {
-  if (e.type === "multiplyTotal") {
-    const inner = layout(e.operand);
-    const [only] = inner ?? [];
-    if (inner?.length !== 1 || only === undefined)
-      return;
-    if (only.arithmetic.some((step) => step.option === "multiplyTotal"))
-      return;
-    return [
-      {
-        ...only,
-        arithmetic: [...only.arithmetic, { option: "multiplyTotal", value: e.factor }]
-      }
-    ];
-  }
   const list = terms(e, false);
   if (list === undefined)
     return;
@@ -1553,7 +1591,6 @@ function applyArithmetic(total, steps) {
       case "minus":
         return value - step.value;
       case "multiply":
-      case "multiplyTotal":
         return value * step.value;
       case "integerDivide": {
         const remainder = value % step.value;
@@ -1572,13 +1609,13 @@ function subtracted(e, negative = false) {
       return subtracted(e.operand, e.op === "-" ? !negative : negative);
     case "paren":
       return subtracted(e.inner, negative);
-    case "multiplyTotal":
-      return subtracted(e.operand, negative);
     case "binary":
       return e.op === "+" || e.op === "-" ? new Set([
         ...subtracted(e.left, negative),
         ...subtracted(e.right, e.op === "-" ? !negative : negative)
-      ]) : new Set;
+      ]) : e.op === "/" ? subtracted(e.left, negative) : new Set;
+    case "function":
+      return e.name === "abs" ? negative ? new Set([...subtracted(e.argument), ...subtracted(e.argument, true)]) : new Set : subtracted(e.argument, negative);
     default:
       return new Set;
   }
@@ -1594,7 +1631,7 @@ function disallowedInText(text) {
 
 // packages/roller/src/core/lexicon.generated.ts
 var LEXICON = {
-  "specVersion": "0.15.0",
+  "specVersion": "1.0.0",
   "whitespace": [
     " ",
     "\t",
@@ -1602,6 +1639,35 @@ var LEXICON = {
 `,
     "\r"
   ],
+  "reserved": {
+    "letters": [
+      "a",
+      "b",
+      "i",
+      "j",
+      "n",
+      "q",
+      "t",
+      "y"
+    ],
+    "symbols": [
+      "@",
+      "$",
+      "&",
+      "^",
+      "~",
+      "|",
+      ":",
+      ";",
+      "?",
+      "_"
+    ],
+    "names": [
+      "**",
+      "g"
+    ],
+    "note": "A letter is reserved at the start of a modifier, g at the start of a die core, and a name of letters followed by ( where an operand is expected, other than the functions (Section 4.5)."
+  },
   "operands": {
     "none": {
       "abnf": "nothing",
@@ -1690,6 +1756,14 @@ var LEXICON = {
     "comparison": {
       "abnf": "comparison-op non-neg-integer",
       "pattern": "(>=|<=|>|<|=)[0-9]+"
+    },
+    "weighted-condition-block": {
+      "abnf": '"{" count-condition *( "," count-condition ) "}"',
+      "pattern": "\\{(>=|<=|>|<|=)?[0-9]+(\\*[1-9][0-9]*)?(,(>=|<=|>|<|=)?[0-9]+(\\*[1-9][0-9]*)?)*\\}"
+    },
+    "open-paren": {
+      "abnf": '"("',
+      "pattern": "\\("
     }
   },
   "features": [
@@ -1699,7 +1773,7 @@ var LEXICON = {
       "stage": 1,
       "verb": "Clamp",
       "channel": "pool",
-      "priority": 10
+      "section": "8.4.1"
     },
     {
       "name": "Replace",
@@ -1707,7 +1781,7 @@ var LEXICON = {
       "stage": 1,
       "verb": "Map",
       "channel": "pool",
-      "priority": 30
+      "section": "8.4.2"
     },
     {
       "name": "Reroll",
@@ -1715,7 +1789,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Substitute",
       "channel": "pool",
-      "priority": 40
+      "section": "8.5.1"
     },
     {
       "name": "Reroll Once",
@@ -1724,7 +1798,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Substitute",
       "channel": "pool",
-      "priority": 40
+      "section": "8.5.2"
     },
     {
       "name": "Explode",
@@ -1732,7 +1806,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 50
+      "section": "8.7.1"
     },
     {
       "name": "Compound",
@@ -1740,7 +1814,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Accumulate",
       "channel": "pool",
-      "priority": 51
+      "section": "8.7.4"
     },
     {
       "name": "Penetrate",
@@ -1748,7 +1822,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Accumulate",
       "channel": "pool",
-      "priority": 52
+      "section": "8.7.5"
     },
     {
       "name": "Explode Sequence",
@@ -1756,7 +1830,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 53
+      "section": "8.7.6"
     },
     {
       "name": "Inflation",
@@ -1765,7 +1839,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 53
+      "section": "8.7.7"
     },
     {
       "name": "Reduction",
@@ -1774,7 +1848,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 53
+      "section": "8.7.8"
     },
     {
       "name": "Wild Die",
@@ -1782,7 +1856,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Dispatch",
       "channel": "pool",
-      "priority": 55
+      "section": "8.7.9"
     },
     {
       "name": "Explode Once",
@@ -1790,7 +1864,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 56
+      "section": "8.7.2"
     },
     {
       "name": "Explode Limit",
@@ -1798,7 +1872,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 57
+      "section": "8.7.3"
     },
     {
       "name": "Unique",
@@ -1806,7 +1880,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Substitute",
       "channel": "pool",
-      "priority": 60
+      "section": "8.5.3"
     },
     {
       "name": "Drop",
@@ -1814,7 +1888,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Filter",
       "channel": "pool",
-      "priority": 65
+      "section": "8.6.1"
     },
     {
       "name": "Keep",
@@ -1823,7 +1897,16 @@ var LEXICON = {
       "stage": 2,
       "verb": "Filter",
       "channel": "pool",
-      "priority": 66
+      "section": "8.6.2"
+    },
+    {
+      "name": "Keep lowest",
+      "status": "alias",
+      "aliasOf": "Drop",
+      "stage": 2,
+      "verb": "Filter",
+      "channel": "pool",
+      "section": "8.6.2"
     },
     {
       "name": "Keep Middle",
@@ -1832,7 +1915,7 @@ var LEXICON = {
       "stage": 2,
       "verb": "Filter",
       "channel": "pool",
-      "priority": 65
+      "section": "8.6.3"
     },
     {
       "name": "Count",
@@ -1840,7 +1923,7 @@ var LEXICON = {
       "stage": 3,
       "verb": "Reinterpret",
       "channel": "total",
-      "priority": 80
+      "section": "8.8.1"
     },
     {
       "name": "Count Successes",
@@ -1849,7 +1932,7 @@ var LEXICON = {
       "stage": 3,
       "verb": "Reinterpret",
       "channel": "total",
-      "priority": 80
+      "section": "8.8.2"
     },
     {
       "name": "Count Failures",
@@ -1858,7 +1941,7 @@ var LEXICON = {
       "stage": 3,
       "verb": "Reinterpret",
       "channel": "total",
-      "priority": 80
+      "section": "8.8.3"
     },
     {
       "name": "Subtract Failures",
@@ -1866,7 +1949,7 @@ var LEXICON = {
       "stage": 3,
       "verb": "Reinterpret",
       "channel": "total",
-      "priority": 81
+      "section": "8.8.4"
     },
     {
       "name": "Deduct Failures",
@@ -1874,41 +1957,16 @@ var LEXICON = {
       "stage": 3,
       "verb": "Reinterpret",
       "channel": "total",
-      "priority": 82
-    },
-    {
-      "name": "Multiply",
-      "status": "primitive",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 85
-    },
-    {
-      "name": "Plus",
-      "status": "primitive",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 90
-    },
-    {
-      "name": "Minus",
-      "status": "alias",
-      "aliasOf": "Plus",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 91
+      "section": "8.8.5"
     },
     {
       "name": "Margin of Success",
       "status": "alias",
-      "aliasOf": "Plus",
+      "aliasOf": "Minus",
       "stage": 3,
       "verb": "Scale",
       "channel": "total",
-      "priority": 91
+      "section": "8.9.1"
     },
     {
       "name": "Margin Below",
@@ -1916,23 +1974,7 @@ var LEXICON = {
       "stage": 3,
       "verb": "Scale",
       "channel": "total",
-      "priority": 92
-    },
-    {
-      "name": "Integer Divide",
-      "status": "primitive",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 93
-    },
-    {
-      "name": "Modulo",
-      "status": "primitive",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 94
+      "section": "8.9.2"
     },
     {
       "name": "Sort",
@@ -1940,16 +1982,7 @@ var LEXICON = {
       "stage": 3,
       "verb": "None",
       "channel": "pool",
-      "priority": 95
-    },
-    {
-      "name": "Multiply Total",
-      "status": "alias",
-      "aliasOf": "Multiply",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 100
+      "section": "8.10"
     }
   ],
   "lexemes": [
@@ -1962,7 +1995,7 @@ var LEXICON = {
       ],
       "operand": "positive-integer",
       "level": 1,
-      "section": "4.1"
+      "section": "6.1"
     },
     {
       "rule": "custom-faces-die",
@@ -1973,18 +2006,7 @@ var LEXICON = {
       ],
       "operand": "face-block",
       "level": 3,
-      "section": "4.2"
-    },
-    {
-      "rule": "geometric-die",
-      "kind": "die",
-      "feature": "Geometric",
-      "literals": [
-        "g"
-      ],
-      "operand": "positive-integer",
-      "level": 4,
-      "section": "4.3"
+      "section": "6.2"
     },
     {
       "rule": "draw-die",
@@ -1995,7 +2017,7 @@ var LEXICON = {
       ],
       "operand": "positive-integer",
       "level": 4,
-      "section": "4.4"
+      "section": "6.3"
     },
     {
       "rule": "percentile-die",
@@ -2006,7 +2028,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 3,
-      "section": "4.5.1"
+      "section": "6.4"
     },
     {
       "rule": "fate-die",
@@ -2017,7 +2039,7 @@ var LEXICON = {
       ],
       "operand": "fate-variant?",
       "level": 3,
-      "section": "4.5.2"
+      "section": "6.5"
     },
     {
       "rule": "zero-bias-die",
@@ -2028,7 +2050,7 @@ var LEXICON = {
       ],
       "operand": "positive-integer",
       "level": 4,
-      "section": "4.5.3"
+      "section": "6.6"
     },
     {
       "rule": "coin-die",
@@ -2039,7 +2061,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 4,
-      "section": "4.5.4"
+      "section": "6.7"
     },
     {
       "rule": "mod-cap",
@@ -2050,7 +2072,7 @@ var LEXICON = {
       ],
       "operand": "condition-block",
       "level": 3,
-      "section": "6.4.2"
+      "section": "8.4.1"
     },
     {
       "rule": "mod-replace",
@@ -2061,7 +2083,7 @@ var LEXICON = {
       ],
       "operand": "replace-block",
       "level": 3,
-      "section": "6.4.3"
+      "section": "8.4.2"
     },
     {
       "rule": "mod-reroll",
@@ -2072,7 +2094,7 @@ var LEXICON = {
       ],
       "operand": "condition-block positive-integer?",
       "level": 2,
-      "section": "6.5.2"
+      "section": "8.5.1"
     },
     {
       "rule": "mod-reroll-once",
@@ -2083,7 +2105,7 @@ var LEXICON = {
       ],
       "operand": "condition-block",
       "level": 2,
-      "section": "6.7.3"
+      "section": "8.5.2"
     },
     {
       "rule": "mod-explode",
@@ -2094,7 +2116,7 @@ var LEXICON = {
       ],
       "operand": "condition-block?",
       "level": 2,
-      "section": "6.5.6",
+      "section": "8.7.1",
       "rejectBefore": [
         "s{"
       ]
@@ -2108,7 +2130,7 @@ var LEXICON = {
       ],
       "operand": "condition-block?",
       "level": 4,
-      "section": "6.5.11"
+      "section": "8.7.2"
     },
     {
       "rule": "mod-explode-limit",
@@ -2119,7 +2141,7 @@ var LEXICON = {
       ],
       "operand": "positive-integer condition-block?",
       "level": 4,
-      "section": "6.5.12"
+      "section": "8.7.3"
     },
     {
       "rule": "mod-compound",
@@ -2130,7 +2152,7 @@ var LEXICON = {
       ],
       "operand": "non-neg-integer?",
       "level": 3,
-      "section": "6.5.8",
+      "section": "8.7.4",
       "rejectBefore": [
         "s{"
       ]
@@ -2144,7 +2166,7 @@ var LEXICON = {
       ],
       "operand": "condition-block",
       "level": 4,
-      "section": "6.5.8"
+      "section": "8.7.4"
     },
     {
       "rule": "mod-penetrate",
@@ -2155,7 +2177,7 @@ var LEXICON = {
       ],
       "operand": "non-neg-integer?",
       "level": 3,
-      "section": "6.5.9"
+      "section": "8.7.5"
     },
     {
       "rule": "mod-penetrate",
@@ -2166,7 +2188,7 @@ var LEXICON = {
       ],
       "operand": "condition-block",
       "level": 4,
-      "section": "6.5.9"
+      "section": "8.7.5"
     },
     {
       "rule": "mod-explode-seq",
@@ -2177,7 +2199,7 @@ var LEXICON = {
       ],
       "operand": "sides-block",
       "level": 4,
-      "section": "6.5.7"
+      "section": "8.7.6"
     },
     {
       "rule": "mod-inflation",
@@ -2188,7 +2210,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 4,
-      "section": "6.7.9"
+      "section": "8.7.7"
     },
     {
       "rule": "mod-reduction",
@@ -2199,7 +2221,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 4,
-      "section": "6.7.10",
+      "section": "8.7.8",
       "notBefore": [
         "{",
         "o{"
@@ -2214,7 +2236,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 4,
-      "section": "6.5.10"
+      "section": "8.7.9"
     },
     {
       "rule": "mod-unique",
@@ -2225,7 +2247,7 @@ var LEXICON = {
       ],
       "operand": "unique-block?",
       "level": 3,
-      "section": "6.5.3"
+      "section": "8.5.3"
     },
     {
       "rule": "mod-drop-lowest",
@@ -2236,7 +2258,7 @@ var LEXICON = {
       ],
       "operand": "non-neg-integer?",
       "level": 1,
-      "section": "6.5.4"
+      "section": "8.6.1"
     },
     {
       "rule": "mod-drop-highest",
@@ -2247,7 +2269,7 @@ var LEXICON = {
       ],
       "operand": "non-neg-integer?",
       "level": 1,
-      "section": "6.5.4"
+      "section": "8.6.1"
     },
     {
       "rule": "mod-drop-conditional",
@@ -2258,7 +2280,7 @@ var LEXICON = {
       ],
       "operand": "condition-block",
       "level": 2,
-      "section": "6.5.4"
+      "section": "8.6.1"
     },
     {
       "rule": "mod-keep",
@@ -2270,18 +2292,18 @@ var LEXICON = {
       ],
       "operand": "positive-integer?",
       "level": 1,
-      "section": "6.7.1"
+      "section": "8.6.2"
     },
     {
       "rule": "mod-keep-lowest",
       "kind": "modifier",
-      "feature": "Keep",
+      "feature": "Keep lowest",
       "literals": [
         "kl"
       ],
       "operand": "positive-integer?",
       "level": 1,
-      "section": "6.7.1"
+      "section": "8.6.2"
     },
     {
       "rule": "mod-keep-middle",
@@ -2291,8 +2313,8 @@ var LEXICON = {
         "km"
       ],
       "operand": "positive-integer?",
-      "level": 3,
-      "section": "6.7.2"
+      "level": 4,
+      "section": "8.6.3"
     },
     {
       "rule": "mod-count",
@@ -2303,7 +2325,19 @@ var LEXICON = {
       ],
       "operand": "condition-block",
       "level": 2,
-      "section": "6.6.2"
+      "section": "8.8.1"
+    },
+    {
+      "rule": "mod-count",
+      "abnfRule": "mod-count",
+      "kind": "modifier",
+      "feature": "Count",
+      "literals": [
+        "#"
+      ],
+      "operand": "weighted-condition-block",
+      "level": 4,
+      "section": "8.8.1"
     },
     {
       "rule": "mod-count-successes",
@@ -2314,7 +2348,7 @@ var LEXICON = {
       ],
       "operand": "successes-block",
       "level": 2,
-      "section": "6.7.7"
+      "section": "8.8.2"
     },
     {
       "rule": "mod-count-failures",
@@ -2325,7 +2359,7 @@ var LEXICON = {
       ],
       "operand": "integer-block",
       "level": 2,
-      "section": "6.7.8"
+      "section": "8.8.3"
     },
     {
       "rule": "mod-subtract-failures",
@@ -2336,7 +2370,7 @@ var LEXICON = {
       ],
       "operand": "condition-block",
       "level": 4,
-      "section": "6.6.7"
+      "section": "8.8.4"
     },
     {
       "rule": "mod-deduct-failures",
@@ -2347,7 +2381,7 @@ var LEXICON = {
       ],
       "operand": "condition-block",
       "level": 4,
-      "section": "6.6.8"
+      "section": "8.8.5"
     },
     {
       "rule": "mod-coin-call",
@@ -2358,7 +2392,7 @@ var LEXICON = {
       ],
       "operand": "non-neg-integer?",
       "level": 4,
-      "section": "4.5.4",
+      "section": "6.7",
       "after": [
         "coin-die"
       ]
@@ -2372,7 +2406,7 @@ var LEXICON = {
       ],
       "operand": "integer-block",
       "level": 4,
-      "section": "6.7.5"
+      "section": "8.9.1"
     },
     {
       "rule": "mod-margin-below",
@@ -2383,7 +2417,7 @@ var LEXICON = {
       ],
       "operand": "margin-below-block",
       "level": 4,
-      "section": "6.6.9"
+      "section": "8.9.2"
     },
     {
       "rule": "mod-sort",
@@ -2395,7 +2429,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 3,
-      "section": "6.8.1"
+      "section": "8.10"
     },
     {
       "rule": "alt-drop",
@@ -2409,8 +2443,8 @@ var LEXICON = {
         "d"
       ],
       "operand": "non-neg-integer?",
-      "level": 4,
-      "section": "8.9",
+      "level": 1,
+      "section": "9",
       "notBefore": [
         "{"
       ],
@@ -2431,8 +2465,8 @@ var LEXICON = {
         "r"
       ],
       "operand": "bare-condition?",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "rr": "R{c}",
         "r": "ro{c}"
@@ -2448,9 +2482,8 @@ var LEXICON = {
       ],
       "operand": "positive-integer",
       "level": 4,
-      "section": "6.8.3",
-      "trailing": true,
-      "note": "Matches only where nothing but further repeats follows it (Section 8.8, P9); there it wins over alt-x."
+      "section": "5.7",
+      "trailing": true
     },
     {
       "rule": "alt-x",
@@ -2460,13 +2493,12 @@ var LEXICON = {
         "x"
       ],
       "operand": "bare-condition?",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "x": "!{c}"
       },
-      "defaultTarget": "highest",
-      "note": "An x and digits alone is a repeat when nothing but further repeats follows it (Section 8.8, P9)."
+      "defaultTarget": "highest"
     },
     {
       "rule": "alt-x-once",
@@ -2477,7 +2509,7 @@ var LEXICON = {
       ],
       "operand": "bare-condition?",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "xo": "!o{c}"
       },
@@ -2492,7 +2524,7 @@ var LEXICON = {
       ],
       "operand": "limit-condition",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "x": "!N{c}"
       }
@@ -2508,8 +2540,8 @@ var LEXICON = {
         "ma"
       ],
       "operand": "non-neg-integer",
-      "level": 4,
-      "section": "8.9",
+      "level": 3,
+      "section": "9",
       "rdn": {
         "min": "C{<N}",
         "max": "C{>N}",
@@ -2526,8 +2558,8 @@ var LEXICON = {
         "cf"
       ],
       "operand": "bare-condition?",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "cs": "#{c}",
         "cf": "#{c}"
@@ -2539,6 +2571,7 @@ var LEXICON = {
     },
     {
       "rule": "alt-deduct",
+      "abnfRule": "alt-count",
       "kind": "alternative",
       "feature": "Deduct Failures",
       "literals": [
@@ -2546,16 +2579,15 @@ var LEXICON = {
       ],
       "operand": "bare-condition?",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "df": "df{c}"
       },
-      "defaultTarget": "lowest",
-      "note": "Beside a cs in the same die expression, cs and df together are Count Successes with a botch threshold, S{N,B} (Section 8.9).",
-      "abnfRule": "alt-count"
+      "defaultTarget": "lowest"
     },
     {
       "rule": "alt-parity",
+      "abnfRule": "alt-count",
       "kind": "alternative",
       "feature": "Count",
       "literals": [
@@ -2563,13 +2595,12 @@ var LEXICON = {
         "odd"
       ],
       "operand": "none",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "even": "#{2,4,...}",
         "odd": "#{1,3,...}"
-      },
-      "abnfRule": "alt-count"
+      }
     },
     {
       "rule": "alt-ms",
@@ -2580,7 +2611,7 @@ var LEXICON = {
       ],
       "operand": "bare-condition",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "ms": "ms{N} or, with < or <=, ms{<N}"
       }
@@ -2594,7 +2625,7 @@ var LEXICON = {
       ],
       "operand": "bare-condition?",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "sf": "sf{c}"
       },
@@ -2608,8 +2639,8 @@ var LEXICON = {
         "ro"
       ],
       "operand": "bare-condition?",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "notBefore": [
         "{"
       ],
@@ -2626,8 +2657,8 @@ var LEXICON = {
         "e"
       ],
       "operand": "bare-condition",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "e": "!{c}"
       }
@@ -2641,7 +2672,7 @@ var LEXICON = {
       ],
       "operand": "bare-condition",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "ra": "!1{c}"
       }
@@ -2654,8 +2685,8 @@ var LEXICON = {
         "!"
       ],
       "operand": "comparison",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "!": "!{c}"
       }
@@ -2669,7 +2700,7 @@ var LEXICON = {
       ],
       "operand": "comparison",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "!!": "!!{c}"
       }
@@ -2683,7 +2714,7 @@ var LEXICON = {
       ],
       "operand": "comparison",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "!p": "!p{c}"
       }
@@ -2696,8 +2727,8 @@ var LEXICON = {
         "p"
       ],
       "operand": "bare-condition",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "p": "D{c}"
       }
@@ -2710,8 +2741,8 @@ var LEXICON = {
         "s"
       ],
       "operand": "none",
-      "level": 4,
-      "section": "8.9",
+      "level": 3,
+      "section": "9",
       "rdn": {
         "s": "sa"
       }
@@ -2728,8 +2759,8 @@ var LEXICON = {
         "="
       ],
       "operand": "non-neg-integer",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         ">=": "#{>=N}",
         "<=": "#{<=N}",
@@ -2747,7 +2778,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 1,
-      "section": "6.6.4"
+      "section": "5.3"
     },
     {
       "rule": "add-op",
@@ -2758,7 +2789,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 1,
-      "section": "6.7.4"
+      "section": "5.3"
     },
     {
       "rule": "mul-op",
@@ -2769,7 +2800,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 1,
-      "section": "6.6.3"
+      "section": "5.3"
     },
     {
       "rule": "mul-op",
@@ -2780,7 +2811,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 3,
-      "section": "6.6.5"
+      "section": "5.3"
     },
     {
       "rule": "mul-op",
@@ -2791,18 +2822,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 3,
-      "section": "6.6.6"
-    },
-    {
-      "rule": "mod-multiply-total",
-      "kind": "operator",
-      "feature": "Multiply Total",
-      "literals": [
-        "**"
-      ],
-      "operand": "non-neg-integer",
-      "level": 3,
-      "section": "6.7.6"
+      "section": "5.3"
     },
     {
       "rule": "group-paren",
@@ -2814,7 +2834,42 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 2,
-      "section": "8.7"
+      "section": "5.3"
+    },
+    {
+      "rule": "round-fn",
+      "kind": "function",
+      "feature": "Rounding functions",
+      "literals": [
+        "floor",
+        "ceil",
+        "round"
+      ],
+      "operand": "open-paren",
+      "level": 3,
+      "section": "5.4"
+    },
+    {
+      "rule": "abs-fn",
+      "kind": "function",
+      "feature": "Rounding functions",
+      "literals": [
+        "abs"
+      ],
+      "operand": "open-paren",
+      "level": 3,
+      "section": "5.4"
+    },
+    {
+      "rule": "div-op",
+      "kind": "operator",
+      "feature": "Rounding functions",
+      "literals": [
+        "/"
+      ],
+      "operand": "none",
+      "level": 3,
+      "section": "5.4"
     },
     {
       "rule": "pool-group",
@@ -2827,7 +2882,7 @@ var LEXICON = {
       ],
       "operand": "none",
       "level": 3,
-      "section": "8.10"
+      "section": "5.5"
     },
     {
       "rule": "annotation",
@@ -2838,7 +2893,7 @@ var LEXICON = {
       ],
       "operand": "annotation-text",
       "level": 3,
-      "section": "6.8.2"
+      "section": "5.6"
     }
   ]
 };
@@ -2929,7 +2984,7 @@ var AFTER = {
   value: candidates(candidatesFor("value")),
   group: candidates(candidatesFor("group"))
 };
-var OPERAND_ENTRIES = candidates(LEXICON.lexemes.filter((t) => t.rule === "add-op" || t.kind === "group" && t.literals.some((l) => OPENERS.has(l))));
+var OPERAND_ENTRIES = candidates(LEXICON.lexemes.filter((t) => t.rule === "add-op" || t.kind === "function" || t.kind === "group" && t.literals.some((l) => OPENERS.has(l))));
 var DIE_CANDIDATES = candidates(DIE_ENTRIES);
 function fail2(notation, at, reason) {
   throw new NotationParseError(notation, reason, undefined, { notation, position: at });
@@ -3021,7 +3076,10 @@ function operandLexeme(input, at, spaced) {
     };
   }
   const opener = longest(input, at, OPERAND_ENTRIES, undefined);
-  return opener === undefined ? undefined : fromMatch(opener, text.slice(at, at + 1), at, spaced);
+  if (opener === undefined)
+    return;
+  const length = opener.lexeme.kind === "function" ? opener.literal.length + 1 : 1;
+  return fromMatch(opener, text.slice(at, at + length), at, spaced);
 }
 function suffixLexeme(input, at, spaced, state, die) {
   const match = longest(input, at, AFTER[state], state === "die" ? die : undefined);
@@ -3059,13 +3117,13 @@ function nextState(lexeme, state) {
       return "group";
     return "operand";
   }
-  if (lexeme.kind === "operator")
-    return lexeme.rule === "mod-multiply-total" ? "value" : "operand";
+  if (lexeme.kind === "operator" || lexeme.kind === "function")
+    return "operand";
   return state;
 }
 
 // packages/roller/src/core/parser.ts
-var OPERATORS = new Set(["add-op", "mul-op", "mod-multiply-total"]);
+var OPERATORS = new Set(["add-op", "mul-op", "div-op"]);
 function parse(notation) {
   const lexemes = lex(notation);
   checkWhitespace(notation, lexemes);
@@ -3086,8 +3144,9 @@ function annotate(e, late) {
       return annotation === undefined ? e : { ...e, annotation };
     }
     case "unary":
-    case "multiplyTotal":
       return { ...e, operand: annotate(e.operand, late) };
+    case "function":
+      return { ...e, argument: annotate(e.argument, late) };
     case "binary":
       return { ...e, left: annotate(e.left, late), right: annotate(e.right, late) };
     case "paren":
@@ -3100,10 +3159,13 @@ function annotate(e, late) {
 }
 function checkWhitespace(notation, lexemes) {
   lexemes.forEach((lexeme, i) => {
+    const previous = lexemes[i - 1];
+    if (lexeme.literal === "*" && !lexeme.spaced && previous?.kind === "alternative" && previous.feature === "Count" && /^(?:>=|<=|>|<|=)?[0-9]+$/.test(previous.operand)) {
+      reject(notation, `A weight is written only inside Count's braces, as #{${/^[<>=]/.test(previous.operand) ? previous.operand : previous.text}*W}: "${previous.text}*" is not one (Section 8.8.1)`, lexeme);
+    }
     if (!lexeme.spaced)
       return;
-    const previous = lexemes[i - 1];
-    const ok = OPERATORS.has(lexeme.rule) || [")", "}", ","].includes(lexeme.literal) || previous !== undefined && (OPERATORS.has(previous.rule) || ["(", "{", ","].includes(previous.literal));
+    const ok = OPERATORS.has(lexeme.rule) || [")", "}", ","].includes(lexeme.literal) || previous !== undefined && (OPERATORS.has(previous.rule) || previous.kind === "function" || ["(", "{", ","].includes(previous.literal));
     if (!ok) {
       reject(notation, `Whitespace may not come before "${lexeme.text}": only around operators, inside parentheses and braces, and around a pool group's commas (Section 8.2)`, lexeme);
     }
@@ -3116,6 +3178,7 @@ class Parser {
   at = 0;
   lastDice;
   faces = { listed: 0 };
+  division = false;
   lateAnnotations = new Map;
   constructor(notation, lexemes) {
     this.notation = notation;
@@ -3139,26 +3202,14 @@ class Parser {
     return reject(this.notation, reason, lexeme ?? { start: this.notation.length, end: this.notation.length });
   }
   expression() {
-    const sum = { node: this.sum() };
-    while (this.peek()?.rule === "mod-multiply-total") {
-      const lexeme = this.next();
-      sum.node = {
-        type: "multiplyTotal",
-        operand: sum.node,
-        factor: integer(this.notation, lexeme.operand, lexeme),
-        span: { start: sum.node.span.start, end: lexeme.end }
-      };
-      for (;; ) {
-        const op = this.peek();
-        if (op?.rule === "add-op")
-          sum.node = this.binary(sum.node, this.next(), this.term());
-        else if (op?.rule === "mul-op")
-          sum.node = this.binary(sum.node, this.next(), this.factor());
-        else
-          break;
-      }
-    }
-    return sum.node;
+    return this.sum();
+  }
+  within(division, read) {
+    const outer = this.division;
+    this.division = division;
+    const result = read();
+    this.division = outer;
+    return result;
   }
   sum() {
     const sign = this.peek()?.rule === "add-op" ? this.next() : undefined;
@@ -3178,15 +3229,20 @@ class Parser {
         span: { start: sign.start, end: first.span.end }
       }
     };
-    while (this.peek()?.rule === "mul-op") {
+    for (;; ) {
+      const op = this.peek();
+      if (op?.rule === "div-op" && !this.division) {
+        this.fail(op, '"/" divides only within the argument of floor, ceil or round; "//" is integer division (Section 5.4)');
+      }
+      if (op?.rule !== "mul-op" && op?.rule !== "div-op")
+        return node.value;
       node.value = this.binary(node.value, this.next(), this.factor());
     }
-    return node.value;
   }
   binary(left, op, right) {
     const symbol = op.literal;
-    if ((symbol === "//" || symbol === "%") && right.type === "number" && right.value === 0) {
-      this.fail(op, `A divisor of ${symbol} written as 0 is an error (Sections 6.6.5, 6.6.6)`);
+    if ((symbol === "/" || symbol === "//" || symbol === "%") && right.type === "number" && right.value === 0) {
+      this.fail(op, `A divisor of ${symbol} written as 0 is an error (Sections 5.3, 5.4)`);
     }
     return {
       type: "binary",
@@ -3209,9 +3265,19 @@ class Parser {
         this.fail(close, "An unclosed parenthesis (Section 8.7)");
       return { type: "paren", inner, span: { start: lexeme.start, end: close.end } };
     }
+    if (lexeme.kind === "function")
+      return this.functionCall(lexeme);
     if (lexeme.literal === "{")
-      return this.group(lexeme);
+      return this.within(false, () => this.group(lexeme));
     return this.fail(lexeme, lexeme.kind === "operator" ? `Two operators may not be adjacent: "${lexeme.text}" (Section 8.7)` : `Expected a die, a number, "(" or "{" where "${lexeme.text}" is (Section 8.7)`);
+  }
+  functionCall(lexeme) {
+    const name = lexeme.literal.toLowerCase();
+    const argument = this.within(name !== "abs", () => this.expression());
+    const close = this.next();
+    if (close.literal !== ")")
+      this.fail(close, `An unclosed ${name}( (Section 5.4)`);
+    return { type: "function", name, argument, span: { start: lexeme.start, end: close.end } };
   }
   number(lexeme) {
     const value = integer(this.notation, lexeme.operand, lexeme);
@@ -3323,8 +3389,6 @@ function dieCore(notation, lexeme, faces = { listed: 0 }) {
       return { type: "numbered", quantity, sides: 100, draw: false, percentile: true };
     case "draw-die":
       return { type: "numbered", quantity, sides: integer(notation, operand, lexeme), draw: true };
-    case "geometric-die":
-      return { type: "geometric", quantity, sides: integer(notation, operand, lexeme) };
     case "fate-die":
       return { type: "faces", quantity, faces: operand === ".2" ? FUDGE_2 : FATE, alias: "fate" };
     case "zero-bias-die": {
@@ -3355,7 +3419,7 @@ function dieCore(notation, lexeme, faces = { listed: 0 }) {
     }
   }
 }
-var CONDITION = /^(>=|<=|>|<|=)?([0-9]+)$/;
+var CONDITION = /^(>=|<=|>|<|=)?([0-9]+)(?:\*([0-9]+))?$/;
 function conditions(notation, text, span, bare) {
   const inner = text.startsWith("{") ? text.slice(1, -1) : text;
   return inner.split(",").map((part) => {
@@ -3363,7 +3427,9 @@ function conditions(notation, text, span, bare) {
     if (match === null)
       return reject(notation, `"${part}" is not a condition (Section 5.1)`, span);
     const op = match[1] ?? bare;
-    return { op, value: integer(notation, match[2] ?? "", span) };
+    const value = integer(notation, match[2] ?? "", span);
+    const weight = match[3];
+    return weight === undefined ? { op, value } : { op, value, weight: integer(notation, weight, span) };
   });
 }
 function groupModifier(notation, lexeme) {
@@ -3786,9 +3852,6 @@ function optionsToSidesFaces({ sides }) {
   }
   return { sides };
 }
-function geometricDescription(quantity, sides) {
-  return `Roll ${quantity} geometric ${sides}-sided ${quantity === 1 ? "die" : "dice"}`;
-}
 function specialCoreDescription(quantity, sides, special) {
   const dice = quantity === 1 ? "die" : "dice";
   switch (special.dieType) {
@@ -3802,8 +3865,6 @@ function specialCoreDescription(quantity, sides, special) {
       return `Roll ${quantity} ${dice} with faces ${(special.customFaces ?? []).join(", ")}`;
     case "draw":
       return `Draw ${quantity} ${quantity === 1 ? "value" : "values"} from 1 to ${sides} without replacement`;
-    case "geometric":
-      return geometricDescription(quantity, sides);
     default:
       return null;
   }
@@ -3831,8 +3892,6 @@ function formatDie(quantity, sides, { dieType, fateVariant, customFaces }) {
       return `${quantity}z${sides}`;
     case "coin":
       return `${quantity}dc`;
-    case "geometric":
-      return `${quantity}g${sides}`;
     case "draw":
       return `${quantity}DD${sides}`;
     case "fate":
@@ -3895,8 +3954,6 @@ function modifiersOf(node, arithmetic) {
 function special(node) {
   const { core } = node;
   const base = { quantity: core.quantity, arithmetic: "add" };
-  if (core.type === "geometric")
-    return { ...base, sides: core.sides, dieType: "geometric" };
   if (core.type === "numbered") {
     return core.draw ? { ...base, sides: core.sides, dieType: "draw" } : undefined;
   }
@@ -3984,20 +4041,15 @@ function describe(node, arithmetic, subtract, key, index) {
         ...numeric ? { numericFaces: faces.map(Number) } : { faces: faces.map((f) => f) }
       });
     }
-    case "draw": {
+    default: {
       const values = q === 1 ? "value" : "values";
-      return read(`${prefix}DD${die.sides}`, `Draw ${q} ${values} from 1 to ${die.sides} without replacement`, {
+      const sides = die?.sides ?? 0;
+      return read(`${prefix}DD${sides}`, `Draw ${q} ${values} from 1 to ${sides} without replacement`, {
         ...base,
-        sides: die.sides,
+        sides,
         draw: true
       });
     }
-    default:
-      return read(`${prefix}g${die?.sides ?? 0}`, geometricDescription(q, die?.sides ?? 0), {
-        ...base,
-        sides: die?.sides ?? 0,
-        geometric: true
-      });
   }
 }
 var membersFor = (text) => text.replace(/\bdice\b/g, "members").replace(/\bdie\b/g, "member");
@@ -4090,8 +4142,15 @@ var OPERATIONS = {
   "+": (right) => `Add ${right}`,
   "-": (right) => `Subtract ${right}`,
   "*": (right) => `Multiply by ${right}`,
+  "/": (right) => `Divide by ${right}`,
   "//": (right) => `Integer divide by ${right}`,
   "%": (right) => `Modulo ${right}`
+};
+var FUNCTIONS = {
+  floor: "Round down",
+  ceil: "Round up",
+  round: "Round to the nearest integer, halves away from zero",
+  abs: "Take the absolute value"
 };
 var GROUP_CORE = { type: "numbered", quantity: 0, sides: 0, draw: false };
 function expressionOf(tree, source, keyOf) {
@@ -4119,17 +4178,15 @@ function expressionOf(tree, source, keyOf) {
           notation: text(e.node.span),
           value: e.value
         };
-      case "multiplyTotal": {
-        const factor = e.node.type === "multiplyTotal" ? e.node.factor : 1;
+      case "function":
         return {
-          kind: "multiplyTotal",
-          factor,
+          kind: "function",
+          name: e.name,
           operand: walk(e.operand),
           notation: text(e.node.span),
-          description: wording("multiplyTotal", factor).description,
+          description: FUNCTIONS[e.name],
           value: e.value
         };
-      }
       case "binary": {
         const left = walk(e.left);
         const right = walk(e.right);
@@ -4241,8 +4298,10 @@ function diceNodes(notation) {
         found.push(e);
         return;
       case "unary":
-      case "multiplyTotal":
         walk(e.operand);
+        return;
+      case "function":
+        walk(e.argument);
         return;
       case "paren":
         walk(e.inner);

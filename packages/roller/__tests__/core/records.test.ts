@@ -46,6 +46,17 @@ function diceValue(record: RollRecord): number {
   return setting?.total ?? sum(record.rolls)
 }
 
+/** A node's value as a number: a fraction divided out. */
+function numeric(value: RollExpression['value']): number {
+  if (value === null) return 0
+  return typeof value === 'number' ? value : value.numerator / value.denominator
+}
+
+/** Rounds halfway away from zero, as `round` does (RDN 5.4). */
+const half = (x: number): number => Math.sign(x) * Math.round(Math.abs(x))
+
+const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b))
+
 /** Every node's value follows from its children's, and every die expression from its record. */
 function checkExpression(e: RollExpression, records: readonly RollRecord[]): void {
   switch (e.kind) {
@@ -69,28 +80,37 @@ function checkExpression(e: RollExpression, records: readonly RollRecord[]): voi
       checkExpression(e.operand, records)
       expect(e.value).toBe(e.operand.value)
       return
-    case 'multiplyTotal':
+    case 'function': {
       checkExpression(e.operand, records)
-      expect(e.value).toBe((e.operand.value ?? 0) * e.factor)
+      const x = numeric(e.operand.value)
+      const value = { floor: Math.floor, ceil: Math.ceil, abs: Math.abs, round: half }[e.name](x)
+      expect(e.value).toBe(value)
       return
+    }
     case 'operation': {
       checkExpression(e.left, records)
       checkExpression(e.right, records)
-      const l = e.left.value ?? 0
-      const r = e.right.value ?? 0
+      const l = numeric(e.left.value)
+      const r = numeric(e.right.value)
       const value = {
         '+': l + r,
         '-': l - r,
         '*': l * r,
-        '//': (l - (l % r)) / r,
+        '/': l / r,
+        '//': Math.trunc(l / r),
         '%': l % r
       }[e.operator]
-      expect(e.value).toBe(value)
+      expect(numeric(e.value)).toBeCloseTo(value, 9)
+      // A fraction is in lowest terms, with a denominator above 1 (RDN C3.1)
+      if (typeof e.value === 'object' && e.value !== null) {
+        expect(e.value.denominator).toBeGreaterThan(1)
+        expect(gcd(e.value.numerator, e.value.denominator)).toBe(1)
+      }
       return
     }
     case 'group': {
       for (const m of e.members) checkExpression(m, records)
-      expect(e.initial).toEqual(e.members.map(m => m.value ?? 0))
+      expect(e.initial).toEqual(e.members.map(m => (typeof m.value === 'number' ? m.value : 0)))
       const last = e.steps.at(-1)
       checkSteps(e.initial, e.steps, last?.pool ?? [...e.initial])
       const setting = e.steps.findLast(s => s.total !== undefined)
@@ -106,7 +126,11 @@ const NOTATIONS = [
   '1d8-1d4+2',
   '2*1d6',
   '1d6*1d6',
-  '2d6**3',
+  'floor((1d20-10)/2)',
+  'round(1d6/4)+ceil(2d6/3)',
+  'abs(1d6-4)*2',
+  '{floor(1d6/2),1d4}K',
+  '6d10#{>=7,10*2}',
   '3d6//2',
   '10d6%7',
   '{4d6,3d8}K',
@@ -138,7 +162,6 @@ const NOTATIONS = [
   '4dF',
   'z6',
   '3dc',
-  'g6',
   '3DD6',
   '4d6Lx3',
   '2d20H+5[attack]'
@@ -238,6 +261,8 @@ describe('roll records are complete', () => {
   test('each argument has its expression', () => {
     const result = roll('1d6', '2d8+1', { randomFn: createSeededRandom(3) })
     expect(result.expressions.map(e => e.notation)).toEqual(['1d6', '2d8+1'])
-    expect(sum(result.expressions.map(e => e.value ?? 0))).toBe(result.total ?? Number.NaN)
+    expect(sum(result.expressions.map(e => (typeof e.value === 'number' ? e.value : 0)))).toBe(
+      result.total ?? Number.NaN
+    )
   })
 })

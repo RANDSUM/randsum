@@ -26,7 +26,7 @@ describe('keys', () => {
   })
 
   test('every modifier is in the table, as the roller names it', () => {
-    expect(NAMES).toHaveLength(19)
+    expect(NAMES).toHaveLength(18)
   })
 
   test("every modifier's keys start with the dice keys and roll as tapped", () => {

@@ -16,7 +16,7 @@ export type DiceSource = (die: DieDraw) => number
 
 /** The reference bound on die rolls per notation (Section 9.4). */
 export const MAX_DRAWS = 1_000_000
-/** Explosions, compounds and Wild Die per die; a geometric die's sequence (Sections 9.1, 9.2). */
+/** Explosions, compounds and Wild Die per die (Section 9.1). */
 export const EXPLOSION_LIMIT = 1000
 /** Reroll and Unique attempts per die (Section 9.3). */
 export const REROLL_LIMIT = 99

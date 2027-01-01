@@ -95,11 +95,10 @@ describe('DICE_DOCS', () => {
     }
   })
 
-  test('contains all 7 known dice keys', () => {
+  test('contains all 6 known dice keys', () => {
     expect(DICE_DOCS['xDN']).toBeDefined()
     expect(DICE_DOCS['d%']).toBeDefined()
     expect(DICE_DOCS['dF']).toBeDefined()
-    expect(DICE_DOCS['gN']).toBeDefined()
     expect(DICE_DOCS['DDN']).toBeDefined()
     expect(DICE_DOCS['zN']).toBeDefined()
     expect(DICE_DOCS['d{...}']).toBeDefined()
@@ -125,9 +124,9 @@ describe('NOTATION_DOCS', () => {
     }
   })
 
-  test('total count equals MODIFIER_DOCS + DICE_DOCS + the repeat, annotation, parentheses and pool group docs', () => {
+  test('total count equals MODIFIER_DOCS + DICE_DOCS + the repeat, annotation, parentheses, function and pool group docs', () => {
     expect(Object.keys(NOTATION_DOCS).length).toBe(
-      Object.keys(MODIFIER_DOCS).length + Object.keys(DICE_DOCS).length + 4
+      Object.keys(MODIFIER_DOCS).length + Object.keys(DICE_DOCS).length + 5
     )
     expect(NOTATION_DOCS['xN']?.title).toBe('Repeat')
     expect(NOTATION_DOCS['label']?.title).toBe('Annotation')
