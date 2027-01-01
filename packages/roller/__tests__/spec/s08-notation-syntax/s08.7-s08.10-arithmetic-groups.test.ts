@@ -150,10 +150,18 @@ describe('8.10 Pool groups', () => {
     expect(rolled('{1d6,1d8,1d4}K2', [d6(2), d8(5), [3, 4]]).total).toBe(8)
   })
 
-  test('[8.10#7] Keep or Drop N is at least 1 and at most the members', () => {
+  test('[8.10#18] Keep or Drop N is at least 1 and at most the members', () => {
     expectRejected('{1d6,1d8}K3')
     expectRejected('{1d6,1d8}K0')
+    expectRejected('{1d6,1d8}L2')
+    expectRejected('{1d6,1d8}L0')
     expectAccepted('{1d6,1d8}K2')
+    expectAccepted('{1d6,1d8}L')
+  })
+
+  test('[8.10#19] Section 6.9 holds on a group: Keep twice, and split repeats, are rejected', () => {
+    expectRejected('{1d6,1d8,1d4}K2K1')
+    expectRejected('{1d6,1d8,1d4}LK2L')
   })
 
   test('[8.10#8] [8.10#13] where two members tie, the earlier is dropped first', () => {

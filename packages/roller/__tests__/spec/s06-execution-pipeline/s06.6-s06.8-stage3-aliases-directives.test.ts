@@ -52,7 +52,7 @@ describe('6.6.2 Count', () => {
   })
 
   test.each(['5d10S{7,7}', '5d10#{>=7,<=7}', '5d10#{>=3,<8}', '5d10#{=2,>=9,<=2}'])(
-    '[6.6.2#9] [6.6.2#10] no value can be both a success and a failure: %s is rejected',
+    '[6.6.2#14] [6.6.2#10] no value can be both a success and a failure: %s is rejected',
     n => expectRejected(n)
   )
 
@@ -134,7 +134,7 @@ describe('6.7 Aliases', () => {
     expectSameRoll('4d6kl2', '4d6H2', [5, 1, 5, 3])
   })
 
-  test('[6.7.1#4] a Keep of more dice than the pool holds when it runs keeps every die', () => {
+  test('[6.7.1#4] [6.7.1#12] a Keep of more dice than the pool holds when it runs keeps every die', () => {
     expect(rolled('4d6L2K3', [1, 2, 3, 4]).pool).toEqual([3, 4])
     expect(rolled('4d6D{1}K3', [1, 1, 3, 4]).pool).toEqual([3, 4])
     expect(rolled('4d6D{1}kl3', [1, 1, 3, 4]).pool).toEqual([3, 4])
@@ -294,6 +294,16 @@ describe('6.8 Non-modifier features', () => {
     ])
     expect(multi.result.rolls[1]?.label).toBe('fire')
   })
+
+  test('[6.8.2#10] an annotation names the last die expression before it, at any depth: (1d6)+3[x]', () => {
+    expect(rolled('(1d6)+3[x]', [4]).result.rolls[0]?.label).toBe('x')
+    expect(roll('{1d6,1d8}+3[x]').rolls.map(r => r.label)).toEqual([undefined, 'x'])
+  })
+
+  test.each(['3[x]+1d6', '(1d6)[x]', '{1d6,1d8}[x]'])(
+    '[6.8.2#11] an annotation with no die expression before it, or straight after ) or }, is rejected: %s',
+    n => expectRejected(n)
+  )
 
   test('[6.8.2#6] one annotation, after the die core or any modifier', () => {
     expectSameRoll('2d6+3[fire]', '2d6[fire]+3', [4, 5])

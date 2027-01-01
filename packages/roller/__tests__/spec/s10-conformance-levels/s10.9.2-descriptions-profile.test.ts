@@ -183,7 +183,7 @@ describe('10.9.2 Descriptions', () => {
     expect(step('4d6U', [1, 5, 4, 3])).toBe('Reroll repeated values')
   })
 
-  test('[10.9.2#28] [10.9.2#29] [10.9.2#30] [10.9.2#31] [10.9.2#32] the explosions', () => {
+  test('[10.9.2#28] [10.9.2#29] [10.9.2#30] [10.9.2#31] [10.9.2#55] the explosions', () => {
     expect(step('3d6!{5,6}', [5, 2, 3, 4])).toBe('Explode dice showing 5 or 6')
     expect(step('3d6!o', [6, 2, 3, 6])).toBe('Explode each die showing its maximum once')
     expect(step('3d6!2', [6, 6, 3, 6, 1])).toBe(
@@ -197,7 +197,7 @@ describe('10.9.2 Descriptions', () => {
     expect(step('1d8!r', [1, 3])).toBe('Explode dice showing their maximum through d6 and d4')
   })
 
-  test('[10.9.2#5] [10.9.2#32] an Explode Sequence with no sizes left still reads as a sentence', () => {
+  test('[10.9.2#5] [10.9.2#55] an Explode Sequence with no sizes left still reads as a sentence', () => {
     expect(step('1d4!r', [4])).toBe('Explode dice showing their maximum through no other size')
     expect(step('1d100!i', [100])).toBe('Explode dice showing their maximum through no other size')
   })

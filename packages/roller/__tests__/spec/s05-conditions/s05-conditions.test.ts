@@ -11,7 +11,7 @@ describe('5 Condition expressions', () => {
     ['2d6!!{>4}', [5, 1, 2], [7, 1]],
     ['2d6!p{>4}', [5, 1, 2], [6, 1]]
   ] as const)(
-    '[5#1] the condition sub-grammar serves Cap, Drop, Reroll, Count and the conditional explosions: %s',
+    '[5#3] the condition sub-grammar serves Cap, Drop, Reroll, Count and the conditional explosions: %s',
     (notation, values, pool) => {
       expect(rolled(notation, values).pool).toEqual(pool)
     }
@@ -83,17 +83,17 @@ describe('5.3 Bare integers by modifier', () => {
     expect(rolled('4d6D{3}', [3, 1, 3, 4]).pool).toEqual(rolled('4d6D{=3}', [3, 1, 3, 4]).pool)
   })
 
-  test('[5.3#4] Reroll: a bare N is =N', () => {
+  test('[5.3#7] Reroll: a bare N is =N', () => {
     expect(rolled('3d6R{1}', [1, 2, 3, 4]).pool).toEqual(rolled('3d6R{=1}', [1, 2, 3, 4]).pool)
     expect(rolled('3d6R{1}', [1, 2, 3, 4]).pool).toEqual([4, 2, 3])
   })
 
-  test('[5.3#5] Count: a bare N is =N', () => {
+  test('[5.3#8] Count: a bare N is =N', () => {
     expect(rolled('4d6#{6}', [6, 6, 5, 1]).total).toBe(2)
     expect(rolled('4d6#{=6}', [6, 6, 5, 1]).total).toBe(2)
   })
 
-  test('[5.3#6] conditional Explode, Compound and Penetrate: a bare N is =N', () => {
+  test('[5.3#9] conditional Explode, Compound and Penetrate: a bare N is =N', () => {
     expect(rolled('2d6!{5}', [5, 6, 2]).pool).toEqual([5, 6, 2])
     expect(rolled('2d6!!{5}', [5, 6, 2]).pool).toEqual([7, 6])
     expect(rolled('2d6!p{5}', [5, 6, 2]).pool).toEqual([6, 6])

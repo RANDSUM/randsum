@@ -66,7 +66,7 @@ describe('6.9 Modifier composition rules', () => {
     expectRejected('4d6K2kl')
   })
 
-  test('[6.9#13] [6.9#14] explosions do not consume their trigger: 2d6!L!! on [6, 1] with [3, 4] gives [10, 3]', () => {
+  test('[6.9#35] [6.9#14] explosions do not consume their trigger: 2d6!L!! on [6, 1] with [3, 4] gives [10, 3]', () => {
     expect(rolled('2d6!L!!', [6, 1, 3, 4]).pool).toEqual([10, 3])
   })
 
@@ -83,14 +83,19 @@ describe('6.9 Modifier composition rules', () => {
     expectRejected(n)
   )
 
-  test('[6.9#31] Plus, Minus, Margin of Success and positional Drop may repeat, and add up', () => {
+  test('[6.9#36] Plus, Minus, Margin of Success and positional Drop may repeat, and add up', () => {
     expect(rolled('2d6+1+2', [3, 4]).total).toBe(10)
     expect(rolled('2d6-1-2', [3, 4]).total).toBe(4)
     expect(rolled('1d20ms{5}ms{3}', [10]).total).toBe(2)
     expectSameRoll('4d6LL', '4d6L2', [3, 5, 2, 6])
   })
 
-  test('[6.9#31] a Keep adds to positional drops: 4d6K3L on [1, 2, 3, 4] gives [3, 4]', () => {
+  test('[6.9#36] L and H are one modifier: 4d6LH and 4d6HL are repeats of it', () => {
+    expectSameRoll('4d6LH', '4d6HL', [3, 5, 2, 6])
+    expect(rolled('4d6LH', [3, 5, 2, 6]).pool).toEqual([3, 5])
+  })
+
+  test('[6.9#37] Keep runs where written, beside a positional Drop: 4d6K3L on [1, 2, 3, 4] gives [3, 4]', () => {
     expect(rolled('4d6K3L', [1, 2, 3, 4]).pool).toEqual([3, 4])
   })
 
@@ -114,12 +119,16 @@ describe('6.9 Modifier composition rules', () => {
     expectSameRoll(a, b, [3, 5, 2, 4, 1, 6])
   })
 
-  test.each(['4d6!L!', '4d6L!L', '4d6UL!U'])(
-    '[6.9#20] [6.9#34] repeats with another modifier of their phase between them are rejected: %s',
+  test.each(['4d6!L!', '4d6L!L', '4d6UL!U', '4d6L!H', '4d6LK3L'])(
+    '[6.9#20] [6.9#38] repeats with another modifier of their phase between them are rejected: %s',
     n => expectRejected(n)
   )
 
-  test('[6.9#20] [6.3#7] repeats of different phases merge: 4d6L+1L+2', () => {
+  test('[6.9#38] 4d6K3!L is valid: Keep is not a positional Drop', () => {
+    expectAccepted('4d6K3!L')
+  })
+
+  test('[6.9#20] [6.3#12] repeats of different phases merge: 4d6L+1L+2', () => {
     expectSameRoll('4d6LL+3', '4d6L2+3', [3, 5, 2, 6])
   })
 

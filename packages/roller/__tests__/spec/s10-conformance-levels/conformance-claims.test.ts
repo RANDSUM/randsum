@@ -49,7 +49,7 @@ const FEATURES: readonly (readonly [string, RegExp, readonly string[], number])[
   ['[10.1#19] Count', /#\{/, ['6.6.2'], 2],
   ['[10.1#20] Count Successes', /S\{/, ['6.7.7'], 2],
   ['[10.1#21] Count Failures', /F\{/, ['6.7.8'], 2],
-  ['[10.1#51] Parentheses, unary minus', /\(/, ['8.7'], 2],
+  ['[10.1#62] Parentheses, unary minus', /\(/, ['8.7'], 2],
   ['[10.1#22] Cap', /C\{/, ['6.4.2'], 3],
   ['[10.1#23] Replace', /V\{/, ['6.4.3'], 3],
   ['[10.1#24] Compound', /!!\d*$/, ['6.5.8'], 3],
@@ -150,7 +150,7 @@ describe('10.6 Claiming conformance', () => {
     expect(badgeMarkdown(FILE.specVersion, 2)).toContain('0.15.0')
   })
 
-  test('[10.6#12] [10.6#13] [10.6#14] [10.6#15] [10.6#16] partial conformance names the features fully supported, and no level', async () => {
+  test('[10.6#12] [10.6#13] [10.6#17] [10.6#15] [10.6#16] partial conformance names the features fully supported, and no level', async () => {
     expect(SPEC).toContain('RDN 0.15.0 partially conformant: Plus, Minus, Multiply, Modulo')
     // Everything but explosions: Level 2 fails, so the summary states what holds instead.
     const partialRun = await runConformance(FILE, request =>

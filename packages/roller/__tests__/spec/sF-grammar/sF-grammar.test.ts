@@ -36,7 +36,7 @@ const RULES: readonly (readonly [string, readonly string[], readonly string[]])[
   ['[F#148] number-operand = non-neg-integer [annotation]', ['1d6+2[str]', '2+1d6'], ['1d6+[a]2']],
   ['[F#39] sign = "+" / "-"', ['+1d6', '-1d6+2'], ['*1d6', '++1d6']],
   ['[F#149] add-op = "+" / "-"', ['1d6+1d4', '1d6-1d4'], ['1d6/1d4']],
-  ['[F#150] mul-op = "*" / "//" / "%"', ['1d6*1d4', '1d6//2', '1d6%2'], ['1d6/2', '1d6^2']],
+  ['[F#200] mul-op = "*" / "//" / "%"', ['1d6*1d4', '1d6//2', '1d6%2'], ['1d6/2', '1d6^2']],
   [
     '[F#151] ows = *( %x20 / %x09 / %x0A / %x0D )',
     ['2d6 + 1', '2d6\t+1', '2d6\n+\r1'],
