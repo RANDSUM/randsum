@@ -1,6 +1,7 @@
 import type { CollectionEntry } from 'astro:content'
 
-type SpecEntry = CollectionEntry<'specs'>
+/** The core spec, or one of its companion documents (RDN Conformance, the Guide). */
+export type SpecEntry = CollectionEntry<'specs'> | CollectionEntry<'companions'>
 
 /** "0.9.0 (revision 2)", or "0.9.0" before any revision. */
 export function versionLabel(entry: SpecEntry): string {
@@ -36,3 +37,12 @@ export function specMarkdown(entry: SpecEntry): string {
     entry.body ?? ''
   ].join('\n')
 }
+
+/** A version's documents after the core, from RDN 1.0.0 on: their path under /v/<version>/ and title. */
+export const COMPANION_KINDS: readonly {
+  readonly kind: 'conformance' | 'guide'
+  readonly label: string
+}[] = [
+  { kind: 'conformance', label: 'RDN Conformance' },
+  { kind: 'guide', label: "Implementer's Guide" }
+]

@@ -44,10 +44,17 @@ imported only by `SpecLayout`, since its resets are global to the page.
   (`apps/site/src/pages/spec/conformance/index.astro`) explains how to claim a level and
   gives the embed snippets.
 - `/llms.txt` and `/llms-full.txt` on the spec's host are built from the same entry.
+- From RDN 1.0.0 a version has companion documents beside its core: the
+  `companions` collection reads the package's `spec/conformance/` and
+  `spec/guide/`, and `src/pages/spec/v/[version]/[document].astro` serves them at
+  `/v/<version>/conformance/` and `/v/<version>/guide/`, each canonical to itself.
+  Appendix H (the roller's quick reference) is added only to versions before 1.0.0.
 - Code blocks go through Starlight's Expressive Code, which reads a few
   `--sl-color-*` names; `spec.css` maps them onto the spec's tokens.
 - The theme script shares Starlight's `starlight-theme` key, but localStorage is
   per host, so the spec's host keeps its own choice.
 - Conformance vectors: the package's `vectors/v<version>.json` are the
-  source of truth. `apps/site/src/pages/spec/conformance/[file].ts` serves it verbatim at
-  `/conformance/v0.9.0.json`, with its schema at `/conformance/conformance.schema.json`.
+  source of truth. `apps/site/src/pages/spec/conformance/[...file].ts` serves it verbatim at
+  `/conformance/v0.9.0.json`, with its schema at `/conformance/conformance.schema.json`;
+  dialect overlays, `dialects/<name>/v<version>.json` in the package, at
+  `/conformance/dialects/<name>-v<version>.json`.

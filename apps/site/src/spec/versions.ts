@@ -1,4 +1,5 @@
 import { getCollection } from 'astro:content'
+import { COMPANION_KINDS } from './document'
 
 export async function getVersions(): Promise<string[]> {
   const entries = await getCollection('specs')
@@ -32,4 +33,20 @@ export async function getLatestVersion(): Promise<string> {
 export async function isLatestVersion(v: string): Promise<boolean> {
   const latest = await getLatestVersion()
   return v === latest
+}
+
+/**
+ * A version's documents: the core at its own path, then each companion the
+ * package carries for it (RDN Conformance, the Implementer's Guide).
+ */
+export async function documentsOf(
+  version: string
+): Promise<{ readonly path: string; readonly label: string }[]> {
+  const companions = await getCollection('companions')
+  return [
+    { path: '', label: 'RANDSUM Dice Notation' },
+    ...COMPANION_KINDS.filter(({ kind }) =>
+      companions.some(c => c.id === `${kind}/${version}`)
+    ).map(({ kind, label }) => ({ path: `${kind}/`, label }))
+  ]
 }

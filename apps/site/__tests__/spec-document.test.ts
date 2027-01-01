@@ -20,6 +20,10 @@ describe('section numbers', () => {
     ['1. Introduction', '1.', 'Introduction'],
     ['G.15 Conformance Level Cross-Index', 'G.15', 'Conformance Level Cross-Index'],
     ['Appendix A: Priority Table', 'Appendix A', 'Priority Table'],
+    ['C3.1 Records', 'C3.1', 'Records'],
+    ['C1. Overview', 'C1.', 'Overview'],
+    ['Appendix CA: Conformance Badges', 'Appendix CA', 'Conformance Badges'],
+    ['Copyright Notice', undefined, 'Copyright Notice'],
     ['Abstract', undefined, 'Abstract']
   ])('%s', (text, number, title) => {
     expect(splitSectionNumber(text)).toEqual({ number, title })

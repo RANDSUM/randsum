@@ -7,9 +7,10 @@ export interface Heading {
   text: string
 }
 
-// "6.4.2 Cap", "1. Introduction", "G.13 Cross-Index", "Appendix A: Priority Table"
+// "6.4.2 Cap", "1. Introduction", "G.13 Cross-Index", "Appendix A: Priority Table",
+// and RDN Conformance's "C3.1 Records" and "Appendix CA: Conformance Badges"
 export const SECTION_NUMBER: RegExp =
-  /^((?:Appendix [A-Z]:?)|(?:[A-Z](?:\.\d+)+)|(?:\d+(?:\.\d+)*\.?))\s+/
+  /^((?:Appendix [A-Z]{1,2}:?)|(?:[A-Z](?:\.\d+)+)|(?:C?\d+(?:\.\d+)*\.?))\s+/
 
 /** A heading's number ("6.4.2", "Appendix A") and the title after it. */
 export function splitSectionNumber(text: string): { number: string | undefined; title: string } {
@@ -34,9 +35,9 @@ export function sectionGroups(headings: readonly Heading[]): HeadingGroup[] {
   const rest = top.slice(front.length)
   const groups: HeadingGroup[] = [
     { label: 'Front matter', items: front },
-    { label: 'Sections', items: rest.filter(h => /^\d/.test(h.text)) },
+    { label: 'Sections', items: rest.filter(h => /^C?\d/.test(h.text)) },
     // The appendices, then the back matter (Authors' Addresses)
-    { label: 'Appendices', items: rest.filter(h => !/^\d/.test(h.text)) }
+    { label: 'Appendices', items: rest.filter(h => !/^C?\d/.test(h.text)) }
   ]
   return groups.filter(g => g.items.length > 0)
 }
@@ -60,4 +61,13 @@ export function withAppendixH(headings: readonly Heading[]): Heading[] {
   return back === -1
     ? [...headings, appendixH]
     : [...headings.slice(0, back), appendixH, ...headings.slice(back)]
+}
+
+/**
+ * Whether the site adds Appendix H to a version: those before 1.0.0, whose
+ * appendices run to G. From 1.0.0 the Implementer's Guide points readers to the
+ * reference implementation instead.
+ */
+export function hasAppendixH(version: string): boolean {
+  return Number(version.split('.')[0]) < 1
 }

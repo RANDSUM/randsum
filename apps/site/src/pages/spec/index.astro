@@ -2,10 +2,10 @@
 // A plain Astro page, not a StarlightPage: the spec keeps its own layout
 // (ADR-015) inside this app. Renders the latest version inline (ADR-016).
 import { getCollection, render } from 'astro:content'
-import { getLatestVersion, getVersions } from '../../spec/versions'
+import { documentsOf, getLatestVersion, getVersions } from '../../spec/versions'
 import { specMarkdown } from '../../spec/document'
 import { specHtml, splitBackMatter } from '../../spec/specHtml'
-import { withAppendixH } from '../../spec/sections'
+import { hasAppendixH, withAppendixH } from '../../spec/sections'
 import SpecLayout from '../../spec/SpecLayout.astro'
 import SpecHead from '../../spec/components/SpecHead.astro'
 import SpecToc from '../../spec/components/SpecToc.astro'
@@ -20,7 +20,10 @@ const entry = entries.find(e => e.id === latestId)
 if (!entry) throw new Error(`No spec entry found for version: ${latestId}`)
 const { headings: markdownHeadings } = await render(entry)
 const { body, back } = splitBackMatter(specHtml(entry.rendered?.html ?? ''))
-const headings = withAppendixH(markdownHeadings)
+// Appendix H, generated from today's roller, goes with the versions before 1.0.0
+const appendixH = hasAppendixH(latestId)
+const headings = appendixH ? withAppendixH(markdownHeadings) : markdownHeadings
+const documents = await documentsOf(latestId)
 ---
 
 <SpecLayout
@@ -33,11 +36,11 @@ const headings = withAppendixH(markdownHeadings)
   published={entry.data.date}
 >
   <SidebarNav slot="sidebar" headings={headings} />
-  <SpecHead slot="content" entry={entry} versions={allVersions} />
+  <SpecHead slot="content" entry={entry} versions={allVersions} documents={documents} />
   <SpecToc slot="content" headings={headings} />
   <SpecContent slot="content">
     <Fragment set:html={body} />
-    <ModifierReference />
+    {appendixH && <ModifierReference />}
     <Fragment set:html={back} />
   </SpecContent>
 </SpecLayout>

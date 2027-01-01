@@ -1,0 +1,58 @@
+---
+// A companion document of a spec version, from RDN 1.0.0 on: RDN Conformance
+// at /v/<version>/conformance/ and the Implementer's Guide at /v/<version>/guide/.
+import { getCollection, render } from 'astro:content'
+import { documentsOf, getLatestVersion, getVersions } from '../../../../spec/versions'
+import { specMarkdown } from '../../../../spec/document'
+import { specHtml, splitBackMatter } from '../../../../spec/specHtml'
+import SpecLayout from '../../../../spec/SpecLayout.astro'
+import SpecHead from '../../../../spec/components/SpecHead.astro'
+import SpecToc from '../../../../spec/components/SpecToc.astro'
+import SpecContent from '../../../../spec/components/SpecContent.astro'
+import SidebarNav from '../../../../spec/components/SidebarNav.astro'
+
+export async function getStaticPaths() {
+  const entries = await getCollection('companions')
+  return entries.map(entry => {
+    const [document = '', version = ''] = entry.id.split('/')
+    return { params: { version, document }, props: { entry } }
+  })
+}
+
+const { entry } = Astro.props
+const { version, document } = Astro.params
+const { headings } = await render(entry)
+const { body, back } = splitBackMatter(specHtml(entry.rendered?.html ?? ''))
+const latest = version === (await getLatestVersion())
+// Only the versions that have this document
+const companions = await getCollection('companions')
+const versions = (await getVersions()).filter(v =>
+  companions.some(c => c.id === `${document}/${v}`)
+)
+const documents = await documentsOf(version)
+---
+
+<SpecLayout
+  title={entry.data.title}
+  version={version}
+  versions={versions}
+  isLatest={latest}
+  specMarkdown={specMarkdown(entry)}
+  headings={headings}
+  published={entry.data.date}
+  canonicalPath={`/v/${version}/${document}/`}
+>
+  <SidebarNav slot="sidebar" headings={headings} />
+  <SpecHead
+    slot="content"
+    entry={entry}
+    versions={versions}
+    document={document}
+    documents={documents}
+  />
+  <SpecToc slot="content" headings={headings} />
+  <SpecContent slot="content">
+    <Fragment set:html={body} />
+    <Fragment set:html={back} />
+  </SpecContent>
+</SpecLayout>

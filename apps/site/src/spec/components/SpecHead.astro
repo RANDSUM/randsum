@@ -1,21 +1,26 @@
 ---
 // The document header a formal specification opens with (W3C and IETF style):
 // title, status and date, then the addresses and contacts as a definition list.
-import type { CollectionEntry } from 'astro:content'
-import { longDate, specMarkdown, versionLabel } from '../document'
+import { longDate, specMarkdown, type SpecEntry, versionLabel } from '../document'
 import ShareActions from './ShareActions.astro'
 import { specPath, specUrl } from '../urls'
 
 interface Props {
-  entry: CollectionEntry<'specs'>
+  entry: SpecEntry
   versions: string[]
+  /** On a companion document, its path under the version: `conformance` or `guide` */
+  document?: string
+  /** The version's documents, the core first, each with its path under the version */
+  documents?: readonly { readonly path: string; readonly label: string }[]
 }
 
-const { entry, versions } = Astro.props
+const { entry, versions, document, documents = [] } = Astro.props
 const { title, version, status, date, editor } = entry.data
 const previous = versions.filter(v => v !== version).reverse()
-const thisVersion = specUrl(`/v/${version}/`)
-const latest = specUrl('/')
+const sub = document === undefined ? '' : `${document}/`
+const thisVersion = specUrl(`/v/${version}/${sub}`)
+const latest =
+  document === undefined ? specUrl('/') : specUrl(`/v/${versions.at(-1) ?? version}/${sub}`)
 ---
 
 <header class="spec-head">
@@ -34,7 +39,17 @@ const latest = specUrl('/')
         <dt>Previous versions</dt>
         {previous.map(v => (
           <dd>
-            <a href={specPath(`/v/${v}/`)}>{v}</a>
+            <a href={specPath(`/v/${v}/${sub}`)}>{v}</a>
+          </dd>
+        ))}
+      </>
+    )}
+    {documents.length > 1 && (
+      <>
+        <dt>Documents of this version</dt>
+        {documents.map(d => (
+          <dd>
+            <a href={specPath(`/v/${version}/${d.path}`)}>{d.label}</a>
           </dd>
         ))}
       </>
@@ -61,7 +76,7 @@ const latest = specUrl('/')
     <dd><a href={specPath('/conformance/')}>Levels and badges for implementations</a></dd>
     <dt>Also available as</dt>
     <dd class="spec-head-formats">
-      <a href={specPath('/llms-full.txt')}>Plain-text Markdown</a>
+      {document === undefined && <a href={specPath('/llms-full.txt')}>Plain-text Markdown</a>}
       <ShareActions specMarkdown={specMarkdown(entry)} specUrl={thisVersion} />
     </dd>
   </dl>
