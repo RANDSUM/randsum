@@ -1,5 +1,20 @@
 # @randsum/roller
 
+## 12.0.0
+
+### Major Changes
+
+- [#1577](https://github.com/RANDSUM/randsum/pull/1577) [`04dc9f8`](https://github.com/RANDSUM/randsum/commit/04dc9f843b91b49da07b89e3559ff1f1c9049b57) Thanks [@alxjrvs](https://github.com/alxjrvs)! - Roller now implements RANDSUM Dice Notation 1.0.0 at Level 4 with every profile.
+  
+  - New rounding functions `floor(…)`, `ceil(…)`, `round(…)` and `abs(…)`. Inside the first three, `/` divides exactly: `floor((1d20-10)/2)` is a D&D ability modifier. A function is an operand like any other, and its step appears in the roll's records and description.
+  - Count conditions take weights: `6d10#{>=7,10*2}` counts a 10 twice.
+  - Removed: the geometric die `gN` and Total Multiply `**`. Both now throw a `NotationParseError`. Write `1d6!!` for a die that rolls again on its highest face, and `(2d6+3)*2` for `2d6+3**2`. The `GeometricDieNotation` type and the `multiplyTotal` record key are gone.
+  - Keep and Drop after a pool group of one member (`{4d6+2d8}K`) now throw, since there is nothing to choose between.
+
+### Patch Changes
+
+- [#1572](https://github.com/RANDSUM/randsum/pull/1572) [`a650fe1`](https://github.com/RANDSUM/randsum/commit/a650fe105c8b8369822cedc5819a09f7510840da) Thanks [@alxjrvs](https://github.com/alxjrvs)! - A Keep that asks for more dice than the pool holds when it runs (as in `4d6L2K3` or `4d6D{1}K3`) now keeps every die, instead of keeping only one. Inflation on a d100 and Reduction on a d4, which have no other size to explode through, now describe their step ("Explode dice showing their maximum through no other size") instead of giving an empty sentence.
+
 ## 11.0.0
 
 ### Major Changes

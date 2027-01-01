@@ -1,5 +1,9 @@
 # @randsum/mcp
 
+## 12.0.0
+
+No changes in this release.
+
 ## 11.0.0
 
 ### Major Changes
