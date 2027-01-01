@@ -2,11 +2,13 @@
 // every alternative spelling rewritten to its RDN modifier (Section 8.9) and every
 // rule the spec sets on notation checked once, in check.ts.
 import type {
+  BinaryOperator,
   Comparator,
   Condition,
   DiceNode,
   DieCore,
   Expression,
+  FunctionName,
   GroupNode,
   Modifier,
   ModifierKind,
@@ -17,7 +19,7 @@ import { checkDiceNode, checkGroupNode, checkNotation, isTotalPhase, mergeFlags 
 import { lex, type Lexeme } from './lexer'
 import { LIMITS, reject } from './reject'
 
-const OPERATORS = new Set(['add-op', 'mul-op', 'mod-multiply-total'])
+const OPERATORS = new Set(['add-op', 'mul-op', 'div-op'])
 
 export function parse(notation: string): Notation {
   const lexemes = lex(notation)
@@ -40,8 +42,9 @@ function annotate(e: Expression, late: ReadonlyMap<DiceNode, string>): Expressio
       return annotation === undefined ? e : { ...e, annotation }
     }
     case 'unary':
-    case 'multiplyTotal':
       return { ...e, operand: annotate(e.operand, late) }
+    case 'function':
+      return { ...e, argument: annotate(e.argument, late) }
     case 'binary':
       return { ...e, left: annotate(e.left, late), right: annotate(e.right, late) }
     case 'paren':
@@ -59,13 +62,30 @@ function annotate(e: Expression, late: ReadonlyMap<DiceNode, string>): Expressio
  */
 function checkWhitespace(notation: string, lexemes: readonly Lexeme[]): void {
   lexemes.forEach((lexeme, i) => {
-    if (!lexeme.spaced) return
     const previous = lexemes[i - 1]
+    // `cs>=7*2` and `4d6>=4*2` read as a weight outside Count's braces, which no
+    // spelling takes (Section 8.8.1). After any other spelling (`4d6r<2*2`) `*` multiplies.
+    if (
+      lexeme.literal === '*' &&
+      !lexeme.spaced &&
+      previous?.kind === 'alternative' &&
+      previous.feature === 'Count' &&
+      /^(?:>=|<=|>|<|=)?[0-9]+$/.test(previous.operand)
+    ) {
+      reject(
+        notation,
+        `A weight is written only inside Count's braces, as #{${/^[<>=]/.test(previous.operand) ? previous.operand : previous.text}*W}: "${previous.text}*" is not one (Section 8.8.1)`,
+        lexeme
+      )
+    }
+    if (!lexeme.spaced) return
     const ok =
       OPERATORS.has(lexeme.rule) ||
       [')', '}', ','].includes(lexeme.literal) ||
       (previous !== undefined &&
-        (OPERATORS.has(previous.rule) || ['(', '{', ','].includes(previous.literal)))
+        (OPERATORS.has(previous.rule) ||
+          previous.kind === 'function' ||
+          ['(', '{', ','].includes(previous.literal)))
     if (!ok) {
       reject(
         notation,
@@ -81,6 +101,8 @@ class Parser {
   /** The last die expression read, which a number's annotation names (Section 6.8.2). */
   private lastDice: { node: DiceNode; annotated: boolean } | undefined
   private readonly faces = { listed: 0 }
+  /** Whether `/` divides here: within the argument of floor, ceil or round (Section 5.4). */
+  private division = false
   /** Annotations written after a number, by the die expression they name. */
   readonly lateAnnotations: Map<DiceNode, string> = new Map()
 
@@ -113,25 +135,18 @@ class Parser {
     )
   }
 
-  /** `expression = sum *( "**"N *( add-op term / mul-op factor ) )` (Appendix F, P11). */
+  /** `expression = sum` (Appendix F). */
   expression(): Expression {
-    const sum = { node: this.sum() }
-    while (this.peek()?.rule === 'mod-multiply-total') {
-      const lexeme = this.next()
-      sum.node = {
-        type: 'multiplyTotal',
-        operand: sum.node,
-        factor: integer(this.notation, lexeme.operand, lexeme),
-        span: { start: sum.node.span.start, end: lexeme.end }
-      }
-      for (;;) {
-        const op = this.peek()
-        if (op?.rule === 'add-op') sum.node = this.binary(sum.node, this.next(), this.term())
-        else if (op?.rule === 'mul-op') sum.node = this.binary(sum.node, this.next(), this.factor())
-        else break
-      }
-    }
-    return sum.node
+    return this.sum()
+  }
+
+  /** Reads `read` with `/` allowed or not, as the function or group it is inside sets. */
+  private within<T>(division: boolean, read: () => T): T {
+    const outer = this.division
+    this.division = division
+    const result = read()
+    this.division = outer
+    return result
   }
 
   /** `sum = [sign] term *( add-op term )`: a sign only opens an expression (Section 8.7). */
@@ -157,16 +172,27 @@ class Parser {
               span: { start: sign.start, end: first.span.end }
             } satisfies Expression)
     }
-    while (this.peek()?.rule === 'mul-op') {
+    for (;;) {
+      const op = this.peek()
+      if (op?.rule === 'div-op' && !this.division) {
+        this.fail(
+          op,
+          '"/" divides only within the argument of floor, ceil or round; "//" is integer division (Section 5.4)'
+        )
+      }
+      if (op?.rule !== 'mul-op' && op?.rule !== 'div-op') return node.value
       node.value = this.binary(node.value, this.next(), this.factor())
     }
-    return node.value
   }
 
   private binary(left: Expression, op: Lexeme, right: Expression): Expression {
-    const symbol = op.literal as '+' | '-' | '*' | '//' | '%'
-    if ((symbol === '//' || symbol === '%') && right.type === 'number' && right.value === 0) {
-      this.fail(op, `A divisor of ${symbol} written as 0 is an error (Sections 6.6.5, 6.6.6)`)
+    const symbol = op.literal as BinaryOperator
+    if (
+      (symbol === '/' || symbol === '//' || symbol === '%') &&
+      right.type === 'number' &&
+      right.value === 0
+    ) {
+      this.fail(op, `A divisor of ${symbol} written as 0 is an error (Sections 5.3, 5.4)`)
     }
     return {
       type: 'binary',
@@ -187,13 +213,23 @@ class Parser {
       if (close.literal !== ')') this.fail(close, 'An unclosed parenthesis (Section 8.7)')
       return { type: 'paren', inner, span: { start: lexeme.start, end: close.end } }
     }
-    if (lexeme.literal === '{') return this.group(lexeme)
+    if (lexeme.kind === 'function') return this.functionCall(lexeme)
+    if (lexeme.literal === '{') return this.within(false, () => this.group(lexeme))
     return this.fail(
       lexeme,
       lexeme.kind === 'operator'
         ? `Two operators may not be adjacent: "${lexeme.text}" (Section 8.7)`
         : `Expected a die, a number, "(" or "{" where "${lexeme.text}" is (Section 8.7)`
     )
+  }
+
+  /** `floor(x)`, `ceil(x)`, `round(x)`, `abs(x)`: `/` divides within all but abs (Section 5.4). */
+  private functionCall(lexeme: Lexeme): Expression {
+    const name = lexeme.literal.toLowerCase() as FunctionName
+    const argument = this.within(name !== 'abs', () => this.expression())
+    const close = this.next()
+    if (close.literal !== ')') this.fail(close, `An unclosed ${name}( (Section 5.4)`)
+    return { type: 'function', name, argument, span: { start: lexeme.start, end: close.end } }
   }
 
   private number(lexeme: Lexeme): Expression {
@@ -354,8 +390,6 @@ export function dieCore(
       return { type: 'numbered', quantity, sides: 100, draw: false, percentile: true }
     case 'draw-die':
       return { type: 'numbered', quantity, sides: integer(notation, operand, lexeme), draw: true }
-    case 'geometric-die':
-      return { type: 'geometric', quantity, sides: integer(notation, operand, lexeme) }
     case 'fate-die':
       return { type: 'faces', quantity, faces: operand === '.2' ? FUDGE_2 : FATE, alias: 'fate' }
     case 'zero-bias-die': {
@@ -394,16 +428,23 @@ export function dieCore(
   }
 }
 
-const CONDITION = /^(>=|<=|>|<|=)?([0-9]+)$/
+const CONDITION = /^(>=|<=|>|<|=)?([0-9]+)(?:\*([0-9]+))?$/
 
-/** A condition list: `{>=7,<3}` or a bare `>=7`. A bare number takes `bare`. */
+/**
+ * A condition list: `{>=7,<3}` or a bare `>=7`. A bare number takes `bare`. A
+ * weight, `*W`, lexes only in Count's braces (Section 8.8.1).
+ */
 function conditions(notation: string, text: string, span: Span, bare: Comparator): Condition[] {
   const inner = text.startsWith('{') ? text.slice(1, -1) : text
   return inner.split(',').map(part => {
     const match = CONDITION.exec(part)
     if (match === null) return reject(notation, `"${part}" is not a condition (Section 5.1)`, span)
     const op = (match[1] ?? bare) as Comparator
-    return { op, value: integer(notation, match[2] ?? '', span) }
+    const value = integer(notation, match[2] ?? '', span)
+    const weight = match[3]
+    return weight === undefined
+      ? { op, value }
+      : { op, value, weight: integer(notation, weight, span) }
   })
 }
 

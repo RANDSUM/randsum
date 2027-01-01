@@ -58,11 +58,8 @@ describe('notation edits', () => {
     expect(toggleModifier('4d6L+1*2', 'L')).toBe('4d6+1*2')
     expect(toggleModifier('4d6U+1x6', 'U')).toBe('4d6+1x6')
     expect(toggleModifier('4d6+1x6', 'L')).toBe('4d6L+1x6')
-    // Double dice doubles the dice, ahead of the constant; Double total goes last
+    // Double dice doubles the dice, ahead of the constant
     expect(toggleModifier('2d6+3', '*2')).toBe('2d6*2+3')
-    expect(toggleModifier('3d6**2', '*2')).toBe('3d6*2**2')
-    expect(toggleModifier('2d6+3', '**2')).toBe('2d6+3**2')
-    expect(adjustConstant('3d6**2', 1)).toBe('3d6**2+1')
     // A die goes ahead of a repeat, which ends the notation
     expect(addDie('4d6Lx6', 8)).toBe('4d6L+1d8x6')
     expect(addDie('2d6x2', 6)).toBe('3d6x2')
@@ -94,7 +91,6 @@ describe('notation edits', () => {
     expect(toggleModifier('4d6!!!', '!')).toBe('4d6!!')
     // A count written as #{..} after `!` still toggles off
     expect(toggleModifier(toggleModifier('4d6L!', 'S{5}'), 'S{5}')).toBe('4d6L!')
-    expect(adjustConstant('3d6+1**2', 1)).toBe('3d6+1**2')
     expect(toggleModifier('4d6K', 'L')).toBe('4d6K1L')
     expect(toggleModifier('4d6LU!', 'U')).toBe('4d6L!')
     // Sort and other lowercase modifiers after a key do not hide it

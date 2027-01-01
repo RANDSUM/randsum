@@ -2,13 +2,42 @@
 import type { Lexicon } from './lexiconTypes'
 
 export const LEXICON: Lexicon = {
-  "specVersion": "0.15.0",
+  "specVersion": "1.0.0",
   "whitespace": [
     " ",
     "\t",
     "\n",
     "\r"
   ],
+  "reserved": {
+    "letters": [
+      "a",
+      "b",
+      "i",
+      "j",
+      "n",
+      "q",
+      "t",
+      "y"
+    ],
+    "symbols": [
+      "@",
+      "$",
+      "&",
+      "^",
+      "~",
+      "|",
+      ":",
+      ";",
+      "?",
+      "_"
+    ],
+    "names": [
+      "**",
+      "g"
+    ],
+    "note": "A letter is reserved at the start of a modifier, g at the start of a die core, and a name of letters followed by ( where an operand is expected, other than the functions (Section 4.5)."
+  },
   "operands": {
     "none": {
       "abnf": "nothing",
@@ -97,6 +126,14 @@ export const LEXICON: Lexicon = {
     "comparison": {
       "abnf": "comparison-op non-neg-integer",
       "pattern": "(>=|<=|>|<|=)[0-9]+"
+    },
+    "weighted-condition-block": {
+      "abnf": "\"{\" count-condition *( \",\" count-condition ) \"}\"",
+      "pattern": "\\{(>=|<=|>|<|=)?[0-9]+(\\*[1-9][0-9]*)?(,(>=|<=|>|<|=)?[0-9]+(\\*[1-9][0-9]*)?)*\\}"
+    },
+    "open-paren": {
+      "abnf": "\"(\"",
+      "pattern": "\\("
     }
   },
   "features": [
@@ -106,7 +143,7 @@ export const LEXICON: Lexicon = {
       "stage": 1,
       "verb": "Clamp",
       "channel": "pool",
-      "priority": 10
+      "section": "8.4.1"
     },
     {
       "name": "Replace",
@@ -114,7 +151,7 @@ export const LEXICON: Lexicon = {
       "stage": 1,
       "verb": "Map",
       "channel": "pool",
-      "priority": 30
+      "section": "8.4.2"
     },
     {
       "name": "Reroll",
@@ -122,7 +159,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Substitute",
       "channel": "pool",
-      "priority": 40
+      "section": "8.5.1"
     },
     {
       "name": "Reroll Once",
@@ -131,7 +168,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Substitute",
       "channel": "pool",
-      "priority": 40
+      "section": "8.5.2"
     },
     {
       "name": "Explode",
@@ -139,7 +176,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 50
+      "section": "8.7.1"
     },
     {
       "name": "Compound",
@@ -147,7 +184,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Accumulate",
       "channel": "pool",
-      "priority": 51
+      "section": "8.7.4"
     },
     {
       "name": "Penetrate",
@@ -155,7 +192,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Accumulate",
       "channel": "pool",
-      "priority": 52
+      "section": "8.7.5"
     },
     {
       "name": "Explode Sequence",
@@ -163,7 +200,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 53
+      "section": "8.7.6"
     },
     {
       "name": "Inflation",
@@ -172,7 +209,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 53
+      "section": "8.7.7"
     },
     {
       "name": "Reduction",
@@ -181,7 +218,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 53
+      "section": "8.7.8"
     },
     {
       "name": "Wild Die",
@@ -189,7 +226,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Dispatch",
       "channel": "pool",
-      "priority": 55
+      "section": "8.7.9"
     },
     {
       "name": "Explode Once",
@@ -197,7 +234,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 56
+      "section": "8.7.2"
     },
     {
       "name": "Explode Limit",
@@ -205,7 +242,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Generate",
       "channel": "pool",
-      "priority": 57
+      "section": "8.7.3"
     },
     {
       "name": "Unique",
@@ -213,7 +250,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Substitute",
       "channel": "pool",
-      "priority": 60
+      "section": "8.5.3"
     },
     {
       "name": "Drop",
@@ -221,7 +258,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Filter",
       "channel": "pool",
-      "priority": 65
+      "section": "8.6.1"
     },
     {
       "name": "Keep",
@@ -230,7 +267,16 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Filter",
       "channel": "pool",
-      "priority": 66
+      "section": "8.6.2"
+    },
+    {
+      "name": "Keep lowest",
+      "status": "alias",
+      "aliasOf": "Drop",
+      "stage": 2,
+      "verb": "Filter",
+      "channel": "pool",
+      "section": "8.6.2"
     },
     {
       "name": "Keep Middle",
@@ -239,7 +285,7 @@ export const LEXICON: Lexicon = {
       "stage": 2,
       "verb": "Filter",
       "channel": "pool",
-      "priority": 65
+      "section": "8.6.3"
     },
     {
       "name": "Count",
@@ -247,7 +293,7 @@ export const LEXICON: Lexicon = {
       "stage": 3,
       "verb": "Reinterpret",
       "channel": "total",
-      "priority": 80
+      "section": "8.8.1"
     },
     {
       "name": "Count Successes",
@@ -256,7 +302,7 @@ export const LEXICON: Lexicon = {
       "stage": 3,
       "verb": "Reinterpret",
       "channel": "total",
-      "priority": 80
+      "section": "8.8.2"
     },
     {
       "name": "Count Failures",
@@ -265,7 +311,7 @@ export const LEXICON: Lexicon = {
       "stage": 3,
       "verb": "Reinterpret",
       "channel": "total",
-      "priority": 80
+      "section": "8.8.3"
     },
     {
       "name": "Subtract Failures",
@@ -273,7 +319,7 @@ export const LEXICON: Lexicon = {
       "stage": 3,
       "verb": "Reinterpret",
       "channel": "total",
-      "priority": 81
+      "section": "8.8.4"
     },
     {
       "name": "Deduct Failures",
@@ -281,41 +327,16 @@ export const LEXICON: Lexicon = {
       "stage": 3,
       "verb": "Reinterpret",
       "channel": "total",
-      "priority": 82
-    },
-    {
-      "name": "Multiply",
-      "status": "primitive",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 85
-    },
-    {
-      "name": "Plus",
-      "status": "primitive",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 90
-    },
-    {
-      "name": "Minus",
-      "status": "alias",
-      "aliasOf": "Plus",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 91
+      "section": "8.8.5"
     },
     {
       "name": "Margin of Success",
       "status": "alias",
-      "aliasOf": "Plus",
+      "aliasOf": "Minus",
       "stage": 3,
       "verb": "Scale",
       "channel": "total",
-      "priority": 91
+      "section": "8.9.1"
     },
     {
       "name": "Margin Below",
@@ -323,23 +344,7 @@ export const LEXICON: Lexicon = {
       "stage": 3,
       "verb": "Scale",
       "channel": "total",
-      "priority": 92
-    },
-    {
-      "name": "Integer Divide",
-      "status": "primitive",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 93
-    },
-    {
-      "name": "Modulo",
-      "status": "primitive",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 94
+      "section": "8.9.2"
     },
     {
       "name": "Sort",
@@ -347,16 +352,7 @@ export const LEXICON: Lexicon = {
       "stage": 3,
       "verb": "None",
       "channel": "pool",
-      "priority": 95
-    },
-    {
-      "name": "Multiply Total",
-      "status": "alias",
-      "aliasOf": "Multiply",
-      "stage": 3,
-      "verb": "Scale",
-      "channel": "total",
-      "priority": 100
+      "section": "8.10"
     }
   ],
   "lexemes": [
@@ -369,7 +365,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "positive-integer",
       "level": 1,
-      "section": "4.1"
+      "section": "6.1"
     },
     {
       "rule": "custom-faces-die",
@@ -380,18 +376,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "face-block",
       "level": 3,
-      "section": "4.2"
-    },
-    {
-      "rule": "geometric-die",
-      "kind": "die",
-      "feature": "Geometric",
-      "literals": [
-        "g"
-      ],
-      "operand": "positive-integer",
-      "level": 4,
-      "section": "4.3"
+      "section": "6.2"
     },
     {
       "rule": "draw-die",
@@ -402,7 +387,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "positive-integer",
       "level": 4,
-      "section": "4.4"
+      "section": "6.3"
     },
     {
       "rule": "percentile-die",
@@ -413,7 +398,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 3,
-      "section": "4.5.1"
+      "section": "6.4"
     },
     {
       "rule": "fate-die",
@@ -424,7 +409,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "fate-variant?",
       "level": 3,
-      "section": "4.5.2"
+      "section": "6.5"
     },
     {
       "rule": "zero-bias-die",
@@ -435,7 +420,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "positive-integer",
       "level": 4,
-      "section": "4.5.3"
+      "section": "6.6"
     },
     {
       "rule": "coin-die",
@@ -446,7 +431,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 4,
-      "section": "4.5.4"
+      "section": "6.7"
     },
     {
       "rule": "mod-cap",
@@ -457,7 +442,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "condition-block",
       "level": 3,
-      "section": "6.4.2"
+      "section": "8.4.1"
     },
     {
       "rule": "mod-replace",
@@ -468,7 +453,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "replace-block",
       "level": 3,
-      "section": "6.4.3"
+      "section": "8.4.2"
     },
     {
       "rule": "mod-reroll",
@@ -479,7 +464,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "condition-block positive-integer?",
       "level": 2,
-      "section": "6.5.2"
+      "section": "8.5.1"
     },
     {
       "rule": "mod-reroll-once",
@@ -490,7 +475,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "condition-block",
       "level": 2,
-      "section": "6.7.3"
+      "section": "8.5.2"
     },
     {
       "rule": "mod-explode",
@@ -501,7 +486,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "condition-block?",
       "level": 2,
-      "section": "6.5.6",
+      "section": "8.7.1",
       "rejectBefore": [
         "s{"
       ]
@@ -515,7 +500,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "condition-block?",
       "level": 4,
-      "section": "6.5.11"
+      "section": "8.7.2"
     },
     {
       "rule": "mod-explode-limit",
@@ -526,7 +511,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "positive-integer condition-block?",
       "level": 4,
-      "section": "6.5.12"
+      "section": "8.7.3"
     },
     {
       "rule": "mod-compound",
@@ -537,7 +522,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "non-neg-integer?",
       "level": 3,
-      "section": "6.5.8",
+      "section": "8.7.4",
       "rejectBefore": [
         "s{"
       ]
@@ -551,7 +536,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "condition-block",
       "level": 4,
-      "section": "6.5.8"
+      "section": "8.7.4"
     },
     {
       "rule": "mod-penetrate",
@@ -562,7 +547,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "non-neg-integer?",
       "level": 3,
-      "section": "6.5.9"
+      "section": "8.7.5"
     },
     {
       "rule": "mod-penetrate",
@@ -573,7 +558,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "condition-block",
       "level": 4,
-      "section": "6.5.9"
+      "section": "8.7.5"
     },
     {
       "rule": "mod-explode-seq",
@@ -584,7 +569,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "sides-block",
       "level": 4,
-      "section": "6.5.7"
+      "section": "8.7.6"
     },
     {
       "rule": "mod-inflation",
@@ -595,7 +580,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 4,
-      "section": "6.7.9"
+      "section": "8.7.7"
     },
     {
       "rule": "mod-reduction",
@@ -606,7 +591,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 4,
-      "section": "6.7.10",
+      "section": "8.7.8",
       "notBefore": [
         "{",
         "o{"
@@ -621,7 +606,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 4,
-      "section": "6.5.10"
+      "section": "8.7.9"
     },
     {
       "rule": "mod-unique",
@@ -632,7 +617,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "unique-block?",
       "level": 3,
-      "section": "6.5.3"
+      "section": "8.5.3"
     },
     {
       "rule": "mod-drop-lowest",
@@ -643,7 +628,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "non-neg-integer?",
       "level": 1,
-      "section": "6.5.4"
+      "section": "8.6.1"
     },
     {
       "rule": "mod-drop-highest",
@@ -654,7 +639,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "non-neg-integer?",
       "level": 1,
-      "section": "6.5.4"
+      "section": "8.6.1"
     },
     {
       "rule": "mod-drop-conditional",
@@ -665,7 +650,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "condition-block",
       "level": 2,
-      "section": "6.5.4"
+      "section": "8.6.1"
     },
     {
       "rule": "mod-keep",
@@ -677,18 +662,18 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "positive-integer?",
       "level": 1,
-      "section": "6.7.1"
+      "section": "8.6.2"
     },
     {
       "rule": "mod-keep-lowest",
       "kind": "modifier",
-      "feature": "Keep",
+      "feature": "Keep lowest",
       "literals": [
         "kl"
       ],
       "operand": "positive-integer?",
       "level": 1,
-      "section": "6.7.1"
+      "section": "8.6.2"
     },
     {
       "rule": "mod-keep-middle",
@@ -698,8 +683,8 @@ export const LEXICON: Lexicon = {
         "km"
       ],
       "operand": "positive-integer?",
-      "level": 3,
-      "section": "6.7.2"
+      "level": 4,
+      "section": "8.6.3"
     },
     {
       "rule": "mod-count",
@@ -710,7 +695,19 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "condition-block",
       "level": 2,
-      "section": "6.6.2"
+      "section": "8.8.1"
+    },
+    {
+      "rule": "mod-count",
+      "abnfRule": "mod-count",
+      "kind": "modifier",
+      "feature": "Count",
+      "literals": [
+        "#"
+      ],
+      "operand": "weighted-condition-block",
+      "level": 4,
+      "section": "8.8.1"
     },
     {
       "rule": "mod-count-successes",
@@ -721,7 +718,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "successes-block",
       "level": 2,
-      "section": "6.7.7"
+      "section": "8.8.2"
     },
     {
       "rule": "mod-count-failures",
@@ -732,7 +729,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "integer-block",
       "level": 2,
-      "section": "6.7.8"
+      "section": "8.8.3"
     },
     {
       "rule": "mod-subtract-failures",
@@ -743,7 +740,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "condition-block",
       "level": 4,
-      "section": "6.6.7"
+      "section": "8.8.4"
     },
     {
       "rule": "mod-deduct-failures",
@@ -754,7 +751,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "condition-block",
       "level": 4,
-      "section": "6.6.8"
+      "section": "8.8.5"
     },
     {
       "rule": "mod-coin-call",
@@ -765,7 +762,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "non-neg-integer?",
       "level": 4,
-      "section": "4.5.4",
+      "section": "6.7",
       "after": [
         "coin-die"
       ]
@@ -779,7 +776,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "integer-block",
       "level": 4,
-      "section": "6.7.5"
+      "section": "8.9.1"
     },
     {
       "rule": "mod-margin-below",
@@ -790,7 +787,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "margin-below-block",
       "level": 4,
-      "section": "6.6.9"
+      "section": "8.9.2"
     },
     {
       "rule": "mod-sort",
@@ -802,7 +799,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 3,
-      "section": "6.8.1"
+      "section": "8.10"
     },
     {
       "rule": "alt-drop",
@@ -816,8 +813,8 @@ export const LEXICON: Lexicon = {
         "d"
       ],
       "operand": "non-neg-integer?",
-      "level": 4,
-      "section": "8.9",
+      "level": 1,
+      "section": "9",
       "notBefore": [
         "{"
       ],
@@ -838,8 +835,8 @@ export const LEXICON: Lexicon = {
         "r"
       ],
       "operand": "bare-condition?",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "rr": "R{c}",
         "r": "ro{c}"
@@ -855,9 +852,8 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "positive-integer",
       "level": 4,
-      "section": "6.8.3",
-      "trailing": true,
-      "note": "Matches only where nothing but further repeats follows it (Section 8.8, P9); there it wins over alt-x."
+      "section": "5.7",
+      "trailing": true
     },
     {
       "rule": "alt-x",
@@ -867,13 +863,12 @@ export const LEXICON: Lexicon = {
         "x"
       ],
       "operand": "bare-condition?",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "x": "!{c}"
       },
-      "defaultTarget": "highest",
-      "note": "An x and digits alone is a repeat when nothing but further repeats follows it (Section 8.8, P9)."
+      "defaultTarget": "highest"
     },
     {
       "rule": "alt-x-once",
@@ -884,7 +879,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "bare-condition?",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "xo": "!o{c}"
       },
@@ -899,7 +894,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "limit-condition",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "x": "!N{c}"
       }
@@ -915,8 +910,8 @@ export const LEXICON: Lexicon = {
         "ma"
       ],
       "operand": "non-neg-integer",
-      "level": 4,
-      "section": "8.9",
+      "level": 3,
+      "section": "9",
       "rdn": {
         "min": "C{<N}",
         "max": "C{>N}",
@@ -933,8 +928,8 @@ export const LEXICON: Lexicon = {
         "cf"
       ],
       "operand": "bare-condition?",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "cs": "#{c}",
         "cf": "#{c}"
@@ -946,6 +941,7 @@ export const LEXICON: Lexicon = {
     },
     {
       "rule": "alt-deduct",
+      "abnfRule": "alt-count",
       "kind": "alternative",
       "feature": "Deduct Failures",
       "literals": [
@@ -953,16 +949,15 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "bare-condition?",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "df": "df{c}"
       },
-      "defaultTarget": "lowest",
-      "note": "Beside a cs in the same die expression, cs and df together are Count Successes with a botch threshold, S{N,B} (Section 8.9).",
-      "abnfRule": "alt-count"
+      "defaultTarget": "lowest"
     },
     {
       "rule": "alt-parity",
+      "abnfRule": "alt-count",
       "kind": "alternative",
       "feature": "Count",
       "literals": [
@@ -970,13 +965,12 @@ export const LEXICON: Lexicon = {
         "odd"
       ],
       "operand": "none",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "even": "#{2,4,...}",
         "odd": "#{1,3,...}"
-      },
-      "abnfRule": "alt-count"
+      }
     },
     {
       "rule": "alt-ms",
@@ -987,7 +981,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "bare-condition",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "ms": "ms{N} or, with < or <=, ms{<N}"
       }
@@ -1001,7 +995,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "bare-condition?",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "sf": "sf{c}"
       },
@@ -1015,8 +1009,8 @@ export const LEXICON: Lexicon = {
         "ro"
       ],
       "operand": "bare-condition?",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "notBefore": [
         "{"
       ],
@@ -1033,8 +1027,8 @@ export const LEXICON: Lexicon = {
         "e"
       ],
       "operand": "bare-condition",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "e": "!{c}"
       }
@@ -1048,7 +1042,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "bare-condition",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "ra": "!1{c}"
       }
@@ -1061,8 +1055,8 @@ export const LEXICON: Lexicon = {
         "!"
       ],
       "operand": "comparison",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "!": "!{c}"
       }
@@ -1076,7 +1070,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "comparison",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "!!": "!!{c}"
       }
@@ -1090,7 +1084,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "comparison",
       "level": 4,
-      "section": "8.9",
+      "section": "9",
       "rdn": {
         "!p": "!p{c}"
       }
@@ -1103,8 +1097,8 @@ export const LEXICON: Lexicon = {
         "p"
       ],
       "operand": "bare-condition",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         "p": "D{c}"
       }
@@ -1117,8 +1111,8 @@ export const LEXICON: Lexicon = {
         "s"
       ],
       "operand": "none",
-      "level": 4,
-      "section": "8.9",
+      "level": 3,
+      "section": "9",
       "rdn": {
         "s": "sa"
       }
@@ -1135,8 +1129,8 @@ export const LEXICON: Lexicon = {
         "="
       ],
       "operand": "non-neg-integer",
-      "level": 4,
-      "section": "8.9",
+      "level": 2,
+      "section": "9",
       "rdn": {
         ">=": "#{>=N}",
         "<=": "#{<=N}",
@@ -1154,7 +1148,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 1,
-      "section": "6.6.4"
+      "section": "5.3"
     },
     {
       "rule": "add-op",
@@ -1165,7 +1159,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 1,
-      "section": "6.7.4"
+      "section": "5.3"
     },
     {
       "rule": "mul-op",
@@ -1176,7 +1170,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 1,
-      "section": "6.6.3"
+      "section": "5.3"
     },
     {
       "rule": "mul-op",
@@ -1187,7 +1181,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 3,
-      "section": "6.6.5"
+      "section": "5.3"
     },
     {
       "rule": "mul-op",
@@ -1198,18 +1192,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 3,
-      "section": "6.6.6"
-    },
-    {
-      "rule": "mod-multiply-total",
-      "kind": "operator",
-      "feature": "Multiply Total",
-      "literals": [
-        "**"
-      ],
-      "operand": "non-neg-integer",
-      "level": 3,
-      "section": "6.7.6"
+      "section": "5.3"
     },
     {
       "rule": "group-paren",
@@ -1221,7 +1204,42 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 2,
-      "section": "8.7"
+      "section": "5.3"
+    },
+    {
+      "rule": "round-fn",
+      "kind": "function",
+      "feature": "Rounding functions",
+      "literals": [
+        "floor",
+        "ceil",
+        "round"
+      ],
+      "operand": "open-paren",
+      "level": 3,
+      "section": "5.4"
+    },
+    {
+      "rule": "abs-fn",
+      "kind": "function",
+      "feature": "Rounding functions",
+      "literals": [
+        "abs"
+      ],
+      "operand": "open-paren",
+      "level": 3,
+      "section": "5.4"
+    },
+    {
+      "rule": "div-op",
+      "kind": "operator",
+      "feature": "Rounding functions",
+      "literals": [
+        "/"
+      ],
+      "operand": "none",
+      "level": 3,
+      "section": "5.4"
     },
     {
       "rule": "pool-group",
@@ -1234,7 +1252,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "none",
       "level": 3,
-      "section": "8.10"
+      "section": "5.5"
     },
     {
       "rule": "annotation",
@@ -1245,7 +1263,7 @@ export const LEXICON: Lexicon = {
       ],
       "operand": "annotation-text",
       "level": 3,
-      "section": "6.8.2"
+      "section": "5.6"
     }
   ]
 }

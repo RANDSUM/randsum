@@ -793,61 +793,38 @@ export const sortDocs: readonly NotationDoc[] = [
   }
 ]
 
-export const multiplyTotalDocs: readonly NotationDoc[] = [
-  {
-    key: '**',
-    category: 'Scale',
-    title: 'Multiply Total',
-    description:
-      'Multiply the total where it is written, like *. Write it last to multiply the final total.',
-    displayBase: '**',
-    forms: [{ notation: '**n', note: 'Multiply final total by n' }],
-    examples: [
-      {
-        description: '(roll + 3) × 2',
-        notation: '2d6+3**2'
-      },
-      {
-        description: '(drop-lowest sum) × 3',
-        notation: '4d6L**3'
-      }
-    ]
-  }
-]
-
 /**
- * Modifier options key → its doc surface(s), listed in the spec's priority
- * order (`__tests__/docs/modifierDocSync.test.ts` holds it to the lexicon's
- * priorities and each module's category). A doc group's first entry
+ * Modifier options key → its doc surface(s), in the spec's order: the modifiers
+ * by section, then arithmetic (`__tests__/docs/modifierDocSync.test.ts` holds it
+ * to the lexicon's sections and each module's category). A doc group's first entry
  * is the modifier's primary surface (its category classifies the modifier).
  */
 export const MODIFIER_DOCS_BY_NAME: Readonly<Record<string, readonly NotationDoc[]>> = {
   cap: capDocs,
   replace: replaceDocs,
   reroll: rerollDocs,
+  unique: uniqueDocs,
+  drop: dropDocs,
+  keep: keepDocs,
   explode: explodeDocs,
+  explodeOnce: explodeOnceDocs,
+  explodeLimit: explodeLimitDocs,
   compound: compoundDocs,
   penetrate: penetrateDocs,
   explodeSequence: explodeSequenceDocs,
   wildDie: wildDieDocs,
-  explodeOnce: explodeOnceDocs,
-  explodeLimit: explodeLimitDocs,
-  unique: uniqueDocs,
-  drop: dropDocs,
-  keep: keepDocs,
   count: countDocs,
   subtractFailures: subtractFailuresDocs,
   deductFailures: deductFailuresDocs,
-  multiply: multiplyDocs,
-  plus: plusDocs,
   minus: minusDocs,
   marginBelow: marginBelowDocs,
-  integerDivide: integerDivideDocs,
-  modulo: moduloDocs,
   sort: sortDocs,
-  multiplyTotal: multiplyTotalDocs
+  plus: plusDocs,
+  multiply: multiplyDocs,
+  integerDivide: integerDivideDocs,
+  modulo: moduloDocs
 }
 
-/** All modifier docs, in the spec's priority order. */
+/** All modifier docs, in the spec's order. */
 export const MODIFIER_NOTATION_DOCS: readonly NotationDoc[] =
   Object.values(MODIFIER_DOCS_BY_NAME).flat()

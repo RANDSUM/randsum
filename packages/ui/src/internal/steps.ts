@@ -262,9 +262,16 @@ export interface WorkingRow {
   readonly notation: string
   /** What it does, in words */
   readonly label: string
-  readonly value: number | null
+  /** Its value; a fraction inside a rounding function reads `7/2` */
+  readonly value: number | string | null
   /** On a pool group: its members' values, and whether each still counts */
   readonly members?: readonly { readonly value: number; readonly kept: boolean }[]
+}
+
+function shown(value: RollExpression['value']): number | string | null {
+  return value !== null && typeof value === 'object'
+    ? `${value.numerator}/${value.denominator}`
+    : value
 }
 
 function hasDice(e: RollExpression): boolean {
@@ -380,7 +387,7 @@ export function workings(
         rows.push({
           notation: e.notation,
           label: [e.description ?? '', ...e.steps.map(s => s.description)].join(', '),
-          value: e.value,
+          value: shown(e.value),
           members: e.initial.map((value, i) => ({ value, kept: kept[i] ?? false }))
         })
         return
@@ -388,7 +395,7 @@ export function workings(
       default:
         walk(e.operand)
     }
-    rows.push({ notation: e.notation, label: e.description ?? e.notation, value: e.value })
+    rows.push({ notation: e.notation, label: e.description ?? e.notation, value: shown(e.value) })
   }
   for (const expression of needed) walk(expression)
   return rows

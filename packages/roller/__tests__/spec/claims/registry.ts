@@ -20,25 +20,27 @@ export interface ClaimRegistry {
 
 export const ROOT: string = join(import.meta.dir, '../../../../..')
 export const REGISTRY_PATH: string = fileURLToPath(
-  import.meta.resolve('@randsum/notation-spec/claims/v0.15.0.json')
+  import.meta.resolve('@randsum/notation-spec/claims/v1.0.0.json')
 )
 
 /** Where a test that backs a claim may live: every test that runs in CI on roller's spec. */
 export const TEST_ROOTS: readonly string[] = ['packages/roller/__tests__/spec']
 
-/** A version of the spec text, as `@randsum/notation-spec` publishes it (`'v0.15.0'`). */
-export function specText(version: string): string {
-  return readFileSync(
-    fileURLToPath(import.meta.resolve(`@randsum/notation-spec/spec/${version}.md`)),
-    'utf8'
-  )
+/**
+ * A document of the spec, as `@randsum/notation-spec` publishes it: the core
+ * (`specText('v1.0.0')`), or RDN Conformance and the Implementer's Guide
+ * (`specText('v1.0.0', 'conformance')`, `specText('v1.0.0', 'guide')`).
+ */
+export function specText(version: string, document?: 'conformance' | 'guide'): string {
+  const path = document === undefined ? `spec/${version}.md` : `spec/${document}/${version}.md`
+  return readFileSync(fileURLToPath(import.meta.resolve(`@randsum/notation-spec/${path}`)), 'utf8')
 }
 
 export function loadRegistry(): ClaimRegistry {
   return JSON.parse(readFileSync(REGISTRY_PATH, 'utf8')) as ClaimRegistry
 }
 
-const CITATION = /\[((?:\d+(?:\.\d+)*|[A-Z](?:\.\d+)*|[a-z]+)#\d+)\]/g
+const CITATION = /\[((?:\d+(?:\.\d+)*|[A-Z]{1,2}\d*(?:\.\d+)*|[a-z]+(?:-[a-z]+)*)#\d+)\]/g
 
 function testFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

@@ -6,6 +6,13 @@
 export interface Lexicon {
   readonly specVersion: string
   readonly whitespace: readonly string[]
+  /** Letters, symbols and names no notation may use yet (Section 4.5). */
+  readonly reserved: {
+    readonly letters: readonly string[]
+    readonly symbols: readonly string[]
+    readonly names: readonly string[]
+    readonly note?: string
+  }
   readonly operands: Readonly<Record<string, { readonly abnf: string; readonly pattern: string }>>
   readonly features: readonly LexiconFeature[]
   readonly lexemes: readonly LexiconEntry[]
@@ -18,11 +25,18 @@ export interface LexiconFeature {
   readonly stage: 1 | 2 | 3
   readonly verb: string
   readonly channel: 'pool' | 'total'
-  readonly priority: number
+  readonly section: string
 }
 
 export type LexemeKind =
-  'die' | 'modifier' | 'alternative' | 'operator' | 'group' | 'directive' | 'annotation'
+  | 'die'
+  | 'modifier'
+  | 'alternative'
+  | 'operator'
+  | 'group'
+  | 'directive'
+  | 'annotation'
+  | 'function'
 
 export interface LexiconEntry {
   readonly rule: string
@@ -39,5 +53,4 @@ export interface LexiconEntry {
   readonly trailing?: true
   readonly rdn?: Readonly<Record<string, string>>
   readonly defaultTarget?: 'lowest' | 'highest' | Readonly<Record<string, 'lowest' | 'highest'>>
-  readonly note?: string
 }

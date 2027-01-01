@@ -16,81 +16,84 @@ import {
   summarize
 } from '@randsum/notation-spec'
 import schema from '@randsum/notation-spec/schema/conformance.schema.json'
-import file from '@randsum/notation-spec/vectors/v0.15.0.json'
+import file from '@randsum/notation-spec/vectors/v1.0.0.json'
 import { evaluate } from '../adapter/evaluate'
 import { specText } from '../claims/registry'
 
 const FILE = file as ConformanceFile
-const SPEC = specText('v0.15.0')
+const SPEC = specText('v1.0.0')
+const CONFORMANCE = specText('v1.0.0', 'conformance')
+const GUIDE = specText('v1.0.0', 'guide')
 const vector = (id: number): ConformanceVector => {
   const found = FILE.vectors.find(v => v.id === id)
   if (found === undefined) throw new Error(`no vector ${id}`)
   return found
 }
 
-/** Table 10.1: a feature, the notation that exercises it, its sections and its level. */
+/** Table 11.1: a feature, the notation that exercises it, its sections and its level. */
 const FEATURES: readonly (readonly [string, RegExp, readonly string[], number])[] = [
-  ['[10.1#4] Standard dice', /^\d*d\d+$/i, ['4.1'], 1],
-  ['[10.1#5] Additional die expressions', /\dd\d+[+-]\d*d\d+/i, ['8.7'], 1],
-  ['[10.1#47] Plus', /^\d+d6\+\d$/i, ['6.6.4'], 1],
-  ['[10.1#48] Minus', /^\d+d6-\d$/i, ['6.7.4'], 1],
-  ['[10.1#49] Multiply', /^2d6\*3$/, ['6.6.3'], 1],
-  ['[10.1#50] Arithmetic precedence, numbers first', /^[^(]*\d\*|^\d+\*/, ['8.7'], 1],
-  ['[10.1#9] Drop lowest / highest', /^\d+d6[LH]\d*$/i, ['6.5.4'], 1],
-  ['[10.1#10] Keep highest / lowest', /K|kl|kh/i, ['6.7.1'], 1],
-  ['[10.1#11] Case insensitivity, whitespace', /./, ['8.1', '8.2'], 1],
-  ['[10.1#12] Rejecting invalid notation', /./, ['9.5'], 1],
-  ['[10.1#13] Condition expressions', /\{/, ['5.2'], 2],
-  ['[10.1#14] Conditional drop', /D\{/, ['6.5.4'], 2],
-  ['[10.1#15] Reroll', /R\{/, ['6.5.2'], 2],
-  ['[10.1#16] Reroll Once', /ro\{/, ['6.7.3'], 2],
-  ['[10.1#17] Explode', /!$/, ['6.5.6'], 2],
-  ['[10.1#18] Conditional explode', /!\{/, ['6.5.6'], 2],
-  ['[10.1#19] Count', /#\{/, ['6.6.2'], 2],
-  ['[10.1#20] Count Successes', /S\{/, ['6.7.7'], 2],
-  ['[10.1#21] Count Failures', /F\{/, ['6.7.8'], 2],
-  ['[10.1#62] Parentheses, unary minus', /\(/, ['8.7'], 2],
-  ['[10.1#22] Cap', /C\{/, ['6.4.2'], 3],
-  ['[10.1#23] Replace', /V\{/, ['6.4.3'], 3],
-  ['[10.1#24] Compound', /!!\d*$/, ['6.5.8'], 3],
-  ['[10.1#25] Penetrate', /!p\d*$/, ['6.5.9'], 3],
-  ['[10.1#26] Unique', /U/, ['6.5.3'], 3],
-  ['[10.1#27] Keep Middle', /KM/i, ['6.7.2'], 3],
-  ['[10.1#28] Multiply Total', /\*\*/, ['6.7.6'], 3],
-  ['[10.1#52] Integer Divide', /\/\//, ['6.6.5'], 3],
-  ['[10.1#53] Modulo', /%\d/, ['6.6.6'], 3],
-  ['[10.1#54] Pool groups', /^\{/, ['8.10'], 3],
-  ['[10.1#31] Sort', /s[ad]$/, ['6.8.1'], 3],
-  ['[10.1#32] Annotations', /\[/, ['6.8.2'], 3],
-  ['[10.1#33] Custom Faces dice', /d\{/, ['4.2'], 3],
-  ['[10.1#34] Percentile dice', /d%/, ['4.5.1'], 3],
-  ['[10.1#35] Fate and Extended Fudge dice', /dF/, ['4.5.2'], 3],
-  ['[10.1#36] Zero-Bias dice', /^z/, ['4.5.3'], 4],
-  ['[10.1#37] Geometric dice', /^\d*g/, ['4.3'], 4],
-  ['[10.1#38] Draw dice', /DD/, ['4.4'], 4],
-  ['[10.1#39] Explode Sequence', /!s\{/, ['6.5.7'], 4],
-  ['[10.1#40] Inflation', /!i/, ['6.7.9'], 4],
-  ['[10.1#41] Reduction', /!r/, ['6.7.10'], 4],
-  ['[10.1#42] Wild Die', /W/, ['6.5.10'], 4],
-  ['[10.1#43] Conditional compound / penetrate', /!(!|p)\{/, ['6.5.8', '6.5.9'], 4],
-  ['[10.1#44] Margin of Success', /ms\{/, ['6.7.5'], 4],
-  ['[10.1#45] Repeat', /x\d+$/, ['6.8.3'], 4],
-  ['[10.1#55] Explode Once', /!o/i, ['6.5.11'], 4],
-  ['[10.1#56] Explode Limit', /!\d/, ['6.5.12'], 4],
-  ['[10.1#57] Subtract Failures', /sf\{/i, ['6.6.7'], 4],
-  ['[10.1#58] Deduct Failures', /df\{/i, ['6.6.8'], 4],
-  ['[10.1#59] Margin Below', /ms\{</i, ['6.6.9'], 4],
-  ['[10.1#60] Coins', /dc/i, ['4.5.4'], 4],
-  ['[10.1#61] Alternative spellings', /./, ['8.9'], 4]
+  ['[11.1#4] Standard dice', /^\d*d\d+$/i, ['6.1'], 1],
+  ['[11.1#5] Additional die expressions', /\dd\d+[+-]\d*d\d+/i, ['5.3'], 1],
+  ['[11.1#6] Plus', /d\d+\+\d+$/i, ['5.3'], 1],
+  ['[11.1#7] Minus', /d\d+-\d+$/i, ['5.3'], 1],
+  ['[11.1#8] Multiply', /\*/, ['5.3'], 1],
+  ['[11.1#9] Arithmetic precedence, numbers first', /^[^(]*\+\d\*|^\d+\*/, ['5.3'], 1],
+  ['[11.1#10] Drop lowest / highest', /d\d+[LH]\d*$/i, ['8.6.1'], 1],
+  ['[11.1#11] Keep highest / lowest', /K|kl|kh/i, ['8.6.2'], 1],
+  ['[11.1#12] Case insensitivity, whitespace', /./, ['4.2', '4.3'], 1],
+  ['[11.1#13] Rejecting invalid notation', /./, ['10.4'], 1],
+  ['[11.1#14] Reserved characters and names', /./, ['4.5'], 1],
+  ['[11.1#15] Condition expressions', /\{/, ['7.2'], 2],
+  ['[11.1#16] Conditional drop', /D\{/, ['8.6.1'], 2],
+  ['[11.1#17] Reroll', /R\{/, ['8.5.1'], 2],
+  ['[11.1#18] Reroll Once', /ro\{/, ['8.5.2'], 2],
+  ['[11.1#19] Explode', /!$/, ['8.7.1'], 2],
+  ['[11.1#20] Conditional explode', /!\{/, ['8.7.1'], 2],
+  ['[11.1#21] Count', /#\{/, ['8.8.1'], 2],
+  ['[11.1#22] Count Successes', /S\{/, ['8.8.2'], 2],
+  ['[11.1#23] Count Failures', /F\{/, ['8.8.3'], 2],
+  ['[11.1#24] Parentheses', /\(/, ['5.3'], 2],
+  ['[11.1#25] Cap', /C\{/, ['8.4.1'], 3],
+  ['[11.1#26] Replace', /V\{/, ['8.4.2'], 3],
+  ['[11.1#27] Compound', /!!\d*$/, ['8.7.4'], 3],
+  ['[11.1#28] Penetrate', /!p\d*$/, ['8.7.5'], 3],
+  ['[11.1#29] Unique', /U/, ['8.5.3'], 3],
+  ['[11.1#30] Integer Divide', /\/\//, ['5.3'], 3],
+  ['[11.1#31] Modulo', /%\d/, ['5.3'], 3],
+  ['[11.1#32] Rounding functions', /^(?:floor|ceil|round|abs)\(/i, ['5.4'], 3],
+  ['[11.1#33] Pool groups', /^\{/, ['5.5'], 3],
+  ['[11.1#34] Sort', /s[ad]$/, ['8.10'], 3],
+  ['[11.1#35] Annotations', /\[/, ['5.6'], 3],
+  ['[11.1#36] Custom Faces dice', /d\{/, ['6.2'], 3],
+  ['[11.1#37] Percentile dice', /d%/, ['6.4'], 3],
+  ['[11.1#38] Fate and Extended Fudge dice', /dF/, ['6.5'], 3],
+  ['[11.1#39] Zero-Bias dice', /^z/, ['6.6'], 4],
+  ['[11.1#40] Draw dice', /DD/, ['6.3'], 4],
+  ['[11.1#41] Keep Middle', /KM/i, ['8.6.3'], 4],
+  ['[11.1#42] Explode Sequence', /!s\{/, ['8.7.6'], 4],
+  ['[11.1#43] Inflation', /!i/, ['8.7.7'], 4],
+  ['[11.1#44] Reduction', /!r/, ['8.7.8'], 4],
+  ['[11.1#45] Wild Die', /W/, ['8.7.9'], 4],
+  ['[11.1#46] Conditional compound / penetrate', /!(!|p)\{/, ['8.7.4', '8.7.5'], 4],
+  ['[11.1#47] Weighted count', /\*\d+[,}]/, ['8.8.1'], 4],
+  ['[11.1#48] Margin of Success', /ms\{/, ['8.9.1'], 4],
+  ['[11.1#49] Repeat', /x\d+$/, ['5.7'], 4],
+  ['[11.1#50] Explode Once', /!o/i, ['8.7.2'], 4],
+  ['[11.1#51] Explode Limit', /!\d/, ['8.7.3'], 4],
+  ['[11.1#52] Subtract Failures', /sf\{/i, ['8.8.4'], 4],
+  ['[11.1#53] Deduct Failures', /df\{/i, ['8.8.5'], 4],
+  ['[11.1#54] Margin Below', /ms\{</i, ['8.9.2'], 4],
+  ['[11.1#55] Coins', /dc/i, ['6.7'], 4]
 ]
 
 describe('10 Conformance levels', () => {
-  test('[10#1] [10.1#3] four levels: Core, VTT Baseline, Extended, Full', () => {
+  test('[11#1] [11.1#3] [11#5] four levels: Core, VTT Baseline, Extended, Full', () => {
     expect(LEVELS.map(l => l.name)).toEqual(['Core', 'VTT Baseline', 'Extended', 'Full'])
-    expect(SPEC).toContain('**Table 10.1: Feature levels**')
+    expect(SPEC).toContain('**Table 11.1: Feature levels**')
+    expect(SPEC).toContain('are defined in [RDN-CONFORMANCE]')
   })
 
-  test('[10#2] each level is a strict superset of the one before', () => {
+  test('[11#2] each level is a strict superset of the one before', () => {
     const { level1_core, level2_vtt, level3_extended, level4_full } = FILE.conformanceLevels
     const chain = [level1_core, level2_vtt, level3_extended, level4_full]
     chain.slice(1).forEach((ids, i) => {
@@ -100,7 +103,7 @@ describe('10 Conformance levels', () => {
     })
   })
 
-  test('[10#3] [10#4] the survey names the seven platforms of Section 15.2; Table 10.1 alone defines the levels', () => {
+  test('[11#3] [11#4] the survey names the seven platforms of Section 15.2; Table 10.1 alone defines the levels', () => {
     const platforms = [
       'ROLL20',
       'FOUNDRYVTT',
@@ -114,7 +117,7 @@ describe('10 Conformance levels', () => {
     expect(levelsOf(FILE.vectors)).toEqual(FILE.conformanceLevels)
   })
 
-  test('[10.1#1] [10.1#2] Table 10.1 assigns each feature exactly one level', () => {
+  test('[11.1#1] [11.1#2] Table 10.1 assigns each feature exactly one level', () => {
     const names = FEATURES.map(([name]) => name)
     expect(new Set(names).size).toBe(names.length)
     FEATURES.forEach(([, , , level]) => expect([1, 2, 3, 4]).toContain(level))
@@ -138,34 +141,34 @@ describe('10 Conformance levels', () => {
 })
 
 describe('10.6 Claiming conformance', () => {
-  test('[10.6#1] a level needs every vector of it and of every lower level, error vectors included', async () => {
+  test('[C2#1] a level needs every vector of it and of every lower level, error vectors included', async () => {
     const report = await runConformance(FILE, request =>
       request.id === 28 ? { pool: [1], total: 1 } : evaluate(request)
     )
     expect(report.highestLevel).toBe(0)
   })
 
-  test('[10.6#2] [10.6#11] a claim names the version and the level', () => {
-    expect(SPEC).toContain('RDN 0.15.0 Level 2 (VTT Baseline) conformant')
-    expect(badgeMarkdown(FILE.specVersion, 2)).toContain('0.15.0')
+  test('[C2#2] [C2#3] a claim names the version and the level', () => {
+    expect(CONFORMANCE).toContain('RDN 1.0.0 Level 2 (VTT Baseline) conformant')
+    expect(badgeMarkdown(FILE.specVersion, 2)).toContain('1.0.0')
   })
 
-  test('[10.6#12] [10.6#13] [10.6#17] [10.6#15] [10.6#16] partial conformance names the features fully supported, and no level', async () => {
-    expect(SPEC).toContain('RDN 0.15.0 partially conformant: Plus, Minus, Multiply, Modulo')
-    // Everything but explosions: Level 2 fails, so the summary states what holds instead.
+  test('[C2#8] [C2#9] [C2#10] [C2#12] partial conformance names the features fully supported, and no level', async () => {
+    expect(CONFORMANCE).toContain('RDN 1.0.0 partially conformant: Plus, Minus, Multiply, Modulo')
+    // Everything but Keep: Level 1 fails, so the summary states what holds instead.
     const partialRun = await runConformance(FILE, request =>
-      request.notation.includes('!') ? { error: 'not supported' } : evaluate(request)
+      /k/i.test(request.notation) ? { error: 'not supported' } : evaluate(request)
     )
     const partial = summarize(FILE, partialRun, undefined, undefined, 4)
-    expect(partial.partial).toMatch(/^RDN 0\.15\.0 partially conformant: .*Plus/)
+    expect(partial.partial).toMatch(/^RDN 1\.0\.0 partially conformant: .*Plus/)
     expect(partial.partial).not.toContain('Level')
-    expect(partial.partial).not.toContain('Explode')
-    expect(partial.features.find(f => f.feature === 'Explode')?.supported).toBe(false)
+    expect(partial.partial).not.toContain('Keep')
+    expect(partial.features.find(f => f.feature === 'Keep')?.supported).toBe(false)
     const full = summarize(FILE, await runConformance(FILE, evaluate), undefined, undefined, 4)
     expect(full.partial).toBeUndefined()
   })
 
-  test('[10.6#4] [10.6#5] [10.6#6] features beyond a level do not lift the claim, and must behave', async () => {
+  test('[C2#4] [C2#5] [C2#6] features beyond a level do not lift the claim, and must behave', async () => {
     // Reject one Level 3 vector: the roller then claims Level 2 though it supports Level 3 features.
     const level3 = FILE.conformanceLevels.level3_extended.find(
       id => !FILE.conformanceLevels.level2_vtt.includes(id)
@@ -181,25 +184,36 @@ describe('10.6 Claiming conformance', () => {
     expect(wrong.highestLevel).toBe(0)
   })
 
-  test('[11.4#2] [1.4#16] the vectors file, the spec and the badges name one version', () => {
-    expect(FILE.specVersion).toBe('0.15.0')
-    expect(SPEC).toMatch(/^---\n[\s\S]*?version: 0\.15\.0\n/)
-    expect(SPEC).toContain('### 10.7 Conformance Badges')
-    expect(SPEC).toContain('### G.15')
+  test(' [1.4#1] the vectors file, the spec and the badges name one version', () => {
+    expect(FILE.specVersion).toBe('1.0.0')
+    expect(SPEC).toMatch(/^---\n[\s\S]*?version: 1\.0\.0\n/)
+    expect(CONFORMANCE).toMatch(/^---\n[\s\S]*?version: 1\.0\.0\n/)
+    expect(CONFORMANCE).toContain('## Appendix CA: Conformance Badges')
+    expect(CONFORMANCE).toContain('https://notation.randsum.dev/badges/v1.0.0/level-2.svg')
   })
 })
 
 describe('11.3 Conformance vectors', () => {
-  test('[11.3#1] [11.3#43] [15.1#14] the vectors are a JSON file whose $id is the served address', () => {
-    expect(FILE.$id).toBe('https://notation.randsum.dev/conformance/v0.15.0.json')
+  test(' [conformance-status#2] [15.2#7][C9#1] the vectors are a JSON file whose $id is the served address', () => {
+    expect(FILE.$id).toBe('https://notation.randsum.dev/conformance/v1.0.0.json')
   })
 
-  test('[11.3#3] Appendix G lists every vector', () => {
-    const appendix = SPEC.slice(SPEC.indexOf('## Appendix G'))
-    FILE.vectors.forEach(v => expect(appendix).toMatch(new RegExp(`\\|\\s*${v.id}\\s*\\|`)))
+  test("the Implementer's Guide's example vectors are vectors of the file", () => {
+    const examples = GUIDE.slice(
+      GUIDE.indexOf('## 7. Example Vectors'),
+      GUIDE.indexOf('## References')
+    )
+    const notations = [...examples.matchAll(/^\| `([^`]+)` \|/gm)].map(m => m[1])
+    expect(notations.length).toBeGreaterThan(10)
+    notations.forEach(n =>
+      expect(
+        FILE.vectors.some(v => v.notation === n),
+        n
+      ).toBe(true)
+    )
   })
 
-  test('[11.3#4] [11.3#5] [11.3#19] [11.3#20] every vector has its id, notation, category, section and level', () => {
+  test('[C4#3] [C4#4] [C4#21] [C4#23] every vector has its id, notation, category, section and level', () => {
     FILE.vectors.forEach(v => {
       expect(typeof v.id).toBe('number')
       expect(typeof v.notation).toBe('string')
@@ -211,11 +225,11 @@ describe('11.3 Conformance vectors', () => {
     })
   })
 
-  test('[11.3#6] [11.3#25] seedRolls stand in for the random source', () => {
+  test('[C4#5] [C4#29] seedRolls stand in for the random source', () => {
     expect(evaluate(requestFor(vector(3)))).toMatchObject({ pool: [3, 5, 2], total: 10 })
   })
 
-  test('[11.3#7] [11.3#34] several die expressions take the values in written order, and answer as one pool', () => {
+  test('[C4#6] [C4#14] several die expressions take the values in written order, and answer as one pool', () => {
     expect(vector(66).seedRolls).toEqual([3, 4, 8])
     expect(vector(66).expectedPool).toEqual([3, 4, 8])
     expect(judge(vector(66), evaluate(requestFor(vector(66)))).passed).toBe(true)
@@ -224,12 +238,12 @@ describe('11.3 Conformance vectors', () => {
     expect(judge(vector(149), evaluate(requestFor(vector(149)))).passed).toBe(true)
   })
 
-  test('[11.3#8] on a Custom Faces die a value is a 1-based face position', () => {
+  test('[C4#7] on a Custom Faces die a value is a 1-based face position', () => {
     expect(vector(31).seedRolls).toEqual([2, 1])
     expect(vector(31).expectedPool).toEqual(['ice', 'fire'])
   })
 
-  test('[11.3#33] on a Fate, Zero-Bias or Coin die a value is the face shown', () => {
+  test('[C4#8] on a Fate, Zero-Bias or Coin die a value is the face shown', () => {
     expect(vector(156).seedRolls).toEqual([1, 0, 1, 1])
     expect(vector(156).expectedTotal).toBe(3)
     expect(judge(vector(156), evaluate(requestFor(vector(156)))).passed).toBe(true)
@@ -240,35 +254,35 @@ describe('11.3 Conformance vectors', () => {
     expect(judge(vector(34), evaluate(requestFor(vector(34)))).passed).toBe(true)
   })
 
-  test('[11.3#9] [11.3#10] [11.3#11] the further-roll fields form one queue in field order', () => {
+  test('[C4#9] [C4#10] [C4#11] the further-roll fields form one queue in field order', () => {
     const v = vector(55)
     expect(v.explodeRolls).toBeDefined()
     expect(requestFor(v)).toMatchObject({ seedRolls: v.seedRolls, explodeRolls: v.explodeRolls })
     expect(judge(v, evaluate(requestFor(v))).passed).toBe(true)
   })
 
-  test('[11.3#12] a sequence roll is the value on its sequence die', () => {
+  test('[C4#12] a sequence roll is the value on its sequence die', () => {
     expect(vector(39).sequenceRolls).toEqual([3])
     expect(vector(39).expectedPool).toEqual([6, 2, 5, 3])
   })
 
-  test('[11.3#13] Unique rerolls are rerollRolls; Wild Die rolls are compoundRolls', () => {
+  test('[C4#13] Unique rerolls are rerollRolls; Wild Die rolls are compoundRolls', () => {
     expect(vector(35).rerollRolls).toBeDefined()
     expect(vector(91).compoundRolls).toBeDefined()
   })
 
-  test('[11.3#15] expectedTotal is null where there is none', () => {
+  test('[C4#15] expectedTotal is null where there is none', () => {
     expect(vector(31).expectedTotal).toBeNull()
   })
 
-  test('[11.3#35] [11.3#17] [11.3#30] a repeated notation answers one pool and total per evaluation', () => {
+  test('[C4#16] [C4#17] [C4#38] a repeated notation answers one pool and total per evaluation', () => {
     const v = vector(106)
     expect(v.expectedResults).toHaveLength(2)
     expect(judge(v, { pool: [6, 3, 2, 4, 4, 5], total: 24 }).passed).toBe(false)
     expect(judge(v, evaluate(requestFor(v))).passed).toBe(true)
   })
 
-  test('[11.3#18] [11.3#29] error vectors carry expectedError and pass only on an error with no result', () => {
+  test('[C4#20] [C4#37] error vectors carry expectedError and pass only on an error with no result', () => {
     expect(FILE.vectors.filter(v => v.expectedError).length).toBe(
       FILE.conformanceLevels.errorCases.length
     )
@@ -276,11 +290,11 @@ describe('11.3 Conformance vectors', () => {
     expect(judge(vector(28), { error: 'x', pool: [1], total: 1 }).passed).toBe(false)
   })
 
-  test('[11.3#21] a note explains a result that is not obvious', () => {
+  test('[C4#25] a note explains a result that is not obvious', () => {
     expect(FILE.vectors.some(v => typeof v.note === 'string' && v.note.length > 0)).toBe(true)
   })
 
-  test('[11.3#22] [11.3#26] [11.3#27] [11.3#28] unseeded vectors check faces, distinctness and the sum', () => {
+  test('[C4#26] [C4#30] [C4#31] [C4#32] unseeded vectors check faces, distinctness and the sum', () => {
     expect(vector(31).unseeded).toBeDefined()
     expect(vector(33).unseeded?.distinct).toBe(true)
     expect(vector(51).unseeded).toBeDefined()
@@ -289,11 +303,11 @@ describe('11.3 Conformance vectors', () => {
     expect(judge(vector(51), { pool: [6, 4], total: 10, seeded: false }).passed).toBe(true)
   })
 
-  test('[11.3#23] conformanceLevels lists the ids each level requires', () => {
+  test('[C4#27] conformanceLevels lists the ids each level requires', () => {
     expect(FILE.conformanceLevels).toEqual(levelsOf(FILE.vectors))
   })
 
-  test('[11.3#24] the file follows the JSON Schema published beside it', () => {
+  test('[C4#28] the file follows the JSON Schema published beside it', () => {
     expect(schema.$id).toBe('https://notation.randsum.dev/conformance/conformance.schema.json')
     expect((FILE as { $schema?: string }).$schema).toBe(schema.$id)
   })

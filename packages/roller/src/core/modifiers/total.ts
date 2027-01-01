@@ -14,15 +14,17 @@ export const count: ModifierModule<'count'> = {
     const upper = m.conditions.filter(c => c.op === '>' || c.op === '>=')
     const lower = m.conditions.filter(c => c.op === '<' || c.op === '<=')
     const deduct = upper.length > 0 && lower.length > 0
-    const hit = (conditions: readonly Condition[], value: number): boolean =>
-      conditions.some(c => matches(c, value))
-    // What each face counts (Deduct mode: a failure -1, Section 6.6.2), worked
-    // out once per face value, so a large pool is one lookup a die
+    // The largest weight among the conditions a value matches, 0 for none (Section 8.8.1).
+    const hit = (conditions: readonly Condition[], value: number): number =>
+      conditions.reduce((most, c) => (matches(c, value) ? Math.max(most, c.weight ?? 1) : most), 0)
+    // What each face counts (Deduct mode: a failure takes its weight away, Section
+    // 8.8.1), worked out once per face value, so a large pool is one lookup a die
     const worth = new Map<number, number>()
     const countOf = (value: number): number => {
       const known = worth.get(value)
       if (known !== undefined) return known
-      const counted = deduct && hit(lower, value) ? -1 : hit(m.conditions, value) ? 1 : 0
+      const failed = deduct ? hit(lower, value) : 0
+      const counted = failed > 0 ? -failed : hit(m.conditions, value)
       worth.set(value, counted)
       return counted
     }
@@ -45,6 +47,12 @@ export const count: ModifierModule<'count'> = {
       : m.conditions
     const options: CountOptions = comparison(conditions, current as CountOptions | undefined)
     if (deduct) options.deduct = true
+    const weights = [
+      ...new Set(conditions.flatMap(c => ((c.weight ?? 1) > 1 ? [c.weight ?? 1] : [])))
+    ]
+      .sort((a, b) => a - b)
+      .map(weight => ({ ...comparison(conditions.filter(c => c.weight === weight)), weight }))
+    if (weights.length > 0) options.weights = weights
     return options
   }
 }
@@ -108,21 +116,42 @@ export const countText: OptionText<CountOptions> = {
 
     if (parts.length === 0) return undefined
 
+    // A weighted condition is written once, with its weight (RDN 8.8.1).
+    for (const { weight, ...conditions } of options.weights ?? []) {
+      for (const part of countText
+        .notation?.({ ...conditions })
+        ?.slice(2, -1)
+        .split(',') ?? []) {
+        const at = parts.indexOf(part)
+        if (at >= 0) parts[at] = `${part}*${weight}`
+        // A narrower bound than the list's own (`>=9*2` beside `>=7`) follows it
+        else
+          parts.splice(
+            parts.findLastIndex(p => p.startsWith(part.replace(/\d.*/, ''))) + 1 || parts.length,
+            0,
+            `${part}*${weight}`
+          )
+      }
+    }
     return `#{${parts.join(',')}}`
   },
   describe: options => {
     // RDN Section 10.9.2: with deduct, `<=` and `<` are the failures taken off
-    const { deduct, lessThan, lessThanOrEqual, ...successes } = options
+    const { deduct, lessThan, lessThanOrEqual, weights, ...successes } = options
+    // Each weight above 1, ascending: `, dice showing 10 counting 2 each` (RDN 10.9.2).
+    const weighted = (weights ?? [])
+      .map(({ weight, ...w }) => `, dice ${showing(w)} counting ${weight} each`)
+      .join('')
     if (!deduct) {
       const which = showing(options)
-      return which === '' ? [] : [`Count dice ${which}`]
+      return which === '' ? [] : [`Count dice ${which}${weighted}`]
     }
     const failures = showing({
       ...(lessThan === undefined ? {} : { lessThan }),
       ...(lessThanOrEqual === undefined ? {} : { lessThanOrEqual })
     })
     const counted = showing(successes)
-    return [`Count dice ${counted}, less dice ${failures}`]
+    return [`Count dice ${counted}, less dice ${failures}${weighted}`]
   }
 }
 

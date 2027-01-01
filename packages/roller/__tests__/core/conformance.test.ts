@@ -7,8 +7,8 @@ import {
   runClaims,
   runConformance
 } from '@randsum/notation-spec'
-import claimsFile from '@randsum/notation-spec/claims/v0.15.0.json'
-import vectorsFile from '@randsum/notation-spec/vectors/v0.15.0.json'
+import claimsFile from '@randsum/notation-spec/claims/v1.0.0.json'
+import vectorsFile from '@randsum/notation-spec/vectors/v1.0.0.json'
 import { respond } from '../../conformance/respond'
 
 describe('the core against the RDN conformance suite', () => {

@@ -23,7 +23,7 @@ roll('4d6L')                // notation string
 roll('1d6+3', '3d6')       // multiple groups
 roll('2d6', { randomFn: () => 0.5 })  // custom RNG
 roll('5d6W')                // D6 System wild die
-roll('g6')                  // geometric die
+roll('ceil(1d6/2)')         // rounding function
 roll('3DD6')                // draw die
 roll('4d6Lx6')              // repeat operator
 roll('2d6+3[fire]')         // annotation
@@ -183,8 +183,7 @@ Detailed record of a single roll group.
 | `ZeroBiasNotation` | Dice that start at 0: `z6` rolls 0 to 5 |
 | `CustomFacesNotation` | Dice with the faces you list: `d{2,3,5,7}`, `3d{fire,ice}` |
 | `DrawDieNotation` | Draws without replacement: `3DD6` |
-| `GeometricDieNotation` | Dice that roll again on their highest face: `g6` |
-| `ExpressionNotation` | Notation that opens with `(`, `{` or a number and an operator: `(1d8+4)*2`, `{1d20,1d20}kl+5`, `2*1d6` |
+| `ExpressionNotation` | Notation that opens with `(`, `{`, a rounding function or a number and an operator: `(1d8+4)*2`, `{1d20,1d20}kl+5`, `floor(1d20/2)`, `2*1d6` |
 
 ## Modifier types
 
@@ -210,7 +209,8 @@ These describe `parameters.modifiers` on a record and `validateNotation().option
 | `ExplosionChain` | `{ from, rolls, to? }`: a die that exploded and the dice its chain rolled; `to` is the one die a compounding chain became |
 | `RollParams<T>` | The type of `parameters` |
 
-| `RollExpression` | A node of a roll's expression as it ran, with its `notation`, `value` and, for an operation, `description`. `kind` is `dice` (its record's `key`), `number`, `negate`, `parenthesis`, `operation` (`operator`, `left`, `right`), `multiplyTotal` (`factor`, `operand`) or `group` (`members`, `initial` and the `steps` its modifiers took over the members' values) |
+| `RollExpression` | A node of a roll's expression as it ran, with its `notation`, `value` and, for an operation, `description`. `kind` is `dice` (its record's `key`), `number`, `negate`, `parenthesis`, `operation` (`operator`, `left`, `right`), `function` (`name`: `floor`, `ceil`, `round` or `abs`, and `operand`) or `group` (`members`, `initial` and the `steps` its modifiers took over the members' values). Inside the argument of `floor`, `ceil` or `round`, where `/` divides exactly, a `value` can be a `RollFraction` |
+| `RollFraction` | A value that is not an integer, in lowest terms: `numerator` and `denominator` |
 | `RollOperator` | An operation's operator: `+`, `-`, `*`, `//` or `%` |
 
 ## Validation result types

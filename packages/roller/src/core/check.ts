@@ -78,9 +78,6 @@ export function checkDiceNode(
 }
 
 function checkOnDie(notation: string, core: DieCore, m: Modifier): void {
-  if (core.type === 'geometric' && m.type !== 'margin' && m.type !== 'marginBelow') {
-    fail(notation, m, `A geometric die takes only Scale modifiers, not "${m.text}" (Section 4.3)`)
-  }
   if (core.type === 'faces') {
     if (core.faces.some(face => typeof face === 'string')) {
       fail(
@@ -262,6 +259,14 @@ export function mergeFlags(modifiers: readonly Modifier[]): Modifier[] {
 export function checkGroupNode(notation: string, node: GroupNode): void {
   const members = node.members.length
   node.modifiers.forEach((m, i) => {
+    // A group of one member has one total: Keep and Drop would choose among one (Section 5.5).
+    if ((m.type === 'keep' || m.type === 'drop') && members === 1) {
+      fail(
+        notation,
+        m,
+        `A pool group of one member takes no Keep or Drop: "${m.text}" (Section 5.5)`
+      )
+    }
     if ((m.type === 'keep' || m.type === 'drop') && (m.count < 1 || m.count > members)) {
       fail(notation, m, `"${m.text}" names more than the group's ${members} members (Section 8.10)`)
     }
@@ -292,8 +297,8 @@ function* walk(expression: Expression): Generator<Expression> {
       yield* walk(expression.left)
       yield* walk(expression.right)
       return
-    case 'multiplyTotal':
-      yield* walk(expression.operand)
+    case 'function':
+      yield* walk(expression.argument)
       return
     case 'paren':
       yield* walk(expression.inner)

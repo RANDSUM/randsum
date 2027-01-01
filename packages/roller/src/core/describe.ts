@@ -17,11 +17,6 @@ export function optionsToSidesFaces<T>({ sides }: RollOptions<T>): {
   return { sides }
 }
 
-/** The description of a geometric pool (spec 4.3): each die rolls again on its maximum. */
-export function geometricDescription(quantity: number, sides: number): string {
-  return `Roll ${quantity} geometric ${sides}-sided ${quantity === 1 ? 'die' : 'dice'}`
-}
-
 /**
  * The special-die discriminants a parsed pool may carry. Present only when the
  * options came from `notationToOptions` for a special die; absent for plain
@@ -58,8 +53,6 @@ function specialCoreDescription(
       return `Roll ${quantity} ${dice} with faces ${(special.customFaces ?? []).join(', ')}`
     case 'draw':
       return `Draw ${quantity} ${quantity === 1 ? 'value' : 'values'} from 1 to ${sides} without replacement`
-    case 'geometric':
-      return geometricDescription(quantity, sides)
     default:
       return null
   }
@@ -118,8 +111,6 @@ function formatDie(
       return `${quantity}z${sides}`
     case 'coin':
       return `${quantity}dc`
-    case 'geometric':
-      return `${quantity}g${sides}`
     case 'draw':
       return `${quantity}DD${sides}`
     case 'fate':

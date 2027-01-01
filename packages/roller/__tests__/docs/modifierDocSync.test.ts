@@ -5,11 +5,11 @@ import { TEXT } from '../../src/core/modifiers'
 import { RANDSUM_MODIFIERS } from '../spec/support'
 
 describe('modifier doc sync', () => {
-  test('roller takes exactly 24 modifier options', () => {
-    expect(RANDSUM_MODIFIERS.length).toBe(24)
+  test('roller takes exactly 23 modifier options', () => {
+    expect(RANDSUM_MODIFIERS.length).toBe(23)
   })
 
-  test("the docs list modifiers in spec priority order, each in its module's category", () => {
+  test("the docs list modifiers in the spec's order, each in its module's category", () => {
     expect(Object.keys(MODIFIER_DOCS_BY_NAME)).toEqual(RANDSUM_MODIFIERS.map(m => m.name))
     for (const { name } of RANDSUM_MODIFIERS) {
       expect(MODIFIER_DOCS_BY_NAME[name]?.[0]?.category).toBe(TEXT[name].category)
@@ -33,7 +33,7 @@ describe('modifier doc sync', () => {
     expect(new Set(allDocKeys).size).toBe(allDocKeys.length)
   })
 
-  test('total doc entry count matches expected (34)', () => {
-    expect(Object.keys(MODIFIER_DOCS).length).toBe(34)
+  test('total doc entry count matches expected (33)', () => {
+    expect(Object.keys(MODIFIER_DOCS).length).toBe(33)
   })
 })

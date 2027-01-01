@@ -25,7 +25,7 @@ Modifiers transform dice results after rolling. They can drop dice, reroll value
 
 ## Application order
 
-Modifiers run left to right, with one rule on top: every modifier that changes the dice (the pool) runs before any modifier that changes the total. Arithmetic (`+`, `-`, `*`, `//`, `%`) is written last, so `4d6L+2` is valid and `4d6+2L` is an error. Arithmetic follows the usual precedence: `*`, `//` and `%` before `+` and `-`, so `2d6+3*2` adds 6. Parentheses group it, so `(2d6+3)*2` adds 3 and then doubles. `**` multiplies everything written before it, so `2d6+3**2` is also (sum + 3) × 2.
+Modifiers run left to right, with one rule on top: every modifier that changes the dice (the pool) runs before any modifier that changes the total. Arithmetic (`+`, `-`, `*`, `//`, `%`) is written last, so `4d6L+2` is valid and `4d6+2L` is an error. Arithmetic follows the usual precedence: `*`, `//` and `%` before `+` and `-`, so `2d6+3*2` adds 6. Parentheses group it, so `(2d6+3)*2` adds 3 and then doubles.
 
 A roll's record names each modifier by its record key, in `parameters.modifiers` and on each of its `steps`: `roll('4d6L').rolls[0].parameters.modifiers` is `{ drop: { lowest: 1 } }`.
 
@@ -45,27 +45,26 @@ These kinds of notation are rejected because they would not roll as written:
 | Cap | `C{...}` | pool | `cap` |
 | Replace | `V{...}` | pool | `replace` |
 | Reroll | `R{...}` | pool | `reroll` |
+| Unique | `U` | pool | `unique` |
+| Drop | `H`, `L`, `D{...}` | pool | `drop` |
+| Keep | `K`, `kl` | pool | `keep` |
 | Explode | `!` | pool | `explode` |
+| Explode Once | `!o` | pool | `explodeOnce` |
+| Explode Limit | `!N` | pool | `explodeLimit` |
 | Compound | `!!` | pool | `compound` |
 | Penetrate | `!p` | pool | `penetrate` |
 | Explode Sequence | `!s{...}`, `!i`, `!r` | pool | `explodeSequence` |
 | Wild Die | `W` | pool | `wildDie` |
-| Explode Once | `!o` | pool | `explodeOnce` |
-| Explode Limit | `!N` | pool | `explodeLimit` |
-| Unique | `U` | pool | `unique` |
-| Drop | `H`, `L`, `D{...}` | pool | `drop` |
-| Keep | `K`, `kl` | pool | `keep` |
 | Count | `#{...}` | total | `count` |
 | Subtract Failures | `sf{...}` | total | `subtractFailures` |
 | Deduct Failures | `df{...}` | total | `deductFailures` |
-| Multiply | `*N` | total | `multiply` |
-| Plus | `+N` | total | `plus` |
-| Minus | `-N` | total | `minus` |
+| Margin of Success | `ms{N}` | total | `minus` |
 | Margin Below | `ms{<N}` | total | `marginBelow` |
+| Sort | `sa`/`sd` | total | `sort` |
+| Plus | `+N` | total | `plus` |
+| Multiply | `*N` | total | `multiply` |
 | Integer divide | `//N` | total | `integerDivide` |
 | Modulo | `%N` | total | `modulo` |
-| Sort | `sa`/`sd` | total | `sort` |
-| Multiply total | `**N` | total | `multiplyTotal` |
 
 :::note
 `S{...}` (count successes) and `F{...}` (count failures) are sugar parsed onto the `count` modifier. They are not separate record keys. Arithmetic follows precedence.
@@ -100,7 +99,6 @@ interface ModifierOptions {
   integerDivide?: number
   modulo?: number
   sort?: 'asc' | 'desc'
-  multiplyTotal?: number
 }
 ```
 
@@ -633,6 +631,8 @@ Count dice matching a condition instead of summing values. Used in dice pool sys
 | `S{N,B}` | Sugar: count dice &gt;= N, subtract dice &lt;= B (successes minus botches) |
 | `F{N}` | Sugar: count dice &lt;= N (failures) |
 
+A condition inside `#{...}` can carry a weight `*W`: a die that matches it counts W, and a die that matches several conditions counts the largest weight once. In deduct mode (`#{>=7,<=1*2}`) a weight on the deduct condition takes W off per match.
+
 `S{...}` and `F{...}` are convenience aliases parsed onto the same `count` modifier with `CountOptions`. The `ModifierOptions` interface has only one key: `count`.
 
 :::note
@@ -654,6 +654,9 @@ roll('5d10S{7,1}')      // Count >= 7, subtract <= 1 (botches)
 
 // Sugar: F{} for failures
 roll('5d10F{3}')        // Count dice <= 3
+
+// Weights: a 10 counts twice
+roll('6d10#{>=7,10*2}')
 ```
 
 </CodeExample>
@@ -740,25 +743,6 @@ roll('1d20ms{<15}') // a 10 gives 5
 
 <NotationRoller defaultNotation="1d20ms{<15}" />
 
-## Total multiply
-
-Multiply everything written before it in its expression: `2d6+3**2` is (sum + 3) × 2, and `2d6*2+3**2` is ((sum × 2) + 3) × 2. Inside parentheses or a pool group, it multiplies what comes before it there.
-
-**Record key:** `multiplyTotal`
-
-<CodeExample>
-
-```ts
-import { roll } from '@randsum/roller'
-
-roll('2d6+3**2')     // (dice + 3) * 2
-roll('4d6L+2**3')    // ((drop lowest) + 2) * 3
-```
-
-</CodeExample>
-
-<ModifierRoller modifier="multiplyTotal" defaultNotation="2d6+3**2" />
-
 ## Order of operations
 
 A roll runs in two passes over the modifiers, each in the order they are written:
@@ -766,10 +750,10 @@ A roll runs in two passes over the modifiers, each in the order they are written
 1. Roll all dice
 2. Run the modifiers that change the dice (cap, replace, reroll, explode, compound, penetrate, explode sequence, wild die, explode once, explode limit, unique, drop, keep), left to right
 3. Sum the remaining dice, or count them (`#{...}`, `S{...}`, `F{...}`, `sf{...}`, `df{...}`), and apply margin below and sort
-4. Evaluate the arithmetic (`*`, `//`, `%` before `+` and `-`, parentheses first, `**` over everything before it)
+4. Evaluate the arithmetic (`*`, `//`, `%` before `+` and `-`, parentheses and rounding functions first)
 
-`4d6K3!*2+3**2` keeps the highest 3, explodes, then doubles the sum, adds 3 and doubles again.
+`(4d6K3!*2+3)*2` keeps the highest 3, explodes, then doubles the sum, adds 3 and doubles again.
 
-<NotationRoller defaultNotation="4d6K3!*2+3**2" />
+<NotationRoller defaultNotation="(4d6K3!*2+3)*2" />
 
 See the full [Notation Syntax Guide](/notation/randsum-dice-notation/) for the complete syntax reference.

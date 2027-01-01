@@ -15,7 +15,7 @@ roll("1d6+3", "3d6") // Several arguments, one total
 roll("d%")          // Percentile: 1d100
 roll("4dF")         // Fate Core: 4 Fate dice (-4 to +4)
 roll("5d6W")        // D6 System wild die
-roll("g6")          // Geometric die
+roll("floor(1d20/2)") // Rounding function
 roll("3DD6")        // Draw die
 roll("4d6Lx6")      // Repeat operator
 roll("2d6+3[fire]") // Annotation

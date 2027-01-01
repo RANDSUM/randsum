@@ -25,8 +25,6 @@ export interface RollParams<T = string> {
   numericFaces?: readonly number[]
   /** Draw without replacement (DD notation) */
   draw?: true
-  /** Geometric die: each die rolls again while it shows its maximum, summing every roll */
-  geometric?: true
 }
 
 /**
@@ -73,7 +71,13 @@ export type RollStep =
     }
 
 /** An operator of a roll's arithmetic. */
-export type RollOperator = '+' | '-' | '*' | '//' | '%'
+export type RollOperator = '+' | '-' | '*' | '/' | '//' | '%'
+
+/** A value that is not an integer, within a rounding function's argument (RDN 5.4): in lowest terms. */
+export interface RollFraction {
+  readonly numerator: number
+  readonly denominator: number
+}
 
 /**
  * A roll's expression as it ran: each node of the notation's tree with the
@@ -103,9 +107,9 @@ export type RollExpression = (
       readonly right: RollExpression
     }
   | {
-      /** `**N`: everything before it, times `factor` */
-      readonly kind: 'multiplyTotal'
-      readonly factor: number
+      /** `floor(…)`, `ceil(…)`, `round(…)` or `abs(…)`: its value is an integer */
+      readonly kind: 'function'
+      readonly name: 'floor' | 'ceil' | 'round' | 'abs'
       readonly operand: RollExpression
     }
   | {
@@ -124,8 +128,11 @@ export type RollExpression = (
   readonly notation: string
   /** What it does, in words: `Multiply by 2`; absent on a die expression and a number */
   readonly description?: string
-  /** The value it produced; null only for a die expression with string faces */
-  readonly value: number | null
+  /**
+   * The value it produced; null only for a die expression with string faces. Within
+   * the argument of floor, ceil or round (where `/` divides exactly) it can be a fraction.
+   */
+  readonly value: number | RollFraction | null
 }
 
 /**

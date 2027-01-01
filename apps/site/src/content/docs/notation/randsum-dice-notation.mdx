@@ -36,20 +36,6 @@ The core format is `NdS` where **N** is the number of dice and **S** is the numb
 
 ## Special dice
 
-### Geometric die
-
-A geometric die rolls dN repeatedly as long as the maximum face value is rolled, and the result is the sum of all rolls. All notation is **case-insensitive**.
-
-| Notation | Description |
-|---|---|
-| `gN` | Roll dN until a non-maximum is rolled, result = sum |
-| `3gN` | Three independent geometric rolls |
-
-<NotationRoller defaultNotation="g6" />
-<NotationRoller defaultNotation="3g6" />
-
-A safety cap of 1000 iterations prevents infinite loops. Use cases include resource depletion tracking, chase mechanics, and survival countdowns.
-
 ### Draw die
 
 A draw die samples without replacement from a pool of faces, like drawing cards from a deck. Each face value can only appear once until the pool is exhausted, at which point it reshuffles. All notation is **case-insensitive** (`DD`, `dd`, `Dd`, `dD` all work).
@@ -160,7 +146,23 @@ Join rolls and numbers with `+`, `-`, `*`, `//` and `%`. Arithmetic follows the 
 <NotationRoller defaultNotation="4d6-1" />
 <NotationRoller defaultNotation="(1d8+4)*2" />
 
-A notation needs at least one die (`2*3` is an error), `/` is an error (use `//`), and two operators can't sit side by side: write `1d6+(-2)`, not `1d6+-2`. A modifier can't follow a closing parenthesis: write `(1d6L)`, not `(1d6)L`.
+A notation needs at least one die (`2*3` is an error), `/` outside a rounding function is an error (use `//`, or `floor(…/…)`), `**` is an error (write `(2d6+3)*2`), and two operators can't sit side by side: write `1d6+(-2)`, not `1d6+-2`. A modifier can't follow a closing parenthesis: write `(1d6L)`, not `(1d6)L`.
+
+## Rounding functions
+
+`floor`, `ceil`, `round` and `abs` take an arithmetic expression and give an integer. Inside the first three, `/` divides exactly, so nothing is rounded until the function rounds it.
+
+| Notation | Description |
+|---|---|
+| `floor((1d20-10)/2)` | Half of the roll less 10, rounded down: a D&D ability modifier |
+| `ceil(1d6/2)` | Half the roll, rounded up |
+| `round(1d6/4)` | A quarter of the roll, halves rounded away from zero |
+| `abs(1d6-4)` | How far the roll is from 4 |
+
+<NotationRoller defaultNotation="floor((1d20-10)/2)" />
+<NotationRoller defaultNotation="ceil(1d6/2)+2" />
+
+`//` rounds toward zero, so `(1d20-10)//2` on a 9 is 0 where `floor((1d20-10)/2)` is -1. A function is an operand like any other (`2*ceil(1d6/2)`, `{floor(1d6/2),1}K`), takes no modifier after its closing parenthesis, and names are case-insensitive with no space before `(`.
 
 ## Pool groups
 
@@ -175,7 +177,7 @@ Braces gather several rolls, separated by commas, into one pool of their totals.
 
 <NotationRoller defaultNotation="{4d6,3d8}K" />
 
-A pool group takes keep, drop by position and count after its closing brace, and nothing else. Modifiers of a single roll go inside the braces: `{4d6L,3d8!}K`. With no modifier, a group's total is the sum of its members.
+A pool group takes keep, drop by position and count after its closing brace, and nothing else. A group of one member takes no keep or drop (`{4d6+2d8}K` is an error), but can be counted: `{1d20+5}#{>=15}` is 1 or 0. Modifiers of a single roll go inside the braces: `{4d6L,3d8!}K`. With no modifier, a group's total is the sum of its members.
 
 ## Drop
 
@@ -400,6 +402,10 @@ Count dice meeting a threshold instead of summing values. Used in dice pool syst
 
 **Example:** `5d10S{7}` rolls `[8, 3, 10, 6, 9]`. Successes >= 7: `[8, 10, 9]` = 3 successes.
 
+**Weights:** inside `#{…}`, a condition can carry a weight `*W`, so a die that matches it counts W. `6d10#{>=7,10*2}` counts a 10 twice: on `[10, 8, 3, 7, 10, 1]` it is 2 + 1 + 1 + 2 = 6. A die that matches several conditions counts the largest weight once.
+
+<NotationRoller defaultNotation="6d10#{>=7,10*2}" />
+
 ## Count failures
 
 Count how many dice rolled at or below a threshold. The total becomes the failure count. All notation is **case-insensitive**.
@@ -493,19 +499,6 @@ Apply modulo to the total. All notation is **case-insensitive**.
 **Example:** `4d6%3` rolls [3, 5, 4, 2] = 14. 14 % 3 = 2.
 
 **Use cases:** Wrapping values into ranges, clock mechanics, cyclic resource systems.
-
-## Total Multiply
-
-Multiply everything written before it: inside parentheses or a pool group, everything before it there.
-
-| Notation | Description |
-|---|---|
-| `**N` | Multiply everything before it by N |
-
-<NotationRoller defaultNotation="2d6+3**2" />
-<NotationRoller defaultNotation="4d6L+2**3" />
-
-So `2d6+3**2` = (sum + 3) x 2, where `2d6+3*2` = sum + 6. The roll continues from the product: `2d6**2+1` = (sum x 2) + 1.
 
 ## Repeat operator
 
@@ -634,7 +627,7 @@ roll('2d12-1d6') // Roll 2d12, subtract 1d6
 
 ### Critical hits (double base damage)
 <NotationRoller defaultNotation="2d6*2+3" />
-<NotationRoller defaultNotation="2d6+3**2" />
+<NotationRoller defaultNotation="(2d6+3)*2" />
 
 ### Hackmaster penetrating dice
 <NotationRoller defaultNotation="1d6!p" />

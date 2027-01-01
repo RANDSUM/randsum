@@ -11,14 +11,14 @@ import { roll as pbta } from '@randsum/games/pbta'
 import { roll as rootRpg } from '@randsum/games/root-rpg'
 import { roll as salvageunion } from '@randsum/games/salvageunion'
 import type { GameRollOptions } from '@randsum/games'
-import type { RollRecord } from '@randsum/roller'
+import type { RollExpression, RollRecord } from '@randsum/roller'
 import { SU_TABLES } from './suTables'
 
 interface Rolled {
   readonly total: number
   readonly result: unknown
   readonly rolls: readonly RollRecord[]
-  readonly expressions: readonly { readonly value: number | null; readonly notation: string }[]
+  readonly expressions: readonly RollExpression[]
   readonly draws: readonly number[]
 }
 
@@ -54,7 +54,9 @@ describe('a game roll explains its total', () => {
         expect(sum(rolled.rolls.map(r => r.appliedTotal ?? Number.NaN)) + outside).toBe(
           rolled.total
         )
-        expect(sum(rolled.expressions.map(e => e.value ?? Number.NaN))).toBe(rolled.total)
+        expect(
+          sum(rolled.expressions.map(e => (typeof e.value === 'number' ? e.value : Number.NaN)))
+        ).toBe(rolled.total)
         expect(rolled.draws.length).toBeGreaterThan(0)
         const replayed = play({ randomFn: createReplayRandom(rolled.draws) })
         expect(replayed.total).toBe(rolled.total)

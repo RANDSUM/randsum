@@ -1,12 +1,20 @@
 // The RDN evaluator: runs a parsed notation against a dice source (Section 6).
 // A dice source is asked for one die at a time and answers with the face it
 // shows, so a roll replays exactly from a list of faces (Section 11.3).
-import { RollError } from '../errors'
 import type { ExplosionChain } from '../types/modifiers'
-import type { DiceNode, DieCore, Expression, GroupNode, Modifier, Notation } from './ast'
+import type {
+  DiceNode,
+  DieCore,
+  Expression,
+  FunctionName,
+  GroupNode,
+  Modifier,
+  Notation
+} from './ast'
+import { type Exact, applyFunction, operate, whole } from './fraction'
 import { isTotalPhase } from './check'
 import { moduleOf } from './modifiers'
-import { type DiceSource, EXPLOSION_LIMIT, type Face, Roller, drawOf, exact, maxOf } from './roller'
+import { type DiceSource, type Face, Roller, drawOf, exact, maxOf } from './roller'
 
 export type { DiceSource, DieDraw, Face } from './roller'
 
@@ -49,16 +57,24 @@ export type Evaluated =
   | { readonly type: 'dice'; readonly outcome: DiceOutcome; readonly value: number | null }
   | { readonly type: 'number'; readonly node: Expression; readonly value: number }
   | {
-      readonly type: 'unary' | 'paren' | 'multiplyTotal'
+      /** Within a rounding function's argument a value can be a fraction (Section 5.4). */
+      readonly type: 'unary' | 'paren'
       readonly node: Expression
       readonly operand: Evaluated
-      readonly value: number
+      readonly value: Exact
     }
   | {
       readonly type: 'binary'
       readonly node: Expression & { readonly type: 'binary' }
       readonly left: Evaluated
       readonly right: Evaluated
+      readonly value: Exact
+    }
+  | {
+      readonly type: 'function'
+      readonly name: FunctionName
+      readonly node: Expression
+      readonly operand: Evaluated
       readonly value: number
     }
   | {
@@ -79,17 +95,6 @@ export interface Evaluation {
 
 function initialPool(core: DieCore, roller: Roller): Face[] {
   const draw = drawOf(core)
-  if (core.type === 'geometric') {
-    // Each die rolls while it shows its highest face (Section 4.3).
-    return Array.from({ length: core.quantity }).flatMap(() => {
-      const sequence: number[] = []
-      for (;;) {
-        const value = roller.number(draw)
-        sequence.push(value)
-        if (value !== core.sides || sequence.length >= EXPLOSION_LIMIT) return sequence
-      }
-    })
-  }
   if (core.type === 'numbered' && core.draw) {
     const pool: number[] = []
     while (pool.length < core.quantity) {
@@ -140,7 +145,7 @@ function evaluateDice(node: DiceNode, roller: Roller): DiceOutcome {
 
 function evaluateGroup(node: GroupNode, roller: Roller, dice: DiceOutcome[]): Evaluated {
   const members = node.members.map(member => evaluateExpression(member, roller, dice))
-  const pool: Face[] = members.map(member => member.value ?? 0)
+  const pool: Face[] = members.map(member => whole(member.value ?? 0))
   const initial = pool.map(Number)
   const core: DieCore = { type: 'numbered', quantity: pool.length, sides: 0, draw: false }
   const steps: ModifierStep[] = []
@@ -162,23 +167,6 @@ function evaluateGroup(node: GroupNode, roller: Roller, dice: DiceOutcome[]): Ev
   return { type: 'group', outcome: { node, initial, steps }, members, value }
 }
 
-function arithmetic(op: '+' | '-' | '*' | '//' | '%', left: number, right: number): number {
-  switch (op) {
-    case '+':
-      return exact(left + right, 'A total')
-    case '-':
-      return exact(left - right, 'A total')
-    case '*':
-      return exact(left * right, 'A total')
-    default: {
-      if (right === 0) throw new RollError(`A divisor of ${op} evaluated to 0 (Section 9.5)`)
-      const remainder = left % right
-      // Truncating division and its remainder (Sections 6.6.5, 6.6.6).
-      return op === '%' ? remainder : (left - remainder) / right
-    }
-  }
-}
-
 function evaluateExpression(e: Expression, roller: Roller, dice: DiceOutcome[]): Evaluated {
   switch (e.type) {
     case 'dice': {
@@ -191,23 +179,28 @@ function evaluateExpression(e: Expression, roller: Roller, dice: DiceOutcome[]):
     case 'unary': {
       const operand = evaluateExpression(e.operand, roller, dice)
       const value = operand.value ?? 0
-      return { type: 'unary', node: e, operand, value: e.op === '-' ? -value : value }
+      return {
+        type: 'unary',
+        node: e,
+        operand,
+        value: e.op === '-' ? operate('-', 0, value) : value
+      }
     }
     case 'paren': {
       const operand = evaluateExpression(e.inner, roller, dice)
       return { type: 'paren', node: e, operand, value: operand.value ?? 0 }
     }
-    case 'multiplyTotal': {
-      const operand = evaluateExpression(e.operand, roller, dice)
-      const value = exact((operand.value ?? 0) * e.factor, 'A total')
-      return { type: 'multiplyTotal', node: e, operand, value }
+    case 'function': {
+      const operand = evaluateExpression(e.argument, roller, dice)
+      const value = exact(applyFunction(e.name, operand.value ?? 0), 'A total')
+      return { type: 'function', name: e.name, node: e, operand, value }
     }
     case 'group':
       return evaluateGroup(e, roller, dice)
     case 'binary': {
       const left = evaluateExpression(e.left, roller, dice)
       const right = evaluateExpression(e.right, roller, dice)
-      const value = arithmetic(e.op, left.value ?? 0, right.value ?? 0)
+      const value = operate(e.op, left.value ?? 0, right.value ?? 0)
       return { type: 'binary', node: e, left, right, value }
     }
   }
@@ -220,6 +213,6 @@ export function evaluate(parsed: Notation, source: DiceSource): Evaluation[] {
     const dice: DiceOutcome[] = []
     const tree = evaluateExpression(parsed.expression, roller, dice)
     const strings = dice.some(d => d.total === null)
-    return { total: strings ? null : (tree.value ?? 0), dice, tree }
+    return { total: strings ? null : whole(tree.value ?? 0), dice, tree }
   })
 }

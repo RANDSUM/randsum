@@ -1,20 +1,21 @@
 /**
- * Claims about the document itself (its status, scope, conventions, terms,
- * cross-references and references) and the security and privacy claims that
- * bear on how the roller treats text and randomness. Document claims are
- * checked against the spec's own text: a term it defines is used, a section it
- * points to exists, a reference it lists is cited.
+ * Claims about the document itself (its status, scope, conventions, terms and
+ * references) and the security and privacy claims that bear on how the roller
+ * treats text and randomness. Document claims are checked against the spec's
+ * own text: a term it defines is used, a section it points to exists, a
+ * reference it lists is cited.
  */
 import { describe, expect, spyOn, test } from 'bun:test'
 import { roll } from '../../../src/roll'
 import type { DiceNotation } from '../../../src'
 import { createSeededRandom } from '../../../src/random'
-import { RANDSUM_MODIFIERS } from '../support'
 import { isDiceNotation } from '../../../src/validate'
 import { specText } from '../claims/registry'
 import { expectAccepted, expectRejected, expectSameRoll, rolled, rolledAtRandom } from '../support'
 
-const SPEC = specText('v0.15.0')
+const SPEC = specText('v1.0.0')
+const CONFORMANCE = specText('v1.0.0', 'conformance')
+const GUIDE = specText('v1.0.0', 'guide')
 const FRONT = /^---\n([\s\S]*?)\n---/.exec(SPEC)?.[1] ?? ''
 const VERSION = /^version: (.+)$/m.exec(FRONT)?.[1] ?? ''
 const BODY = SPEC.slice(SPEC.indexOf('## Abstract'))
@@ -22,87 +23,95 @@ const REFERENCES = SPEC.slice(SPEC.indexOf('## 15. References'), SPEC.indexOf('#
 const TEXT = BODY.replace(REFERENCES, '')
 
 /** The text of the section whose heading starts with `heading`, up to the next heading of its level or above. */
-function section(heading: string): string {
-  const start = SPEC.indexOf(`${heading}`)
+function section(heading: string, text: string = SPEC): string {
+  const start = text.indexOf(`${heading}`)
   if (start === -1) throw new Error(`no section ${heading}`)
   const level = /^#+/.exec(heading)?.[0].length ?? 2
-  const rest = SPEC.slice(start + heading.length)
+  const rest = text.slice(start + heading.length)
   const end = rest.search(new RegExp(`\\n#{2,${level}} `))
   return end === -1 ? rest : rest.slice(0, end)
 }
 
 function hasSection(number: string): boolean {
-  return new RegExp(`^#{2,6} ${number.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}[ .]`, 'm').test(SPEC)
+  return new RegExp(`^#{2,6} ${number.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}[ .:]`, 'm').test(SPEC)
 }
 
 describe('Abstract and status', () => {
   test('[abstract#1] [1.1#3] [1.1#1] RDN is a text format people write and programs parse: 4d6 and 1d20+5', () => {
-    expect(SPEC).toMatch(/title: RANDSUM Dice Notation Specification/)
+    expect(FRONT).toMatch(/title: RANDSUM Dice Notation$/m)
     expect(rolled('4d6', [1, 2, 3, 4]).total).toBe(10)
     expect(rolled('1d20+5', [10]).total).toBe(15)
   })
 
-  test('[abstract#5] [1.2#2] RDN covers standard, listed-face, geometric and draw dice, and modifiers that reroll, explode, drop, keep, count and do arithmetic', () => {
+  test('[abstract#2] [1.2#4] RDN covers standard, listed-face and draw dice, coins, modifiers and arithmetic with functions and pool groups', () => {
     ;[
       '3d6',
       'd{a,b}',
-      'g6',
       '3DD6',
+      '3dc',
+      '4d6C{>5}',
+      '4d6V{1=2}',
       '4d6R{1}',
       '4d6!',
       '4d6L',
       '4d6K3',
       '4d6#{>3}',
-      '4d6+1'
+      '1d8+4*2',
+      '(1d8+4)*2',
+      'floor(1d20/2)',
+      '{1d6,1d8}K'
     ].forEach(expectAccepted)
   })
 
-  test('[abstract#8] [1.1#4] [1.2#3] [1.2#8] [1.2#9] the document classifies modifiers, defines four levels and supplies vectors', () => {
-    ;[
-      '## 3. Classification System',
-      '## 10. Conformance Levels',
-      '### 10.9 Conformance Profiles',
-      '### 11.3 Conformance Vectors'
-    ].forEach(h => expect(SPEC).toContain(h))
+  test('[abstract#3] modifiers run in written order, pool modifiers before total modifiers', () => {
+    expect(rolled('4d6L+1', [1, 2, 3, 4]).total).toBe(10)
   })
 
-  test('[status#21] [status#2] [status#22] the version addresses name this version and the one before', () => {
-    expect(VERSION).toBe('0.15.0')
+  test('[abstract#4] [abstract#5] [1.1#5] it accepts other tools\u2019 spellings, reserves room, and names its companion documents', () => {
+    expect(rolled('4d6kh3', [1, 2, 3, 4]).total).toBe(9)
+    expect(section('## Abstract')).toContain('[RDN-CONFORMANCE]')
+    expect(section('## Abstract')).toContain('[RDN-IMPLEMENTERS]')
+    expect(hasSection('4.5')).toBe(true)
+    expect(SPEC).toContain('## Appendix C: Extensions, Dialects and the Registry')
+  })
+
+  test('[status#1] [status#2] [status#3] [status#4] [status#7] the version addresses name this version, its revision and the one before', () => {
+    const revision = /^revision: (\d+)$/m.exec(FRONT)?.[1]
+    expect(VERSION).toBe('1.0.0')
     expect(SPEC).toContain(`**This version:** https://notation.randsum.dev/v/${VERSION}/`)
-    expect(SPEC).toContain('**Latest version:** https://notation.randsum.dev/')
-    expect(SPEC).toContain('**Previous version:** https://notation.randsum.dev/v/0.14.0/')
-    expect(specText('v0.9.0')).toMatch(/version: 0\.9\.0/)
-  })
-
-  test('[status#4] [status#5] [status#6] a draft community specification, not on the Standards Track', () => {
-    expect(FRONT).toMatch(/status: Draft Community Specification/)
-  })
-
-  test('[status#7] [1.4#4] [1.4#5] [15.1#2] a version is revised in place, and Section 1.5 lists each revision', () => {
-    // A version's first issue carries no revision line; it is revision 1.
-    const revision = Number(/^revision: (\d+)$/m.exec(FRONT)?.[1] ?? 1)
-    expect(revision).toBeGreaterThanOrEqual(1)
-    const history = section('### 1.5 Document History')
-    expect(history).toMatch(
-      revision === 1
-        ? new RegExp(`\\| ${VERSION.replaceAll('.', '\\.')} +\\|`)
-        : new RegExp(`${VERSION} rev\\. ${revision}`)
+    expect(SPEC).toContain(
+      `**This revision:** https://notation.randsum.dev/v/${VERSION}/rev-${revision}/`
     )
+    expect(SPEC).toContain('**Latest version:** https://notation.randsum.dev/')
+    expect(SPEC).toContain('**Previous version:** https://notation.randsum.dev/v/0.15.0/')
+    expect(SPEC).toContain(`This is version ${VERSION}.`)
   })
 
-  test('[status#8] [15.2#10] feedback goes to the specification repository', () => {
+  test('[status#5] [status#6] a community specification, not on the Standards Track', () => {
+    expect(FRONT).toMatch(/status: Community Specification/)
+    expect(section('## Status of This Document')).toContain('not an Internet Standards Track')
+  })
+
+  test('[status#8] [1.4#6] Section 1.4 governs change and Appendix D lists every version', () => {
+    expect(hasSection('1.4')).toBe(true)
+    const history = SPEC.slice(SPEC.indexOf('## Appendix D: Document History'))
+    ;['0.9.0', '0.15.0', VERSION].forEach(v => expect(history).toContain(`| ${v} |`))
+  })
+
+  test('[status#9] feedback goes to the specification repository', () => {
     expect(SPEC).toContain('https://github.com/RANDSUM/notation-spec/issues')
   })
 
-  test('[status#9] [status#13] informative sections are marked, and the rest is normative', () => {
+  test('[status#10] [status#14] informative sections are marked, and the rest is normative', () => {
     ;[
-      '### 1.5 Document History (Informative)',
-      '## 7. Operational Groups (Informative)',
-      '## Appendix G: Conformance Test Vectors (Informative)'
+      '## 3. Notation at a Glance (Informative)',
+      '### 9.1 Spellings That Differ (Informative)',
+      '## Appendix D: Document History (Informative)'
     ].forEach(h => expect(SPEC).toContain(h))
+    expect(SPEC).toContain('## 8. Modifiers\n')
   })
 
-  test('[status#10] [status#11] [status#12] [1.3#2] examples that say an input is valid or rejected hold', () => {
+  test('[status#11] [status#12] [status#13] [1.3#2] examples that say an input is valid or rejected hold', () => {
     // Every example of this kind in the spec is tested where it appears; these are a sample of each form.
     expectAccepted('4dF!{>0}')
     expectRejected('4d6!!p')
@@ -115,17 +124,33 @@ describe('1 Introduction', () => {
     expectSameRoll('5d10x10cs>=8', '5d10!{=10}#{>=8}', [10, 3, 8, 1, 9, 4])
   })
 
-  test('[1.2#1] [1.2#4] [1.2#5] [1.2#6] [1.2#7] the scope: pipeline, conditions, syntax, grammar, limits', () => {
-    ;[
-      '## 5. Condition Expressions',
-      '## 6. Execution Pipeline',
-      '## 8. Notation Syntax',
-      '## 9. Safety and Limits',
-      '## Appendix F: Formal Grammar (ABNF)'
-    ].forEach(h => expect(SPEC).toContain(h))
+  test('[1.1#4] one meaning, a stated order and stated errors, so implementations can show they agree', () => {
+    expect(hasSection('8.2')).toBe(true)
+    expect(hasSection('10.4')).toBe(true)
+    expect(SPEC).toContain('[RDN-CONFORMANCE]')
   })
 
-  test('[1.2#10] behavior, not an API: the spec names no programming language construct as required', () => {
+  test.each([
+    ['[1.2#1] [1.2#2] characters and tokens', '## 4. Lexical Structure'],
+    ['[1.2#3] expressions', '## 5. Expressions'],
+    ['[1.2#5] conditions', '## 7. Conditions'],
+    ['[1.2#6] modifiers', '## 8. Modifiers'],
+    ['[1.2#7] alternative spellings', '## 9. Alternative Spellings'],
+    ['[1.2#8] errors and limits', '## 10. Errors and Limits'],
+    ['[1.2#9] levels and the canonical form', '### 11.6 Canonical Form'],
+    ['[1.2#10] the grammar', '## Appendix A: Formal Grammar (ABNF)'],
+    ['[1.2#10] the classification', '## Appendix B: Classification of Modifiers']
+  ])('%s: the scope names a section that exists', (_, heading) => {
+    expect(SPEC).toContain(heading)
+  })
+
+  test('[1.2#11] [1.2#12] conformance and implementation advice are in the companion documents', () => {
+    expect(CONFORMANCE).toContain('## C5. The Adapter Protocol')
+    expect(CONFORMANCE).toContain('### C3.4 Spelling Profiles')
+    expect(GUIDE).toContain('## 5. The Reference Implementation')
+  })
+
+  test('[1.2#13] behavior, not an API: the spec names no programming language construct as required', () => {
     expect(SPEC).not.toMatch(/MUST (?:export|expose|provide a function)/)
   })
 
@@ -134,36 +159,57 @@ describe('1 Introduction', () => {
     expect(TEXT).not.toMatch(/\b(?:must not|shall not|should not)\b/)
   })
 
+  test('[1.3#3] where notation MUST NOT take a form, it is rejected', () => {
+    expectRejected('4d6R{}')
+  })
+
   test('[1.3#4] where notation MAY take a form, it is accepted', () => {
-    ;['-1d6', '4d6D{>=7,<3}', '2d6*2+3**2', '4d6UU', '4d6ms{10}L', '2d%'].forEach(expectAccepted)
+    ;['-1d6', '4d6D{>=7,<3}', '2d6*2+3', '4d6UU', '4d6ms{10}L', '2d%', 'ABS(1d6-4)'].forEach(
+      expectAccepted
+    )
   })
 
-  test('[1.3#5] [1.3#6] [1.3#7] the order of authority: prose, then grammar; the vectors file over Appendix G', () => {
+  test('[1.3#5] [1.3#6] [1.3#7] the document is complete alone, prose over grammar, document over files', () => {
     const conventions = section('### 1.3 Conventions')
+    expect(conventions).toContain('complete without its companion files')
     expect(conventions).toContain('the prose governs')
-    expect(conventions).toContain('the file governs')
-    expect(hasSection('11.5')).toBe(true)
+    expect(conventions).toContain('this document governs and the file is corrected')
   })
 
-  test("[1.3#8] [1.3#9] the Options names are the reference implementation's", () => {
-    const parsed = roll('4d6R{<3}1' as DiceNotation, { randomFn: () => 0.5 }).rolls[0]?.parameters
-      .modifiers
-    expect(parsed?.reroll).toEqual({ lessThan: 3, max: 1 })
-    expect(SPEC).toContain('`greaterThanOrEqual`')
+  test('[1.3#8] a die expression, a notation and a pool', () => {
+    const { result, total } = rolled('4d6L+2', [1, 2, 3, 4])
+    expect(result.rolls).toHaveLength(1)
+    expect(result.rolls[0]?.rolls).toEqual([2, 3, 4])
+    expect(total).toBe(11)
   })
 
-  test('[1.4#2] [1.4#17] [15.2#16] versions follow semantic versioning; 0.10.0 is a minor bump', () => {
-    expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/)
-    expect(SPEC).toContain('as 0.12.0 to 0.15.0 did')
+  test('[1.4#1] [1.4#3] this is version 1.0.0, and a claim names it', () => {
+    expect(VERSION).toBe('1.0.0')
+    expect(SPEC).toContain('This is version 1.0.0 of RANDSUM Dice Notation.')
+    expect(CONFORMANCE).toMatch(/RDN 1\.0\.0/)
+  })
+
+  test('[1.4#2] versions follow semantic versioning: this version retires notation, so it is a major', () => {
+    expect(VERSION).toMatch(/^\d+\.0\.0$/)
     expect(SPEC).toContain('**[SEMVER]**')
+    expectRejected('g6')
+    expectRejected('2d6**2')
   })
 
-  test('[1.4#16] this is version 0.15.0', () => {
-    expect(VERSION).toBe('0.15.0')
-    expect(SPEC).toContain('This is version 0.15.0 of the RANDSUM Dice Notation Specification.')
+  test('[1.4#4] [1.4#5] a revision has its own address and never changes what notation means', () => {
+    expect(SPEC).toContain('`/v/1.0.0/rev-N/`')
+    expect(section('### 1.4 Versioning')).toContain(
+      'A revision MUST NOT change what a notation means'
+    )
   })
 
-  test('[1.2#11] the scope covers arithmetic expressions, parentheses and pool groups', () => {
+  test('[1.4#7] [1.4#8] [1.4#9] the roller has no extension mode or dialect: all it accepts is RDN', () => {
+    expectRejected('4d6Q')
+    expectRejected('1d20 adv')
+    expectRejected('1d6@1')
+  })
+
+  test('the scope covers arithmetic expressions, parentheses and pool groups', () => {
     expect(rolled('(1d6+2)*2', [3]).total).toBe(10)
     expect(
       rolled('{1d6,1d8}K', [
@@ -172,90 +218,79 @@ describe('1 Introduction', () => {
       ]).total
     ).toBe(5)
   })
-
-  test('[1.4#6] [1.4#7] the roller has no extension mode: all it accepts is RDN', () => {
-    expectRejected('4d6Q')
-    expectRejected('1d20 adv')
-  })
 })
 
 /** Glossary rows: the term, and a phrase the body must use it in. */
 const TERMS: readonly (readonly [string, string])[] = [
-  ['[2#4] Channel', 'channel'],
+  ['[2#2] Alias', 'alias'],
+  ['[2#3] Alternative spelling', 'alternative spelling'],
+  ['[2#4] Arithmetic', 'arithmetic'],
   ['[2#5] Condition', 'condition'],
-  ['[2#6] Condition Expression', 'Condition expressions'],
-  ['[2#28] Count Family', 'Count-family'],
-  ['[2#8] Die Core', 'die core'],
-  ['[2#29] Die Expression', 'die expression'],
-  ['[2#10] Die Type', 'die type'],
-  ['[2#11] Die Value', 'die value'],
-  ['[2#12] Face', 'face set'],
-  ['[2#13] Macro', 'macro'],
-  ['[2#14] Modifier', 'modifier'],
-  ['[2#30] Notation', 'notation'],
+  ['[2#6] Condition list', 'condition list'],
+  ['[2#7] Count family', 'Count-family'],
+  ['[2#8] Dialect', 'dialect'],
+  ['[2#9] Die core', 'die core'],
+  ['[2#10] Die expression', 'die expression'],
+  ['[2#11] Die type', 'die type'],
+  ['[2#12] Die value', 'die value'],
+  ['[2#13] Face', 'face set'],
+  ['[2#14] Macro', 'macro'],
+  ['[2#15] Modifier', 'modifier'],
+  ['[2#16] Notation', 'notation'],
+  ['[2#17] Operand', 'operand'],
   ['[2#18] Phase', 'pool phase'],
+  ['[2#19] Pool', 'pool'],
+  ['[2#20] Pool group', 'pool group'],
   ['[2#21] Primitive', 'primitive'],
+  ['[2#22] Reserved', 'reserved'],
   ['[2#23] Roll', 'roll'],
-  ['[2#24] Stage', 'Stage 1'],
-  ['[2#26] Verb', 'verb']
+  ['[2#24] Total', 'total']
 ]
 
-describe('2 Glossary', () => {
-  test('[2#1] the glossary defines the terms the spec uses', () => {
-    expect(section('## 2. Glossary')).toContain('| **Total**')
+describe('2 Terminology', () => {
+  test('[2#1] the terminology section defines the terms the spec uses', () => {
+    expect(section('## 2. Terminology')).toContain('| **Total**')
   })
 
-  test.each(TERMS)('%s is used outside the glossary', (_, phrase) => {
-    const outside = TEXT.replace(section('## 2. Glossary'), '')
-    expect(outside).toContain(phrase)
+  test.each(TERMS)('%s is defined and used outside the table', (title, phrase) => {
+    const term = title.replace(/^\[[^\]]+\] /, '')
+    expect(section('## 2. Terminology')).toContain(`| **${term}**`)
+    const outside = TEXT.replace(section('## 2. Terminology'), '').toLowerCase()
+    expect(outside).toContain(phrase.toLowerCase())
   })
 
-  test('[2#4] [2#14] [2#24] [2#26] each modifier has a stage, channel and priority', () => {
-    RANDSUM_MODIFIERS.forEach(m => expect(m.priority).toBeGreaterThanOrEqual(10))
-  })
-
-  test('[2#8] [2#29] [2#10] [2#11] [2#12] die cores, die expressions, die types, values and faces', () => {
+  test('[2#9] [2#10] [2#11] [2#12] [2#13] die cores, die expressions, die types, values and faces', () => {
     ;['4d6', 'd%', '3DD6', 'd{a,b}'].forEach(expectAccepted)
     expect(rolled('4d6L[a]', [1, 2, 3, 4]).result.rolls).toHaveLength(1)
     expect(rolled('d{a,b}', [2]).pool).toEqual(['b'])
   })
 
-  test('[2#13] [2#21] Wild Die is the one macro', () => {
+  test('[2#14] [2#21] Wild Die is the one macro', () => {
     expect(SPEC.match(/\|\s*Macro\s*\|/g)?.length ?? 0).toBeGreaterThan(0)
     expect(rolled('2d6W', [3, 1]).pool).toEqual([])
   })
 
-  test('[2#30] [2#23] a notation is die expressions and a repeat; a roll is one evaluation', () => {
+  test('[2#15] [2#16] [2#23] a modifier follows its die core; a notation is expressions and a repeat; a roll is one evaluation', () => {
+    expectRejected('L4d6')
     expect(rolledAtRandom('1d6+1d8x2').result.rolls).toHaveLength(4)
   })
 
-  test('[2#5] [2#6] [2#28] [2#18] conditions, Count family and phases behave as defined', () => {
+  test('[2#5] [2#6] [2#7] [2#18] conditions, condition lists, the Count family and phases behave as defined', () => {
     expect(rolled('4d6#{>=5}', [5, 6, 1, 2]).total).toBe(2)
+    expect(rolled('4d6#{>=5,1}', [5, 6, 1, 2]).total).toBe(3)
     expectRejected('4d6cs6S{3}')
     expectRejected('3d6+1L')
     expect(rolled('3d6L+1', [1, 2, 3]).total).toBe(6)
   })
+
+  test('[2#8] [2#22] a dialect declaration and a reserved character are errors without extensions', () => {
+    expectRejected('1d6&1')
+    expectRejected('1d6$')
+  })
 })
 
 describe('Cross-references', () => {
-  test.each([
-    ['[8#1] Section 8 and Appendix F', ['8', 'F']],
-    ['[8.3#3] [8.3#6] Section 8.9 and Appendix F settle overlaps', ['8.9', 'F']],
-    ['[9#2] Section 13 discusses the threats', ['13']],
-    ['[9.4#10] Section 11.5 lists the reference limits', ['11.5']],
-    ['[8#11] Section 13 treats text as untrusted', ['13.3']],
-    ['[B#1] Section 6.7.1 defines Q', ['6.7.1']]
-  ] as const)('%s: the sections exist', (_, numbers) => {
-    numbers.forEach(n =>
-      expect(hasSection(n) || SPEC.includes(`## Appendix ${n}:`), `section ${n}`).toBe(true)
-    )
-  })
-
-  test('[9.4#10] Section 11.5 states the reference limits the roller applies', () => {
-    expect(section('### 11.5 Reference Implementation')).toMatch(/1,000,000|1000000/)
-  })
-
-  test('[B#1] Keep counts the dice in the pool when it runs', () => {
+  test('[B#4] Keep counts the dice in the pool when it runs', () => {
     expect(rolled('4d6!K3', [6, 1, 2, 3, 4]).pool).toEqual([6, 3, 4])
   })
 })
@@ -264,28 +299,30 @@ describe('References', () => {
   const entries = [...REFERENCES.matchAll(/^- \*\*\[([A-Z0-9-]+)\]\*\* (.*)$/gm)]
 
   test.each([
-    '[15.1#3] RFC2119',
-    '[15.1#4] RFC3629',
-    '[15.1#5] RFC5234',
-    '[15.1#6] RFC7405',
-    '[15.1#7] RFC8174',
-    '[15.1#8] RFC8259',
-    '[15.1#9] RFC9839',
-    '[15.1#10] UNICODE',
+    '[15.1#1] RFC2119',
+    '[15.1#2] RFC3629',
+    '[15.1#3] RFC5234',
+    '[15.1#4] RFC7405',
+    '[15.1#5] RFC8174',
+    '[15.1#6] RFC8259',
+    '[15.1#7] RFC9839',
+    '[15.1#8] UNICODE',
     '[15.2#1] AVRAE',
     '[15.2#2] DICEMAIDEN',
     '[15.2#3] FOUNDRYVTT',
-    '[15.2#5] GNOLL',
-    '[15.2#6] JSON-SCHEMA',
-    '[15.2#7] KNUTH',
-    '[15.2#8] RANDSUM-ROLLER',
-    '[15.2#9] RDN-GUIDE',
-    '[15.2#23] RDN-CLAIMS',
-    '[15.2#11] RFC2277',
-    '[15.2#12] RFC3552',
-    '[15.2#13] RFC4086',
+    '[15.2#4] GNOLL',
+    '[15.2#5] JSON-SCHEMA',
+    '[15.2#6] KNUTH',
+    '[15.2#7] RDN-CONFORMANCE',
+    '[15.2#8] RDN-IMPLEMENTERS',
+    '[15.2#9] RDN-REPO',
+    '[15.2#10] RFC2277',
+    '[15.2#11] RFC3552',
+    '[15.2#12] RFC4086',
+    '[15.2#13] RFC8126',
     '[15.2#14] ROLL20',
     '[15.2#15] RPGDICEROLLER',
+    '[15.2#16] SEMVER',
     '[15.2#17] SOPHIESDICE',
     '[15.2#18] UAX9'
   ])('%s is listed with a https address and cited in the text', title => {
@@ -293,11 +330,9 @@ describe('References', () => {
     const entry = entries.find(([, k]) => k === key)
     expect(entry, `${key} is listed`).toBeDefined()
     if (key !== 'KNUTH') expect(entry?.[2]).toMatch(/<https:\/\/[^>]+>/)
-    expect(TEXT, `${key} is cited`).toContain(`[${key}]`)
-  })
-
-  test('[8#2] [15.2#9] the practical guide is cited', () => {
-    expect(section('## 8. Notation Syntax')).toContain('[RDN-GUIDE]')
+    // Core lists a few references that only its companions cite (RFC 8259, JSON Schema).
+    const citing = [SPEC.replace(entry?.[0] ?? '', ''), CONFORMANCE, GUIDE].join('\n')
+    expect(citing, `${key} is cited`).toContain(`[${key}]`)
   })
 
   test('[12#4] [13#1] Sections 12 and 13 follow RFC 2277 and RFC 3552', () => {
@@ -306,7 +341,9 @@ describe('References', () => {
   })
 
   test('[14#1] there are no IANA actions', () => {
-    expect(section('## 14. IANA Considerations').trim()).toBe('This document has no IANA actions.')
+    expect(section('## 14. IANA Considerations').replace(/-{3}/, '').trim()).toBe(
+      'This document has no IANA actions.'
+    )
   })
 })
 
@@ -376,7 +413,7 @@ describe('12 and 13: text, randomness and privacy in the roller', () => {
     expect(total).toBeGreaterThanOrEqual(3)
   })
 
-  test('[13.4#11] [13.4#9] [13.4#10] a caller who supplies the random function chooses every result; notation carries none', () => {
+  test('[13.4#8] [13.4#9] [13.4#10] a caller who supplies the random function chooses every result; notation carries none', () => {
     expect(rolled('4d6', [6, 6, 6, 6]).total).toBe(24)
     expectRejected('4d6@seed=1')
   })

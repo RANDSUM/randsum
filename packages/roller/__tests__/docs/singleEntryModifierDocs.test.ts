@@ -7,7 +7,6 @@ import {
   minusDocs,
   moduloDocs,
   multiplyDocs,
-  multiplyTotalDocs,
   penetrateDocs,
   plusDocs,
   replaceDocs,
@@ -30,8 +29,7 @@ describe('single-entry modifier docs (S3)', () => {
     { name: 'minus', docs: minusDocs, expectedKey: '-' },
     { name: 'integerDivide', docs: integerDivideDocs, expectedKey: '//' },
     { name: 'modulo', docs: moduloDocs, expectedKey: '%' },
-    { name: 'sort', docs: sortDocs, expectedKey: 'sort' },
-    { name: 'multiplyTotal', docs: multiplyTotalDocs, expectedKey: '**' }
+    { name: 'sort', docs: sortDocs, expectedKey: 'sort' }
   ] as const
 
   for (const { name, docs, expectedKey } of singleEntryDocs) {

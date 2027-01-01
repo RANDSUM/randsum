@@ -55,15 +55,6 @@ export type DrawDieNotation =
   `${'dd' | 'DD' | 'Dd' | 'dD'}${number}` | `${number}${'dd' | 'DD' | 'Dd' | 'dD'}${number}`
 
 /**
- * Geometric die notation: roll dN again while it shows N, summing every roll.
- * `g6` rolls a d6, and again on each 6; the result is the sum of the rolls.
- * Supports quantity prefix: `3g6` performs 3 independent geometric rolls.
- *
- * Case-insensitive: g6 and G6 are equivalent.
- */
-export type GeometricDieNotation = `${'g' | 'G'}${number}` | `${number}${'g' | 'G'}${number}`
-
-/**
  * Valid input types for the roll() function.
  *
  * @template T - Type for custom dice faces
@@ -80,16 +71,21 @@ export type GeometricDieNotation = `${'g' | 'G'}${number}` | `${number}${'g' | '
  * ```
  */
 /**
- * Notation that opens with a parenthesis, a pool group or a number before an
- * operator, or with a die before a parenthesis or group (RDN 8.7, 8.10):
- * `(1d8+4)*2`, `{1d20,1d20}kl+5`, `2*1d6`, `3+1d6`, `2d8-(1d4)`.
+ * Notation that opens with a parenthesis, a pool group, a function or a number
+ * before an operator, or with a die before a parenthesis, group or function
+ * (RDN 5.3 to 5.5): `(1d8+4)*2`, `{1d20,1d20}kl+5`, `floor(1d20/2)`, `2*1d6`,
+ * `3+1d6`, `2d8-(1d4)`, `1d20+floor(1d6/2)`.
  * `validateNotation` or `roll()` decides whether the rest is valid.
  */
 export type ExpressionNotation =
   | `${'' | '+' | '-'}(${string}`
   | `${'' | '+' | '-'}{${string}`
+  | `${'' | '+' | '-'}${FunctionSpelling}(${string}`
   | `${number}${'*' | '+' | '-' | '%' | '//'}${string}`
-  | `${number | ''}${'d' | 'D'}${number}${'+' | '-' | '*' | '%' | '//'}${'(' | '{'}${string}`
+  | `${number | ''}${'d' | 'D'}${number}${'+' | '-' | '*' | '%' | '//'}${string}${'(' | '{'}${string}`
+
+/** A rounding function's name (RDN 5.4), in lowercase or uppercase. */
+type FunctionSpelling = 'floor' | 'ceil' | 'round' | 'abs' | 'FLOOR' | 'CEIL' | 'ROUND' | 'ABS'
 
 /** One argument of `roll()`: dice notation, or a number of sides for one die. */
 // T is kept so `RollArgument<T>` lines up with `RollRecord<T>`.
@@ -101,7 +97,6 @@ export type RollArgument<_T = string> =
   | ZeroBiasNotation
   | CustomFacesNotation
   | DrawDieNotation
-  | GeometricDieNotation
   | number
 
 /**

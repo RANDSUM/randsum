@@ -165,13 +165,21 @@ function recordOf(expression: RollExpression, records: readonly RollRecord[]): R
   }
 }
 
+/** A value that is always whole: a die expression's, a function's or a group's. */
+function whole(node: RollExpression): number | null {
+  if (typeof node.value === 'object' && node.value !== null) {
+    throw new AdapterError(`${node.notation} has a fraction for its value`)
+  }
+  return node.value
+}
+
 function nodeOf(node: RollExpression, keys: readonly (string | undefined)[]): RecordNode {
   const { value } = node
   switch (node.kind) {
     case 'dice': {
       const pool = keys.indexOf(node.key)
       if (pool < 0) throw new AdapterError(`The expression names ${node.key}, which has no record`)
-      return { kind: 'dice', pool, value }
+      return { kind: 'dice', pool, value: whole(node) }
     }
     case 'number':
       return { kind: 'number', value }
@@ -187,12 +195,12 @@ function nodeOf(node: RollExpression, keys: readonly (string | undefined)[]): Re
         right: nodeOf(node.right, keys),
         value
       }
-    case 'multiplyTotal':
+    case 'function':
       return {
-        kind: 'multiplyTotal',
-        factor: node.factor,
+        kind: 'function',
+        name: node.name,
         operand: nodeOf(node.operand, keys),
-        value
+        value: whole(node)
       }
     case 'group':
       return {
@@ -207,7 +215,7 @@ function nodeOf(node: RollExpression, keys: readonly (string | undefined)[]): Re
           },
           ...node.steps.map(stepOf)
         ],
-        value
+        value: whole(node)
       }
   }
 }
@@ -262,7 +270,6 @@ function modifierOf(step: PoolStep): string | undefined {
     case 'multiply':
     case 'integerDivide':
     case 'modulo':
-    case 'multiplyTotal':
       throw new AdapterError(`A pool step names the arithmetic "${step.modifier}"`)
     default:
       return MODIFIERS[step.modifier]
@@ -282,7 +289,6 @@ const MODIFIERS: Readonly<
       | 'multiply'
       | 'integerDivide'
       | 'modulo'
-      | 'multiplyTotal'
     >,
     string
   >

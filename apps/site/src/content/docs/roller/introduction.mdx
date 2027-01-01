@@ -38,14 +38,15 @@ import NotationRoller from '../../../components/rollers/NotationRoller.astro'
 Roll dice with a single function call: notation strings, or a number of sides. `@randsum/roller` is the core engine that powers the entire RANDSUM ecosystem: full TypeScript types, strict input validation, and zero dependencies. Notation parsing is built in.
 
 :::tip[RDN Conformant]
-`@randsum/roller` is **RDN v0.15.0 Level 4 (Full) Conformant, with Records, Descriptions and Seeded** against the [RANDSUM Dice Notation Specification](https://notation.randsum.dev/): it passes every conformance vector.
+`@randsum/roller` is **RDN v1.0.0 Level 4 (Full) Conformant, with Records, Descriptions, Seeded and every spelling profile** against the [RANDSUM Dice Notation Specification](https://notation.randsum.dev/): it passes every conformance vector.
 :::
 
 ## Features
 
 - **Notation in, records out**: pass a notation string or a number; every result describes itself in words, as a plain object, and step by step
 - **Advanced notation**: drop/keep, reroll, exploding, compounding, penetrating, cap, replace, unique, count successes/failures, wild die, integer division, modulo, annotations, and repeat
-- **Special dice**: geometric die (`gN`), draw die (`DDN`), percentile (`d%`), and Fate/Fudge (`dF`)
+- **Special dice**: draw die (`DDN`), percentile (`d%`), and Fate/Fudge (`dF`)
+- **Rounding functions**: `floor`, `ceil`, `round` and `abs`, with exact `/` inside them
 - **Modifier pipeline**: modifiers run in the order you write them, composable and predictable
 - **Multiple arguments**: combine rolls into a single total: `roll('1d6+3', '3d6')`
 - **Strict validation**: throws on invalid input; validate user strings with `isDiceNotation()` or `validateNotation()`
@@ -122,7 +123,7 @@ console.log(result.total) // 1d6 + 3 + 3d6
 | `F{N}` | Count failures | `5d10F{3}` |
 | `//N` | Integer divide total | `4d6//2` |
 | `%N` | Total modulo | `4d6%3` |
-| `gN` | Geometric die | `g6` |
+| `floor(…)` | Round down (`ceil`, `round`, `abs` too) | `floor(1d20/2)` |
 | `DDN` | Draw die (no replacement) | `3DD6` |
 | `[text]` | Annotation/label | `2d6[fire]` |
 | `xN` | Repeat notation | `4d6Lx6` |

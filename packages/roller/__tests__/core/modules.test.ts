@@ -19,14 +19,18 @@ describe('modifier modules', () => {
   })
 
   test('every module names only lexicon features', () => {
-    const known = new Set(LEXICON.features.map(f => f.name))
+    // Modifiers are Appendix B's features; arithmetic is named by its tokens (Section 5.3).
+    const known = new Set([
+      ...LEXICON.features.map(f => f.name),
+      ...LEXICON.lexemes.map(t => t.feature)
+    ])
     expect([...implemented].filter(name => !known.has(name))).toEqual([])
   })
 
   // Every modifier the conformance vectors write, as the parser reads it.
   const vectors: { notation: string; valid?: boolean }[] = JSON.parse(
     readFileSync(
-      Bun.resolveSync('@randsum/notation-spec/vectors/v0.15.0.json', import.meta.dir),
+      Bun.resolveSync('@randsum/notation-spec/vectors/v1.0.0.json', import.meta.dir),
       'utf8'
     )
   ).vectors
@@ -35,8 +39,9 @@ describe('modifier modules', () => {
       case 'dice':
         return [e]
       case 'unary':
-      case 'multiplyTotal':
         return dice(e.operand)
+      case 'function':
+        return dice(e.argument)
       case 'paren':
         return dice(e.inner)
       case 'binary':

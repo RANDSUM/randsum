@@ -31,7 +31,7 @@ export const drop: ModifierModule<'drop' | 'dropWhere'> = {
 }
 
 export const keep: ModifierModule<'keep' | 'keepMiddle'> = {
-  features: ['Keep', 'Keep Middle'],
+  features: ['Keep', 'Keep lowest', 'Keep Middle'],
   types: ['keep', 'keepMiddle'],
   option: m => (m.type === 'keepMiddle' ? 'drop' : 'keep'),
   pool: (m, pool) => {

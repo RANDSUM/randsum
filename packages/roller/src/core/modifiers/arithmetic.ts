@@ -1,4 +1,4 @@
-// The arithmetic features (Sections 6.6.3 to 6.6.6, 6.7.6). They are operators
+// The arithmetic features (Section 5.3). They are operators
 // of the expression, not modifiers of a die, so the evaluator runs them; a roll
 // record lists the ones that act on one die expression as these options keys.
 import type { OptionKey } from './types'
@@ -14,8 +14,7 @@ export const ARITHMETIC: readonly ArithmeticFeature[] = [
   { feature: 'Minus', option: 'minus' },
   { feature: 'Multiply', option: 'multiply' },
   { feature: 'Integer Divide', option: 'integerDivide' },
-  { feature: 'Modulo', option: 'modulo' },
-  { feature: 'Multiply Total', option: 'multiplyTotal' }
+  { feature: 'Modulo', option: 'modulo' }
 ]
 
 export const integerDivideText: OptionText<number> = {
@@ -45,16 +44,6 @@ export const multiplyText: OptionText<number> = {
   },
   describe: options => {
     return [`Multiply dice by ${options}`]
-  }
-}
-
-export const multiplyTotalText: OptionText<number> = {
-  category: 'Scale',
-  notation: options => {
-    return `**${options}`
-  },
-  describe: options => {
-    return [`Multiply total by ${options}`]
   }
 }
 

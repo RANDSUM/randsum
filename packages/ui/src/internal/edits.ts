@@ -17,10 +17,10 @@ const COUNT = /^(?:#|S|F)\{/
 // Where the total modifiers start in a pool's modifier text, and the keys that are one.
 const SCALE = /[+\-*/%]|ms\{/i
 const SCALE_KEY = /^(?:[+\-*/%]|ms\{)/i
-// Double total (`**N`) acts on everything before it; the other total keys
-// (`*2` Double dice, `//2`, `%2`) on the dice, so they go ahead of a constant.
-const ON_THE_DICE = /^(?:\*(?!\*)|\/\/|%)/
-const CONSTANT_OR_TOTAL = /[+-]|\*\*/
+// The total keys (`*2` Double dice, `//2`, `%2`) act on the dice, so they go
+// ahead of a constant.
+const ON_THE_DICE = /^(?:\*|\/\/|%)/
+const CONSTANT = /[+-]/
 const CONDITIONAL_DROP = /^D\{/
 // What joins a `!` before it into another explode form (`!!`, `!p`, `!s{`, `!i`,
 // `!r`), not a Sort (`!sa`) or a reroll (`!R{1}`, `!ro{1}`).
@@ -225,7 +225,7 @@ export function toggleModifier(notation: string, modifier: string): string {
     i => i >= 0
   )
   const beside = besideItsKind(mods.slice(0, poolEnd), modifier)
-  const constantAt = masked(mods).slice(poolEnd).search(CONSTANT_OR_TOTAL)
+  const constantAt = masked(mods).slice(poolEnd).search(CONSTANT)
   const firstFilter = [...masked(mods.slice(0, poolEnd)).matchAll(FILTERS)][0]?.index
   const insertAt = ON_THE_DICE.test(modifier)
     ? constantAt < 0
