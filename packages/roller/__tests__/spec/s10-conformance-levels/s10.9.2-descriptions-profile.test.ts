@@ -197,6 +197,11 @@ describe('10.9.2 Descriptions', () => {
     expect(step('1d8!r', [1, 3])).toBe('Explode dice showing their maximum through d6 and d4')
   })
 
+  test('[10.9.2#5] [10.9.2#32] an Explode Sequence with no sizes left still reads as a sentence', () => {
+    expect(step('1d4!r', [4])).toBe('Explode dice showing their maximum through no other size')
+    expect(step('1d100!i', [100])).toBe('Explode dice showing their maximum through no other size')
+  })
+
   test('[10.9.2#50] [10.9.2#34] [10.9.2#35] [10.9.2#51] Drop, Keep and Keep Middle', () => {
     const d = [1, 2, 3, 4]
     expect(step('4d6L', d)).toBe('Drop the lowest die')

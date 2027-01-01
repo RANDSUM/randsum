@@ -66,13 +66,14 @@ export function extreme(pool: readonly Face[], end: 'lowest' | 'highest'): numbe
  * Removes `count` dice from one end, each the earliest on a tie, as `extreme`
  * picks them one at a time: one stable sort of positions, not a scan per die.
  */
+/** Removes the `count` lowest or highest dice; a count below 0 removes none (Sections 6.5.4, 6.7.1). */
 export function removeExtremes(pool: Face[], end: 'lowest' | 'highest', count: number): void {
   const sign = end === 'lowest' ? 1 : -1
   const gone = new Set(
     pool
       .map((face, index) => ({ value: Number(face), index }))
       .sort((a, b) => sign * (a.value - b.value) || a.index - b.index)
-      .slice(0, Math.min(count, pool.length))
+      .slice(0, Math.max(0, Math.min(count, pool.length)))
       .map(entry => entry.index)
   )
   const kept = pool.filter((_, index) => !gone.has(index))
