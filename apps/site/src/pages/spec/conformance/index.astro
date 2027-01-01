@@ -1,6 +1,7 @@
 ---
-// How an implementation advertises its RDN conformance level (spec §10.6,
-// §10.7): the badge for each level, with Markdown and HTML to paste.
+// How an implementation claims and advertises its RDN conformance level (RDN
+// Conformance Section C2, Appendix CA): the badge for each level, with Markdown
+// and HTML to paste, and the implementations that claim one.
 import { getLatestVersion, getVersions } from '../../../spec/versions'
 import { LEVELS } from '../../../spec/badges'
 import fs from 'node:fs'
@@ -21,7 +22,35 @@ const CONFORMANCE_FILE = JSON.parse(fs.readFileSync(vectorsPath, 'utf8')) as {
   >
 }
 const specUrl = notationUrl('/')
-const levelsUrl = `${specUrl}#10-conformance-levels`
+const levelsUrl = `${specUrl}#11-conformance-levels`
+const conformanceUrl = notationUrl(`/v/${version}/conformance/`)
+const contributingUrl = 'https://github.com/RANDSUM/notation-spec/blob/main/CONTRIBUTING.md'
+const PROFILES =
+  'Records, Descriptions, Seeded, Foundry spellings, Roll20 spellings, d20 spellings and rpg-dice-roller spellings'
+// Each implementation's own claim, as the rdn-conformance runner prints it.
+const IMPLEMENTATIONS = [
+  {
+    name: '@randsum/roller',
+    language: 'TypeScript',
+    href: 'https://www.npmjs.com/package/@randsum/roller',
+    level: 4,
+    profiles: PROFILES
+  },
+  {
+    name: 'randsum (Rust)',
+    language: 'Rust',
+    href: 'https://github.com/RANDSUM/randsum-rs',
+    level: 4,
+    profiles: PROFILES
+  },
+  {
+    name: 'randsum (Ruby gem)',
+    language: 'Ruby',
+    href: 'https://rubygems.org/gems/randsum',
+    level: 4,
+    profiles: PROFILES
+  }
+] as const
 const required = [
   CONFORMANCE_FILE.conformanceLevels.level1_core,
   CONFORMANCE_FILE.conformanceLevels.level2_vtt,
@@ -60,7 +89,7 @@ const badges = LEVELS.map(level => {
   headings={[
     { depth: 2, slug: 'claiming', text: 'Claiming a level' },
     { depth: 2, slug: 'levels', text: 'Levels and badges' },
-    { depth: 2, slug: 'reference', text: 'The reference implementation' }
+    { depth: 2, slug: 'implementations', text: 'Implementations' }
   ]}
   description="Badges for implementations of the RANDSUM Dice Notation spec: one per conformance level, with Markdown and HTML to paste into a README."
 >
@@ -75,7 +104,7 @@ const badges = LEVELS.map(level => {
           <a class="sidebar-link" href="#levels"><span>Levels and badges</span></a>
         </li>
         <li>
-          <a class="sidebar-link" href="#reference"><span>The reference implementation</span></a>
+          <a class="sidebar-link" href="#implementations"><span>Implementations</span></a>
         </li>
         <li>
           <a class="sidebar-link" href={specUrl}><span>The specification</span></a>
@@ -86,12 +115,12 @@ const badges = LEVELS.map(level => {
   <header slot="content" class="spec-head">
     <p class="spec-head-series">RANDSUM Dice Notation {version}</p>
     <h1 class="spec-head-title">Conformance Badges</h1>
-    <p class="spec-head-status">One badge for each conformance level</p>
+    <p class="spec-head-status">One badge for each conformance level, and who claims one</p>
   </header>
   <SpecContent slot="content">
     <p>
       An implementation of the <a href={specUrl}>RANDSUM Dice Notation Specification</a> conforms at
-      one of four levels, each a superset of the one before it (<a href={levelsUrl}>Section 10</a>).
+      one of four levels, each a superset of the one before it (<a href={levelsUrl}>Section 11</a>).
       These badges let a dice library, bot or virtual tabletop say which level it reaches, and link
       readers to what that level promises.
     </p>
@@ -99,15 +128,19 @@ const badges = LEVELS.map(level => {
     <h2 id="claiming">Claiming a level</h2>
     <ol>
       <li>
-        Implement every feature of the level and of the levels below it, as listed in Table 10.1.
+        Implement every feature of the level and of the levels below it, as listed in Table 11.1.
       </li>
       <li>
         Run the <a href={specPath(`/conformance/v${version}.json`)}>conformance vectors</a> for that
-        level, including all {errorCount} error vectors, and pass every one (Section 11.3).
+        level, including all {errorCount} error vectors, and the claim tests, and pass every one (<a
+          href={conformanceUrl}
+          >RDN Conformance</a
+        >, Sections C4 to C6).
       </li>
       <li>
         State the claim with the version and level, for example
-        <code>RDN {version} Level 2 (VTT Baseline) conformant</code>, and show that level's badge.
+        <code>RDN {version} Level 2 (VTT Baseline) conformant</code>, with any profiles you pass
+        (Section C3), and show that level's badge.
       </li>
     </ol>
     <p>
@@ -150,13 +183,37 @@ const badges = LEVELS.map(level => {
       </section>
     ))}
 
-    <h2 id="reference">The reference implementation</h2>
+    <h2 id="implementations">Implementations</h2>
     <p>
-      <a href="https://www.npmjs.com/package/@randsum/roller"><code>@randsum/roller</code></a>
-      conforms at Level 4, and its test suite runs every vector:
+      Each of these runs the <code>rdn-conformance</code> runner in its own CI and states the claim
+      it prints. <code>@randsum/roller</code> is the reference implementation.
     </p>
-    <p class="badge-preview">
-      <img src={badges[3]?.path} alt={badges[3]?.alt} height="20">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Implementation</th>
+          <th scope="col">Language</th>
+          <th scope="col">Claim</th>
+        </tr>
+      </thead>
+      <tbody>
+        {IMPLEMENTATIONS.map(implementation => (
+          <tr>
+            <td>
+              <a href={implementation.href}>{implementation.name}</a>
+            </td>
+            <td>{implementation.language}</td>
+            <td>
+              RDN {version} Level {implementation.level} ({badges[implementation.level - 1]?.name}),
+              with {implementation.profiles}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p>
+      To list another implementation, open a pull request on the specification's repository with the
+      runner's output for it, as its <a href={contributingUrl}>contributing guide</a> describes.
     </p>
   </SpecContent>
 </SpecLayout>
