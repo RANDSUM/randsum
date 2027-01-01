@@ -338,7 +338,7 @@ function extreme(pool, end) {
 }
 function removeExtremes(pool, end, count) {
   const sign = end === "lowest" ? 1 : -1;
-  const gone = new Set(pool.map((face, index) => ({ value: Number(face), index })).sort((a, b) => sign * (a.value - b.value) || a.index - b.index).slice(0, Math.min(count, pool.length)).map((entry) => entry.index));
+  const gone = new Set(pool.map((face, index) => ({ value: Number(face), index })).sort((a, b) => sign * (a.value - b.value) || a.index - b.index).slice(0, Math.max(0, Math.min(count, pool.length))).map((entry) => entry.index));
   const kept = pool.filter((_, index) => !gone.has(index));
   kept.forEach((face, index) => {
     pool[index] = face;
@@ -838,8 +838,10 @@ var explodeSequenceText = {
     return `!s{${options.join(",")}}`;
   },
   describe: (options) => {
-    if (!Array.isArray(options) || options.length === 0)
+    if (!Array.isArray(options))
       return [];
+    if (options.length === 0)
+      return ["Explode dice showing their maximum through no other size"];
     return [`Explode dice showing their maximum through ${listAnd(options.map((s) => `d${s}`))}`];
   }
 };
