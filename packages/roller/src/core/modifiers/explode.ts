@@ -255,7 +255,9 @@ export const explodeSequenceText: OptionText<number[]> = {
     return `!s{${options.join(',')}}`
   },
   describe: options => {
-    if (!Array.isArray(options) || options.length === 0) return []
+    if (!Array.isArray(options)) return []
+    // Inflation on the largest standard die, or Reduction on the smallest, leaves no sizes (10.9.2)
+    if (options.length === 0) return ['Explode dice showing their maximum through no other size']
     return [`Explode dice showing their maximum through ${listAnd(options.map(s => `d${s}`))}`]
   }
 }

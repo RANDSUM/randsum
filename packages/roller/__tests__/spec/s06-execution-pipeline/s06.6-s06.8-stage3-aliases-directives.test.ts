@@ -134,6 +134,12 @@ describe('6.7 Aliases', () => {
     expectSameRoll('4d6kl2', '4d6H2', [5, 1, 5, 3])
   })
 
+  test('[6.7.1#4] a Keep of more dice than the pool holds when it runs keeps every die', () => {
+    expect(rolled('4d6L2K3', [1, 2, 3, 4]).pool).toEqual([3, 4])
+    expect(rolled('4d6D{1}K3', [1, 1, 3, 4]).pool).toEqual([3, 4])
+    expect(rolled('4d6D{1}kl3', [1, 1, 3, 4]).pool).toEqual([3, 4])
+  })
+
   test('[6.7.1#1] [6.7.1#11] KH is Keep highest written out: KHN is KN', () => {
     expectSameRoll('4d6KH3', '4d6K3', [2, 5, 3, 6])
     expectSameRoll('2d20kh1', '2d20K1', [4, 17])
