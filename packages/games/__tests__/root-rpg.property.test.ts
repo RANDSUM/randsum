@@ -1,5 +1,5 @@
 import { describe, test } from 'bun:test'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { roll } from '@randsum/games/root-rpg'
 
 const VALID_RESULTS = ['strong_hit', 'weak_hit', 'miss'] as const
