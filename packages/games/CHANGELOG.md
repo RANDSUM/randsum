@@ -1,5 +1,12 @@
 # @randsum/games
 
+## 12.0.0
+
+### Patch Changes
+
+- Updated dependencies [[`a650fe1`](https://github.com/RANDSUM/randsum/commit/a650fe105c8b8369822cedc5819a09f7510840da), [`04dc9f8`](https://github.com/RANDSUM/randsum/commit/04dc9f843b91b49da07b89e3559ff1f1c9049b57)]:
+  - @randsum/roller@12.0.0
+
 ## 11.0.0
 
 ### Major Changes
