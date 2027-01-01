@@ -223,7 +223,7 @@ const ROWS: readonly Row[] = [
     values: [6, 1, 3, 2]
   },
   {
-    claims: '[6.5.5#1] [6.7.1#9] [6.7.1#10] [A#14] [C#15] [B#2] [3.6#8] [3.7#6]',
+    claims: '[6.5.5#1] [6.7.1#9] [6.7.1#10] [A#14] [C#15] [B#14] [3.6#8] [3.7#6]',
     name: 'Keep',
     status: 'Alias',
     stage: 2,
@@ -238,7 +238,7 @@ const ROWS: readonly Row[] = [
     deAliased: '4d6L'
   },
   {
-    claims: '[C#15] [B#3]',
+    claims: '[C#15] [B#15]',
     name: 'Keep lowest',
     status: 'Alias',
     stage: 2,
@@ -605,7 +605,7 @@ describe('3 Classification system', () => {
     expect(rolled('3d6sd', [3, 1, 2]).total).toBe(6)
   })
 
-  test('[6.3#10] [A#1] [A#2] [A#3] [C#1] the priority table names every modifier the roller registers', () => {
+  test('[6.3#10] [A#30] [A#31] [A#32] [A#2] [A#3] [C#1] the priority table names every modifier the roller registers', () => {
     const registered = RANDSUM_MODIFIERS.map(m => m.name).sort()
     const listed = [...new Set([...ROWS.map(r => r.runsAs), 'sort'])].sort()
     expect(listed).toEqual(registered)
@@ -625,7 +625,7 @@ describe('3 Classification system', () => {
 
   test.each([
     ['[4.1#1] standard', '3d6', undefined],
-    ['[4.2#1] [4.2#12] custom faces', 'd{a,b}', 'custom'],
+    ['[4.2#1] [4.2#14] custom faces', 'd{a,b}', 'custom'],
     ['[4.3#1] geometric', 'g6', 'geometric'],
     ['[4.4#1] draw', '3DD6', 'draw']
   ] as const)('%s is a primitive die type of its own', (_, notation, dieType) => {

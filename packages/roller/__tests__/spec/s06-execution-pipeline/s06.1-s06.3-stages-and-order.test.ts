@@ -148,7 +148,7 @@ describe('6.3 Execution order', () => {
     expect(rolled('2d6*2+3', [3, 4]).total).toBe(17)
   })
 
-  test('[6.3#7] a modifier whose repeats merge runs once, where first written', () => {
+  test('[6.3#12] a modifier whose repeats merge runs once, where first written', () => {
     expectSameRoll('4d6LL', '4d6L2', [3, 5, 2, 6])
     expectSameRoll('4d6LL!', '4d6L2!', [1, 2, 6, 3, 5])
     expectSameRoll('4d6UU!', '4d6U!', [1, 2, 6, 3, 5])

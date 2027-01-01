@@ -25,6 +25,10 @@ describe('6.4.1 Stage 1 contract', () => {
 })
 
 describe('6.4.2 Cap', () => {
+  test('[6.4.2#12] bounds that cross follow the same order: 4d6C{<5,>2} gives four 5s', () => {
+    expect(rolled('4d6C{<5,>2}', [1, 3, 4, 6]).pool).toEqual([5, 5, 5, 5])
+  })
+
   test('[6.4.2#2] [6.4.2#4] C{condition-list} clamps each die to its bounds', () => {
     expect(rolled('4d6C{5}', [6, 3, 5, 6]).pool).toEqual([5, 3, 5, 5])
   })

@@ -89,7 +89,7 @@ describe('8.2 Whitespace', () => {
     '1d6 x2',
     '{1d6,1d8} kh'
   ])(
-    '[8.2#7] [10.1#11] whitespace only around operators, parentheses, braces and commas: %s is rejected',
+    '[8.2#8] [10.1#11] whitespace only around operators, parentheses, braces and commas: %s is rejected',
     n => expectRejected(n)
   )
 
@@ -109,7 +109,7 @@ describe('8.2 Whitespace', () => {
   )
 })
 
-test('[8.2#7] whitespace may surround operators, parentheses, braces and commas', () => {
+test('[8.2#8] whitespace may surround operators, parentheses, braces and commas', () => {
   expect(rolled('1d20 + 5', [10]).total).toBe(15)
   expect(rolled('( 1d8 + 4 ) * 2', [5]).total).toBe(18)
   expect(

@@ -128,7 +128,7 @@ describe('10.9.1 Records', () => {
     expect(stepsOf(recordOf('4d6L', [1, 2, 3, 4])).every(s => s.total === undefined)).toBe(true)
   })
 
-  test('[10.9.1#16] [10.9.1#17] one step per modifier in the order they run, even one that changes nothing; arithmetic adds none', () => {
+  test('[10.9.1#38] [10.9.1#17] one step per modifier in the order they run, even one that changes nothing; arithmetic adds none', () => {
     expect(modifiers(recordOf('4d6R{1}L!', [2, 3, 4, 5, 3]))).toEqual([
       undefined,
       'Reroll',
@@ -137,6 +137,11 @@ describe('10.9.1 Records', () => {
     ])
     const steps = stepsOf(recordOf('2d6+5', [3, 4]))
     expect(steps).toHaveLength(1)
+    expect(modifiers(recordOf('4d6LL', [1, 2, 3, 4]))).toEqual([undefined, 'Drop', 'Drop'])
+  })
+
+  test('[10.9.1#39] a flag with no operand written twice adds one step: 4d6UU', () => {
+    expect(modifiers(recordOf('4d6UU', [1, 2, 3, 4]))).toEqual([undefined, 'Unique'])
   })
 
   test('[10.9.1#20] after Drop or Keep the rest keep their order and origins; the earliest tied die goes', () => {

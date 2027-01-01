@@ -280,8 +280,14 @@ describe('8.9 Alternative spellings', () => {
       ;['4d6e', '4d6ra', '4d6p'].forEach(expectRejected)
     })
 
-    test('[8.9#73] a bare condition straight after a braceless explosion is an error', () => {
-      ;['4d6!o>4', '4d6!3>4', '4d6!!2>4', '4d6!i>4', '4d6!r>4'].forEach(expectRejected)
+    test('[8.9#74] in xNc the condition carries an operator', () => {
+      expectAccepted('6d10x1=10')
+    })
+
+    test('[8.9#75] a bare condition straight after a braceless explosion is an error', () => {
+      ;['4d6!o>4', '4d6!3>4', '4d6!!2>4', '4d6!i>4', '4d6!r>4', '4d6!>4>=5', '4d6e6>=3'].forEach(
+        expectRejected
+      )
       ;['4d6!o{>4}', '4d6!o#{>4}'].forEach(expectAccepted)
     })
   })

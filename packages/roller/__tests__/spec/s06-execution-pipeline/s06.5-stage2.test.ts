@@ -180,9 +180,11 @@ describe('6.5.4 Drop', () => {
 })
 
 describe('6.5.6 Explode', () => {
-  test('[6.5.6#2] [6.5.6#4] [6.5.6#8] each die on its maximum adds one die', () => {
+  test('[6.5.6#2] [6.5.6#10] [6.5.6#8] each die on its maximum adds one die', () => {
     expect(rolled('4d6!', [6, 3, 5, 2, 4]).pool).toEqual([6, 3, 5, 2, 4])
     expect(rolled('4d6!', [3, 4, 2, 5]).pool).toEqual([3, 4, 2, 5])
+    // Replace raises the 1 to 7, above the die's largest face: no explosion.
+    expect(rolled('1d6V{1=7}!', [1]).pool).toEqual([7])
   })
 
   test('[6.5.6#5] [6.5.6#6] explosions chain: 4d6! on [6, 6, 1, 1] with [6, 2, 3] gives [6, 6, 1, 1, 6, 2, 3]', () => {
@@ -308,8 +310,17 @@ describe('6.5.10 Wild Die', () => {
     expect(rolled('2d6!W', [6, 2, 1]).pool).toEqual([2])
   })
 
-  test('[6.5.10#2] [6.5.10#6] [6.5.10#7] on a maximum the wild die compounds while it rolls the maximum', () => {
+  test('[6.5.10#2] [6.5.10#14] [6.5.10#7] on a maximum the wild die compounds while it rolls the maximum', () => {
     expect(rolled('3d6W', [3, 4, 6, 6, 2]).pool).toEqual([3, 4, 14])
+  })
+
+  test('[6.5.10#14] a one-face wild die is on its maximum, so it compounds', () => {
+    const result = roll('1d1W')
+    expect(result.rolls[0]?.rolls).toEqual([1001])
+  })
+
+  test('[6.5.4#17] a positional Drop of more dice than remain removes every die: 4d6D{1}L3 on [1, 1, 3, 4]', () => {
+    expect(rolled('4d6D{1}L3', [1, 1, 3, 4]).pool).toEqual([])
   })
 
   test('[6.5.10#7] [9.1#3] the wild die stops compounding after 1000 added rolls', () => {

@@ -70,10 +70,12 @@ describe('4.2 Custom Faces', () => {
     notation => expectRejected(notation)
   )
 
-  test('[4.2#10] integer faces, negative included, are numeric and sum', () => {
+  test('[4.2#13] integer faces, negative included, are numeric and sum', () => {
     const { pool, total } = rolled('2d{-2,0,5}', [1, 3])
     expect(pool).toEqual([-2, 5])
     expect(total).toBe(3)
+    expect(rolled('3d{-1,01,2}', [1, 2, 3]).total).toBe(2)
+    expect(rolled('2d{+1,2}', [1, 2]).pool).toEqual(['+1', '2'])
   })
 
   test('[4.2#11] string faces leave the pool as strings, with no sum given as the result', () => {

@@ -54,7 +54,7 @@
         "@astrojs/react": "7.1.10",
         "@astrojs/starlight": "0.43.3",
         "@randsum/games": "workspace:~",
-        "@randsum/notation-spec": "0.10.2",
+        "@randsum/notation-spec": "0.10.3",
         "@randsum/roller": "workspace:~",
         "@randsum/ui": "workspace:~",
         "@stackblitz/sdk": "~1.11.1",
@@ -133,7 +133,7 @@
       "name": "@randsum/roller",
       "version": "11.0.0",
       "devDependencies": {
-        "@randsum/notation-spec": "0.10.2",
+        "@randsum/notation-spec": "0.10.3",
       },
     },
     "packages/ui": {
@@ -763,7 +763,7 @@
 
     "@randsum/mcp": ["@randsum/mcp@workspace:packages/mcp"],
 
-    "@randsum/notation-spec": ["@randsum/notation-spec@0.10.2", "", { "bin": { "rdn-conformance": "dist/cli.js" } }, "sha512-KAct5SzVbxYJL8Xbkn32pG8tSG4VBbTm9G6l5Hqh5GG72HMEVj2KLR/teVS2l7dH/LTG1hh44KYLsLw7wxzB2Q=="],
+    "@randsum/notation-spec": ["@randsum/notation-spec@0.10.3", "", { "bin": { "rdn-conformance": "dist/cli.js" } }, "sha512-s64R2eOkuY8qJFaix60svFRn8b6oW+IDVB+b8kfQqZ1ni9bSF/WxY/C4ybbiVhW3e+2gk8blLu746fhHNFHzRw=="],
 
     "@randsum/roller": ["@randsum/roller@workspace:packages/roller"],
 

@@ -12,12 +12,13 @@ describe('4.5.4 Coin', () => {
     expect(rolled('4dc', [0, 0, 1, 0]).pool).toHaveLength(4)
   })
 
-  test('[4.5.4#4] [4.5.4#5] a call counts the coins showing N: c1 heads, c0 tails, c alone is c1, as Count #{=N}', () => {
+  test('[4.5.4#8] [4.5.4#5] a call counts the coins showing N: c1 heads, c0 tails, c alone is c1, as Count #{=N}', () => {
     expect(rolled('4dcc1', [1, 0, 1, 1]).total).toBe(3)
     expect(rolled('4dcc0', [1, 0, 1, 1]).total).toBe(1)
     expectSameRoll('4dcc', '4dcc1', [1, 0, 1, 1])
     expectSameRoll('4dcc0', '4dc#{=0}', [1, 0, 1, 1])
     expectRejected('4dcc1#{=0}')
+    expect(rolled('4dcc2', [1, 0, 1, 1]).total).toBe(0)
   })
 
   test('[4.5.4#6] a call on any other die is rejected: 1d6c1', () => {
