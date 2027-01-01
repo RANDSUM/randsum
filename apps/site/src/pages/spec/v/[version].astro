@@ -1,9 +1,9 @@
 ---
 import { getCollection, render } from 'astro:content'
-import { isLatestVersion, getVersions } from '../../../spec/versions'
+import { documentsOf, isLatestVersion, getVersions } from '../../../spec/versions'
 import { specMarkdown } from '../../../spec/document'
 import { specHtml, splitBackMatter } from '../../../spec/specHtml'
-import { withAppendixH } from '../../../spec/sections'
+import { hasAppendixH, withAppendixH } from '../../../spec/sections'
 import SpecLayout from '../../../spec/SpecLayout.astro'
 import SpecHead from '../../../spec/components/SpecHead.astro'
 import SpecToc from '../../../spec/components/SpecToc.astro'
@@ -25,8 +25,11 @@ const { headings: markdownHeadings } = await render(entry)
 const { body, back } = splitBackMatter(specHtml(entry.rendered?.html ?? ''))
 const latest = await isLatestVersion(version)
 const allVersions = await getVersions()
-// Appendix H is generated from today's roller, so only the latest version has it.
-const headings = latest ? withAppendixH(markdownHeadings) : markdownHeadings
+// Appendix H is generated from today's roller, so only the latest version has it,
+// and only while the spec names it (before 1.0.0).
+const appendixH = latest && hasAppendixH(version)
+const headings = appendixH ? withAppendixH(markdownHeadings) : markdownHeadings
+const documents = await documentsOf(version)
 ---
 
 <SpecLayout
@@ -39,11 +42,11 @@ const headings = latest ? withAppendixH(markdownHeadings) : markdownHeadings
   published={entry.data.date}
 >
   <SidebarNav slot="sidebar" headings={headings} />
-  <SpecHead slot="content" entry={entry} versions={allVersions} />
+  <SpecHead slot="content" entry={entry} versions={allVersions} documents={documents} />
   <SpecToc slot="content" headings={headings} />
   <SpecContent slot="content">
     <Fragment set:html={body} />
-    {latest && <ModifierReference />}
+    {appendixH && <ModifierReference />}
     <Fragment set:html={back} />
   </SpecContent>
 </SpecLayout>

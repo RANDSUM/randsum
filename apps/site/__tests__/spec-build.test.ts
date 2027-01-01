@@ -15,7 +15,10 @@ const read = (page: string): string => {
   return fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : ''
 }
 const root = read('index.html')
-const versioned = read('v/0.15.0/index.html')
+const versioned = read('v/1.0.0/index.html')
+const older = read('v/0.15.0/index.html')
+const companion = read('v/1.0.0/conformance/index.html')
+const guide = read('v/1.0.0/guide/index.html')
 
 describe.skipIf(root === '' || versioned === '')('built spec pages (notation.randsum.dev)', () => {
   // The fonts are configured in astro.config.mjs, but nothing loads them unless
@@ -32,13 +35,31 @@ describe.skipIf(root === '' || versioned === '')('built spec pages (notation.ran
   })
 
   // The root and the latest version page render the same spec, so both name
-  // notation.randsum.dev/ as canonical and both carry Appendix H.
+  // notation.randsum.dev/ as canonical. From 1.0.0 the site adds no Appendix H.
   test.each([
     ['/', root],
-    ['/v/0.15.0/', versioned]
-  ])('%s is canonical to notation.randsum.dev/ and carries Appendix H', (_, html) => {
+    ['/v/1.0.0/', versioned]
+  ])('%s is canonical to notation.randsum.dev/', (_, html) => {
     expect(html.includes('<link rel="canonical" href="https://notation.randsum.dev/">')).toBe(true)
-    expect(html.includes('id="appendix-h"')).toBe(true)
+    expect(html.includes('id="appendix-h"')).toBe(false)
+  })
+
+  test('an older version is canonical to itself', () => {
+    expect(
+      older.includes('<link rel="canonical" href="https://notation.randsum.dev/v/0.15.0/">')
+    ).toBe(true)
+  })
+
+  // RDN 1.0.0's companion documents, at the addresses the core cites
+  test.each([
+    ['conformance', companion, 'C1. Overview'],
+    ['guide', guide, 'Implementation Order']
+  ])('/v/1.0.0/%s/ renders its document, canonical to itself', (name, html, heading) => {
+    expect(
+      html.includes(`<link rel="canonical" href="https://notation.randsum.dev/v/1.0.0/${name}/">`)
+    ).toBe(true)
+    expect(html.includes(heading)).toBe(true)
+    expect(root.includes(`href="/v/1.0.0/${name}/"`)).toBe(true)
   })
 
   test('only the canonical page is in the search index', () => {
@@ -48,7 +69,7 @@ describe.skipIf(root === '' || versioned === '')('built spec pages (notation.ran
 
   // Served from the host's root, a page must not link back under /spec/.
   test('links within the spec by host paths, not /spec/', () => {
-    for (const html of [root, versioned, read('conformance/index.html')]) {
+    for (const html of [root, versioned, companion, guide, read('conformance/index.html')]) {
       expect(/(href|src)="\/spec\//.test(html)).toBe(false)
     }
   })
@@ -59,7 +80,7 @@ describe.skipIf(root === '' || versioned === '')('built spec pages (notation.ran
     const expected = conformanceFiles()
     expect(Object.keys(expected).length).toBeGreaterThan(0)
     const built = fs
-      .readdirSync(path.join(out, 'conformance'))
+      .readdirSync(path.join(out, 'conformance'), { recursive: true, encoding: 'utf-8' })
       .filter(name => name.endsWith('.json'))
       .sort()
     expect(built).toEqual(Object.keys(expected).sort())
@@ -69,17 +90,23 @@ describe.skipIf(root === '' || versioned === '')('built spec pages (notation.ran
   })
 
   test('carries the badges, the conformance vectors and a sitemap', () => {
-    expect(read('badges/v0.15.0/level-4.svg').startsWith('<svg')).toBe(true)
-    expect(JSON.parse(read('conformance/v0.15.0.json')).$id).toBe(
-      'https://notation.randsum.dev/conformance/v0.15.0.json'
+    expect(read('badges/v1.0.0/level-4.svg').startsWith('<svg')).toBe(true)
+    expect(JSON.parse(read('conformance/v1.0.0.json')).$id).toBe(
+      'https://notation.randsum.dev/conformance/v1.0.0.json'
     )
-    for (const name of ['claims-v0.15.0.json', 'lexicon-v0.15.0.json', 'lexicon.schema.json']) {
+    for (const name of [
+      'claims-v1.0.0.json',
+      'lexicon-v1.0.0.json',
+      'lexicon.schema.json',
+      'dialect.schema.json',
+      'dialects/caith-v1.0.0.json'
+    ]) {
       expect(JSON.parse(read(`conformance/${name}`)).$id).toBe(
         `https://notation.randsum.dev/conformance/${name}`
       )
     }
     expect(read('sitemap.xml').includes('<loc>https://notation.randsum.dev/</loc>')).toBe(true)
-    expect(read('sitemap.xml').includes('/v/0.15.0/')).toBe(false)
+    expect(read('sitemap.xml').includes('/v/1.0.0/</loc>')).toBe(false)
   })
 
   test('caches the fingerprinted /_astro/ assets forever', () => {
